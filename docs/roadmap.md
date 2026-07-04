@@ -7,11 +7,10 @@ updated: 2026-07-03
 
 ## Now
 
-- Create the first self-demo: a browser presentation about Shuttle that uses the live app as the design surface.
-- Add a Vite + React + TypeScript app with a minimal local server workflow.
-- Establish design tokens for color, type, spacing, shape, elevation, and motion before building many bespoke components.
-- Prove the hybrid authoring model: declarative story flow plus code-authored expressive scenes.
-- Make visual verification part of the default loop: run the preview, inspect the result, then revise.
+- Run the Vite preview and inspect the infinite-canvas workbench in-browser.
+- Tune canvas feel: pan/zoom sensitivity, scene spacing, camera focus, and overlay friction.
+- Use the first scene registry, token files, and motion presets as the stable agent-editable handles.
+- Promote repeated preview and verification steps into scripts once they stabilize.
 
 ## Ideas
 

@@ -31,4 +31,11 @@ The presentation layer is platform-first:
 
 ## Getting Started
 
-The initial repository is the project spine. The first implementation pass should add the live Vite app, start the local dev server, and make the preview pane the shared canvas for all design iteration.
+Install dependencies and run the local preview:
+
+```bash
+npm install
+npm run dev
+```
+
+The app opens as an infinite-canvas workbench. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.
