@@ -5,6 +5,12 @@
 [discovery]
 exclude = ["CLAUDE.md"]
 
+[warp]
+branch_convention = "feature/<slug>"
+worktree = "always"
+source_repo = "."
+source_branch = "master"
+
 [context]
 recent_commits = 15
 slice_headers = ["## Now", "## Module Map", "## Ideas"]
