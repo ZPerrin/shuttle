@@ -18,7 +18,7 @@ export const tokens = {
   type: {
     displayFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
     monoFamily: "JetBrains Mono, ui-monospace, SFMono-Regular, monospace",
-    displaySize: "clamp(2.75rem, 5vw, 5.5rem)",
+    displaySize: "4.75rem",
     bodySize: "1rem",
   },
   space: {
