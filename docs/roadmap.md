@@ -8,8 +8,8 @@ updated: 2026-07-03
 ## Now
 
 - Use the live canvas as the shared design surface for the next refinement.
-- Define canvas-native controls around summoned UI, scenes, frames, routes, scale bands, and canvas addresses.
-- Draft the first style guide for scene anatomy, summoned-control anatomy, scale behavior, motion presets, and browser evidence.
+- Review the canvas-native controls design handoff in `docs/design/canvas_native_controls/design-system/index.html`.
+- Use the style guide to align scene anatomy, summoned-control anatomy, scale behavior, motion presets, and browser evidence.
 - Build the first tactile scene-creation and frame-routing slice once the control language is approved.
 
 ## Ideas
