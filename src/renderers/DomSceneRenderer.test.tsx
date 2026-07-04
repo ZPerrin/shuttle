@@ -11,4 +11,20 @@ describe("DomSceneRenderer", () => {
       screen.getByRole("region", { name: workbenchStory.scenes[0].title }),
     ).toBeInTheDocument();
   });
+
+  it("marks the active scene and scenes with saved frames", () => {
+    render(
+      <DomSceneRenderer
+        scenes={[workbenchStory.scenes[0]]}
+        activeSceneId="origin"
+        framedSceneIds={["origin"]}
+      />,
+    );
+
+    const node = screen.getByTestId("scene-node-origin");
+
+    expect(node).toHaveAttribute("data-active", "true");
+    expect(node).toHaveAttribute("data-framed", "true");
+    expect(screen.getByText("Frame saved")).toBeInTheDocument();
+  });
 });

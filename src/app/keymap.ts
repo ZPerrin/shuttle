@@ -1,7 +1,28 @@
 import type { CommandId } from "./commands";
 
+function isTextEntryTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) {
+    return false;
+  }
+
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  );
+}
+
 export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null {
   const key = event.key;
+
+  if (key === "Escape") {
+    return "summon.dismiss";
+  }
+
+  if (isTextEntryTarget(event.target)) {
+    return null;
+  }
 
   if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "k") {
     return "palette.toggle";
@@ -17,6 +38,21 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "canvas.reset";
     case "\\":
       return "chrome.toggle";
+    case "n":
+    case "N":
+      return "scene.create.summon";
+    case "f":
+    case "F":
+      return "scene.frame.current";
+    case "r":
+    case "R":
+      return "route.append.current";
+    case "m":
+    case "M":
+      return "motion.summon";
+    case "j":
+    case "J":
+      return "jump.summon";
     case "ArrowRight":
       return "scene.focus.next";
     case "ArrowLeft":

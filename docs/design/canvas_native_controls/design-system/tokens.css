@@ -1,0 +1,120 @@
+/* Shuttle - Canvas Native Controls tokens
+   Canvas-native. Mono-forward. Hairline-ruled. Motion-aware.
+
+   Apply by linking or importing once:
+       @import "./tokens.css";
+
+   Theme switching:
+       document.documentElement.dataset.theme = "dark"; // or "light"
+*/
+
+:root {
+  color-scheme: light;
+
+  --paper: oklch(0.984 0.006 95);
+  --paper-2: oklch(0.962 0.008 95);
+  --paper-glass: oklch(0.984 0.006 95 / 0.84);
+
+  --ink: oklch(0.19 0.014 250);
+  --ink-2: oklch(0.34 0.014 250);
+  --ink-3: oklch(0.56 0.012 250);
+  --ink-4: oklch(0.75 0.009 250);
+
+  --rule: oklch(0.88 0.006 95);
+  --rule-2: oklch(0.93 0.005 95);
+  --grid: oklch(0.86 0.006 250 / 0.52);
+  --grid-strong: oklch(0.76 0.010 250 / 0.48);
+
+  --accent: oklch(0.47 0.145 252);
+  --accent-soft: oklch(0.47 0.145 252 / 0.10);
+  --accent-2: oklch(0.58 0.135 35);
+  --accent-2-soft: oklch(0.58 0.135 35 / 0.12);
+  --signal: oklch(0.64 0.11 168);
+  --signal-soft: oklch(0.64 0.11 168 / 0.12);
+
+  --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, ui-monospace, monospace;
+  --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-serif: Georgia, "Times New Roman", serif;
+
+  --fs-micro: 9px;
+  --fs-label: 10px;
+  --fs-body: 12px;
+  --fs-data: 13px;
+  --fs-title: 22px;
+  --fs-display: 40px;
+
+  --tr-label: 0.18em;
+  --tr-plate: 0.14em;
+  --tr-data: 0.04em;
+
+  --lh-tight: 1.08;
+  --lh-base: 1.55;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 72px;
+
+  --w-hairline: 0.5px;
+  --w-rule: 1px;
+  --w-strong: 1.5px;
+
+  --scene-w: 360px;
+  --scene-h: 216px;
+  --scene-focus-w: 640px;
+  --scene-focus-h: 384px;
+  --summon-w: 420px;
+  --readout-h: 42px;
+  --address-w: 520px;
+  --crop-size: 16px;
+
+  --shadow-summon: 0 18px 60px oklch(0.19 0.014 250 / 0.14);
+  --shadow-scene: 0 16px 48px oklch(0.19 0.014 250 / 0.10);
+  --backdrop: oklch(0.984 0.006 95 / 0.56);
+
+  --motion-snap: 120ms;
+  --motion-glide: 360ms;
+  --motion-drift: 900ms;
+  --ease-camera: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --paper: oklch(0.155 0.016 250);
+  --paper-2: oklch(0.195 0.017 250);
+  --paper-glass: oklch(0.155 0.016 250 / 0.82);
+
+  --ink: oklch(0.94 0.006 95);
+  --ink-2: oklch(0.78 0.007 95);
+  --ink-3: oklch(0.60 0.010 250);
+  --ink-4: oklch(0.43 0.012 250);
+
+  --rule: oklch(0.31 0.014 250);
+  --rule-2: oklch(0.25 0.013 250);
+  --grid: oklch(0.34 0.014 250 / 0.50);
+  --grid-strong: oklch(0.44 0.016 250 / 0.44);
+
+  --accent: oklch(0.74 0.145 252);
+  --accent-soft: oklch(0.74 0.145 252 / 0.17);
+  --accent-2: oklch(0.76 0.135 35);
+  --accent-2-soft: oklch(0.76 0.135 35 / 0.16);
+  --signal: oklch(0.78 0.11 168);
+  --signal-soft: oklch(0.78 0.11 168 / 0.16);
+
+  --shadow-summon: 0 18px 60px oklch(0 0 0 / 0.50);
+  --shadow-scene: 0 16px 48px oklch(0 0 0 / 0.36);
+  --backdrop: oklch(0.155 0.016 250 / 0.62);
+}
+
+body.shuttle-design {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-feature-settings: "ss01", "cv11";
+}

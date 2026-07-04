@@ -1,16 +1,16 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-03
+updated: 2026-07-04
 ---
 # Shuttle Roadmap
 
 ## Now
 
-- Run the Vite preview and inspect the infinite-canvas workbench in-browser.
-- Tune canvas feel: pan/zoom sensitivity, scene spacing, camera focus, and overlay friction.
-- Use the first scene registry, token files, and motion presets as the stable agent-editable handles.
-- Promote repeated preview and verification steps into scripts once they stabilize.
+- Verify the first canvas-native control slice in the live browser: create scene, frame this, route next, set motion, jump, pan, and zoom.
+- Tune the tactile feel of camera motion between `snap`, `glide`, and `drift`.
+- Refine summoned controls so they appear closer to the user's current attention point.
+- Decide whether the next slice should edit scene interiors or expose a canvas-native route/map surface.
 
 ## Ideas
 
@@ -23,3 +23,4 @@ updated: 2026-07-03
 - Presenter controls that expose route, camera, progress, reduced-motion mode, and live edit hooks without crowding the canvas.
 - A small harness of scripts and skills that can generate, inspect, and tune presentation artifacts through the browser.
 - Export paths later: static site first, then image/PDF/video capture if the live artifact earns them.
+- URL-addressable canvas locations so a user and Codex can reopen the same presentation, scene, frame, scale, and motion context.

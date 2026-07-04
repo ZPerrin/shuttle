@@ -8,6 +8,7 @@ exclude = ["CLAUDE.md"]
 [warp]
 branch_convention = "feature/<slug>"
 worktree = "always"
+work_source = "none"
 source_repo = "."
 source_branch = "master"
 
