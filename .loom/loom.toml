@@ -1,0 +1,15 @@
+# loom.toml - per-repo harness config. The plugin ships generic code; this drives it.
+# [context] tunes the session-start slice; [lint] is the validation vocabulary;
+# [discovery] exclude keeps chosen trees out of the managed set entirely.
+
+[discovery]
+exclude = ["CLAUDE.md"]
+
+[context]
+recent_commits = 15
+slice_headers = ["## Now", "## Module Map", "## Ideas"]
+inject_fields = ["updated", "kind", "location"]
+
+[lint]
+kinds = ["readme", "reference", "roadmap", "spec", "plan", "design", "review", "loom-config"]
+statuses = ["living", "hardened", "superseded", "scaffolding", "ideation"]
