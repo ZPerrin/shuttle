@@ -11,6 +11,10 @@ worktree = "always"
 source_repo = "."
 source_branch = "master"
 
+[weft]
+cleanup = "always"
+hook = "bash .loom/scripts/weft-review-gate.sh"
+
 [context]
 recent_commits = 15
 slice_headers = ["## Now", "## Module Map", "## Ideas"]
