@@ -18,7 +18,7 @@ const scenes: SceneDefinition[] = [
     title: "Infinite canvas workbench",
     eyebrow: "Shuttle self-demo",
     body: "A browser-native presentation lab staged on a shared canvas.",
-    content: "Start here, then move right through the seam scenes.",
+    content: "Start here, then move right through the neighboring scenes.",
   },
   {
     id: "annotation",

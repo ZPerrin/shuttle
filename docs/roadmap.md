@@ -1,16 +1,16 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-03
+updated: 2026-07-04
 ---
 # Shuttle Roadmap
 
 ## Now
 
-- Use the live canvas as the shared design surface for the next refinement.
-- Review the canvas-native controls design system in `docs/design/canvas_native_controls/design-system/index.html`.
-- Use the style guide to align scene anatomy, summoned-control anatomy, scale behavior, motion presets, and browser evidence.
-- Build the first tactile scene-creation and frame-routing slice once the control language is approved.
+- Verify the first canvas-native control slice in the live browser: create scene, frame this, route next, set motion, jump, pan, and zoom.
+- Tune the tactile feel of camera motion between `snap`, `glide`, and `drift`.
+- Refine summoned controls so they appear closer to the user's current attention point.
+- Decide whether the next slice should edit scene interiors or expose a canvas-native route/map surface.
 
 ## Ideas
 
