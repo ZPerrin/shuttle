@@ -5,8 +5,8 @@ import { computeZoomScale, useViewportController } from "./useViewportController
 
 describe("useViewportController", () => {
   it("computes zoom scales for in and out steps", () => {
-    expect(computeZoomScale(1, 1)).toBe(1.15);
-    expect(computeZoomScale(1, -1)).toBe(0.8696);
+    expect(computeZoomScale(1, "in")).toBe(1.15);
+    expect(computeZoomScale(1, "out")).toBe(0.8696);
   });
 
   it("updates viewport through pan, zoom, reset, and focus actions", () => {

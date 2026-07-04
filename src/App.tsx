@@ -2,10 +2,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import { commandForKeyboardEvent } from "./app/keymap";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
-import { CanvasPlane } from "./canvas/CanvasPlane";
-import type { CameraTarget } from "./canvas/viewport";
-import { useViewportController } from "./canvas/useViewportController";
 import type { CommandId } from "./app/commands";
+import { CanvasPlane } from "./canvas/CanvasPlane";
+import { useViewportController } from "./canvas/useViewportController";
+import type { CameraTarget } from "./canvas/viewport";
 import { workbenchStory } from "./story/workbenchStory";
 
 function viewportCenter() {
@@ -53,10 +53,10 @@ export function App() {
     (commandId: CommandId) => {
       switch (commandId) {
         case "zoom.in":
-          actions.zoom(1, viewportCenter());
+          actions.zoom("in", viewportCenter());
           return;
         case "zoom.out":
-          actions.zoom(-1, viewportCenter());
+          actions.zoom("out", viewportCenter());
           return;
         case "canvas.reset":
           actions.reset();
@@ -110,11 +110,11 @@ export function App() {
     <main className="app-shell" aria-label="Shuttle workbench">
       <CanvasPlane scenes={workbenchStory.scenes} viewport={viewport} gestureActions={actions} />
       <WorkbenchChrome
-        visible={isChromeVisible}
+        isVisible={isChromeVisible}
         activeSceneId={workbenchStory.route[activeSceneIndex]}
         viewport={viewport}
       />
-      <CommandPalette open={isPaletteOpen} onCommand={handlePaletteCommand} />
+      <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
     </main>
   );
 }

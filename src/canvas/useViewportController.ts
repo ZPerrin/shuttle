@@ -12,15 +12,17 @@ import {
 
 const ZOOM_FACTOR = 1.15;
 
-export function computeZoomScale(currentScale: number, direction: number): number {
-  const nextScale = direction >= 0 ? currentScale * ZOOM_FACTOR : currentScale / ZOOM_FACTOR;
+export type ZoomDirection = "in" | "out";
+
+export function computeZoomScale(currentScale: number, direction: ZoomDirection): number {
+  const nextScale = direction === "in" ? currentScale * ZOOM_FACTOR : currentScale / ZOOM_FACTOR;
 
   return Math.round(nextScale * 10_000) / 10_000;
 }
 
 export type ViewportActions = {
   pan: (delta: { dx: number; dy: number }) => void;
-  zoom: (direction: number, point: Point) => void;
+  zoom: (direction: ZoomDirection, point: Point) => void;
   zoomToScale: (nextScale: number, point: Point) => void;
   reset: () => void;
   focus: (target: CameraTarget, size: Size) => void;

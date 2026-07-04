@@ -1,7 +1,7 @@
 import type { ViewportState } from "../canvas/viewport";
 
 type WorkbenchChromeProps = {
-  visible: boolean;
+  isVisible: boolean;
   activeSceneId: string;
   viewport: ViewportState;
 };
@@ -10,8 +10,8 @@ function roundScale(scale: number): number {
   return Math.round(scale * 100) / 100;
 }
 
-export function WorkbenchChrome({ visible, activeSceneId, viewport }: WorkbenchChromeProps) {
-  if (!visible) {
+export function WorkbenchChrome({ isVisible, activeSceneId, viewport }: WorkbenchChromeProps) {
+  if (!isVisible) {
     return null;
   }
 

@@ -54,7 +54,7 @@ export function useCanvasGestures(actions: GestureActions) {
   function onWheel(event: ReactWheelEvent<HTMLElement>) {
     event.preventDefault();
 
-    actions.zoom(event.deltaY < 0 ? 1 : -1, {
+    actions.zoom(event.deltaY < 0 ? "in" : "out", {
       x: event.clientX,
       y: event.clientY,
     });

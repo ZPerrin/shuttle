@@ -1,12 +1,12 @@
 import { commandCatalog, type CommandId } from "./commands";
 
 type CommandPaletteProps = {
-  open: boolean;
+  isOpen: boolean;
   onCommand: (commandId: CommandId) => void;
 };
 
-export function CommandPalette({ open, onCommand }: CommandPaletteProps) {
-  if (!open) {
+export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
+  if (!isOpen) {
     return null;
   }
 
