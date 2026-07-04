@@ -123,6 +123,6 @@ Every visual iteration should produce:
 3. A compact state readout.
 4. A note in canvas-language terms describing what changed.
 
-## Handoff Notes
+## Implementation Notes
 
 Do not copy this static HTML into production. Use it as a visual contract for the next implementation plan. Production should reuse existing React, TypeScript, Vite, token, motion, and renderer patterns already present in Shuttle.

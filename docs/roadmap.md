@@ -8,7 +8,7 @@ updated: 2026-07-03
 ## Now
 
 - Use the live canvas as the shared design surface for the next refinement.
-- Review the canvas-native controls design handoff in `docs/design/canvas_native_controls/design-system/index.html`.
+- Review the canvas-native controls design system in `docs/design/canvas_native_controls/design-system/index.html`.
 - Use the style guide to align scene anatomy, summoned-control anatomy, scale behavior, motion presets, and browser evidence.
 - Build the first tactile scene-creation and frame-routing slice once the control language is approved.
 

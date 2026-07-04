@@ -685,32 +685,6 @@
       overflow-wrap: anywhere;
     }
 
-    .handoff-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 24px;
-    }
-
-    .handoff-box {
-      border: 1px solid var(--rule);
-      padding: 20px;
-      background: var(--paper-glass);
-    }
-
-    .handoff-box h3 {
-      font-size: var(--fs-body);
-      letter-spacing: var(--tr-plate);
-      text-transform: uppercase;
-    }
-
-    .handoff-box p,
-    .handoff-box code {
-      margin-top: 12px;
-      color: var(--ink-2);
-      font-size: var(--fs-body);
-      line-height: 1.6;
-    }
-
     footer {
       display: flex;
       justify-content: space-between;
@@ -729,10 +703,6 @@
       .component,
       .type-grid,
       .measure-grid,
-      .handoff-grid {
-        grid-template-columns: 1fr;
-      }
-
       .sheet-head {
         grid-template-columns: 1fr;
         gap: 8px;
@@ -780,7 +750,7 @@
         </div>
         <h1>design system for a <em>spatial presentation lab</em></h1>
         <p class="lede">
-          A living handoff for Shuttle's first control language: scenes on an infinite canvas,
+          A living design system for Shuttle's first control language: scenes on an infinite canvas,
           camera frames, route motion, scale-aware affordances, summoned controls, and browser evidence.
         </p>
       </div>
@@ -791,7 +761,6 @@
         <a href="#components">04 Components</a>
         <a href="#hotkeys">05 Hotkeys</a>
         <a href="#domain">06 Domain</a>
-        <a href="#handoff">07 Handoff</a>
       </nav>
     </header>
 
@@ -1033,31 +1002,6 @@
         <div>Summon</div><div>SummonSurface</div><div>A temporary control opened near the user's attention point.</div>
         <div>Canvas Address</div><div>CanvasAddress</div><div>A URL-orientable visual state.</div>
         <div>Evidence</div><div>BrowserEvidence</div><div>A screenshot plus compact state readout after a pilot action.</div>
-      </div>
-    </section>
-
-    <section class="sheet" id="handoff">
-      <header class="sheet-head">
-        <span class="sheet-no">Sheet 07</span>
-        <h2 class="sheet-title">Handoff</h2>
-        <span class="sheet-sub">what to build next</span>
-      </header>
-      <div class="handoff-grid">
-        <div class="handoff-box">
-          <h3>tokens.css</h3>
-          <p>Use as the visual source of truth for the next implementation plan. Production tokens can stay TypeScript-generated, but should adopt these semantic roles.</p>
-          <code>docs/design/canvas_native_controls/design-system/tokens.css</code>
-        </div>
-        <div class="handoff-box">
-          <h3>first slice</h3>
-          <p>Build a map and focus workflow: create a scene, frame the current camera, append the route, move with snap/glide/drift, capture evidence.</p>
-          <code>Create Scene -> Frame This -> Route Next</code>
-        </div>
-        <div class="handoff-box">
-          <h3>browser evidence</h3>
-          <p>Codex should operate visible controls, capture a screenshot, read state, and report changes with canvas-language terms.</p>
-          <code>screenshot + state readout</code>
-        </div>
       </div>
     </section>
 

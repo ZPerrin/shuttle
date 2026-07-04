@@ -3,9 +3,9 @@ kind: design
 status: living
 updated: 2026-07-03
 ---
-# Canvas Native Controls - Design Handoff
+# Canvas Native Controls - Design Package
 
-This package is the first design handoff for Shuttle's canvas-native control language. It adapts the structure of the Jack Workshop handoff: a canonical token file, a browsable design-system page, a README contract, and a reference area for future prototypes.
+This package is the first reusable design package for Shuttle's canvas-native control language. It adapts the structure of the Jack Workshop design system: a canonical token file, a browsable design-system page, a README contract, and a reference area for future prototypes.
 
 ## Files
 
@@ -13,7 +13,7 @@ This package is the first design handoff for Shuttle's canvas-native control lan
 |---|---|
 | [design-system/tokens.css](design-system/tokens.css) | Canonical CSS custom properties for the design direction |
 | [design-system/index.html](design-system/index.html) | Living design-system page for visual review |
-| [design-system/README.md](design-system/README.md) | Contract for tokens, components, hotkeys, and handoff |
+| [design-system/README.md](design-system/README.md) | Contract for tokens, components, hotkeys, and implementation notes |
 | [reference/README.md](reference/README.md) | Reference area for canvas-control prototypes that become fidelity targets |
 
 ## Fidelity
