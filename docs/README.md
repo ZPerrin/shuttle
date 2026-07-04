@@ -11,4 +11,6 @@ The docs route active work and preserve decisions that should change the next ac
 
 ## Module Map
 
+- [canvas-language.md](canvas-language.md) - shared terms for canvas-native controls, camera movement, and browser evidence
 - [roadmap.md](roadmap.md) - current focus and useful ideas under consideration
+- [specs](specs/) - approved product and interaction designs
