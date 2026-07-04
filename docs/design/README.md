@@ -10,3 +10,4 @@ Design packages live here when a visual direction is ready to become reusable. E
 ## Module Map
 
 - [canvas_native_controls](canvas_native_controls/) - Shuttle's first canvas-native control and design-language package
+- [canvas-native controls design system](canvas_native_controls/design-system/index.html) - current browsable design-system page
