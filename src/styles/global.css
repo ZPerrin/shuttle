@@ -63,16 +63,107 @@ select {
 .app-shell {
   width: 100%;
   min-height: 100%;
-  display: grid;
-  place-items: center;
-  padding: var(--shuttle-space-12);
+  height: 100%;
   background:
     linear-gradient(var(--shuttle-color-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--shuttle-color-grid) 1px, transparent 1px),
-    radial-gradient(circle at top left, color-mix(in srgb, var(--shuttle-color-accent) 12%, transparent), transparent 36%),
-    radial-gradient(circle at bottom right, color-mix(in srgb, var(--shuttle-color-accent-warm) 16%, transparent), transparent 32%),
     var(--shuttle-color-canvas);
-  background-size: 48px 48px, 48px 48px, auto, auto, auto;
+  background-size: 48px 48px, 48px 48px, auto;
+}
+
+.canvas-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.canvas-plane {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+.scene-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.scene {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shuttle-space-4);
+  padding: var(--shuttle-space-8);
+  border: 1px solid rgba(21, 23, 31, 0.1);
+  border-radius: var(--shuttle-radius-scene);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: var(--shuttle-elevation-panel);
+}
+
+.scene h1,
+.scene h2,
+.scene p {
+  margin: 0;
+}
+
+.scene h1 {
+  font-size: var(--shuttle-type-display-size);
+  line-height: 1;
+}
+
+.scene h2 {
+  font-size: clamp(1.75rem, 2.8vw, 2.6rem);
+  line-height: 1.08;
+}
+
+.scene-eyebrow {
+  color: var(--shuttle-color-accent);
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.scene-body {
+  max-width: 48ch;
+  color: var(--shuttle-color-muted);
+  line-height: 1.6;
+}
+
+.scene-content,
+.scene-accent,
+.scene-media {
+  display: flex;
+  align-items: center;
+  min-height: 0;
+}
+
+.scene-content,
+.scene-media {
+  flex: 1;
+  padding: var(--shuttle-space-6);
+  border-radius: var(--shuttle-radius-panel);
+  background: var(--shuttle-color-panel-alt);
+  color: var(--shuttle-color-ink);
+}
+
+@media (max-width: 720px) {
+  .scene {
+    padding: var(--shuttle-space-6);
+  }
+
+  .scene h1 {
+    font-size: clamp(2.25rem, 10vw, 3.5rem);
+  }
+
+  .scene h2 {
+    font-size: clamp(1.5rem, 7vw, 2rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
