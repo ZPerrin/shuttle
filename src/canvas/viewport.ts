@@ -26,8 +26,7 @@ type PanDelta = {
   dy: number;
 };
 
-type ZoomAtPointInput = {
-  viewport: ViewportState;
+type ZoomAtPointOptions = {
   point: Point;
   nextScale: number;
 };
@@ -54,7 +53,10 @@ export function panViewport(viewport: ViewportState, delta: PanDelta): ViewportS
   };
 }
 
-export function zoomAtPoint({ viewport, point, nextScale }: ZoomAtPointInput): ViewportState {
+export function zoomAtPoint(
+  viewport: ViewportState,
+  { point, nextScale }: ZoomAtPointOptions,
+): ViewportState {
   const scale = clampScale(nextScale);
   const worldX = (point.x - viewport.x) / viewport.scale;
   const worldY = (point.y - viewport.y) / viewport.scale;

@@ -40,11 +40,13 @@ describe("viewport", () => {
 
   it("zooms around a screen point while keeping that point stable", () => {
     expect(
-      zoomAtPoint({
-        viewport: { x: 0, y: 0, scale: 1 },
+      zoomAtPoint(
+        { x: 0, y: 0, scale: 1 },
+        {
         point: { x: 400, y: 300 },
         nextScale: 2,
-      }),
+        },
+      ),
     ).toEqual({ x: -400, y: -300, scale: 2 });
   });
 
