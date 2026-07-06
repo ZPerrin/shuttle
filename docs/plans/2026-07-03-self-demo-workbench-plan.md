@@ -1,7 +1,7 @@
 ---
 kind: plan
-status: living
-updated: 2026-07-03
+status: superseded
+updated: 2026-07-06
 ---
 # Self-demo Workbench Implementation Plan
 
@@ -1908,7 +1908,7 @@ The app opens as an infinite-canvas workbench. Use pointer drag to pan, wheel or
 Modify `docs/roadmap.md` `## Now`:
 
 ```md
-## Now
+Current focus:
 
 - Run the Vite preview and inspect the infinite-canvas workbench in-browser.
 - Tune canvas feel: pan/zoom sensitivity, scene spacing, camera focus, and overlay friction.

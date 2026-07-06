@@ -1,14 +1,14 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-03
+updated: 2026-07-06
 ---
-# weft - how we close work here
+# weft - how we edit docs here
 
-Feature branches merge locally into `master` with `--no-ff` after the closeout gate passes.
+Treat Shuttle as one root web application module. Do not promote `src/` into a separate documentation module unless the app later splits into independently validated packages.
 
-Before merging, review the session for workflow improvements in `warp` and `weft`: what was repeated, what was ambiguous, what should become a script, and what should stay prose. Record only durable candidates in `docs/roadmap.md` or the relevant `.loom` skill nudge.
+Use weft for editorial passes only: prune stale plans, compress duplicated design language, and route durable facts to `README.md`, `docs/README.md`, `docs/canvas-language.md`, or `docs/roadmap.md`. Keep front doors short and project-facing.
 
-If Windows shell line endings force agents to copy and normalize doc tooling before linting, prefer promoting that into a repo-local script under `.loom/scripts/` instead of repeating the workaround by hand.
+Preserve `docs/design/` when it points to a current browser-inspectable artifact. Prune dated plans and specs only after their durable decisions have moved to the smallest stable home.
 
-Keep the worktree after merge, but delete the merged branch when Git allows it.
+When a deterministic documentation step repeats, propose a `.loom/scripts/` helper through dress or weave instead of narrating the workaround in reader-facing docs.

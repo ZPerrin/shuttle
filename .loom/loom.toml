@@ -1,20 +1,5 @@
-# loom.toml - per-repo harness config. The plugin ships generic code; this drives it.
-# [context] tunes the session-start slice; [lint] is the validation vocabulary;
-# [discovery] exclude keeps chosen trees out of the managed set entirely.
-
 [discovery]
 exclude = ["CLAUDE.md"]
-
-[warp]
-branch_convention = "feature/<slug>"
-worktree = "always"
-work_source = "none"
-source_repo = "."
-source_branch = "master"
-
-[weft]
-cleanup = "always"
-hook = "bash .loom/scripts/weft-review-gate.sh"
 
 [context]
 recent_commits = 15
@@ -23,4 +8,14 @@ inject_fields = ["updated", "kind", "location"]
 
 [lint]
 kinds = ["readme", "reference", "roadmap", "spec", "plan", "design", "review", "loom-config"]
-statuses = ["living", "hardened", "superseded", "scaffolding", "ideation"]
+statuses = ["living", "hardened", "superseded", "ideation"]
+
+[warp]
+branch_convention = "feature/<slug>"
+worktree = "always"
+source_repo = "."
+source_branch = "master"
+
+[weave]
+cleanup = "always"
+rsi = "always"
