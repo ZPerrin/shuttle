@@ -7,9 +7,7 @@ describe("SummonSurface", () => {
     const { container } = render(
       <SummonSurface
         summon={null}
-        motion="glide"
         onCreateScene={() => {}}
-        onSetMotion={() => {}}
         onJump={() => {}}
         onDismiss={() => {}}
       />,
@@ -24,9 +22,7 @@ describe("SummonSurface", () => {
     render(
       <SummonSurface
         summon="create-scene"
-        motion="glide"
         onCreateScene={onCreateScene}
-        onSetMotion={() => {}}
         onJump={() => {}}
         onDismiss={() => {}}
       />,
@@ -41,36 +37,13 @@ describe("SummonSurface", () => {
     expect(onCreateScene).toHaveBeenCalledWith("Camera notes");
   });
 
-  it("submits a named motion preset", () => {
-    const onSetMotion = vi.fn();
-
-    render(
-      <SummonSurface
-        summon="motion"
-        motion="glide"
-        onCreateScene={() => {}}
-        onSetMotion={onSetMotion}
-        onJump={() => {}}
-        onDismiss={() => {}}
-      />,
-    );
-
-    fireEvent.click(screen.getByLabelText("Drift"));
-    fireEvent.click(screen.getByRole("button", { name: "Set motion" }));
-
-    expect(screen.getByRole("dialog", { name: "Set motion" })).toBeInTheDocument();
-    expect(onSetMotion).toHaveBeenCalledWith("drift");
-  });
-
   it("submits a jump target from a visible address field", () => {
     const onJump = vi.fn();
 
     render(
       <SummonSurface
         summon="jump"
-        motion="snap"
         onCreateScene={() => {}}
-        onSetMotion={() => {}}
         onJump={onJump}
         onDismiss={() => {}}
       />,
@@ -91,9 +64,7 @@ describe("SummonSurface", () => {
     render(
       <SummonSurface
         summon="jump"
-        motion="snap"
         onCreateScene={() => {}}
-        onSetMotion={() => {}}
         onJump={() => {}}
         onDismiss={onDismiss}
       />,

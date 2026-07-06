@@ -54,7 +54,7 @@ const scenes: SceneDefinition[] = [
     title: "Media moments",
     eyebrow: "Visual proof",
     body: "Screens, clips, and assets anchor the story in a concrete artifact.",
-    content: "Use this space for motion or embedded visuals later on.",
+    content: "Use this space for embedded visuals or live media later on.",
   },
   {
     id: "custom",

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DomSceneRenderer } from "./DomSceneRenderer";
 import { workbenchStory } from "../story/workbenchStory";
@@ -26,5 +26,17 @@ describe("DomSceneRenderer", () => {
     expect(node).toHaveAttribute("data-active", "true");
     expect(node).toHaveAttribute("data-framed", "true");
     expect(screen.getByText("Frame saved")).toBeInTheDocument();
+  });
+
+  it("supports swapping chart data on a canvas scene", () => {
+    render(<DomSceneRenderer scenes={[workbenchStory.scenes[2]]} />);
+
+    const scene = screen.getByRole("region", { name: "Data snapshots" });
+
+    expect(within(scene).getByText("68%")).toBeInTheDocument();
+    fireEvent.click(within(scene).getByRole("button", { name: "Swap data" }));
+
+    expect(within(scene).getByText("42%")).toBeInTheDocument();
+    expect(within(scene).getByText("Expansion cohort")).toBeInTheDocument();
   });
 });

@@ -1,14 +1,15 @@
 import type { ViewportState } from "../canvas/viewport";
-import type { CanvasMotionName, ScaleBand } from "../workbench/canvasModel";
+import type { ScaleBand } from "../workbench/canvasModel";
 
 type WorkbenchChromeProps = {
   isVisible: boolean;
+  isCommandIndexOpen?: boolean;
+  onCommandIndexToggle?: () => void;
   presentationId: string;
   activeSceneId: string;
   activeFrameId?: string;
   routeIndex: number;
   routeTotal: number;
-  motion: CanvasMotionName;
   scaleBand: ScaleBand;
   viewport: ViewportState;
 };
@@ -19,12 +20,13 @@ function roundScale(scale: number): number {
 
 export function WorkbenchChrome({
   isVisible,
+  isCommandIndexOpen = false,
+  onCommandIndexToggle,
   presentationId,
   activeSceneId,
   activeFrameId,
   routeIndex,
   routeTotal,
-  motion,
   scaleBand,
   viewport,
 }: WorkbenchChromeProps) {
@@ -40,9 +42,22 @@ export function WorkbenchChrome({
       aria-label="Workbench chrome"
       data-testid="canvas-state-readout"
     >
-      <div className="workbench-chip">
-        <span className="workbench-chip-label">Presentation</span>
-        <strong>{presentationId}</strong>
+      <div className="workbench-primary">
+        <div className="workbench-chip">
+          <span className="workbench-chip-label">Presentation</span>
+          <strong>{presentationId}</strong>
+        </div>
+        <button
+          type="button"
+          className="workbench-command-button"
+          aria-label="Commands C"
+          aria-controls="command-palette"
+          aria-expanded={isCommandIndexOpen}
+          onClick={onCommandIndexToggle}
+        >
+          <span>Commands</span>
+          <kbd>C</kbd>
+        </button>
       </div>
       <dl className="workbench-stats">
         <div className="workbench-stat workbench-stat-wide">
@@ -68,10 +83,6 @@ export function WorkbenchChrome({
         <div className="workbench-stat">
           <dt>Scale</dt>
           <dd>{roundScale(viewport.scale)}</dd>
-        </div>
-        <div className="workbench-stat">
-          <dt>Motion</dt>
-          <dd>{motion}</dd>
         </div>
         <div className="workbench-stat">
           <dt>Band</dt>

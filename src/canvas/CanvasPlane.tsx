@@ -1,8 +1,11 @@
-import type { CSSProperties, MouseEvent as ReactMouseEvent } from "react";
+import type {
+  CSSProperties,
+  MouseEvent as ReactMouseEvent,
+  PointerEvent as ReactPointerEvent,
+} from "react";
 import type { ViewportState } from "./viewport";
 import type { SceneDefinition } from "../scenes/types";
 import type { ViewportActions } from "./useViewportController";
-import type { CanvasMotionName } from "../workbench/canvasModel";
 import { useCanvasGestures } from "./useCanvasGestures";
 import { SceneRenderer } from "../renderers/SceneRenderer";
 
@@ -12,14 +15,7 @@ type CanvasPlaneProps = {
   gestureActions: Pick<ViewportActions, "pan" | "zoom">;
   activeSceneId?: string;
   framedSceneIds?: string[];
-  motion?: CanvasMotionName;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
-};
-
-const motionDurations: Record<CanvasMotionName, string> = {
-  snap: "120ms",
-  glide: "360ms",
-  drift: "900ms",
 };
 
 export function CanvasPlane({
@@ -28,16 +24,25 @@ export function CanvasPlane({
   gestureActions,
   activeSceneId,
   framedSceneIds,
-  motion = "glide",
   onAttentionPointChange,
 }: CanvasPlaneProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
 
-  function handleClick(event: ReactMouseEvent<HTMLElement>) {
+  function noteAttentionPoint(event: ReactMouseEvent<HTMLElement> | ReactPointerEvent<HTMLElement>) {
     onAttentionPointChange?.({
       x: event.clientX,
       y: event.clientY,
     });
+  }
+
+  function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
+    noteAttentionPoint(event);
+    gestureHandlers.onPointerDown(event);
+  }
+
+  function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    noteAttentionPoint(event);
+    gestureHandlers.onPointerMove(event);
   }
 
   return (
@@ -45,12 +50,14 @@ export function CanvasPlane({
       className="canvas-shell"
       aria-label="Infinite canvas"
       {...gestureHandlers}
-      onClick={handleClick}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onMouseMove={noteAttentionPoint}
+      onClick={noteAttentionPoint}
     >
       <div
         className="canvas-plane"
         style={{
-          "--canvas-motion-duration": motionDurations[motion],
           transform: `translate3d(${viewport.x}px, ${viewport.y}px, 0) scale(${viewport.scale})`,
         } as CSSProperties}
       >

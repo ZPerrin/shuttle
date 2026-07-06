@@ -1,32 +1,43 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { vi } from "vitest";
 import { WorkbenchChrome } from "./WorkbenchChrome";
 
 describe("WorkbenchChrome", () => {
   it("renders the compact canvas evidence readout", () => {
+    const onCommandIndexToggle = vi.fn();
+
     render(
       <WorkbenchChrome
         isVisible
+        isCommandIndexOpen
+        onCommandIndexToggle={onCommandIndexToggle}
         presentationId="self-demo"
         activeSceneId="origin"
         activeFrameId="origin-frame-001"
         routeIndex={0}
         routeTotal={3}
-        motion="glide"
         scaleBand="focus"
         viewport={{ x: -120.4, y: 45.6, scale: 0.85 }}
       />,
     );
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("self-demo");
+    expect(screen.getByRole("button", { name: "Commands C" })).toHaveAttribute(
+      "aria-expanded",
+      "true",
+    );
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("origin");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("origin-frame-001");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("1/3");
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("glide");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("focus");
+    expect(screen.getByTestId("canvas-state-readout")).not.toHaveTextContent("Motion");
     expect(screen.getByText("-120")).toBeInTheDocument();
     expect(screen.getByText("46")).toBeInTheDocument();
     expect(screen.getByText("0.85")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
+    expect(onCommandIndexToggle).toHaveBeenCalledOnce();
   });
 
   it("renders nothing when hidden", () => {
@@ -37,7 +48,6 @@ describe("WorkbenchChrome", () => {
         activeSceneId="origin"
         routeIndex={0}
         routeTotal={0}
-        motion="snap"
         scaleBand="map"
         viewport={{ x: 0, y: 0, scale: 1 }}
       />,

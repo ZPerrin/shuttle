@@ -3,11 +3,11 @@ exclude = ["CLAUDE.md"]
 
 [context]
 recent_commits = 15
-slice_headers = ["## Now", "## Module Map", "## Ideas"]
+slice_headers = ["## Project Vision", "## Now", "## Module Map", "## Ideas"]
 inject_fields = ["updated", "kind", "location"]
 
 [lint]
-kinds = ["readme", "reference", "roadmap", "spec", "plan", "design", "review", "loom-config"]
+kinds = ["readme", "reference", "roadmap", "spec", "plan", "design", "review", "loom-config", "charter"]
 statuses = ["living", "hardened", "superseded", "ideation"]
 
 [warp]

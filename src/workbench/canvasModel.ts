@@ -1,13 +1,7 @@
-import type { CameraTarget, Point, Size, ViewportState } from "../canvas/viewport";
+import { clampScale, type CameraTarget, type Point, type Size, type ViewportState } from "../canvas/viewport";
 import type { SceneDefinition, SceneKind } from "../scenes/types";
 
-export type CanvasMotionName = "snap" | "glide" | "drift";
 export type ScaleBand = "world" | "map" | "focus" | "detail";
-
-export type CanvasMotionPreset = {
-  name: CanvasMotionName;
-  durationMs: number;
-};
 
 export type CameraFrame = {
   id: string;
@@ -21,7 +15,6 @@ export type CanvasAddress = {
   sceneId?: string;
   frameId?: string;
   scale?: number;
-  motion?: CanvasMotionName;
 };
 
 type ScreenPointToCanvasPointOptions = {
@@ -44,14 +37,20 @@ type FrameViewportOptions = {
   frameNumber: number;
 };
 
+type CameraTargetForSceneFrameOptions = {
+  scene: SceneDefinition;
+  viewportSize: Size;
+  padding?: number;
+};
+
+type SceneAtScreenPointOptions = {
+  scenes: SceneDefinition[];
+  viewport: ViewportState;
+  point: Point;
+};
+
 const DEFAULT_SCENE_WIDTH = 720;
 const DEFAULT_SCENE_HEIGHT = 420;
-
-const motionPresets: Record<CanvasMotionName, CanvasMotionPreset> = {
-  snap: { name: "snap", durationMs: 120 },
-  glide: { name: "glide", durationMs: 360 },
-  drift: { name: "drift", durationMs: 900 },
-};
 
 function numberCode(input: number): string {
   return input.toString().padStart(3, "0");
@@ -59,10 +58,6 @@ function numberCode(input: number): string {
 
 function titleCase(input: string): string {
   return input.replace(/\b\w/g, (character) => character.toUpperCase());
-}
-
-function isCanvasMotionName(input: string): input is CanvasMotionName {
-  return input === "snap" || input === "glide" || input === "drift";
 }
 
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
@@ -134,6 +129,40 @@ export function frameViewportForScene({
   };
 }
 
+export function cameraTargetForSceneFrame({
+  scene,
+  viewportSize,
+  padding = 32,
+}: CameraTargetForSceneFrameOptions): CameraTarget {
+  const availableWidth = Math.max(1, viewportSize.width - padding * 2);
+  const availableHeight = Math.max(1, viewportSize.height - padding * 2);
+  const scale = clampScale(Math.min(availableWidth / scene.width, availableHeight / scene.height));
+
+  return {
+    id: `${scene.id}-frame`,
+    x: scene.x + scene.width / 2,
+    y: scene.y + scene.height / 2,
+    scale,
+  };
+}
+
+export function sceneAtScreenPoint({
+  scenes,
+  viewport,
+  point,
+}: SceneAtScreenPointOptions): SceneDefinition | undefined {
+  const canvasPoint = screenPointToCanvasPoint({ viewport, point });
+
+  return [...scenes].reverse().find((scene) => {
+    return (
+      canvasPoint.x >= scene.x &&
+      canvasPoint.x <= scene.x + scene.width &&
+      canvasPoint.y >= scene.y &&
+      canvasPoint.y <= scene.y + scene.height
+    );
+  });
+}
+
 export function appendFrameToRoute(routeFrameIds: string[], frameId: string): string[] {
   if (routeFrameIds.includes(frameId)) {
     return routeFrameIds;
@@ -158,13 +187,8 @@ export function scaleBandForScale(scale: number): ScaleBand {
   return "detail";
 }
 
-export function motionPresetForName(name: CanvasMotionName): CanvasMotionPreset {
-  return motionPresets[name];
-}
-
 export function parseCanvasAddress(input: string): CanvasAddress {
   const params = new URLSearchParams(input.startsWith("?") ? input.slice(1) : input);
-  const motion = params.get("motion");
   const scaleParam = params.get("scale");
   const scale = scaleParam === null ? undefined : Number(scaleParam);
 
@@ -173,6 +197,5 @@ export function parseCanvasAddress(input: string): CanvasAddress {
     sceneId: params.get("scene") ?? undefined,
     frameId: params.get("frame") ?? undefined,
     scale: typeof scale === "number" && Number.isFinite(scale) ? scale : undefined,
-    motion: motion && isCanvasMotionName(motion) ? motion : undefined,
   };
 }

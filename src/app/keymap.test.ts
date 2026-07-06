@@ -20,6 +20,8 @@ describe("keymap", () => {
 
   it("maps chrome and palette toggles", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "\\" }))).toBe("chrome.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "c" }))).toBe("palette.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "C" }))).toBe("palette.toggle");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true }))).toBe("palette.toggle");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "K", ctrlKey: true }))).toBe("palette.toggle");
   });
@@ -28,7 +30,6 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("scene.create.summon");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("scene.frame.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBe("motion.summon");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "j" }))).toBe("jump.summon");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("summon.dismiss");
   });
@@ -51,5 +52,6 @@ describe("keymap", () => {
 
   it("returns null for unmapped keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Tab" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBeNull();
   });
 });

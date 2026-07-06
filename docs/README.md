@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-03
+updated: 2026-07-06
 ---
 # docs
 
@@ -11,6 +11,7 @@ The docs route active work and preserve decisions that should change the next ac
 
 ## Module Map
 
+- [charter.md](charter.md) - living product charter and current architectural bet
 - [canvas-language.md](canvas-language.md) - shared terms for canvas-native controls, camera movement, and browser evidence
 - [design](design/) - browsable design packages and visual system references
 - [canvas-native design system](design/canvas_native_controls/design-system/index.html) - current browsable design-system page

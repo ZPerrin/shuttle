@@ -7,16 +7,16 @@ import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { useViewportController } from "./canvas/useViewportController";
 import type { CameraTarget } from "./canvas/viewport";
+import { PresentationStage } from "./renderers/PresentationStage";
 import { workbenchStory } from "./story/workbenchStory";
 import type { SceneDefinition } from "./scenes/types";
 import {
   appendFrameToRoute,
   createSceneAtAttention,
-  frameViewportForScene,
   parseCanvasAddress,
   scaleBandForScale,
+  sceneAtScreenPoint,
   type CameraFrame,
-  type CanvasMotionName,
 } from "./workbench/canvasModel";
 
 const PRESENTATION_ID = "self-demo";
@@ -63,12 +63,16 @@ export function App() {
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [summon, setSummon] = useState<SummonKind | null>(null);
-  const [motion, setMotion] = useState<CanvasMotionName>("glide");
-  const [attentionPoint, setAttentionPoint] = useState(viewportCenter);
   const [activeSceneId, setActiveSceneId] = useState(initialFrames[0]?.sceneId ?? workbenchStory.scenes[0].id);
   const [activeFrameId, setActiveFrameId] = useState<string | undefined>(initialFrames[0]?.id);
   const [activeRouteIndex, setActiveRouteIndex] = useState(0);
+  const [stagedSceneId, setStagedSceneId] = useState<string | null>(null);
+  const attentionPointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
+
+  const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
+    attentionPointRef.current = point;
+  }, []);
 
   const cameraTargetsById = useMemo(() => {
     return new Map(cameraTargets.map((target) => [target.id, target] satisfies [string, CameraTarget]));
@@ -81,6 +85,28 @@ export function App() {
   const framedSceneIds = useMemo(() => {
     return Array.from(new Set(frames.map((frame) => frame.sceneId)));
   }, [frames]);
+
+  const stagedScene = useMemo(() => {
+    return stagedSceneId
+      ? scenes.find((scene) => scene.id === stagedSceneId)
+      : undefined;
+  }, [scenes, stagedSceneId]);
+
+  const stageScene = useCallback(
+    (scene: SceneDefinition) => {
+      const frame = frames.find((candidate) => candidate.sceneId === scene.id);
+      const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
+
+      setActiveSceneId(scene.id);
+      setActiveFrameId(frame?.id);
+      setStagedSceneId(scene.id);
+
+      if (routeIndex >= 0) {
+        setActiveRouteIndex(routeIndex);
+      }
+    },
+    [frames, routeFrameIds],
+  );
 
   const focusRouteFrameByIndex = useCallback(
     (nextIndex: number) => {
@@ -101,9 +127,15 @@ export function App() {
       setActiveRouteIndex(normalizedIndex);
       setActiveFrameId(frame.id);
       setActiveSceneId(frame.sceneId);
+
+      if (stagedSceneId) {
+        setStagedSceneId(frame.sceneId);
+        return;
+      }
+
       actions.focus(frame.target, viewportSize());
     },
-    [actions, framesById, routeFrameIds],
+    [actions, framesById, routeFrameIds, stagedSceneId],
   );
 
   const focusSceneById = useCallback(
@@ -114,6 +146,7 @@ export function App() {
         return;
       }
 
+      setStagedSceneId(null);
       setActiveSceneId(sceneId);
       setActiveFrameId(undefined);
       actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize());
@@ -131,6 +164,7 @@ export function App() {
 
       const routeIndex = routeFrameIds.indexOf(frameId);
 
+      setStagedSceneId(null);
       setActiveSceneId(frame.sceneId);
       setActiveFrameId(frame.id);
       setActiveRouteIndex(routeIndex >= 0 ? routeIndex : activeRouteIndex);
@@ -150,37 +184,46 @@ export function App() {
       const { scene, cameraTarget } = createSceneAtAttention({
         existingScenes: scenes,
         viewport,
-        attentionPoint,
+        attentionPoint: attentionPointRef.current,
         title,
       });
 
       setScenes((current) => [...current, scene]);
       setCameraTargets((current) => [...current, cameraTarget]);
+      setStagedSceneId(null);
       setActiveSceneId(scene.id);
       setActiveFrameId(undefined);
       setSummon(null);
       actions.focus(cameraTarget, viewportSize());
     },
-    [actions, attentionPoint, scenes, viewport],
+    [actions, scenes, viewport],
   );
 
-  const frameCurrentScene = useCallback(() => {
-    const scene = scenes.find((candidate) => candidate.id === activeSceneId);
+  const toggleFrameFocus = useCallback(() => {
+    if (stagedSceneId) {
+      setStagedSceneId(null);
+      return;
+    }
+
+    const sceneUnderPointer = sceneAtScreenPoint({
+      scenes,
+      viewport,
+      point: attentionPointRef.current,
+    });
+    const scene = sceneUnderPointer ?? scenes.find((candidate) => candidate.id === activeSceneId);
 
     if (!scene) {
       return;
     }
 
-    const frame = frameViewportForScene({
-      scene,
-      viewport,
-      viewportSize: viewportSize(),
-      frameNumber: frames.filter((candidate) => candidate.sceneId === activeSceneId).length + 1,
-    });
-
-    setFrames((current) => [...current, frame]);
-    setActiveFrameId(frame.id);
-  }, [activeSceneId, frames, scenes, viewport]);
+    stageScene(scene);
+  }, [
+    activeSceneId,
+    scenes,
+    stageScene,
+    stagedSceneId,
+    viewport,
+  ]);
 
   const appendCurrentFrameToRoute = useCallback(() => {
     if (!activeFrameId) {
@@ -208,10 +251,6 @@ export function App() {
           ? parseCanvasAddress(trimmedTarget)
           : parseCanvasAddress(`scene=${trimmedTarget}`);
 
-      if (address.motion) {
-        setMotion(address.motion);
-      }
-
       if (address.frameId) {
         focusFrameById(address.frameId, address.scale);
       } else if (framesById.has(trimmedTarget)) {
@@ -236,6 +275,7 @@ export function App() {
           return;
         case "canvas.reset":
           actions.reset();
+          setStagedSceneId(null);
           setActiveRouteIndex(0);
           setActiveFrameId(initialFrames[0]?.id);
           setActiveSceneId(initialFrames[0]?.sceneId ?? workbenchStory.scenes[0].id);
@@ -250,13 +290,10 @@ export function App() {
           setSummon("create-scene");
           return;
         case "scene.frame.current":
-          frameCurrentScene();
+          toggleFrameFocus();
           return;
         case "route.append.current":
           appendCurrentFrameToRoute();
-          return;
-        case "motion.summon":
-          setSummon("motion");
           return;
         case "jump.summon":
           setSummon("jump");
@@ -273,7 +310,7 @@ export function App() {
           return;
       }
     },
-    [actions, activeRouteIndex, appendCurrentFrameToRoute, focusRouteFrameByIndex, frameCurrentScene],
+    [actions, activeRouteIndex, appendCurrentFrameToRoute, focusRouteFrameByIndex, toggleFrameFocus],
   );
 
   useEffect(() => {
@@ -311,10 +348,6 @@ export function App() {
     hasAppliedInitialAddress.current = true;
     const address = parseCanvasAddress(window.location.search);
 
-    if (address.motion) {
-      setMotion(address.motion);
-    }
-
     if (address.frameId) {
       focusFrameById(address.frameId, address.scale);
       return;
@@ -335,9 +368,8 @@ export function App() {
     }
 
     params.set("scale", String(Math.round(viewport.scale * 100) / 100));
-    params.set("motion", motion);
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
-  }, [activeFrameId, activeSceneId, motion, viewport.scale]);
+  }, [activeFrameId, activeSceneId, viewport.scale]);
 
   return (
     <main className="app-shell" aria-label="Shuttle workbench">
@@ -347,32 +379,28 @@ export function App() {
         gestureActions={actions}
         activeSceneId={activeSceneId}
         framedSceneIds={framedSceneIds}
-        motion={motion}
         onAttentionPointChange={setAttentionPoint}
       />
       <WorkbenchChrome
         isVisible={isChromeVisible}
+        isCommandIndexOpen={isPaletteOpen}
+        onCommandIndexToggle={() => setPaletteOpen((current) => !current)}
         presentationId={PRESENTATION_ID}
         activeSceneId={activeSceneId}
         activeFrameId={activeFrameId}
         routeIndex={activeRouteIndex}
         routeTotal={routeFrameIds.length}
-        motion={motion}
         scaleBand={scaleBandForScale(viewport.scale)}
         viewport={viewport}
       />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <SummonSurface
         summon={summon}
-        motion={motion}
         onCreateScene={createScene}
-        onSetMotion={(nextMotion) => {
-          setMotion(nextMotion);
-          setSummon(null);
-        }}
         onJump={jumpToTarget}
         onDismiss={() => setSummon(null)}
       />
+      <PresentationStage scene={stagedScene} />
     </main>
   );
 }

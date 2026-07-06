@@ -11,7 +11,13 @@ export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
   }
 
   return (
-    <div className="command-palette" role="dialog" aria-label="Command palette" aria-modal="false">
+    <div
+      id="command-palette"
+      className="command-palette"
+      role="dialog"
+      aria-label="Command palette"
+      aria-modal="false"
+    >
       <div className="command-palette-list">
         {commandCatalog.map((command) => (
           <button

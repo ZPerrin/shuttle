@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-03
+updated: 2026-07-06
 ---
 # Shuttle
 
@@ -13,6 +13,10 @@ Shuttle treats the browser as the presentation runtime and the collaboration sur
 
 The durable investment is not a giant framework. It is the harness around the work: a repeatable way to run the preview, inspect the result, promote proven patterns into deterministic helpers, and keep the artifact easy to reshape.
 
+## Project Vision
+
+The living product charter is [docs/charter.md](docs/charter.md). It captures Shuttle's current north star: a tactile infinite-canvas map for authoring and a responsive fullscreen HTML stage for presenting.
+
 ## Module Map
 
 - [docs](docs/) - roadmap, project decisions, and durable working notes
@@ -23,10 +27,10 @@ Shuttle starts with React, TypeScript, and Vite for the app shell and authoring 
 
 The presentation layer is platform-first:
 
-- Design tokens are the source of truth for color, type, spacing, shape, elevation, and motion.
+- Design tokens are the source of truth for color, type, spacing, shape, and elevation.
 - Native CSS owns layout, responsive behavior, and simple transitions.
 - Web Animations API and View Transition API handle browser-native motion when runtime control or scene transitions need it.
-- Motion is the default React animation helper for layout and gesture ergonomics.
+- React animation helpers are opt-in tools for layout and gesture ergonomics once a scene earns them.
 - GSAP and Three.js are opt-in power tools for scenes that earn heavier choreography or 3D.
 
 ## Getting Started

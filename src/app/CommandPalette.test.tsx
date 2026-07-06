@@ -10,6 +10,22 @@ describe("CommandPalette", () => {
     expect(screen.getByRole("button", { name: /Reset canvas/i })).toBeInTheDocument();
   });
 
+  it("renders the implemented controls as a shortcut index", () => {
+    render(<CommandPalette isOpen onCommand={() => {}} />);
+
+    const index = screen.getByRole("dialog", { name: "Command palette" });
+
+    expect(index).toHaveTextContent("Command palette");
+    expect(index).toHaveTextContent("C");
+    expect(index).toHaveTextContent("Create scene");
+    expect(index).toHaveTextContent("N");
+    expect(index).toHaveTextContent("Toggle presentation stage");
+    expect(index).toHaveTextContent("F");
+    expect(index).toHaveTextContent("Route next");
+    expect(index).toHaveTextContent("R");
+    expect(index).not.toHaveTextContent("Set motion");
+  });
+
   it("renders nothing when closed", () => {
     const { container } = render(<CommandPalette isOpen={false} onCommand={() => {}} />);
 

@@ -17,3 +17,5 @@ Once the app exists, treat the live browser preview as the shared design surface
 
 ## Experiments
 
+- For ad-hoc MVP turns, start from the live browser state and ship the smallest visible slice before expanding into durable docs or broader plans.
+- On Windows, run Loom Bash helpers through WSL-style `/mnt/c/...` paths; if the sandbox blocks Bash, escalate the exact helper command instead of debugging the scripts first.

@@ -39,12 +39,6 @@ export const tokens = {
     panel: "0 20px 60px rgba(21, 23, 31, 0.12)",
     floating: "0 24px 80px rgba(21, 23, 31, 0.18)",
   },
-  motion: {
-    quick: "140ms",
-    standard: "240ms",
-    slow: "520ms",
-    ease: "cubic-bezier(0.2, 0, 0, 1)",
-  },
 } as const;
 
 export type ShuttleTokens = typeof tokens;

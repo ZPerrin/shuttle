@@ -38,6 +38,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "canvas.reset";
     case "\\":
       return "chrome.toggle";
+    case "c":
+    case "C":
+      return "palette.toggle";
     case "n":
     case "N":
       return "scene.create.summon";
@@ -47,9 +50,6 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "r":
     case "R":
       return "route.append.current";
-    case "m":
-    case "M":
-      return "motion.summon";
     case "j":
     case "J":
       return "jump.summon";

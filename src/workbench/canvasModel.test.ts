@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { SceneDefinition } from "../scenes/types";
 import {
   appendFrameToRoute,
+  cameraTargetForSceneFrame,
   createSceneAtAttention,
   frameViewportForScene,
-  motionPresetForName,
   parseCanvasAddress,
   scaleBandForScale,
+  sceneAtScreenPoint,
   screenPointToCanvasPoint,
 } from "./canvasModel";
 
@@ -77,6 +78,41 @@ describe("canvasModel", () => {
     });
   });
 
+  it("creates a camera target that fits a scene inside the viewport", () => {
+    expect(
+      cameraTargetForSceneFrame({
+        scene: originScene,
+        viewportSize: { width: 1200, height: 800 },
+        padding: 32,
+      }),
+    ).toEqual({
+      id: "origin-frame",
+      x: 480,
+      y: 270,
+      scale: 1.1833,
+    });
+  });
+
+  it("finds a scene under a screen point", () => {
+    const annotationScene: SceneDefinition = {
+      id: "annotation",
+      kind: "annotation",
+      x: 1200,
+      y: 120,
+      width: 720,
+      height: 420,
+      title: "Annotation",
+    };
+
+    expect(
+      sceneAtScreenPoint({
+        scenes: [originScene, annotationScene],
+        viewport: { x: -100, y: -40, scale: 0.5 },
+        point: { x: 560, y: 120 },
+      })?.id,
+    ).toBe("annotation");
+  });
+
   it("appends a frame to a route without duplicating an existing frame id", () => {
     expect(appendFrameToRoute(["origin-frame-001"], "origin-frame-002")).toEqual([
       "origin-frame-001",
@@ -94,19 +130,12 @@ describe("canvasModel", () => {
     expect(scaleBandForScale(2.25)).toBe("detail");
   });
 
-  it("defines the canvas-native motion presets", () => {
-    expect(motionPresetForName("snap")).toEqual({ name: "snap", durationMs: 120 });
-    expect(motionPresetForName("glide")).toEqual({ name: "glide", durationMs: 360 });
-    expect(motionPresetForName("drift")).toEqual({ name: "drift", durationMs: 900 });
-  });
-
   it("parses a URL-oriented canvas address", () => {
-    expect(parseCanvasAddress("?presentation=self-demo&scene=origin&frame=origin-frame-002&scale=0.85&motion=drift")).toEqual({
+    expect(parseCanvasAddress("?presentation=self-demo&scene=origin&frame=origin-frame-002&scale=0.85")).toEqual({
       presentationId: "self-demo",
       sceneId: "origin",
       frameId: "origin-frame-002",
       scale: 0.85,
-      motion: "drift",
     });
   });
 
@@ -116,7 +145,6 @@ describe("canvasModel", () => {
       sceneId: "origin",
       frameId: undefined,
       scale: undefined,
-      motion: undefined,
     });
   });
 });
