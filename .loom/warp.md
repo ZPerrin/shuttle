@@ -5,9 +5,7 @@ updated: 2026-07-06
 ---
 # warp - how we open work here
 
-Orient from `docs/roadmap.md` `## Now`, then pull module docs only when the task touches them.
-
-Ad-hoc product work branches from `master` as `feature/<slug>`. Use a worktree one level up at `../shuttle-worktrees/<slug>`, and work inside that checkout after it is created.
+start on a fresh feature branch like `feature/<slug>` - slug dirived from the skill call.
 
 Creative or feature work starts with the brainstorming skill before implementation. Keep the first self-demo concrete: build a real browser presentation experience, then extract framework surfaces only after repeated use proves the shape.
 
@@ -19,4 +17,3 @@ Once the app exists, treat the live browser preview as the shared design surface
 
 ## Experiments
 
-- Let weave file only concrete, testable workflow experiments here; retire them after they either become deterministic scripts or stop helping the next session start cleanly.

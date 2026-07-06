@@ -12,7 +12,7 @@ statuses = ["living", "hardened", "superseded", "ideation"]
 
 [warp]
 branch_convention = "feature/<slug>"
-worktree = "always"
+worktree = "harness"
 source_repo = "."
 source_branch = "master"
 
