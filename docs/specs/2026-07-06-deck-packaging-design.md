@@ -108,18 +108,23 @@ Dropping a folder into `decks/` registers it; no manual registration.
 
 ## Removing the prototype, standing up `demo`
 
-- Delete `src/story/workbenchStory.ts` and its test, and the placeholder rich scene
-  content that existed only to prototype the concept (the annotation-dashboard,
-  adoption-velocity chart, and media-embed bodies in `src/scenes/primitives.tsx`).
-- Keep the scene-rendering boundary (`SceneRenderer`, `DomSceneRenderer`,
-  `SceneDefinition`) and the `custom` open surface the demo scenes use; prune scene kinds
-  the `demo` deck does not use so the registry reflects the fresh start rather than
-  prototype residue.
+- Delete the prototype **deck**: `src/story/workbenchStory.ts` and its test. Realign the
+  two tests coupled to that deck's content — `src/App.test.tsx` (asserts the workbench
+  scene ids) and `src/renderers/PresentationStage.test.tsx` (imports `workbenchStory`) —
+  so the app is tested against an injected fixture deck / inline scene fixtures rather
+  than a shipped deck's evolving content.
+- Retain the scene-rendering substrate as dormant, deck-agnostic infrastructure:
+  `SceneRenderer`, `DomSceneRenderer`, `SceneDefinition`, the full `SceneKind` union, the
+  registry, and the primitive scene components + their styles. **Pruning the scene kinds
+  the demo does not use is deferred to the showcase slice**, which will know the demo's
+  exact kind usage. Keeping the union intact means `canvasModel.test.ts` (which uses
+  `kind: "annotation"` fixtures) is unaffected by this slice.
 - Create `decks/demo/` with its `deck.meta.json` and an `index.ts`. The `demo` deck's
   **scenes are authored in the showcase slice**; to keep the app loadable between the two
-  slices, this slice seeds `decks/demo/` with a minimal title scene that the showcase
+  slices, this slice seeds `decks/demo/` with a minimal `title` scene that the showcase
   slice expands. The two slices are therefore sequential: packaging first (convention,
-  loader, export, prototype removal, demo skeleton), showcase second (the five scenes).
+  loader, export, prototype-deck removal, demo skeleton), showcase second (the five
+  scenes, plus any kind pruning it earns).
 
 ## Static export
 
