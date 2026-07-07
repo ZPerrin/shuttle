@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-06
+updated: 2026-07-07
 ---
 # Shuttle
 
@@ -19,6 +19,7 @@ The living product charter is [docs/charter.md](docs/charter.md). It captures Sh
 
 ## Module Map
 
+- [decks](decks/) - shareable deck folders; each `decks/<id>/` holds a `deck.meta.json` sidecar and an `index.ts` of scenes, camera targets, and route
 - [docs](docs/) - roadmap, project decisions, and durable working notes
 
 ## Chosen Stack
@@ -42,4 +43,10 @@ npm install
 npm run dev
 ```
 
-The app opens as an infinite-canvas workbench. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `F` to toggle the presentation stage, `S` to stack/unstack the deck, `J` to jump by address, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.
+The app opens on the infinite canvas with the default `demo` deck. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `F` to toggle the presentation stage, `S` to stack/unstack the deck, `J` to jump by address, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.
+
+Decks live under [decks](decks/), one folder per deck; drop in a new `decks/<id>/` (with a `deck.meta.json` and `index.ts`) and it is discovered automatically. Load a specific deck with the `?deck=<id>` URL param. Produce a self-contained, shareable bundle with:
+
+```bash
+npm run export -- <deck-id>   # writes dist/decks/<deck-id>/, runnable on any static host
+```

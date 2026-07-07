@@ -1,15 +1,15 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-06
+updated: 2026-07-07
 ---
 # Shuttle Roadmap
 
 ## Now
 
-- Use the feature-distillation branch as the minimal collaborative deck surface: stack/unstack, click-fit, route through scenes, enter the fullscreen stage, and reopen exact URL-addressed canvas states.
-- Refine the minimal deck authoring controls around route order, camera path, and active-scene editing.
-- Decide whether the next slice should edit scene interiors, expose a route/map surface, or promote the richer data/media experiments into reusable scene fixtures.
+- Decks are now first-class filesystem folders under `decks/<id>/` (a `deck.meta.json` sidecar plus an `index.ts` of scenes/camera/route), discovered by `src/decks/registry.ts` via `import.meta.glob`, selected by a `?deck=` URL param (default `demo`), and exportable as a self-contained bundle with `npm run export -- <deck-id>`. See [specs/2026-07-06-deck-packaging-design.md](specs/2026-07-06-deck-packaging-design.md).
+- Next slice: build the `demo` deck's five showcase scenes per [specs/2026-07-06-showcase-deck-design.md](specs/2026-07-06-showcase-deck-design.md) — the argument for the browser substrate (live compute, explorable data, embedded tool, native motion).
+- Follow-ups the packaging slice deliberately deferred: prune the scene kinds the demo doesn't use (once its kind usage is fixed), the single-file `--inline` export, a deck-picker UI beyond URL selection, and File System Access API write-back so the UI can persist deck structure.
 
 ## Ideas
 
@@ -24,5 +24,5 @@ updated: 2026-07-06
 - Use each `weave` closeout to review `warp`, `weave`, and `weft` friction, then graduate repeated setup, review, or merge checks into scripts.
 - Presenter controls that expose route, camera, progress, and live edit hooks without crowding the canvas.
 - A small harness of scripts and skills that can generate, inspect, and tune presentation artifacts through the browser.
-- Export paths later: static site first, then image/PDF/video capture if the live artifact earns them.
+- Export paths: the self-contained static bundle shipped (`npm run export`); single-file HTML, then image/PDF/video capture, remain later options if the live artifact earns them.
 - URL-addressable canvas and stage locations so a user and Codex can reopen the same presentation, scene, frame, layout, view mode, position, and scale context.

@@ -1,7 +1,7 @@
 ---
 kind: spec
-status: living
-updated: 2026-07-06
+status: hardened
+updated: 2026-07-07
 ---
 # Deck packaging design
 
