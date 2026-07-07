@@ -27,6 +27,10 @@ import {
 
 const PRESENTATION_ID = "self-demo";
 const DEFAULT_OVERVIEW_SCALE = 0.5;
+// A drag emits a viewport change per pointer tick. Writing history on each one
+// trips Safari's ~100-writes-per-10s cap, which throws and unmounts the app.
+// Coalesce the URL sync with a trailing debounce so a drag lands one write.
+const URL_SYNC_DEBOUNCE_MS = 150;
 
 function viewportCenter() {
   return {
@@ -823,7 +827,18 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     params.set("x", String(Math.round(viewport.x)));
     params.set("y", String(Math.round(viewport.y)));
     params.set("scale", String(Math.round(viewport.scale * 100) / 100));
-    window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
+    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+
+    const timer = window.setTimeout(() => {
+      try {
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        // Last-resort guard: if a burst ever reaches the browser's history
+        // rate limit, skip this write. The next settled change resyncs the URL.
+      }
+    }, URL_SYNC_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
   }, [
     activeDeck,
     activeFrameId,
