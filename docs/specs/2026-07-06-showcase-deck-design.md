@@ -72,24 +72,29 @@ Rationale for not adding new `SceneKind`s (`simulation`, `tool`, …): the chart
 extract framework surfaces *after* repeated use proves the need. These are not yet
 proven reusable categories; `custom` is the intended open surface for exactly this.
 
+The showcase deck is authored as a deck folder under the convention defined in
+`2026-07-06-deck-packaging-design.md` (the deck-packaging slice). That slice, not this
+one, owns discovery, active-deck selection, and export; this spec owns the scenes.
+
 Files:
 
-- `src/scenes/showcase/` — one focused component per scene: `ThesisTitle.tsx`,
+- `decks/showcase/scenes/` — one focused component per scene: `ThesisTitle.tsx`,
   `CompoundingModel.tsx`, `ExplorableData.tsx`, `TokenPlayground.tsx`,
   `GenerativeField.tsx`. Each is a self-contained unit: what it does, how it is used
   (rendered as a scene's `content`), and what it depends on (props/tokens) are all
   legible without reading internals.
-- `src/story/showcaseStory.ts` — mirrors `workbenchStory`'s shape (`scenes`,
-  `cameraTargets`, `route`). Scenes are `custom`-kind, `CANVAS_SLIDE_SIZE`-sized, laid
-  out left-to-right along the canvas with per-scene camera targets.
-- `src/App.tsx` — swap the imported deck from `workbenchStory` to the showcase deck
-  (one-line change). `workbenchStory.ts` stays in the repo intact, so the original demo
-  is one line from returning.
+- `decks/showcase/index.ts` — exports the `Deck` (metadata + `scenes`, `cameraTargets`,
+  `route`). Scenes are `custom`-kind, `CANVAS_SLIDE_SIZE`-sized, laid out left-to-right
+  along the canvas with per-scene camera targets, with each rich component supplied as
+  the scene's `content`.
+- The app discovers this deck via the packaging slice's glob loader; it is reachable at
+  `?deck=showcase`. No `App.tsx` import swap is needed — deck selection is deck-driven,
+  not import-bound.
 - `src/styles/global.css` — add showcase styles following existing `.scene-*` /
   `.data-viz-*` conventions and design tokens.
 
-A deck **toggle** (switch between the workbench and showcase decks at runtime) is an
-obvious next slice but is intentionally out of scope here (YAGNI).
+Deck switching at runtime (a picker beyond URL selection) is owned by the packaging
+slice's follow-ups and is out of scope here.
 
 ## Interaction and accessibility
 
