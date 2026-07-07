@@ -1,0 +1,36 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "global.css"), "utf8");
+
+function blockFor(selector: string): string {
+  const start = css.indexOf(selector);
+  const end = css.indexOf("}", start);
+
+  return css.slice(start, end);
+}
+
+describe("global canvas CSS", () => {
+  it("keeps pointer-driven canvas motion direct instead of easing every transform update", () => {
+    const canvasPlaneBlock = blockFor(".canvas-plane {");
+
+    expect(canvasPlaneBlock).toContain("transition: none;");
+    expect(canvasPlaneBlock).not.toContain("transition: transform");
+  });
+
+  it("sizes scene content panels from the slide, not the browser viewport", () => {
+    const sceneContentBlock = blockFor(".scene > .scene-content,\n.scene > .scene-media {");
+
+    expect(sceneContentBlock).toContain("width: 100%;");
+    expect(sceneContentBlock).toContain("max-width: none;");
+    expect(sceneContentBlock).not.toContain("100vw");
+  });
+
+  it("keeps scene panel styles from overriding root scene shells", () => {
+    expect(css).not.toContain(".scene-content,\n.scene-media {");
+    expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");
+    expect(css).toContain(".scene > .scene-content,\n.scene > .scene-media {");
+  });
+});

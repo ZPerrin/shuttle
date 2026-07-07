@@ -1,7 +1,16 @@
-import { clampScale, type CameraTarget, type Point, type Size, type ViewportState } from "../canvas/viewport";
+import {
+  clampScale,
+  focusCameraTarget,
+  type CameraTarget,
+  type Point,
+  type Size,
+  type ViewportState,
+} from "../canvas/viewport";
 import type { SceneDefinition, SceneKind } from "../scenes/types";
 
 export type ScaleBand = "world" | "map" | "focus" | "detail";
+export type DeckLayoutMode = "free" | "stack" | "unstacked";
+export type CanvasViewMode = "stage";
 
 export type CameraFrame = {
   id: string;
@@ -14,6 +23,10 @@ export type CanvasAddress = {
   presentationId?: string;
   sceneId?: string;
   frameId?: string;
+  viewMode?: CanvasViewMode;
+  deckLayoutMode?: DeckLayoutMode;
+  x?: number;
+  y?: number;
   scale?: number;
 };
 
@@ -43,14 +56,49 @@ type CameraTargetForSceneFrameOptions = {
   padding?: number;
 };
 
+type ViewportForSceneAtScaleOptions = {
+  scene: SceneDefinition;
+  viewportSize: Size;
+  scale: number;
+};
+
+type CameraTargetForScenesOptions = {
+  scenes: SceneDefinition[];
+  viewportSize: Size;
+  id: string;
+  padding?: number;
+};
+
 type SceneAtScreenPointOptions = {
   scenes: SceneDefinition[];
   viewport: ViewportState;
   point: Point;
 };
 
-const DEFAULT_SCENE_WIDTH = 720;
-const DEFAULT_SCENE_HEIGHT = 420;
+type ArrangeScenesAsDeckStackOptions = {
+  scenes: SceneDefinition[];
+  anchor?: Point;
+  offset?: Point;
+  leadSceneId?: string;
+};
+
+type ArrangeScenesAsDeckRowOptions = {
+  scenes: SceneDefinition[];
+  origin?: Point;
+  gap?: number;
+};
+
+export const CANVAS_SLIDE_SIZE = {
+  width: 960,
+  height: 540,
+} as const;
+
+const DECK_STACK_OFFSET = {
+  x: 28,
+  y: 22,
+} as const;
+
+const DECK_ROW_GAP = 96;
 
 function numberCode(input: number): string {
   return input.toString().padStart(3, "0");
@@ -82,10 +130,10 @@ export function createSceneAtAttention({
     scene: {
       id,
       kind,
-      x: center.x - DEFAULT_SCENE_WIDTH / 2,
-      y: center.y - DEFAULT_SCENE_HEIGHT / 2,
-      width: DEFAULT_SCENE_WIDTH,
-      height: DEFAULT_SCENE_HEIGHT,
+      x: center.x - CANVAS_SLIDE_SIZE.width / 2,
+      y: center.y - CANVAS_SLIDE_SIZE.height / 2,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
       title: title.trim() || `Scene ${numberCode(sceneNumber)}`,
       eyebrow: "New scene",
       body: "A canvas-native scene created at the current attention point.",
@@ -98,6 +146,70 @@ export function createSceneAtAttention({
       scale: 0.9,
     },
   };
+}
+
+function asCanonicalSlide(scene: SceneDefinition): SceneDefinition {
+  return {
+    ...scene,
+    width: CANVAS_SLIDE_SIZE.width,
+    height: CANVAS_SLIDE_SIZE.height,
+  };
+}
+
+export function arrangeScenesAsDeckStack({
+  scenes,
+  anchor = { x: 0, y: 0 },
+  offset = DECK_STACK_OFFSET,
+  leadSceneId,
+}: ArrangeScenesAsDeckStackOptions): SceneDefinition[] {
+  const orderedSceneIds = carouselSceneIdsFromLead(scenes, leadSceneId);
+  const stackIndexBySceneId = new Map(
+    orderedSceneIds.map((sceneId, index) => [sceneId, index] satisfies [string, number]),
+  );
+
+  return scenes.map((scene, index) => ({
+    ...asCanonicalSlide(scene),
+    x: anchor.x + offset.x * (stackIndexBySceneId.get(scene.id) ?? index),
+    y: anchor.y + offset.y * (stackIndexBySceneId.get(scene.id) ?? index),
+  }));
+}
+
+export function carouselSceneIdsFromLead(
+  scenes: Pick<SceneDefinition, "id">[],
+  leadSceneId?: string,
+): string[] {
+  if (scenes.length === 0) {
+    return [];
+  }
+
+  const sceneIds = scenes.map((scene) => scene.id);
+  const leadIndex = leadSceneId ? sceneIds.indexOf(leadSceneId) : -1;
+  const startIndex = leadIndex >= 0 ? leadIndex : 0;
+
+  return [...sceneIds.slice(startIndex), ...sceneIds.slice(0, startIndex)];
+}
+
+export function carouselDepthForScene(
+  scenes: Pick<SceneDefinition, "id">[],
+  sceneId: string,
+  leadSceneId?: string,
+): number {
+  const orderedSceneIds = carouselSceneIdsFromLead(scenes, leadSceneId);
+  const index = orderedSceneIds.indexOf(sceneId);
+
+  return index >= 0 ? index : orderedSceneIds.length;
+}
+
+export function arrangeScenesAsDeckRow({
+  scenes,
+  origin = { x: 0, y: 0 },
+  gap = DECK_ROW_GAP,
+}: ArrangeScenesAsDeckRowOptions): SceneDefinition[] {
+  return scenes.map((scene, index) => ({
+    ...asCanonicalSlide(scene),
+    x: origin.x + index * (CANVAS_SLIDE_SIZE.width + gap),
+    y: origin.y,
+  }));
 }
 
 export function frameViewportForScene({
@@ -146,6 +258,54 @@ export function cameraTargetForSceneFrame({
   };
 }
 
+export function viewportForSceneAtScale({
+  scene,
+  viewportSize,
+  scale,
+}: ViewportForSceneAtScaleOptions): ViewportState {
+  return focusCameraTarget(
+    {
+      id: `${scene.id}-viewport`,
+      x: scene.x + scene.width / 2,
+      y: scene.y + scene.height / 2,
+      scale,
+    },
+    viewportSize,
+  );
+}
+
+export function cameraTargetForScenes({
+  scenes,
+  viewportSize,
+  id,
+  padding = 64,
+}: CameraTargetForScenesOptions): CameraTarget {
+  if (scenes.length === 0) {
+    return {
+      id,
+      x: 0,
+      y: 0,
+      scale: 1,
+    };
+  }
+
+  const minX = Math.min(...scenes.map((scene) => scene.x));
+  const minY = Math.min(...scenes.map((scene) => scene.y));
+  const maxX = Math.max(...scenes.map((scene) => scene.x + scene.width));
+  const maxY = Math.max(...scenes.map((scene) => scene.y + scene.height));
+  const boundsWidth = Math.max(1, maxX - minX);
+  const boundsHeight = Math.max(1, maxY - minY);
+  const availableWidth = Math.max(1, viewportSize.width - padding * 2);
+  const availableHeight = Math.max(1, viewportSize.height - padding * 2);
+
+  return {
+    id,
+    x: minX + boundsWidth / 2,
+    y: minY + boundsHeight / 2,
+    scale: clampScale(Math.min(availableWidth / boundsWidth, availableHeight / boundsHeight)),
+  };
+}
+
 export function sceneAtScreenPoint({
   scenes,
   viewport,
@@ -189,13 +349,26 @@ export function scaleBandForScale(scale: number): ScaleBand {
 
 export function parseCanvasAddress(input: string): CanvasAddress {
   const params = new URLSearchParams(input.startsWith("?") ? input.slice(1) : input);
+  const layoutParam = params.get("layout");
+  const viewParam = params.get("view");
+  const xParam = params.get("x");
+  const yParam = params.get("y");
   const scaleParam = params.get("scale");
+  const x = xParam === null ? undefined : Number(xParam);
+  const y = yParam === null ? undefined : Number(yParam);
   const scale = scaleParam === null ? undefined : Number(scaleParam);
 
   return {
     presentationId: params.get("presentation") ?? undefined,
     sceneId: params.get("scene") ?? undefined,
     frameId: params.get("frame") ?? undefined,
+    viewMode: viewParam === "stage" ? "stage" : undefined,
+    deckLayoutMode:
+      layoutParam === "free" || layoutParam === "stack" || layoutParam === "unstacked"
+        ? layoutParam
+        : undefined,
+    x: typeof x === "number" && Number.isFinite(x) ? x : undefined,
+    y: typeof y === "number" && Number.isFinite(y) ? y : undefined,
     scale: typeof scale === "number" && Number.isFinite(scale) ? scale : undefined,
   };
 }

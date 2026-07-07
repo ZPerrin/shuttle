@@ -12,11 +12,15 @@ This is Shuttle's shared language for visual work on the infinite canvas. Use th
 - `Canvas` - the shared spatial world that holds visible working surfaces.
 - `Presentation` - a constellation of scenes, frames, routes, notes, and supporting surfaces.
 - `Scene` - a rendered object on the canvas.
+- `Active Scene` - the scene that route, stage, and deck commands treat as the current subject.
 - `Frame` - a camera definition for looking at a scene or region.
 - `Presentation Stage` - a fullscreen HTML render context for presenting a scene.
 - `Route` - an ordered path through frames.
+- `Deck Layout` - the current spatial arrangement of scenes on the canvas.
+- `Stack Layout` - a deck layout where scenes overlap like cards and the active scene is visually on top.
+- `Unstacked Layout` - a deck layout where scenes sit in first-to-last order on a horizontal row.
 - `Scale Band` - a zoom range where different affordances become appropriate.
-- `Canvas Address` - a URL-addressable orientation to a presentation, scene or frame, and scale.
+- `Canvas Address` - a URL-addressable orientation to a presentation, scene or frame, deck layout, view mode, camera position, and scale.
 
 ## Scale Bands
 
@@ -36,11 +40,13 @@ Initial pilot actions:
 - `Create Scene` - summon scene creation at the current attention point.
 - `Toggle Presentation Stage` - promote the current scene into the fullscreen stage or return to the canvas.
 - `Route Next` - append the current frame to the active route.
+- `Stack/Unstack Deck` - toggle between card-stack and horizontal-row deck layouts while preserving active scene and zoom context.
+- `Click-Fit Scene` - click a physical scene on the canvas to activate it and fit its preview in the viewport.
 - `Jump` - orient to a scene, frame, presentation, or canvas address.
 
 ## Evidence Loop
 
 1. Perform a pilot action through the visible browser.
 2. Capture a screenshot.
-3. Read active presentation, scene, frame, route position, x, y, and scale.
+3. Read active presentation, scene, frame, route position, deck layout, view mode, x, y, and scale.
 4. Report the change using canvas-language terms.

@@ -9,23 +9,49 @@ type DragPoint = {
   y: number;
 };
 
+const DRAG_START_THRESHOLD = 4;
+
 export function useCanvasGestures(actions: GestureActions) {
   const activePointerIdRef = useRef<number | null>(null);
+  const startPointRef = useRef<DragPoint | null>(null);
   const lastPointRef = useRef<DragPoint | null>(null);
+  const isDraggingRef = useRef(false);
+  const captureTargetRef = useRef<HTMLElement | null>(null);
+
+  function capturePointer(target: HTMLElement, pointerId: number) {
+    if (!target.hasPointerCapture(pointerId)) {
+      target.setPointerCapture(pointerId);
+    }
+
+    captureTargetRef.current = target;
+  }
 
   function clearPointerState(target?: EventTarget | null) {
-    if (target instanceof Element && activePointerIdRef.current !== null && target.hasPointerCapture(activePointerIdRef.current)) {
-      target.releasePointerCapture(activePointerIdRef.current);
+    const captureTarget = captureTargetRef.current ?? (target instanceof HTMLElement ? target : null);
+
+    if (
+      captureTarget &&
+      activePointerIdRef.current !== null &&
+      captureTarget.hasPointerCapture(activePointerIdRef.current)
+    ) {
+      captureTarget.releasePointerCapture(activePointerIdRef.current);
     }
 
     activePointerIdRef.current = null;
+    startPointRef.current = null;
     lastPointRef.current = null;
+    isDraggingRef.current = false;
+    captureTargetRef.current = null;
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
     activePointerIdRef.current = event.pointerId;
-    lastPointRef.current = { x: event.clientX, y: event.clientY };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const point = { x: event.clientX, y: event.clientY };
+
+    startPointRef.current = point;
+    lastPointRef.current = point;
+    isDraggingRef.current = false;
+    captureTargetRef.current = null;
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
@@ -34,10 +60,24 @@ export function useCanvasGestures(actions: GestureActions) {
     }
 
     const nextPoint = { x: event.clientX, y: event.clientY };
+    const lastPoint = lastPointRef.current;
+
+    if (!isDraggingRef.current) {
+      const startPoint = startPointRef.current ?? lastPoint;
+      const dragDistance = Math.hypot(nextPoint.x - startPoint.x, nextPoint.y - startPoint.y);
+
+      if (dragDistance < DRAG_START_THRESHOLD) {
+        lastPointRef.current = nextPoint;
+        return;
+      }
+
+      isDraggingRef.current = true;
+      capturePointer(event.currentTarget, event.pointerId);
+    }
 
     actions.pan({
-      dx: nextPoint.x - lastPointRef.current.x,
-      dy: nextPoint.y - lastPointRef.current.y,
+      dx: nextPoint.x - lastPoint.x,
+      dy: nextPoint.y - lastPoint.y,
     });
 
     lastPointRef.current = nextPoint;

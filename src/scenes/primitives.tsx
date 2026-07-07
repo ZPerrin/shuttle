@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import type { SceneComponentProps } from "./types";
 
 function SceneBody({
@@ -16,14 +16,6 @@ function SceneBody({
       {scene.content ? <div className="scene-content">{scene.content}</div> : null}
     </section>
   );
-}
-
-function MediaBody({ content }: { content?: ReactNode }) {
-  if (!content) {
-    return null;
-  }
-
-  return <div className="scene-media">{content}</div>;
 }
 
 type DataVizMetric = {
@@ -178,8 +170,128 @@ export function TitleScene(props: SceneComponentProps) {
   return <SceneBody {...props} headingLevel="h1" />;
 }
 
+const ANNOTATION_FUNNEL = [
+  { label: "Qualified attention", value: "72k", width: 82 },
+  { label: "Demo starts", value: "31k", width: 54 },
+  { label: "Shared clips", value: "12k", width: 32 },
+];
+
+const ANNOTATION_SCENARIOS = [
+  {
+    label: "Scenario A",
+    lift: "+9%",
+    description: "Baseline narration with static context cards.",
+    confidence: "64%",
+  },
+  {
+    label: "Scenario B",
+    lift: "+18%",
+    description: "Live comparison callouts unlock the follow-up path.",
+    confidence: "81%",
+  },
+];
+
+function AnnotationExperiment({ scene }: SceneComponentProps) {
+  const [scenarioIndex, setScenarioIndex] = useState(0);
+  const scenario = ANNOTATION_SCENARIOS[scenarioIndex];
+
+  function runScenario() {
+    setScenarioIndex((current) => (current + 1) % ANNOTATION_SCENARIOS.length);
+  }
+
+  return (
+    <section className="scene scene-annotation scene-annotation-lab" role="region" aria-label={scene.title}>
+      {scene.eyebrow ? <p className="scene-eyebrow">{scene.eyebrow}</p> : null}
+      <h2>{scene.title}</h2>
+      {scene.body ? <p className="scene-body">{scene.body}</p> : null}
+      <div className="annotation-dashboard">
+        <figure className="annotation-panel annotation-funnel">
+          <figcaption>
+            <span>Audience movement</span>
+            <strong>Engagement funnel</strong>
+          </figcaption>
+          <svg role="img" aria-label="Engagement funnel chart" viewBox="0 0 420 220">
+            <g className="annotation-chart-grid" aria-hidden="true">
+              <line x1="86" y1="36" x2="386" y2="36" />
+              <line x1="86" y1="104" x2="386" y2="104" />
+              <line x1="86" y1="172" x2="386" y2="172" />
+            </g>
+            {ANNOTATION_FUNNEL.map((metric, index) => (
+              <g key={metric.label} className="annotation-funnel-row">
+                <text x="24" y={54 + index * 68}>
+                  {metric.label}
+                </text>
+                <rect x="154" y={28 + index * 68} width={metric.width * 2.4} height="34" rx="10" />
+                <text className="annotation-funnel-value" x={166 + metric.width * 2.4} y={51 + index * 68}>
+                  {metric.value}
+                </text>
+              </g>
+            ))}
+          </svg>
+        </figure>
+        <figure className="annotation-panel annotation-timeline">
+          <figcaption>
+            <span>Deck signal</span>
+            <strong>Narrative pulse</strong>
+          </figcaption>
+          <svg role="img" aria-label="Narrative signal timeline" viewBox="0 0 420 220">
+            <path
+              className="annotation-timeline-band"
+              d="M32 164 C88 90 128 148 182 104 C238 58 274 126 330 70 C362 38 386 56 404 42"
+              pathLength="1"
+            />
+            <path
+              className="annotation-timeline-fill"
+              d="M32 164 C88 90 128 148 182 104 C238 58 274 126 330 70 C362 38 386 56 404 42 L404 196 L32 196 Z"
+            />
+            <g className="annotation-timeline-points" aria-hidden="true">
+              <circle cx="92" cy="102" r="9" />
+              <circle cx="184" cy="104" r="9" />
+              <circle cx="330" cy="70" r="9" />
+            </g>
+          </svg>
+          <ol className="annotation-timeline-legend">
+            <li>Hook</li>
+            <li>Proof</li>
+            <li>Ask</li>
+          </ol>
+        </figure>
+        <div className="annotation-panel annotation-scenario">
+          <div className="annotation-scenario-topline">
+            <span>{scenario.label}</span>
+            <strong>{scenario.lift}</strong>
+          </div>
+          <p>{scenario.description}</p>
+          <dl>
+            <div>
+              <dt>Confidence</dt>
+              <dd>{scenario.confidence}</dd>
+            </div>
+            <div>
+              <dt>Next action</dt>
+              <dd>Route branch</dd>
+            </div>
+          </dl>
+          <button
+            type="button"
+            className="annotation-scenario-button"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              runScenario();
+            }}
+          >
+            Run scenario
+          </button>
+          {scene.content ? <p className="annotation-note">{scene.content}</p> : null}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function AnnotationScene(props: SceneComponentProps) {
-  return <SceneBody {...props} headingLevel="h2" />;
+  return <AnnotationExperiment {...props} />;
 }
 
 export function DataScene({ scene }: SceneComponentProps) {
@@ -200,7 +312,17 @@ export function MediaScene({ scene }: SceneComponentProps) {
       {scene.eyebrow ? <p className="scene-eyebrow">{scene.eyebrow}</p> : null}
       <h2>{scene.title}</h2>
       {scene.body ? <p className="scene-body">{scene.body}</p> : null}
-      <MediaBody content={scene.content} />
+      <div className="scene-media video-embed">
+        <iframe
+          title="Embedded YouTube video"
+          src="https://www.youtube-nocookie.com/embed/jNQXAC9IVRw?rel=0&modestbranding=1"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          loading="lazy"
+          referrerPolicy="strict-origin-when-cross-origin"
+        />
+        {scene.content ? <p>{scene.content}</p> : null}
+      </div>
       {scene.accent ? <div className="scene-accent">{scene.accent}</div> : null}
     </section>
   );

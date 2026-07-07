@@ -50,6 +50,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "r":
     case "R":
       return "route.append.current";
+    case "s":
+    case "S":
+      return "deck.stack.toggle";
     case "j":
     case "J":
       return "jump.summon";

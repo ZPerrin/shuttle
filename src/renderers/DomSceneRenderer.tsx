@@ -1,36 +1,51 @@
 import { getSceneComponent } from "../scenes/registry";
 import type { SceneDefinition } from "../scenes/types";
+import { carouselDepthForScene, type DeckLayoutMode } from "../workbench/canvasModel";
 
 type DomSceneRendererProps = {
   scenes: SceneDefinition[];
   activeSceneId?: string;
   framedSceneIds?: string[];
+  deckLayoutMode?: DeckLayoutMode;
 };
 
-export function DomSceneRenderer({ scenes, activeSceneId, framedSceneIds = [] }: DomSceneRendererProps) {
+export function DomSceneRenderer({
+  scenes,
+  activeSceneId,
+  framedSceneIds = [],
+  deckLayoutMode = "free",
+}: DomSceneRendererProps) {
   const framedSceneSet = new Set(framedSceneIds);
 
   return (
     <>
-      {scenes.map((scene) => {
+      {scenes.map((scene, index) => {
         const SceneComponent = getSceneComponent(scene.kind);
         const isActive = scene.id === activeSceneId;
         const isFramed = framedSceneSet.has(scene.id);
+        const deckLayoutClass =
+          deckLayoutMode === "free" ? "" : ` scene-node-deck-${deckLayoutMode}`;
+        const stackDepth =
+          deckLayoutMode === "stack"
+            ? carouselDepthForScene(scenes, scene.id, activeSceneId)
+            : index;
 
         return (
           <article
             key={scene.id}
             className={`scene-node${isActive ? " scene-node-active" : ""}${
               isFramed ? " scene-node-framed" : ""
-            }`}
+            }${deckLayoutClass}`}
             data-testid={`scene-node-${scene.id}`}
             data-scene-id={scene.id}
             data-active={isActive ? "true" : "false"}
             data-framed={isFramed ? "true" : "false"}
+            data-deck-layout={deckLayoutMode}
             style={{
               width: scene.width,
               height: scene.height,
               transform: `translate3d(${scene.x}px, ${scene.y}px, 0)`,
+              zIndex: deckLayoutMode === "stack" ? scenes.length - stackDepth : undefined,
             }}
           >
             {isFramed ? <span className="scene-frame-marker">Frame saved</span> : null}

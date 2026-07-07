@@ -23,6 +23,9 @@ describe("CommandPalette", () => {
     expect(index).toHaveTextContent("F");
     expect(index).toHaveTextContent("Route next");
     expect(index).toHaveTextContent("R");
+    expect(index).toHaveTextContent("Stack/unstack deck");
+    expect(index).toHaveTextContent("S");
+    expect(index).not.toHaveTextContent("Expand deck");
     expect(index).not.toHaveTextContent("Set motion");
   });
 

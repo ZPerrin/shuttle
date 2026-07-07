@@ -1,8 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
 
 describe("App canvas-native controls", () => {
+  beforeEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
   it("opens the command index from the chrome control and C hotkey", () => {
     render(<App />);
 
@@ -61,36 +65,271 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin");
   });
 
-  it("advances routes inside the fullscreen stage while preserving the map view", () => {
+  it("keeps staged route navigation aligned with the spatial camera and prior overview scale", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
+    );
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
+    fireEvent.click(screen.getByTestId("scene-node-data"), { clientX: 512, clientY: 384 });
+
+    expect(readout).toHaveTextContent("data");
+    expect(readout).toHaveTextContent("data-frame-001");
+    expect(readout).toHaveTextContent("Scale0.93");
+
     fireEvent.keyDown(window, { key: "f" });
 
-    const originStage = screen.getByTestId("presentation-stage");
-    expect(originStage).toHaveAttribute("data-scene-id", "origin");
+    const dataStage = screen.getByTestId("presentation-stage");
+    expect(dataStage).toHaveAttribute("data-scene-id", "data");
     expect(
-      within(originStage).getByRole("region", { name: "Infinite canvas workbench" }),
+      within(dataStage).getByRole("region", { name: "Data snapshots" }),
     ).toBeInTheDocument();
-    expect(readout).toHaveTextContent("origin");
-    expect(readout).toHaveTextContent("origin-frame-001");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    const customStage = screen.getByTestId("presentation-stage");
+    expect(customStage).toHaveAttribute("data-scene-id", "custom");
+    expect(
+      within(customStage).getByRole("region", { name: "Custom experiments" }),
+    ).toBeInTheDocument();
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("custom-frame-001");
+    expect(readout).toHaveTextContent("Scale0.93");
+    expect(window.location.search).toContain("scene=custom");
+    expect(window.location.search).toContain("view=stage");
+
+    fireEvent.keyDown(window, { key: "-" });
+
+    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "custom");
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("Scale0.57");
+    expect(readout).toHaveTextContent("X-2213");
+    expect(readout).toHaveTextContent("Y-9");
+    expect(window.location.search).toContain("scene=custom");
+    expect(window.location.search).toContain("view=stage");
+    expect(window.location.search).toContain("scale=0.57");
+  });
+
+  it("restores a staged presentation view from the canvas address", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=media&frame=media-frame-001&view=stage&layout=free&x=-2880&y=-46&scale=0.93",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const stage = screen.getByTestId("presentation-stage");
+
+    expect(stage).toHaveAttribute("data-scene-id", "media");
+    expect(within(stage).getByRole("region", { name: "Media moments" })).toBeInTheDocument();
+    expect(readout).toHaveTextContent("media");
+    expect(readout).toHaveTextContent("media-frame-001");
+    expect(readout).toHaveTextContent("X-2880");
+    expect(readout).toHaveTextContent("Y-46");
+    expect(readout).toHaveTextContent("Scale0.93");
+  });
+
+  it("toggles the deck between stack and horizontal unstack without changing scale", () => {
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const originNode = screen.getByTestId("scene-node-origin");
+    const annotationNode = screen.getByTestId("scene-node-annotation");
+
+    fireEvent.keyDown(window, { key: "s" });
+
+    expect(readout).toHaveTextContent("Layoutstack");
+    expect(originNode).toHaveAttribute("data-deck-layout", "stack");
+    expect(originNode).toHaveStyle({
+      width: "960px",
+      height: "540px",
+      transform: "translate3d(0px, 0px, 0)",
+    });
+    expect(annotationNode).toHaveStyle({
+      width: "960px",
+      height: "540px",
+      transform: "translate3d(28px, 22px, 0)",
+    });
     expect(readout).toHaveTextContent("Scale1");
+
+    fireEvent.keyDown(window, { key: "S" });
+
+    expect(readout).toHaveTextContent("Layoutunstacked");
+    expect(readout).toHaveTextContent("Scale1");
+    expect(originNode).toHaveAttribute("data-deck-layout", "unstacked");
+    expect(annotationNode).toHaveStyle({
+      width: "960px",
+      height: "540px",
+      transform: "translate3d(1056px, 0px, 0)",
+    });
+  });
+
+  it("projects the active slide to the top of the stack and advances stacked slides as a carousel", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=media&frame=media-frame-001&scale=1.54",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const mediaNode = screen.getByTestId("scene-node-media");
+    const customNode = screen.getByTestId("scene-node-custom");
+
+    expect(readout).toHaveTextContent("media");
+    expect(readout).toHaveTextContent("Scale1.54");
+
+    fireEvent.keyDown(window, { key: "s" });
+
+    expect(readout).toHaveTextContent("Layoutstack");
+    expect(readout).toHaveTextContent("media");
+    expect(mediaNode).toHaveStyle({
+      transform: "translate3d(0px, 0px, 0)",
+      zIndex: "5",
+    });
+
+    const stackedCameraTransform = canvasPlane.style.transform;
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
-    const annotationStage = screen.getByTestId("presentation-stage");
-    expect(annotationStage).toHaveAttribute("data-scene-id", "annotation");
-    expect(
-      within(annotationStage).getByRole("region", { name: "Annotation callouts" }),
-    ).toBeInTheDocument();
-    expect(readout).toHaveTextContent("annotation");
-    expect(readout).toHaveTextContent("annotation-frame-001");
-    expect(readout).toHaveTextContent("Scale1");
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("Scale1.54");
+    expect(customNode).toHaveStyle({
+      transform: "translate3d(0px, 0px, 0)",
+      zIndex: "5",
+    });
+    expect(canvasPlane.style.transform).toBe(stackedCameraTransform);
+  });
+
+  it("stages the active stacked slide even when the pointer is over a lower card", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const canvas = screen.getByRole("region", { name: "Infinite canvas" });
+
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("Layoutstack");
+
+    fireEvent.mouseMove(canvas, { clientX: 1573, clientY: 1104 });
+    fireEvent.keyDown(window, { key: "f" });
+
+    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "custom");
+    expect(readout).toHaveTextContent("custom");
+    expect(window.location.search).toContain("scene=custom");
+    expect(window.location.search).toContain("view=stage");
 
     fireEvent.keyDown(window, { key: "f" });
 
     expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(readout).toHaveTextContent("custom");
+    expect(window.location.search).toContain("scene=custom");
+  });
+
+  it("maps deck layout and camera position through the URL", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    expect(readout).toHaveTextContent("media");
+    expect(readout).toHaveTextContent("media-frame-001");
+    expect(readout).toHaveTextContent("Layoutstack");
+    expect(readout).toHaveTextContent("X120");
+    expect(readout).toHaveTextContent("Y-80");
+    expect(readout).toHaveTextContent("Scale1.54");
+    expect(window.location.search).toContain("layout=stack");
+    expect(window.location.search).toContain("x=120");
+    expect(window.location.search).toContain("y=-80");
+  });
+
+  it("advances the unstacked deck to the correct slide without changing zoom", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const beforeTransform = canvasPlane.style.transform;
+
+    expect(readout).toHaveTextContent("media");
+    expect(readout).toHaveTextContent("Layoutunstacked");
+    expect(readout).toHaveTextContent("Scale1.54");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("custom-frame-001");
+    expect(readout).toHaveTextContent("Layoutunstacked");
+    expect(readout).toHaveTextContent("Scale1.54");
+    expect(canvasPlane.style.transform).not.toBe(beforeTransform);
+    expect(window.location.search).toContain("scene=custom");
+    expect(window.location.search).toContain("scale=1.54");
+  });
+
+  it("clicks a physical slide to fit it in the canvas while activating its frame", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
+    );
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const beforeTransform = canvasPlane.style.transform;
+
+    expect(readout).toHaveTextContent("custom");
+    expect(readout).toHaveTextContent("Layoutunstacked");
+    expect(readout).toHaveTextContent("Scale0.44");
+
+    fireEvent.click(screen.getByTestId("scene-node-media"));
+
+    expect(readout).toHaveTextContent("media");
+    expect(readout).toHaveTextContent("media-frame-001");
+    expect(readout).toHaveTextContent("Layoutunstacked");
+    expect(readout).toHaveTextContent("Scale0.93");
+    expect(canvasPlane.style.transform).not.toBe(beforeTransform);
+    expect(window.location.search).toContain("scene=media");
+    expect(window.location.search).toContain("scale=0.93");
+  });
+
+  it("zooms out to the previous overview scale while keeping the active slide context", () => {
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("annotation");
     expect(readout).toHaveTextContent("Scale1");
+
+    fireEvent.keyDown(window, { key: "-" });
+
+    expect(readout).toHaveTextContent("annotation");
+    expect(readout).toHaveTextContent("Scale0.5");
+
+    fireEvent.keyDown(window, { key: "=" });
+    expect(readout).toHaveTextContent("Scale0.57");
+
+    fireEvent.keyDown(window, { key: "-" });
+    expect(readout).toHaveTextContent("Scale0.5");
   });
 });

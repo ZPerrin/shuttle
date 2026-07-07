@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import type { SceneDefinition } from "../scenes/types";
 import {
   appendFrameToRoute,
+  arrangeScenesAsDeckRow,
+  arrangeScenesAsDeckStack,
   cameraTargetForSceneFrame,
+  cameraTargetForScenes,
+  CANVAS_SLIDE_SIZE,
+  carouselSceneIdsFromLead,
   createSceneAtAttention,
   frameViewportForScene,
   parseCanvasAddress,
   scaleBandForScale,
   sceneAtScreenPoint,
   screenPointToCanvasPoint,
+  viewportForSceneAtScale,
 } from "./canvasModel";
 
 const originScene: SceneDefinition = {
@@ -42,10 +48,10 @@ describe("canvasModel", () => {
     expect(result.scene).toMatchObject({
       id: "scene-002",
       kind: "custom",
-      x: -60,
-      y: -85,
-      width: 720,
-      height: 420,
+      x: -180,
+      y: -145,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
       title: "Sketch camera control",
       eyebrow: "New scene",
     });
@@ -93,6 +99,20 @@ describe("canvasModel", () => {
     });
   });
 
+  it("creates a viewport centered on a scene at a requested scale", () => {
+    expect(
+      viewportForSceneAtScale({
+        scene: originScene,
+        viewportSize: { width: 1024, height: 768 },
+        scale: 0.5,
+      }),
+    ).toEqual({
+      x: 272,
+      y: 249,
+      scale: 0.5,
+    });
+  });
+
   it("finds a scene under a screen point", () => {
     const annotationScene: SceneDefinition = {
       id: "annotation",
@@ -123,6 +143,84 @@ describe("canvasModel", () => {
     ]);
   });
 
+  it("stacks scenes as canonical widescreen deck cards with visible offsets", () => {
+    const stackedScenes = arrangeScenesAsDeckStack({
+      scenes: [
+        originScene,
+        {
+          id: "annotation",
+          kind: "annotation",
+          x: 1200,
+          y: 80,
+          width: 720,
+          height: 420,
+          title: "Annotation",
+        },
+      ],
+      anchor: { x: 100, y: 200 },
+    });
+
+    expect(stackedScenes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))).toEqual([
+      { id: "origin", x: 100, y: 200, width: 960, height: 540 },
+      { id: "annotation", x: 128, y: 222, width: 960, height: 540 },
+    ]);
+  });
+
+  it("can stack scenes with the focused slide projected as the top card", () => {
+    const scenes: SceneDefinition[] = [
+      originScene,
+      { ...originScene, id: "annotation", title: "Annotation" },
+      { ...originScene, id: "media", title: "Media" },
+    ];
+    const stackedScenes = arrangeScenesAsDeckStack({
+      scenes,
+      anchor: { x: 100, y: 200 },
+      leadSceneId: "media",
+    });
+
+    expect(stackedScenes.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "origin", x: 128, y: 222 },
+      { id: "annotation", x: 156, y: 244 },
+      { id: "media", x: 100, y: 200 },
+    ]);
+    expect(carouselSceneIdsFromLead(scenes, "media")).toEqual([
+      "media",
+      "origin",
+      "annotation",
+    ]);
+  });
+
+  it("unstacks scenes into a horizontal deck row with canonical slide sizing", () => {
+    const unstackedScenes = arrangeScenesAsDeckRow({
+      scenes: [originScene, { ...originScene, id: "data", title: "Data" }],
+      origin: { x: -480, y: -270 },
+    });
+
+    expect(unstackedScenes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))).toEqual([
+      { id: "origin", x: -480, y: -270, width: 960, height: 540 },
+      { id: "data", x: 576, y: -270, width: 960, height: 540 },
+    ]);
+  });
+
+  it("creates an overview camera target for a laid out scene collection", () => {
+    expect(
+      cameraTargetForScenes({
+        scenes: [
+          { ...originScene, x: 0, y: 0 },
+          { ...originScene, id: "data", x: 1056, y: 0 },
+        ],
+        viewportSize: { width: 1280, height: 720 },
+        padding: 64,
+        id: "deck-row",
+      }),
+    ).toEqual({
+      id: "deck-row",
+      x: 1008,
+      y: 270,
+      scale: 0.5714,
+    });
+  });
+
   it("names scale bands from the current zoom level", () => {
     expect(scaleBandForScale(0.25)).toBe("world");
     expect(scaleBandForScale(0.55)).toBe("map");
@@ -131,10 +229,18 @@ describe("canvasModel", () => {
   });
 
   it("parses a URL-oriented canvas address", () => {
-    expect(parseCanvasAddress("?presentation=self-demo&scene=origin&frame=origin-frame-002&scale=0.85")).toEqual({
+    expect(
+      parseCanvasAddress(
+        "?presentation=self-demo&scene=origin&frame=origin-frame-002&view=stage&layout=stack&x=-120&y=84&scale=0.85",
+      ),
+    ).toEqual({
       presentationId: "self-demo",
       sceneId: "origin",
       frameId: "origin-frame-002",
+      viewMode: "stage",
+      deckLayoutMode: "stack",
+      x: -120,
+      y: 84,
       scale: 0.85,
     });
   });
@@ -144,6 +250,10 @@ describe("canvasModel", () => {
       presentationId: undefined,
       sceneId: "origin",
       frameId: undefined,
+      viewMode: undefined,
+      deckLayoutMode: undefined,
+      x: undefined,
+      y: undefined,
       scale: undefined,
     });
   });
