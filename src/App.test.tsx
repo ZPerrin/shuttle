@@ -257,6 +257,7 @@ describe("App canvas-native controls", () => {
     expect(window.location.search).toContain("layout=stack");
     expect(window.location.search).toContain("x=120");
     expect(window.location.search).toContain("y=-80");
+    expect(window.location.search).toContain("deck=workbench");
   });
 
   it("advances the unstacked deck to the correct slide without changing zoom", () => {
