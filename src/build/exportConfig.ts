@@ -1,0 +1,17 @@
+export type DeckBuildOptions = {
+  base: string;
+  outDir: string;
+  define: { __DEFAULT_DECK__: string };
+};
+
+const FALLBACK_DECK = "demo";
+
+export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions {
+  const deck = deckEnv && deckEnv.length > 0 ? deckEnv : undefined;
+
+  return {
+    base: deck ? "./" : "/",
+    outDir: deck ? `dist/decks/${deck}` : "dist",
+    define: { __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK) },
+  };
+}
