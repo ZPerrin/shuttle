@@ -7,13 +7,18 @@ updated: 2026-07-06
 
 ## Goal
 
-Prototype a second deck whose only job is to justify the substrate: to show what a
-browser-native presentation buys us over a static slide tool. The deck is an argument,
-not a widget reel. Each scene dramatizes exactly one irreducible advantage of building
-presentations on live HTML/JS.
+Build the `demo` deck — the single deck that ships with the repo — whose job is to
+justify the substrate: to show what a browser-native presentation buys us over a static
+slide tool. The deck is an argument, not a widget reel. Each scene dramatizes exactly one
+irreducible advantage of building presentations on live HTML/JS.
 
 This validates the charter bet — that a scene can use "the full expressiveness of the
 web" — with concrete, viewable evidence on the existing canvas + stage surface.
+
+The deck-folder convention, loader, and export this deck lives in are owned by the
+deck-packaging slice (`2026-07-06-deck-packaging-design.md`). That slice removes the
+earlier prototype and seeds `decks/demo/` with a minimal title scene; this slice expands
+`decks/demo/` into the five scenes below. Packaging is built first; this deck second.
 
 ## The argument
 
@@ -24,20 +29,21 @@ A web substrate gives a presentation four things a slide cannot:
 3. **A scene can contain real software**, not a screenshot of it.
 4. **Motion and atmosphere are native**, and can carry meaning rather than decorate.
 
-## Deck: "The slide is a program"
+## Deck `demo`: "The slide is a program"
 
 Five scenes, one per advantage plus a framing title. All dependency-free — SVG,
 Canvas 2D, CSS, and the Web Animations API only — honoring the charter's platform-first
 principle ("prefer platform primitives before libraries"). If it lands with no
-libraries, the bet holds.
+libraries, the bet holds. The deck's `deck.meta.json` carries
+`{ "id": "demo", "title": "The slide is a program", … }`.
 
 | # | Scene id | Name | What a slide can't do | Advantage |
 |---|----------|------|-----------------------|-----------|
-| 0 | `showcase-thesis` | Thesis title | A cover that's alive: a subtle pointer-reactive typographic/motion flourish, so the title itself proves the point | frame |
-| 1 | `showcase-model` | Compounding | Drag rate / horizon / starting-value sliders; a line chart and a big headline number recompute continuously | live compute |
-| 2 | `showcase-data` | Explorable data | Toggle series on/off, hover for tooltips, animate between two framings (e.g. cohorts) | explorable data |
-| 3 | `showcase-tokens` | Token playground | Drag hue / radius / spacing; a miniature UI (cards, buttons) restyles instantly. On-brand — tokens are Shuttle's source of truth | embedded tool |
-| 4 | `showcase-field` | Field | An ambient particle / flow field that reacts to the pointer, respecting `prefers-reduced-motion` | native motion |
+| 0 | `demo-thesis` | Thesis title | A cover that's alive: a subtle pointer-reactive typographic/motion flourish, so the title itself proves the point | frame |
+| 1 | `demo-model` | Compounding | Drag rate / horizon / starting-value sliders; a line chart and a big headline number recompute continuously | live compute |
+| 2 | `demo-data` | Explorable data | Toggle series on/off, hover for tooltips, animate between two framings (e.g. cohorts) | explorable data |
+| 3 | `demo-tokens` | Token playground | Drag hue / radius / spacing; a miniature UI (cards, buttons) restyles instantly. On-brand — tokens are Shuttle's source of truth | embedded tool |
+| 4 | `demo-field` | Field | An ambient particle / flow field that reacts to the pointer, respecting `prefers-reduced-motion` | native motion |
 
 ### Scene detail
 
@@ -72,24 +78,25 @@ Rationale for not adding new `SceneKind`s (`simulation`, `tool`, …): the chart
 extract framework surfaces *after* repeated use proves the need. These are not yet
 proven reusable categories; `custom` is the intended open surface for exactly this.
 
-The showcase deck is authored as a deck folder under the convention defined in
+The `demo` deck is authored as a deck folder under the convention defined in
 `2026-07-06-deck-packaging-design.md` (the deck-packaging slice). That slice, not this
-one, owns discovery, active-deck selection, and export; this spec owns the scenes.
+one, owns discovery, active-deck selection, and export; this spec owns the scenes. It
+expands the minimal `decks/demo/` skeleton the packaging slice creates.
 
 Files:
 
-- `decks/showcase/scenes/` — one focused component per scene: `ThesisTitle.tsx`,
+- `decks/demo/scenes/` — one focused component per scene: `ThesisTitle.tsx`,
   `CompoundingModel.tsx`, `ExplorableData.tsx`, `TokenPlayground.tsx`,
   `GenerativeField.tsx`. Each is a self-contained unit: what it does, how it is used
   (rendered as a scene's `content`), and what it depends on (props/tokens) are all
   legible without reading internals.
-- `decks/showcase/index.ts` — exports the `Deck` (metadata + `scenes`, `cameraTargets`,
-  `route`). Scenes are `custom`-kind, `CANVAS_SLIDE_SIZE`-sized, laid out left-to-right
-  along the canvas with per-scene camera targets, with each rich component supplied as
-  the scene's `content`.
-- The app discovers this deck via the packaging slice's glob loader; it is reachable at
-  `?deck=showcase`. No `App.tsx` import swap is needed — deck selection is deck-driven,
-  not import-bound.
+- `decks/demo/index.ts` — exports the deck **content** (`scenes`, `cameraTargets`,
+  `route`); descriptive metadata lives in `decks/demo/deck.meta.json`. Scenes are
+  `custom`-kind, `CANVAS_SLIDE_SIZE`-sized, laid out left-to-right along the canvas with
+  per-scene camera targets, with each rich component supplied as the scene's `content`.
+- The app discovers this deck via the packaging slice's glob loader; as the default deck
+  it loads with no URL param. No `App.tsx` import swap is needed — deck selection is
+  deck-driven, not import-bound.
 - `src/styles/global.css` — add showcase styles following existing `.scene-*` /
   `.data-viz-*` conventions and design tokens.
 
@@ -116,8 +123,9 @@ slice's follow-ups and is out of scope here.
   property on the preview subtree.
 - **Field** — test that the RAF loop is not started under reduced motion and that it is
   torn down on unmount (guard against leaks); no pixel assertions.
-- **Story** — test `showcaseStory` has one camera target and route entry per scene and
-  that every scene id is unique, mirroring existing story tests.
+- **Deck shape** — test the `demo` deck has one camera target and route entry per scene
+  and that every scene id is unique. (The deck-shape/catalog tests themselves are owned
+  by the packaging slice; this slice ensures `demo`'s content satisfies them.)
 
 ## Out of scope
 

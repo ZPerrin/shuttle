@@ -8,22 +8,25 @@ updated: 2026-07-06
 ## Goal
 
 Give decks a durable home on the filesystem so they are easy to share, extend, and
-load, without introducing a backend. Today there is one deck, hard-imported into
-`App.tsx` as an in-memory module (`workbenchStory`). This slice turns "a deck" into a
-first-class, encapsulated folder that the app discovers, and adds a static export that
-produces a self-contained artifact you can zip and send.
+load, without introducing a backend. This is a clean-slate formalization: the current
+prototype — a single deck hard-imported into `App.tsx` (`workbenchStory`) plus
+placeholder scene content — existed only to prove the concept. This slice removes it and
+defines what a deck artifact actually is and how it loads.
 
-Authoring stays React (scenes are components — the showcase scenes are unchanged). The
-scaffolding organizes decks and adds a portable output around that authoring model.
+The repo ships with exactly one deck, id `demo`, which is the default and the deck the
+showcase spec (`2026-07-06-showcase-deck-design.md`) builds out. Authoring stays React
+(scenes are components); this scaffolding organizes decks and adds a portable export
+around that model.
 
 ## Scope
 
-In scope: the deck-folder convention, a glob-based loader with a URL-selected active
-deck, migration of the existing deck(s) into the convention, and a static export command.
+In scope: the deck-folder convention (including a JSON metadata sidecar), a glob-based
+loader with a cheap catalog and a URL-selected active deck, removal of the prototype,
+a `demo` reference deck folder, and a static export command.
 
 Out of scope (deferred to their own slices): UI write-back of deck structure to disk
-(File System Access API), a deck-picker UI beyond URL selection, and any REST/dev
-write server. These are designed-for below but not built here.
+(File System Access API), a deck-picker UI beyond URL selection, and any REST/dev write
+server. These are designed-for below but not built here.
 
 ## No server, by construction
 
@@ -41,121 +44,130 @@ described locally on the FS" is literal and browsable:
 
 ```
 decks/
-  workbench/
-    index.ts          # exports the Deck
-    scenes/*.tsx      # rich scene components, when a deck has custom scenes
+  demo/
+    deck.meta.json    # authored descriptive metadata (pure data)
+    index.ts          # deck content: scenes + cameraTargets + route (imports scene components)
+    scenes/*.tsx      # rich scene components (custom scenes)
     assets/           # images/media referenced by scenes (optional)
-  showcase/
-    index.ts
-    scenes/ThesisTitle.tsx, CompoundingModel.tsx, ExplorableData.tsx,
-           TokenPlayground.tsx, GenerativeField.tsx
-    assets/
 ```
 
-Each `index.ts` exports one `Deck`:
+Metadata and code are split so a deck is self-describing without executing its code:
+
+- `deck.meta.json` — authored pure data, the catalog record and the single authority for
+  descriptive fields:
+
+  ```json
+  { "id": "demo", "title": "The slide is a program", "description": "…", "tags": [] }
+  ```
+
+  `id` is authoritative here and must equal the folder name (validated at load).
+
+- `index.ts` — exports the deck **content**: `{ scenes, cameraTargets, route }`. It
+  imports its own scene components for `custom` scenes and references shared registry
+  kinds by name for the rest. It does **not** restate `id`/`title` — those live in the
+  JSON, so no field has two authorities and nothing can drift.
+
+Types (`src/decks/types.ts`):
 
 ```ts
-type Deck = {
-  id: string;              // stable, unique; matches folder name
-  title: string;
-  description?: string;
-  scenes: SceneDefinition[];
-  cameraTargets: CameraTarget[];
-  route: string[];
-};
+type DeckMeta = { id: string; title: string; description?: string; tags?: string[] };
+type DeckContent = { scenes: SceneDefinition[]; cameraTargets: CameraTarget[]; route: string[] };
+type Deck = DeckMeta & DeckContent;   // merged at load, keyed by folder
 ```
-
-The `Deck` type lives in `src/decks/types.ts` and supersedes the ad-hoc
-`WorkbenchStory` type. A deck's `index.ts` imports its own scene components (for
-`custom`-kind scenes) and references shared registry kinds by name for the rest. This is
-the "metadata + wiring" per deck; it is human-authorable and type-checked.
 
 ## Loader
 
 `src/decks/registry.ts`:
 
-- `const modules = import.meta.glob('/decks/*/index.ts', { eager: true })` builds
-  `decks: Record<string, Deck>` keyed by `deck.id`.
-- Exports `deckList: Deck[]`, `getDeck(id): Deck | undefined`, and `DEFAULT_DECK_ID`.
-- Validates at module load that every discovered deck has a unique, non-empty `id`
-  matching its folder, and that `id`s do not collide (throw a clear error otherwise).
+- **Catalog (cheap, no scene code):**
+  `import.meta.glob('/decks/*/deck.meta.json', { eager: true })` → `deckCatalog: DeckMeta[]`.
+  This is the payoff of the sidecar: titles/descriptions are readable without importing
+  any scene component, so a future picker can list decks without pulling their code.
+- **Content:** `import.meta.glob('/decks/*/index.ts', { eager: true })` → merged with the
+  catalog by folder into `Record<string, Deck>`. Eager keeps `App` synchronous, which is
+  fine with one shipped deck. Switching content to lazy (`{ eager: false }`) so only the
+  active deck's code loads is a mechanical change the sidecar already enables; deferred
+  until multiple heavy decks exist.
+- Exports `deckCatalog`, `getDeck(id): Deck | undefined`, and `DEFAULT_DECK_ID = 'demo'`.
+- Validates at load that every deck id is unique, non-empty, equals its folder name, and
+  that each `deck.meta.json` parses — throwing a clear error otherwise.
 
-No server, no manual registration — dropping a folder into `decks/` registers it.
+Dropping a folder into `decks/` registers it; no manual registration.
 
 ## App wiring
 
 - `App.tsx` stops importing `workbenchStory`. It resolves the **active deck** from a
-  `deck` URL query param (`?deck=showcase`), falling back to `DEFAULT_DECK_ID`
-  (`workbench`). This reuses the existing URL-addressing bet; deck id joins scene, frame,
-  layout, view mode, camera, and scale as addressable context.
-- The active `Deck` seeds `scenes`, `cameraTargets`, `frames`, and `route` state exactly
-  as `workbenchStory` does today. Where `App.tsx` currently derives `initialFrames` from
-  `workbenchStory` at module scope, that derivation moves inside the component (or a
-  helper keyed by the active deck) so it is deck-driven rather than import-bound.
-- A deck **picker UI** and a command-palette entry to switch decks are natural follow-ups
-  and are out of scope; URL selection is enough for this slice.
+  `deck` URL query param (`?deck=demo`), falling back to `DEFAULT_DECK_ID` (`demo`), and
+  seeds `scenes`, `cameraTargets`, `frames`, and `route` from that `Deck` exactly as it
+  seeds from `workbenchStory` today. Deck id joins the existing URL-addressable context
+  (scene, frame, layout, view mode, camera, scale).
+- The module-scope `initialFrames` derivation (currently bound to `workbenchStory`) moves
+  to be keyed off the active deck.
+- A deck **picker UI** / command-palette entry is a natural follow-up and is out of
+  scope; URL selection is enough here.
 
-## Migration
+## Removing the prototype, standing up `demo`
 
-- `src/story/workbenchStory.ts` → `decks/workbench/index.ts`, re-exported as a `Deck`
-  (add `id`, `title`, optional `description`). Its scenes reference the existing registry
-  kinds; no scene components move, because the workbench uses registry primitives, not
-  custom components.
-- The showcase deck (from `2026-07-06-showcase-deck-design.md`) is authored directly in
-  `decks/showcase/` under this convention rather than in `src/scenes/showcase/`. That
-  spec's Architecture section is amended to point here.
-- Update imports/tests that referenced `workbenchStory` (`App.tsx`, story tests) to the
-  new location and `Deck` shape.
+- Delete `src/story/workbenchStory.ts` and its test, and the placeholder rich scene
+  content that existed only to prototype the concept (the annotation-dashboard,
+  adoption-velocity chart, and media-embed bodies in `src/scenes/primitives.tsx`).
+- Keep the scene-rendering boundary (`SceneRenderer`, `DomSceneRenderer`,
+  `SceneDefinition`) and the `custom` open surface the demo scenes use; prune scene kinds
+  the `demo` deck does not use so the registry reflects the fresh start rather than
+  prototype residue.
+- Create `decks/demo/` with its `deck.meta.json` and an `index.ts`. The `demo` deck's
+  **scenes are authored in the showcase slice**; to keep the app loadable between the two
+  slices, this slice seeds `decks/demo/` with a minimal title scene that the showcase
+  slice expands. The two slices are therefore sequential: packaging first (convention,
+  loader, export, prototype removal, demo skeleton), showcase second (the five scenes).
 
 ## Static export
 
-`npm run export -- <deck-id>` produces a self-contained, shareable bundle:
+`npm run export -- <deck-id>` (defaulting to `demo`) produces a self-contained bundle:
 
-- A small Node script (`scripts/export-deck.mjs`) sets `SHUTTLE_DECK=<deck-id>` and runs
+- A Node script (`scripts/export-deck.mjs`) sets `SHUTTLE_DECK=<deck-id>` and runs
   `vite build` into `dist/decks/<deck-id>/`.
-- `vite.config.ts` reads `SHUTTLE_DECK`. When set, it builds with `base: './'` (relative,
-  host-agnostic asset paths) and a `define` (`__DEFAULT_DECK__`) so the built app boots
-  straight into that deck with no URL param needed.
-- The output folder (`index.html` + `assets/`) is the zip: it runs on any static host,
-  including `npm run preview` or a one-line static server. This is the reliable share
-  path.
+- `vite.config.ts` reads `SHUTTLE_DECK`. When set, it builds with `base: './'`
+  (relative, host-agnostic asset paths) and a `define` (`__DEFAULT_DECK__`) so the built
+  app boots straight into that deck with no URL param. The deck's authored
+  `deck.meta.json` ships in the bundle, so the shared artifact is self-describing.
+- The output folder (`index.html` + assets) runs on any static host, including
+  `npm run preview`. This is the reliable share path.
 - **Single-file upgrade (recommended, small):** an `--inline` flag adds
-  `vite-plugin-singlefile` (build-time devDependency) to emit one self-contained
-  `.html`. This guarantees the "email it, double-click to open" experience for
-  non-technical recipients, since it removes the multi-file `file://` module-loading
-  caveat. The dependency is justified because frictionless sharing is the point of this
-  slice; without `--inline`, sharing still works via any static host.
+  `vite-plugin-singlefile` (build-time devDependency) to emit one self-contained `.html`,
+  guaranteeing the "email it, double-click to open" experience. Justified because
+  frictionless sharing is the point of this slice; without `--inline`, sharing still
+  works via any static host.
 
 Dev (`vite dev`) and test (`vitest`) behavior are unchanged — the `base`/`define`
 overrides apply only when `SHUTTLE_DECK` is set for an export build.
 
 ## Sharing model (what a recipient needs)
 
-Two tiers, both satisfied here:
-
 - **View/present:** the exported bundle from `npm run export`. Self-contained
   html/js/css; recipient needs only a browser (single-file) or any static host (folder).
-  Read-only.
+  Carries `deck.meta.json`, so it is self-describing. Read-only.
 - **Extend/edit:** the source deck folder under `decks/`. Recipient drops it into their
-  Shuttle checkout and runs the app; it is discovered automatically. Editing scene
-  internals needs the project because scenes are React components.
+  Shuttle checkout and it is discovered automatically. Editing scene internals needs the
+  project because scenes are React components.
 
 ## Testing
 
-- **Registry** — a test that the glob loader discovers the migrated decks, that ids are
-  unique and match folder names, and that `getDeck`/`DEFAULT_DECK_ID` resolve.
-- **Deck shape** — per-deck test (migrated from the existing story test) that each deck
-  has one camera target and one route entry per scene and unique scene ids.
-- **Active-deck resolution** — test that a `deck` URL param selects the matching deck and
-  that an unknown/absent param falls back to `DEFAULT_DECK_ID`.
-- **Export config** — a unit test that `vite.config` applies `base: './'` and the
-  `__DEFAULT_DECK__` define when `SHUTTLE_DECK` is set, and leaves defaults otherwise.
-  (No full build in the test suite.)
+- **Catalog** — the loader discovers `demo`'s `deck.meta.json`; the catalog is readable
+  (title/description present) without importing scene code; ids are unique and equal
+  folder names.
+- **Deck shape** — `demo` has one camera target and one route entry per scene, with
+  unique scene ids.
+- **Active-deck resolution** — a `deck` URL param selects the matching deck; an
+  unknown/absent param falls back to `DEFAULT_DECK_ID`.
+- **Export config** — `vite.config` applies `base: './'` and the `__DEFAULT_DECK__`
+  define when `SHUTTLE_DECK` is set, and leaves defaults otherwise. (No full build in the
+  suite.)
 
-## Open questions
+## Resolved decisions
 
-- Should the default deck stay `workbench`, or switch to `showcase` once it lands? Kept
-  as `workbench` here to preserve current behavior; trivially changed via
-  `DEFAULT_DECK_ID`.
-- Do decks ever need a pure-JSON metadata sidecar (`deck.meta.json`) for external tooling,
-  or is the typed `index.ts` sufficient? Deferred until an external consumer exists.
+- **Default deck:** `demo`, which ships with the repo and is built out by the showcase
+  slice. Replaces the prototype `workbench` entirely.
+- **Metadata:** an authored `deck.meta.json` sidecar per deck is the source of truth for
+  descriptive fields and the catalog, keeping metadata readable without executing scene
+  code and self-describing inside shared bundles.
