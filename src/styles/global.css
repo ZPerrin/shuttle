@@ -219,6 +219,17 @@ select {
   align-items: stretch;
 }
 
+.scene-custom .scene-content {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.scene-custom .scene-content > * {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .data-viz {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
