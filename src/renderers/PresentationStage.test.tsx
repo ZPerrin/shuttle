@@ -36,6 +36,41 @@ describe("PresentationStage", () => {
     expect(within(stage).getByText("Share rate")).toBeInTheDocument();
   });
 
+  it("renders the annotation scene as a dense interactive data story", () => {
+    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "annotation");
+
+    render(<PresentationStage scene={scene} />);
+
+    const stage = screen.getByRole("region", { name: "Presentation stage" });
+    const annotationScene = within(stage).getByRole("region", { name: "Annotation callouts" });
+
+    expect(
+      within(annotationScene).getByRole("img", { name: "Engagement funnel chart" }),
+    ).toBeInTheDocument();
+    expect(
+      within(annotationScene).getByRole("img", { name: "Narrative signal timeline" }),
+    ).toBeInTheDocument();
+    expect(within(annotationScene).getByText("Qualified attention")).toBeInTheDocument();
+    expect(within(annotationScene).getByText("Scenario A")).toBeInTheDocument();
+
+    fireEvent.click(within(annotationScene).getByRole("button", { name: "Run scenario" }));
+
+    expect(within(annotationScene).getByText("Scenario B")).toBeInTheDocument();
+    expect(within(annotationScene).getByText("+18%")).toBeInTheDocument();
+  });
+
+  it("renders the media scene with an embedded YouTube player", () => {
+    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "media");
+
+    render(<PresentationStage scene={scene} />);
+
+    const stage = screen.getByRole("region", { name: "Presentation stage" });
+    const iframe = within(stage).getByTitle("Embedded YouTube video");
+
+    expect(iframe).toHaveAttribute("src", expect.stringContaining("youtube-nocookie.com/embed"));
+    expect(iframe).toHaveAttribute("allowfullscreen");
+  });
+
   it("swaps chart data inside the fullscreen stage", () => {
     const scene = workbenchStory.scenes.find((candidate) => candidate.id === "data");
 

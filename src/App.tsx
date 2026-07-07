@@ -12,14 +12,20 @@ import { workbenchStory } from "./story/workbenchStory";
 import type { SceneDefinition } from "./scenes/types";
 import {
   appendFrameToRoute,
+  arrangeScenesAsDeckRow,
+  arrangeScenesAsDeckStack,
+  cameraTargetForSceneFrame,
   createSceneAtAttention,
   parseCanvasAddress,
   scaleBandForScale,
   sceneAtScreenPoint,
+  viewportForSceneAtScale,
   type CameraFrame,
+  type DeckLayoutMode,
 } from "./workbench/canvasModel";
 
 const PRESENTATION_ID = "self-demo";
+const DEFAULT_OVERVIEW_SCALE = 0.5;
 
 function viewportCenter() {
   return {
@@ -33,6 +39,103 @@ function viewportSize() {
     width: window.innerWidth,
     height: window.innerHeight,
   };
+}
+
+function sceneCenter(scene: SceneDefinition) {
+  return {
+    x: scene.x + scene.width / 2,
+    y: scene.y + scene.height / 2,
+  };
+}
+
+function viewportPreservingScenePosition({
+  beforeScene,
+  afterScene,
+  viewport,
+}: {
+  beforeScene?: SceneDefinition;
+  afterScene?: SceneDefinition;
+  viewport: { x: number; y: number; scale: number };
+}) {
+  if (!beforeScene || !afterScene) {
+    return viewport;
+  }
+
+  const beforeCenter = sceneCenter(beforeScene);
+  const afterCenter = sceneCenter(afterScene);
+  const screenPoint = {
+    x: viewport.x + beforeCenter.x * viewport.scale,
+    y: viewport.y + beforeCenter.y * viewport.scale,
+  };
+
+  return {
+    x: screenPoint.x - afterCenter.x * viewport.scale,
+    y: screenPoint.y - afterCenter.y * viewport.scale,
+    scale: viewport.scale,
+  };
+}
+
+function layoutScenesForDeckMode({
+  scenes,
+  mode,
+  leadSceneId,
+}: {
+  scenes: SceneDefinition[];
+  mode: DeckLayoutMode;
+  leadSceneId?: string;
+}) {
+  if (mode === "stack") {
+    return arrangeScenesAsDeckStack({ scenes, leadSceneId });
+  }
+
+  if (mode === "unstacked") {
+    return arrangeScenesAsDeckRow({ scenes });
+  }
+
+  return scenes;
+}
+
+function cameraTargetsForScenes(scenes: SceneDefinition[], size: { width: number; height: number }) {
+  return scenes.map((scene) => {
+    const target = cameraTargetForSceneFrame({
+      scene,
+      viewportSize: size,
+      padding: 64,
+    });
+
+    return {
+      ...target,
+      id: scene.id,
+    };
+  });
+}
+
+function framesForScenes(
+  frames: CameraFrame[],
+  scenesById: Map<string, SceneDefinition>,
+  size: { width: number; height: number },
+) {
+  return frames.map((frame) => {
+    const scene = scenesById.get(frame.sceneId);
+
+    if (!scene) {
+      return frame;
+    }
+
+    const target = cameraTargetForSceneFrame({
+      scene,
+      viewportSize: size,
+      padding: 64,
+    });
+
+    return {
+      ...frame,
+      target: {
+        ...target,
+        id: frame.id,
+      },
+    };
+  });
 }
 
 function frameLabelForScene(scene: SceneDefinition): string {
@@ -55,7 +158,7 @@ const initialFrames: CameraFrame[] = workbenchStory.cameraTargets.map((target) =
 });
 
 export function App() {
-  const { viewport, actions } = useViewportController();
+  const { viewport, actions, setViewportImmediately } = useViewportController();
   const [scenes, setScenes] = useState(workbenchStory.scenes);
   const [cameraTargets, setCameraTargets] = useState(workbenchStory.cameraTargets);
   const [frames, setFrames] = useState(initialFrames);
@@ -63,12 +166,14 @@ export function App() {
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [summon, setSummon] = useState<SummonKind | null>(null);
+  const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>("free");
   const [activeSceneId, setActiveSceneId] = useState(initialFrames[0]?.sceneId ?? workbenchStory.scenes[0].id);
   const [activeFrameId, setActiveFrameId] = useState<string | undefined>(initialFrames[0]?.id);
   const [activeRouteIndex, setActiveRouteIndex] = useState(0);
   const [stagedSceneId, setStagedSceneId] = useState<string | null>(null);
   const attentionPointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
+  const previousOverviewScaleRef = useRef<number | null>(null);
 
   const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
     attentionPointRef.current = point;
@@ -129,13 +234,64 @@ export function App() {
       setActiveSceneId(frame.sceneId);
 
       if (stagedSceneId) {
+        const size = viewportSize();
+
         setStagedSceneId(frame.sceneId);
+
+        if (deckLayoutMode === "stack") {
+          const nextScenes = arrangeScenesAsDeckStack({
+            scenes,
+            leadSceneId: frame.sceneId,
+          });
+          const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+          const scene = nextScenesById.get(frame.sceneId);
+
+          setScenes(nextScenes);
+          setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+          setFrames((current) => framesForScenes(current, nextScenesById, size));
+
+          if (scene) {
+            setViewportImmediately(
+              viewportForSceneAtScale({
+                scene,
+                scale: viewport.scale,
+                viewportSize: size,
+              }),
+            );
+          }
+          return;
+        }
+
+        actions.focus({ ...frame.target, scale: viewport.scale }, size);
         return;
       }
 
-      actions.focus(frame.target, viewportSize());
+      if (deckLayoutMode === "stack") {
+        const size = viewportSize();
+        const nextScenes = arrangeScenesAsDeckStack({
+          scenes,
+          leadSceneId: frame.sceneId,
+        });
+        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+
+        setScenes(nextScenes);
+        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+        setFrames((current) => framesForScenes(current, nextScenesById, size));
+        return;
+      }
+
+      actions.focus({ ...frame.target, scale: viewport.scale }, viewportSize());
     },
-    [actions, framesById, routeFrameIds, stagedSceneId],
+    [
+      actions,
+      deckLayoutMode,
+      framesById,
+      routeFrameIds,
+      scenes,
+      setViewportImmediately,
+      stagedSceneId,
+      viewport.scale,
+    ],
   );
 
   const focusSceneById = useCallback(
@@ -149,9 +305,35 @@ export function App() {
       setStagedSceneId(null);
       setActiveSceneId(sceneId);
       setActiveFrameId(undefined);
+
+      if (deckLayoutMode === "stack") {
+        const size = viewportSize();
+        const nextScenes = arrangeScenesAsDeckStack({
+          scenes,
+          leadSceneId: sceneId,
+        });
+        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+        const scene = nextScenesById.get(sceneId);
+
+        setScenes(nextScenes);
+        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+        setFrames((current) => framesForScenes(current, nextScenesById, size));
+
+        if (scene) {
+          setViewportImmediately(
+            viewportForSceneAtScale({
+              scene,
+              scale: scale ?? viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
       actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize());
     },
-    [actions, cameraTargetsById],
+    [actions, cameraTargetsById, deckLayoutMode, scenes, setViewportImmediately, viewport.scale],
   );
 
   const focusFrameById = useCallback(
@@ -168,6 +350,32 @@ export function App() {
       setActiveSceneId(frame.sceneId);
       setActiveFrameId(frame.id);
       setActiveRouteIndex(routeIndex >= 0 ? routeIndex : activeRouteIndex);
+
+      if (deckLayoutMode === "stack") {
+        const size = viewportSize();
+        const nextScenes = arrangeScenesAsDeckStack({
+          scenes,
+          leadSceneId: frame.sceneId,
+        });
+        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+        const scene = nextScenesById.get(frame.sceneId);
+
+        setScenes(nextScenes);
+        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+        setFrames((current) => framesForScenes(current, nextScenesById, size));
+
+        if (scene) {
+          setViewportImmediately(
+            viewportForSceneAtScale({
+              scene,
+              scale: scale ?? viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
       actions.focus(
         {
           ...frame.target,
@@ -176,7 +384,16 @@ export function App() {
         viewportSize(),
       );
     },
-    [actions, activeRouteIndex, framesById, routeFrameIds],
+    [
+      actions,
+      activeRouteIndex,
+      deckLayoutMode,
+      framesById,
+      routeFrameIds,
+      scenes,
+      setViewportImmediately,
+      viewport.scale,
+    ],
   );
 
   const createScene = useCallback(
@@ -193,6 +410,7 @@ export function App() {
       setStagedSceneId(null);
       setActiveSceneId(scene.id);
       setActiveFrameId(undefined);
+      setDeckLayoutMode("free");
       setSummon(null);
       actions.focus(cameraTarget, viewportSize());
     },
@@ -205,12 +423,15 @@ export function App() {
       return;
     }
 
+    const activeScene = scenes.find((candidate) => candidate.id === activeSceneId);
     const sceneUnderPointer = sceneAtScreenPoint({
       scenes,
       viewport,
       point: attentionPointRef.current,
     });
-    const scene = sceneUnderPointer ?? scenes.find((candidate) => candidate.id === activeSceneId);
+    const scene = deckLayoutMode === "stack"
+      ? activeScene
+      : sceneUnderPointer ?? activeScene;
 
     if (!scene) {
       return;
@@ -219,6 +440,7 @@ export function App() {
     stageScene(scene);
   }, [
     activeSceneId,
+    deckLayoutMode,
     scenes,
     stageScene,
     stagedSceneId,
@@ -237,6 +459,122 @@ export function App() {
       return next;
     });
   }, [activeFrameId]);
+
+  const fitSceneInCanvas = useCallback(
+    (sceneId: string) => {
+      const size = viewportSize();
+      const scene = scenes.find((candidate) => candidate.id === sceneId);
+      const frame = frames.find((candidate) => candidate.sceneId === sceneId);
+      const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
+
+      if (!scene) {
+        return;
+      }
+
+      setStagedSceneId(null);
+      setActiveSceneId(scene.id);
+      setActiveFrameId(frame?.id);
+
+      if (routeIndex >= 0) {
+        setActiveRouteIndex(routeIndex);
+      }
+
+      if (deckLayoutMode === "stack") {
+        const nextScenes = arrangeScenesAsDeckStack({
+          scenes,
+          leadSceneId: scene.id,
+        });
+        const nextScenesById = new Map(nextScenes.map((nextScene) => [nextScene.id, nextScene]));
+        const nextScene = nextScenesById.get(scene.id);
+
+        setScenes(nextScenes);
+        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+        setFrames((current) => framesForScenes(current, nextScenesById, size));
+
+        if (nextScene) {
+          const target = cameraTargetForSceneFrame({
+            scene: nextScene,
+            viewportSize: size,
+            padding: 64,
+          });
+
+          if (target.scale > viewport.scale) {
+            previousOverviewScaleRef.current = viewport.scale;
+          }
+
+          setViewportImmediately(
+            viewportForSceneAtScale({
+              scene: nextScene,
+              scale: target.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
+      const target = cameraTargetForSceneFrame({
+        scene,
+        viewportSize: size,
+        padding: 64,
+      });
+
+      if (target.scale > viewport.scale) {
+        previousOverviewScaleRef.current = viewport.scale;
+      }
+
+      setViewportImmediately(
+        viewportForSceneAtScale({
+          scene,
+          scale: target.scale,
+          viewportSize: size,
+        }),
+      );
+    },
+    [deckLayoutMode, frames, routeFrameIds, scenes, setViewportImmediately, viewport.scale],
+  );
+
+  const toggleDeckStack = useCallback(
+    () => {
+      const size = viewportSize();
+      const nextMode: Exclude<DeckLayoutMode, "free"> =
+        deckLayoutMode === "stack" ? "unstacked" : "stack";
+      const beforeScene = scenes.find((scene) => scene.id === activeSceneId);
+      const nextScenes = layoutScenesForDeckMode({
+        scenes,
+        mode: nextMode,
+        leadSceneId: activeSceneId,
+      });
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+      const afterScene = nextScenesById.get(activeSceneId);
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+      setDeckLayoutMode(nextMode);
+      setStagedSceneId(null);
+
+      if (nextMode === "stack" && afterScene) {
+        setViewportImmediately(
+          viewportForSceneAtScale({
+            scene: afterScene,
+            scale: viewport.scale,
+            viewportSize: size,
+          }),
+        );
+        return;
+      }
+
+      setViewportImmediately(
+        viewportPreservingScenePosition({
+          beforeScene,
+          afterScene,
+          viewport,
+        }),
+      );
+    },
+    [activeSceneId, deckLayoutMode, scenes, setViewportImmediately, viewport],
+  );
 
   const jumpToTarget = useCallback(
     (target: string) => {
@@ -268,9 +606,18 @@ export function App() {
     (commandId: CommandId) => {
       switch (commandId) {
         case "zoom.in":
+          previousOverviewScaleRef.current = viewport.scale;
           actions.zoom("in", viewportCenter());
           return;
         case "zoom.out":
+          if (viewport.scale > (previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE)) {
+            actions.zoomToScale(
+              previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE,
+              viewportCenter(),
+            );
+            return;
+          }
+
           actions.zoom("out", viewportCenter());
           return;
         case "canvas.reset":
@@ -295,6 +642,9 @@ export function App() {
         case "route.append.current":
           appendCurrentFrameToRoute();
           return;
+        case "deck.stack.toggle":
+          toggleDeckStack();
+          return;
         case "jump.summon":
           setSummon("jump");
           return;
@@ -310,7 +660,15 @@ export function App() {
           return;
       }
     },
-    [actions, activeRouteIndex, appendCurrentFrameToRoute, focusRouteFrameByIndex, toggleFrameFocus],
+    [
+      actions,
+      activeRouteIndex,
+      appendCurrentFrameToRoute,
+      focusRouteFrameByIndex,
+      toggleDeckStack,
+      toggleFrameFocus,
+      viewport.scale,
+    ],
   );
 
   useEffect(() => {
@@ -347,16 +705,94 @@ export function App() {
 
     hasAppliedInitialAddress.current = true;
     const address = parseCanvasAddress(window.location.search);
+    const addressedFrame = address.frameId ? framesById.get(address.frameId) : undefined;
+    const nextActiveSceneId = addressedFrame?.sceneId ?? address.sceneId;
+    const nextStagedSceneId =
+      address.viewMode === "stage"
+        ? nextActiveSceneId ?? activeSceneId
+        : undefined;
+    const nextRouteIndex = address.frameId ? routeFrameIds.indexOf(address.frameId) : -1;
+    const size = viewportSize();
+    let nextScenes = scenes;
+
+    function restoreAddressViewMode() {
+      if (nextStagedSceneId) {
+        setStagedSceneId(nextStagedSceneId);
+      }
+    }
+
+    if (nextActiveSceneId) {
+      setActiveSceneId(nextActiveSceneId);
+    }
+
+    if (addressedFrame) {
+      setActiveFrameId(addressedFrame.id);
+    }
+
+    if (nextRouteIndex >= 0) {
+      setActiveRouteIndex(nextRouteIndex);
+    }
+
+    restoreAddressViewMode();
+
+    if (address.deckLayoutMode) {
+      nextScenes = layoutScenesForDeckMode({
+        scenes,
+        mode: address.deckLayoutMode,
+        leadSceneId: nextActiveSceneId,
+      });
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+      setDeckLayoutMode(address.deckLayoutMode);
+    }
+
+    if (address.x !== undefined || address.y !== undefined) {
+      setViewportImmediately({
+        x: address.x ?? viewport.x,
+        y: address.y ?? viewport.y,
+        scale: address.scale ?? viewport.scale,
+      });
+      return;
+    }
+
+    if (address.deckLayoutMode === "stack" && nextActiveSceneId) {
+      const scene = nextScenes.find((candidate) => candidate.id === nextActiveSceneId);
+
+      if (scene) {
+        setViewportImmediately(
+          viewportForSceneAtScale({
+            scene,
+            scale: address.scale ?? viewport.scale,
+            viewportSize: size,
+          }),
+        );
+        return;
+      }
+    }
 
     if (address.frameId) {
       focusFrameById(address.frameId, address.scale);
+      restoreAddressViewMode();
       return;
     }
 
     if (address.sceneId) {
       focusSceneById(address.sceneId, address.scale);
+      restoreAddressViewMode();
     }
-  }, [focusFrameById, focusSceneById]);
+  }, [
+    activeSceneId,
+    focusFrameById,
+    focusSceneById,
+    framesById,
+    routeFrameIds,
+    scenes,
+    setViewportImmediately,
+    viewport,
+  ]);
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -367,9 +803,24 @@ export function App() {
       params.set("frame", activeFrameId);
     }
 
+    if (stagedSceneId) {
+      params.set("view", "stage");
+    }
+
+    params.set("layout", deckLayoutMode);
+    params.set("x", String(Math.round(viewport.x)));
+    params.set("y", String(Math.round(viewport.y)));
     params.set("scale", String(Math.round(viewport.scale * 100) / 100));
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
-  }, [activeFrameId, activeSceneId, viewport.scale]);
+  }, [
+    activeFrameId,
+    activeSceneId,
+    deckLayoutMode,
+    stagedSceneId,
+    viewport.scale,
+    viewport.x,
+    viewport.y,
+  ]);
 
   return (
     <main className="app-shell" aria-label="Shuttle workbench">
@@ -379,6 +830,8 @@ export function App() {
         gestureActions={actions}
         activeSceneId={activeSceneId}
         framedSceneIds={framedSceneIds}
+        deckLayoutMode={deckLayoutMode}
+        onSceneClick={fitSceneInCanvas}
         onAttentionPointChange={setAttentionPoint}
       />
       <WorkbenchChrome
@@ -390,6 +843,7 @@ export function App() {
         activeFrameId={activeFrameId}
         routeIndex={activeRouteIndex}
         routeTotal={routeFrameIds.length}
+        deckLayoutMode={deckLayoutMode}
         scaleBand={scaleBandForScale(viewport.scale)}
         viewport={viewport}
       />

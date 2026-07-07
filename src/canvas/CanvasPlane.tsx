@@ -6,6 +6,7 @@ import type {
 import type { ViewportState } from "./viewport";
 import type { SceneDefinition } from "../scenes/types";
 import type { ViewportActions } from "./useViewportController";
+import type { DeckLayoutMode } from "../workbench/canvasModel";
 import { useCanvasGestures } from "./useCanvasGestures";
 import { SceneRenderer } from "../renderers/SceneRenderer";
 
@@ -15,6 +16,8 @@ type CanvasPlaneProps = {
   gestureActions: Pick<ViewportActions, "pan" | "zoom">;
   activeSceneId?: string;
   framedSceneIds?: string[];
+  deckLayoutMode?: DeckLayoutMode;
+  onSceneClick?: (sceneId: string) => void;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
 };
 
@@ -24,6 +27,8 @@ export function CanvasPlane({
   gestureActions,
   activeSceneId,
   framedSceneIds,
+  deckLayoutMode = "free",
+  onSceneClick,
   onAttentionPointChange,
 }: CanvasPlaneProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
@@ -45,6 +50,21 @@ export function CanvasPlane({
     gestureHandlers.onPointerMove(event);
   }
 
+  function handleClick(event: ReactMouseEvent<HTMLElement>) {
+    noteAttentionPoint(event);
+
+    if (!(event.target instanceof Element)) {
+      return;
+    }
+
+    const sceneElement = event.target.closest<HTMLElement>("[data-scene-id]");
+    const sceneId = sceneElement?.dataset.sceneId;
+
+    if (sceneId) {
+      onSceneClick?.(sceneId);
+    }
+  }
+
   return (
     <section
       className="canvas-shell"
@@ -53,7 +73,7 @@ export function CanvasPlane({
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onMouseMove={noteAttentionPoint}
-      onClick={noteAttentionPoint}
+      onClick={handleClick}
     >
       <div
         className="canvas-plane"
@@ -65,6 +85,7 @@ export function CanvasPlane({
           scenes={scenes}
           activeSceneId={activeSceneId}
           framedSceneIds={framedSceneIds}
+          deckLayoutMode={deckLayoutMode}
         />
       </div>
     </section>

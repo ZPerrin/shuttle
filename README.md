@@ -42,4 +42,4 @@ npm install
 npm run dev
 ```
 
-The app opens as an infinite-canvas workbench. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.
+The app opens as an infinite-canvas workbench. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `F` to toggle the presentation stage, `S` to stack/unstack the deck, `J` to jump by address, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.

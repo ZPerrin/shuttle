@@ -19,3 +19,5 @@ Once the app exists, treat the live browser preview as the shared design surface
 
 - For ad-hoc MVP turns, start from the live browser state and ship the smallest visible slice before expanding into durable docs or broader plans.
 - On Windows, run Loom Bash helpers through WSL-style `/mnt/c/...` paths; if the sandbox blocks Bash, escalate the exact helper command instead of debugging the scripts first.
+- When a feature-distillation branch is entirely uncommitted, say "handoff only" early in weave and stage durable docs separately from the code delta.
+- For URL-addressable visual state, add one regression that reconstructs the exact browser URL before relying on a live browser smoke test.
