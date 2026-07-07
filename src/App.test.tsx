@@ -1,6 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
 
 describe("App canvas-native controls", () => {
   beforeEach(() => {
@@ -8,7 +9,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("opens the command index from the chrome control and C hotkey", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
@@ -28,7 +29,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("creates, stages, restores, and jumps through visible controls", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     expect(readout).toHaveTextContent("self-demo");
@@ -65,13 +66,13 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin");
   });
 
-  it("keeps staged route navigation aligned with the spatial camera and prior overview scale", () => {
+  it("keeps staged route navigation aligned with the spatial camera and prior overview scale", async () => {
     window.history.replaceState(
       null,
       "",
       "/?presentation=self-demo&scene=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -100,8 +101,10 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("custom");
     expect(readout).toHaveTextContent("custom-frame-001");
     expect(readout).toHaveTextContent("Scale0.93");
-    expect(window.location.search).toContain("scene=custom");
-    expect(window.location.search).toContain("view=stage");
+    await waitFor(() => {
+      expect(window.location.search).toContain("scene=custom");
+      expect(window.location.search).toContain("view=stage");
+    });
 
     fireEvent.keyDown(window, { key: "-" });
 
@@ -110,9 +113,11 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Scale0.57");
     expect(readout).toHaveTextContent("X-2213");
     expect(readout).toHaveTextContent("Y-9");
-    expect(window.location.search).toContain("scene=custom");
-    expect(window.location.search).toContain("view=stage");
-    expect(window.location.search).toContain("scale=0.57");
+    await waitFor(() => {
+      expect(window.location.search).toContain("scene=custom");
+      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("scale=0.57");
+    });
   });
 
   it("restores a staged presentation view from the canvas address", () => {
@@ -121,7 +126,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&view=stage&layout=free&x=-2880&y=-46&scale=0.93",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const stage = screen.getByTestId("presentation-stage");
@@ -136,7 +141,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const originNode = screen.getByTestId("scene-node-origin");
@@ -176,7 +181,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -208,13 +213,13 @@ describe("App canvas-native controls", () => {
     expect(canvasPlane.style.transform).toBe(stackedCameraTransform);
   });
 
-  it("stages the active stacked slide even when the pointer is over a lower card", () => {
+  it("stages the active stacked slide even when the pointer is over a lower card", async () => {
     window.history.replaceState(
       null,
       "",
       "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
@@ -227,23 +232,25 @@ describe("App canvas-native controls", () => {
 
     expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "custom");
     expect(readout).toHaveTextContent("custom");
-    expect(window.location.search).toContain("scene=custom");
-    expect(window.location.search).toContain("view=stage");
+    await waitFor(() => {
+      expect(window.location.search).toContain("scene=custom");
+      expect(window.location.search).toContain("view=stage");
+    });
 
     fireEvent.keyDown(window, { key: "f" });
 
     expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("custom");
-    expect(window.location.search).toContain("scene=custom");
+    await waitFor(() => expect(window.location.search).toContain("scene=custom"));
   });
 
-  it("maps deck layout and camera position through the URL", () => {
+  it("maps deck layout and camera position through the URL", async () => {
     window.history.replaceState(
       null,
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -253,18 +260,44 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("X120");
     expect(readout).toHaveTextContent("Y-80");
     expect(readout).toHaveTextContent("Scale1.54");
-    expect(window.location.search).toContain("layout=stack");
-    expect(window.location.search).toContain("x=120");
-    expect(window.location.search).toContain("y=-80");
+    await waitFor(() => {
+      expect(window.location.search).toContain("layout=stack");
+      expect(window.location.search).toContain("x=120");
+      expect(window.location.search).toContain("y=-80");
+      expect(window.location.search).toContain("deck=workbench");
+    });
   });
 
-  it("advances the unstacked deck to the correct slide without changing zoom", () => {
+  it("coalesces rapid viewport changes instead of writing history on every tick", async () => {
+    const replaceState = vi.spyOn(window.history, "replaceState");
+    render(<App deck={workbenchDeck} />);
+    const canvas = screen.getByRole("region", { name: "Infinite canvas" });
+
+    replaceState.mockClear();
+    for (let index = 0; index < 12; index += 1) {
+      fireEvent.wheel(canvas, {
+        deltaY: index % 2 === 0 ? -120 : 120,
+        clientX: 400,
+        clientY: 300,
+      });
+    }
+
+    // Safari throws SecurityError after ~100 history writes per 10s; a drag must
+    // not write once per tick. The debounced sync collapses the burst.
+    expect(replaceState.mock.calls.length).toBeLessThanOrEqual(1);
+
+    // The settled state still reaches the URL once the debounce fires.
+    await waitFor(() => expect(replaceState).toHaveBeenCalled());
+    replaceState.mockRestore();
+  });
+
+  it("advances the unstacked deck to the correct slide without changing zoom", async () => {
     window.history.replaceState(
       null,
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -281,17 +314,19 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Layoutunstacked");
     expect(readout).toHaveTextContent("Scale1.54");
     expect(canvasPlane.style.transform).not.toBe(beforeTransform);
-    expect(window.location.search).toContain("scene=custom");
-    expect(window.location.search).toContain("scale=1.54");
+    await waitFor(() => {
+      expect(window.location.search).toContain("scene=custom");
+      expect(window.location.search).toContain("scale=1.54");
+    });
   });
 
-  it("clicks a physical slide to fit it in the canvas while activating its frame", () => {
+  it("clicks a physical slide to fit it in the canvas while activating its frame", async () => {
     window.history.replaceState(
       null,
       "",
       "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -308,12 +343,14 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Layoutunstacked");
     expect(readout).toHaveTextContent("Scale0.93");
     expect(canvasPlane.style.transform).not.toBe(beforeTransform);
-    expect(window.location.search).toContain("scene=media");
-    expect(window.location.search).toContain("scale=0.93");
+    await waitFor(() => {
+      expect(window.location.search).toContain("scene=media");
+      expect(window.location.search).toContain("scale=0.93");
+    });
   });
 
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
