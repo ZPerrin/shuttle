@@ -376,6 +376,17 @@ git commit -m "feat: add deck registry loader"
 
 **Files:**
 - Modify: `vite.config.ts`
+- Modify: `tsconfig.node.json`
+
+> Note: `vite.config.ts` is governed by the composite `tsconfig.node.json` project,
+> whose `include` is `["vite.config.ts"]`. Importing `src/build/exportConfig.ts` from
+> `vite.config.ts` makes `tsc -b` fail with TS6307 unless that file is added to the node
+> project's scope. Step 1a below adds it.
+
+- [ ] **Step 1a: Bring the helper into the node tsconfig project**
+
+In `tsconfig.node.json`, change the `include` from `["vite.config.ts"]` to
+`["vite.config.ts", "src/build/exportConfig.ts"]`.
 
 - [ ] **Step 1: Apply the deck build options**
 
