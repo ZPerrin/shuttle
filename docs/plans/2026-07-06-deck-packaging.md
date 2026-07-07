@@ -513,6 +513,7 @@ coupled tests. It ends with the whole suite green.
 - Modify: `src/App.tsx`
 - Modify: `src/App.test.tsx`
 - Modify: `src/renderers/PresentationStage.test.tsx`
+- Modify: `src/renderers/DomSceneRenderer.test.tsx` (also imports `workbenchStory` — same fixture-swap treatment)
 - Delete: `src/story/workbenchStory.ts`
 - Delete: `src/story/workbenchStory.test.ts`
 
