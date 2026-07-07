@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { App } from "./App";
+import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
 
 describe("App canvas-native controls", () => {
   beforeEach(() => {
@@ -8,7 +9,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("opens the command index from the chrome control and C hotkey", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
@@ -28,7 +29,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("creates, stages, restores, and jumps through visible controls", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     expect(readout).toHaveTextContent("self-demo");
@@ -71,7 +72,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -121,7 +122,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&view=stage&layout=free&x=-2880&y=-46&scale=0.93",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const stage = screen.getByTestId("presentation-stage");
@@ -136,7 +137,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const originNode = screen.getByTestId("scene-node-origin");
@@ -176,7 +177,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -214,7 +215,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
@@ -243,7 +244,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -264,7 +265,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -291,7 +292,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
     );
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -313,7 +314,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
-    render(<App />);
+    render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 

@@ -8,7 +8,8 @@ import { CanvasPlane } from "./canvas/CanvasPlane";
 import { useViewportController } from "./canvas/useViewportController";
 import type { CameraTarget } from "./canvas/viewport";
 import { PresentationStage } from "./renderers/PresentationStage";
-import { workbenchStory } from "./story/workbenchStory";
+import { DEFAULT_DECK_ID, getDeck, resolveActiveDeckId } from "./decks/registry";
+import type { Deck } from "./decks/types";
 import type { SceneDefinition } from "./scenes/types";
 import {
   appendFrameToRoute,
@@ -142,32 +143,42 @@ function frameLabelForScene(scene: SceneDefinition): string {
   return `${scene.title.replace(/\b\w/g, (character) => character.toUpperCase())} frame 001`;
 }
 
-const initialFrames: CameraFrame[] = workbenchStory.cameraTargets.map((target) => {
-  const scene = workbenchStory.scenes.find((candidate) => candidate.id === target.id);
-  const frameId = `${target.id}-frame-001`;
+function framesForDeck(deck: Deck): CameraFrame[] {
+  return deck.cameraTargets.map((target) => {
+    const scene = deck.scenes.find((candidate) => candidate.id === target.id);
+    const frameId = `${target.id}-frame-001`;
 
-  return {
-    id: frameId,
-    sceneId: target.id,
-    label: scene ? frameLabelForScene(scene) : `${target.id} frame 001`,
-    target: {
-      ...target,
+    return {
       id: frameId,
-    },
-  };
-});
+      sceneId: target.id,
+      label: scene ? frameLabelForScene(scene) : `${target.id} frame 001`,
+      target: {
+        ...target,
+        id: frameId,
+      },
+    };
+  });
+}
 
-export function App() {
+export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const { viewport, actions, setViewportImmediately } = useViewportController();
-  const [scenes, setScenes] = useState(workbenchStory.scenes);
-  const [cameraTargets, setCameraTargets] = useState(workbenchStory.cameraTargets);
+  const activeDeck = useMemo(
+    () =>
+      injectedDeck ??
+      getDeck(resolveActiveDeckId(window.location.search)) ??
+      getDeck(DEFAULT_DECK_ID)!,
+    [injectedDeck],
+  );
+  const initialFrames = useMemo(() => framesForDeck(activeDeck), [activeDeck]);
+  const [scenes, setScenes] = useState(activeDeck.scenes);
+  const [cameraTargets, setCameraTargets] = useState(activeDeck.cameraTargets);
   const [frames, setFrames] = useState(initialFrames);
   const [routeFrameIds, setRouteFrameIds] = useState(() => initialFrames.map((frame) => frame.id));
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [summon, setSummon] = useState<SummonKind | null>(null);
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>("free");
-  const [activeSceneId, setActiveSceneId] = useState(initialFrames[0]?.sceneId ?? workbenchStory.scenes[0].id);
+  const [activeSceneId, setActiveSceneId] = useState(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
   const [activeFrameId, setActiveFrameId] = useState<string | undefined>(initialFrames[0]?.id);
   const [activeRouteIndex, setActiveRouteIndex] = useState(0);
   const [stagedSceneId, setStagedSceneId] = useState<string | null>(null);
@@ -625,7 +636,7 @@ export function App() {
           setStagedSceneId(null);
           setActiveRouteIndex(0);
           setActiveFrameId(initialFrames[0]?.id);
-          setActiveSceneId(initialFrames[0]?.sceneId ?? workbenchStory.scenes[0].id);
+          setActiveSceneId(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
           return;
         case "chrome.toggle":
           setChromeVisible((current) => !current);
@@ -797,6 +808,7 @@ export function App() {
   useEffect(() => {
     const params = new URLSearchParams();
     params.set("presentation", PRESENTATION_ID);
+    params.set("deck", activeDeck.id);
     params.set("scene", activeSceneId);
 
     if (activeFrameId) {
@@ -813,6 +825,7 @@ export function App() {
     params.set("scale", String(Math.round(viewport.scale * 100) / 100));
     window.history.replaceState(null, "", `${window.location.pathname}?${params.toString()}`);
   }, [
+    activeDeck,
     activeFrameId,
     activeSceneId,
     deckLayoutMode,

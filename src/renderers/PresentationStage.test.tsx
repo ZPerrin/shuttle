@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PresentationStage } from "./PresentationStage";
-import { workbenchStory } from "../story/workbenchStory";
+import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 
 describe("PresentationStage", () => {
   it("renders nothing without a selected scene", () => {
@@ -11,7 +11,7 @@ describe("PresentationStage", () => {
   });
 
   it("renders the selected scene in a fullscreen presentation region", () => {
-    const scene = workbenchStory.scenes[1];
+    const scene = workbenchDeck.scenes[1];
 
     render(<PresentationStage scene={scene} />);
 
@@ -23,7 +23,7 @@ describe("PresentationStage", () => {
   });
 
   it("renders the data scene with an animated chart", () => {
-    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "data");
+    const scene = workbenchDeck.scenes.find((candidate) => candidate.id === "data");
 
     render(<PresentationStage scene={scene} />);
 
@@ -37,7 +37,7 @@ describe("PresentationStage", () => {
   });
 
   it("renders the annotation scene as a dense interactive data story", () => {
-    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "annotation");
+    const scene = workbenchDeck.scenes.find((candidate) => candidate.id === "annotation");
 
     render(<PresentationStage scene={scene} />);
 
@@ -60,7 +60,7 @@ describe("PresentationStage", () => {
   });
 
   it("renders the media scene with an embedded YouTube player", () => {
-    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "media");
+    const scene = workbenchDeck.scenes.find((candidate) => candidate.id === "media");
 
     render(<PresentationStage scene={scene} />);
 
@@ -72,7 +72,7 @@ describe("PresentationStage", () => {
   });
 
   it("swaps chart data inside the fullscreen stage", () => {
-    const scene = workbenchStory.scenes.find((candidate) => candidate.id === "data");
+    const scene = workbenchDeck.scenes.find((candidate) => candidate.id === "data");
 
     render(<PresentationStage scene={scene} />);
 

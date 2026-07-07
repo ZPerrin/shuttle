@@ -1,21 +1,21 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DomSceneRenderer } from "./DomSceneRenderer";
-import { workbenchStory } from "../story/workbenchStory";
+import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 
 describe("DomSceneRenderer", () => {
   it("renders the title scene as a named region", () => {
-    render(<DomSceneRenderer scenes={[workbenchStory.scenes[0]]} />);
+    render(<DomSceneRenderer scenes={[workbenchDeck.scenes[0]]} />);
 
     expect(
-      screen.getByRole("region", { name: workbenchStory.scenes[0].title }),
+      screen.getByRole("region", { name: workbenchDeck.scenes[0].title }),
     ).toBeInTheDocument();
   });
 
   it("marks the active scene and scenes with saved frames", () => {
     render(
       <DomSceneRenderer
-        scenes={[workbenchStory.scenes[0]]}
+        scenes={[workbenchDeck.scenes[0]]}
         activeSceneId="origin"
         framedSceneIds={["origin"]}
       />,
@@ -29,7 +29,7 @@ describe("DomSceneRenderer", () => {
   });
 
   it("supports swapping chart data on a canvas scene", () => {
-    render(<DomSceneRenderer scenes={[workbenchStory.scenes[2]]} />);
+    render(<DomSceneRenderer scenes={[workbenchDeck.scenes[2]]} />);
 
     const scene = screen.getByRole("region", { name: "Data snapshots" });
 
