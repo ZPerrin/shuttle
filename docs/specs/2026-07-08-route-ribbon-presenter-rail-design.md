@@ -1,6 +1,6 @@
 ---
 kind: spec
-status: living
+status: hardened
 updated: 2026-07-08
 ---
 # Route ribbon and presenter rail design

@@ -1,6 +1,6 @@
 ---
 kind: plan
-status: living
+status: hardened
 updated: 2026-07-08
 ---
 # Route Ribbon and Presenter Rail Implementation Plan
