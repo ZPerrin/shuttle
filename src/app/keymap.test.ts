@@ -45,6 +45,15 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("canvas.overview");
   });
 
+  it("maps the bracket keys to route reordering", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("route.move.earlier");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBe("route.move.later");
+  });
+
+  it("ignores bracket keys held with a modifier", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "[", metaKey: true }))).toBeNull();
+  });
+
   it("does not trigger canvas hotkeys while typing in fields", () => {
     const input = document.createElement("input");
     const textarea = document.createElement("textarea");

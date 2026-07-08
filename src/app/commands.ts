@@ -8,6 +8,9 @@ export type CommandId =
   | "scene.create.summon"
   | "scene.frame.current"
   | "route.append.current"
+  | "route.move.earlier"
+  | "route.move.later"
+  | "route.remove.current"
   | "deck.stack.toggle"
   | "jump.summon"
   | "summon.dismiss"
@@ -30,6 +33,9 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "scene.create.summon", label: "Create scene", shortcut: "N" },
   { id: "scene.frame.current", label: "Toggle presentation stage", shortcut: "F" },
   { id: "route.append.current", label: "Add frame to route", shortcut: "R" },
+  { id: "route.move.earlier", label: "Move route stop earlier", shortcut: "[" },
+  { id: "route.move.later", label: "Move route stop later", shortcut: "]" },
+  { id: "route.remove.current", label: "Remove stop from route", shortcut: "—" },
   { id: "deck.stack.toggle", label: "Stack/unstack deck", shortcut: "S" },
   { id: "jump.summon", label: "Jump", shortcut: "J" },
   { id: "summon.dismiss", label: "Dismiss overlay", shortcut: "Esc" },
