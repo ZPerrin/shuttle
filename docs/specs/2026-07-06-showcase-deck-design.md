@@ -1,7 +1,7 @@
 ---
 kind: spec
 status: living
-updated: 2026-07-06
+updated: 2026-07-07
 ---
 # Showcase deck design
 
@@ -97,8 +97,12 @@ Files:
 - The app discovers this deck via the packaging slice's glob loader; as the default deck
   it loads with no URL param. No `App.tsx` import swap is needed — deck selection is
   deck-driven, not import-bound.
-- `src/styles/global.css` — add showcase styles following existing `.scene-*` /
-  `.data-viz-*` conventions and design tokens.
+- Scene styles are **co-located** per scene: each component imports its own
+  `decks/demo/scenes/<name>.css` holding only `.demo-<scene>-*` rules. This diverged
+  from an earlier "add everything to `src/styles/global.css`" plan so the five scenes
+  could be authored in parallel without contending on one file; `global.css` keeps only
+  the shared design tokens and a `.scene-custom` base rule. Both follow the existing
+  `.scene-*` / `.data-viz-*` conventions.
 
 Deck switching at runtime (a picker beyond URL selection) is owned by the packaging
 slice's follow-ups and is out of scope here.
