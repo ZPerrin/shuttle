@@ -156,6 +156,18 @@ select {
   pointer-events: none;
 }
 
+.scene-node-deck-stack .scene > *,
+.scene-node-deck-stack .scene-frame-marker {
+  transition: opacity var(--shuttle-motion-smooth);
+}
+
+/* Buried cards keep their shell but hide live content, so the stack
+   reads as clean card edges instead of chart and slider fragments. */
+.scene-node-deck-stack:not(.scene-node-active) .scene > *,
+.scene-node-deck-stack:not(.scene-node-active) .scene-frame-marker {
+  opacity: 0;
+}
+
 .scene-node-deck-stack .scene::before {
   transform: translate3d(14px, 12px, 0);
 }

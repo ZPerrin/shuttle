@@ -28,6 +28,14 @@ describe("global canvas CSS", () => {
     expect(sceneContentBlock).not.toContain("100vw");
   });
 
+  it("hides buried stacked scenes' content so the stack reads as card edges", () => {
+    const buriedBlock = blockFor(
+      ".scene-node-deck-stack:not(.scene-node-active) .scene > *,",
+    );
+
+    expect(buriedBlock).toContain("opacity: 0;");
+  });
+
   it("keeps scene panel styles from overriding root scene shells", () => {
     expect(css).not.toContain(".scene-content,\n.scene-media {");
     expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");
