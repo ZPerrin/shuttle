@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-07
+updated: 2026-07-08
 ---
 # warp - how we open work here
 
@@ -30,3 +30,7 @@ Start the app, once it's up treat the live browser preview as the shared design 
 - `vitest run` from the MAIN checkout descends into `.claude/worktrees/*` and double-counts (190 vs 95 tests) when a nested worktree exists. Gate on the branch's own worktree, or add a `test.exclude` for `**/.claude/worktrees/**` in `vite.config.ts` so main-checkout runs are honest.
 - Subagent model-tier heuristic that worked: `haiku` for mechanical, fully-specified tasks (literal — one ran a forbidden command); `sonnet` for logic + test-harness judgment (caught two latent plan-test flaws); `opus` for ambiguous/high-stakes (most efficient, and refused to fabricate against a broken base). The `Agent` tool exposes only a model lever, not a reasoning/effort knob (that's `Workflow`-only).
 - Pre-empt these RTL/jsdom gotchas in plan test code (rediscovered per-scene this session): a slider `<input>` wrapped in a `<label>` that also holds a value `<span>` needs an explicit `aria-label`, or `getByLabelText` matches the whole label text; a `<canvas>` scene needs a `getContext('2d')` stub because jsdom returns `null`; `ResizeObserver` is undefined in jsdom so guard it with `typeof`.
+- For animated-camera (or any rAF tween) work, split the test seams: unit-test the tween in its hook with a fake rAF clock (queue + manual timestamp advance), and run App-level integration tests under a `prefers-reduced-motion: true` matchMedia mock so position assertions stay synchronous. Pattern lives in `useViewportController.test.ts` / `App.test.tsx`.
+- Vite HMR that live-patches new hooks into a mounted App leaves persistent "change in the order of Hooks" errors in the preview console buffer — they survive reload and console.clear(). Before treating as a real defect, verify on a fresh preview session (preview_stop/start) and check vitest output for the same warning; this session both were clean.
+- CSS-contract string tests (the `globalCss.test.ts` read-the-stylesheet pattern) are the working seam for layout/motion invariants jsdom can't compute — scene overflow, media-query stacking, animation presence. Co-locate them in the scene's existing test file.
+- preview_eval races: a dispatched keydown re-renders asynchronously, so query DOM in a delayed Promise, not synchronously after dispatch; and `location.href = ...; setTimeout(...)` runs the timeout in the dying document — navigate first, then interact in a separate eval.
