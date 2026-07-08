@@ -106,6 +106,17 @@ select {
   will-change: transform, width, height;
 }
 
+.scene-node-dragging {
+  transition: none;
+  z-index: 40;
+  cursor: grabbing;
+}
+
+.scene-node-dragging .scene {
+  border-color: rgba(41, 98, 255, 0.5);
+  box-shadow: var(--shuttle-elevation-floating);
+}
+
 .scene-node-active .scene {
   border-color: rgba(41, 98, 255, 0.5);
   box-shadow:

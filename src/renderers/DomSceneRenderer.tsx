@@ -7,6 +7,7 @@ type DomSceneRendererProps = {
   activeSceneId?: string;
   framedSceneIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
+  draggingSceneId?: string;
 };
 
 export function DomSceneRenderer({
@@ -14,6 +15,7 @@ export function DomSceneRenderer({
   activeSceneId,
   framedSceneIds = [],
   deckLayoutMode = "free",
+  draggingSceneId,
 }: DomSceneRendererProps) {
   const framedSceneSet = new Set(framedSceneIds);
 
@@ -23,6 +25,7 @@ export function DomSceneRenderer({
         const SceneComponent = getSceneComponent(scene.kind);
         const isActive = scene.id === activeSceneId;
         const isFramed = framedSceneSet.has(scene.id);
+        const isDragging = scene.id === draggingSceneId;
         const deckLayoutClass =
           deckLayoutMode === "free" ? "" : ` scene-node-deck-${deckLayoutMode}`;
         const stackDepth =
@@ -35,7 +38,7 @@ export function DomSceneRenderer({
             key={scene.id}
             className={`scene-node${isActive ? " scene-node-active" : ""}${
               isFramed ? " scene-node-framed" : ""
-            }${deckLayoutClass}`}
+            }${isDragging ? " scene-node-dragging" : ""}${deckLayoutClass}`}
             data-testid={`scene-node-${scene.id}`}
             data-scene-id={scene.id}
             data-active={isActive ? "true" : "false"}
@@ -45,7 +48,11 @@ export function DomSceneRenderer({
               width: scene.width,
               height: scene.height,
               transform: `translate3d(${scene.x}px, ${scene.y}px, 0)`,
-              zIndex: deckLayoutMode === "stack" ? scenes.length - stackDepth : undefined,
+              zIndex: isDragging
+                ? scenes.length + 1
+                : deckLayoutMode === "stack"
+                  ? scenes.length - stackDepth
+                  : undefined,
             }}
           >
             {isFramed ? <span className="scene-frame-marker">Frame saved</span> : null}

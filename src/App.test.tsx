@@ -539,6 +539,127 @@ describe("App canvas-native controls", () => {
     );
   });
 
+  it("drags a card between two others to reorder and re-seat the deck", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+    );
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const mediaNode = screen.getByTestId("scene-node-media");
+    const beforeCamera = canvasPlane.style.transform;
+
+    // Grab media at screen (1600, 90) = canvas (3200, 180): grab offset (20, 20).
+    fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
+    // Screen (320, 90) = canvas (640, 180); card origin lands at (620, 160):
+    // between origin (x 0) and annotation (x 1200).
+    fireEvent.pointerMove(mediaNode, { pointerId: 1, clientX: 320, clientY: 90 });
+
+    expect(mediaNode).toHaveStyle({ transform: "translate3d(620px, 160px, 0)" });
+    // Mid-drag the ribbon already threads media as stop 2.
+    expect(
+      screen.getByRole("button", { name: "Route stop 2: Media Moments frame 001" }),
+    ).toBeInTheDocument();
+
+    fireEvent.pointerUp(mediaNode, { pointerId: 1, clientX: 320, clientY: 90 });
+
+    // Media seats into slot 2 (annotation's old berth); the others shuffle up.
+    expect(mediaNode).toHaveStyle({ transform: "translate3d(1200px, 120px, 0)" });
+    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+      transform: "translate3d(2200px, 320px, 0)",
+    });
+    expect(screen.getByTestId("scene-node-data")).toHaveStyle({
+      transform: "translate3d(3180px, 160px, 0)",
+    });
+    expect(screen.getByTestId("scene-node-custom")).toHaveStyle({
+      transform: "translate3d(4300px, 420px, 0)",
+    });
+    // The route follows: origin, media, annotation, data, custom.
+    expect(
+      screen.getByRole("button", { name: "Route stop 2: Media Moments frame 001" }),
+    ).toBeInTheDocument();
+    expect(readout).toHaveTextContent("Route1/5");
+    // The camera never moves on a reorder.
+    expect(canvasPlane.style.transform).toBe(beforeCamera);
+
+    // The click that follows the drop must not trigger click-fit.
+    fireEvent.click(mediaNode);
+    expect(readout).toHaveTextContent("Scale0.5");
+    expect(readout).toHaveTextContent("origin-frame-001");
+  });
+
+  it("keeps card presses as pans when zoomed in past the map band", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=1",
+    );
+    render(<App deck={workbenchDeck} />);
+
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const originNode = screen.getByTestId("scene-node-origin");
+    const beforeCamera = canvasPlane.style.transform;
+
+    fireEvent.pointerDown(originNode, { pointerId: 1, clientX: 200, clientY: 200 });
+    fireEvent.pointerMove(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
+    fireEvent.pointerUp(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
+
+    // The press panned the camera; the card kept its canvas position.
+    expect(canvasPlane.style.transform).not.toBe(beforeCamera);
+    expect(originNode).toHaveStyle({ transform: "translate3d(0px, 0px, 0)" });
+    expect(
+      screen.getByRole("button", { name: "Route stop 1: Infinite Canvas Workbench frame 001" }),
+    ).toBeInTheDocument();
+  });
+
+  it("repositions an unrouted scene without touching the route", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+    );
+    render(<App deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "n" });
+    fireEvent.change(screen.getByLabelText("Scene title"), { target: { value: "Loose note" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
+
+    // Creation focused the camera; zoom back out to the map band to drag.
+    fireEvent.keyDown(window, { key: "-" });
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    expect(readout).toHaveTextContent("Bandmap");
+
+    const looseNode = screen.getByTestId("scene-node-scene-006");
+    const before = looseNode.style.transform;
+
+    fireEvent.pointerDown(looseNode, { pointerId: 1, clientX: 512, clientY: 384 });
+    fireEvent.pointerMove(looseNode, { pointerId: 1, clientX: 700, clientY: 500 });
+    fireEvent.pointerUp(looseNode, { pointerId: 1, clientX: 700, clientY: 500 });
+
+    expect(looseNode.style.transform).not.toBe(before);
+    expect(readout).toHaveTextContent("Route1/5");
+    expect(screen.getAllByRole("button", { name: /^Route stop/ })).toHaveLength(5);
+  });
+
+  it("re-seats card positions when the bracket keys reorder the route", () => {
+    render(<App deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "]" });
+
+    // origin and annotation swap slots as well as route indices.
+    expect(screen.getByTestId("scene-node-origin")).toHaveStyle({
+      transform: "translate3d(1200px, 120px, 0)",
+    });
+    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+      transform: "translate3d(0px, 0px, 0)",
+    });
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route2/5");
+  });
+
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
     render(<App deck={workbenchDeck} />);
 

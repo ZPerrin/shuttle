@@ -55,6 +55,13 @@ describe("global canvas CSS", () => {
     expect(css).toContain('[data-scale-band="detail"] .route-ribbon');
   });
 
+  it("lets the dragged card track the pointer without easing", () => {
+    const draggingBlock = blockFor(".scene-node-dragging {");
+
+    expect(draggingBlock).toContain("transition: none;");
+    expect(draggingBlock).toContain("z-index:");
+  });
+
 
   it("keeps scene panel styles from overriding root scene shells", () => {
     expect(css).not.toContain(".scene-content,\n.scene-media {");

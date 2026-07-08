@@ -19,6 +19,11 @@ export function useCanvasGestures(actions: GestureActions) {
   const captureTargetRef = useRef<HTMLElement | null>(null);
 
   function capturePointer(target: HTMLElement, pointerId: number) {
+    // jsdom has no pointer capture; the pan works without it.
+    if (typeof target.hasPointerCapture !== "function") {
+      return;
+    }
+
     if (!target.hasPointerCapture(pointerId)) {
       target.setPointerCapture(pointerId);
     }
@@ -31,6 +36,7 @@ export function useCanvasGestures(actions: GestureActions) {
 
     if (
       captureTarget &&
+      typeof captureTarget.hasPointerCapture === "function" &&
       activePointerIdRef.current !== null &&
       captureTarget.hasPointerCapture(activePointerIdRef.current)
     ) {

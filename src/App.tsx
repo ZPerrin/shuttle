@@ -6,7 +6,7 @@ import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { gridForViewport } from "./canvas/grid";
-import { routeWaypoints } from "./canvas/routePath";
+import type { Point } from "./canvas/viewport";
 import {
   computeZoomScale,
   useViewportController,
@@ -28,6 +28,8 @@ import {
   moveFrameInRoute,
   parseCanvasAddress,
   removeFrameFromRoute,
+  reseatScenesForOrder,
+  routeSlotsForScenes,
   scaleBandForScale,
   sceneAtScreenPoint,
   viewportForSceneAtScale,
@@ -221,9 +223,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     return Array.from(new Set(frames.map((frame) => frame.sceneId)));
   }, [frames]);
 
-  const ribbonWaypoints = useMemo(() => {
-    return routeWaypoints({ frames, routeFrameIds, scenes });
-  }, [frames, routeFrameIds, scenes]);
+  const framesBySceneId = useMemo(() => {
+    return new Map(frames.map((frame) => [frame.sceneId, frame] satisfies [string, CameraFrame]));
+  }, [frames]);
 
   const stagedScene = useMemo(() => {
     return stagedSceneId
@@ -474,24 +476,76 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     });
   }, [activeFrameId]);
 
+  /**
+   * The one reorder path: permute the route, re-seat every routed scene onto
+   * the slot matching its new index, recompute targets and frames, and keep
+   * the active frame's identity. The camera never moves on a reorder.
+   */
+  const applyRouteFrameOrder = useCallback(
+    (nextRouteFrameIds: string[]) => {
+      if (
+        nextRouteFrameIds.length === routeFrameIds.length &&
+        nextRouteFrameIds.every((frameId, index) => frameId === routeFrameIds[index])
+      ) {
+        return;
+      }
+
+      const sceneIdForFrame = (frameId: string) => framesById.get(frameId)?.sceneId;
+      const currentSceneOrder = routeFrameIds.flatMap((frameId) => sceneIdForFrame(frameId) ?? []);
+      const nextSceneOrder = nextRouteFrameIds.flatMap((frameId) => sceneIdForFrame(frameId) ?? []);
+      const slots = routeSlotsForScenes({ scenes, routeSceneIds: currentSceneOrder });
+      const nextScenes = reseatScenesForOrder({ scenes, slots, orderedSceneIds: nextSceneOrder });
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+      const size = viewportSize();
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+      setRouteFrameIds(nextRouteFrameIds);
+
+      const activeStopId =
+        activeFrameId && nextRouteFrameIds.includes(activeFrameId)
+          ? activeFrameId
+          : routeFrameIds[activeRouteIndex];
+      const nextActiveIndex = activeStopId ? nextRouteFrameIds.indexOf(activeStopId) : -1;
+
+      if (nextActiveIndex >= 0) {
+        setActiveRouteIndex(nextActiveIndex);
+      }
+    },
+    [activeFrameId, activeRouteIndex, framesById, routeFrameIds, scenes],
+  );
+
   const moveRouteStop = useCallback(
     (frameId: string, direction: -1 | 1) => {
-      setRouteFrameIds((current) => {
-        const next = moveFrameInRoute(current, frameId, direction);
-
-        if (next !== current) {
-          const activeId = current[activeRouteIndex];
-
-          if (activeId) {
-            setActiveRouteIndex(next.indexOf(activeId));
-          }
-        }
-
-        return next;
-      });
+      applyRouteFrameOrder(moveFrameInRoute(routeFrameIds, frameId, direction));
     },
-    [activeRouteIndex],
+    [applyRouteFrameOrder, routeFrameIds],
   );
+
+  const applyDeckOrder = useCallback(
+    (orderedSceneIds: string[]) => {
+      applyRouteFrameOrder(
+        orderedSceneIds.flatMap((sceneId) => framesBySceneId.get(sceneId)?.id ?? []),
+      );
+    },
+    [applyRouteFrameOrder, framesBySceneId],
+  );
+
+  const repositionScene = useCallback((sceneId: string, position: Point) => {
+    setScenes((current) => {
+      const nextScenes = current.map((scene) =>
+        scene.id === sceneId ? { ...scene, x: position.x, y: position.y } : scene,
+      );
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+      const size = viewportSize();
+
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((frames) => framesForScenes(frames, nextScenesById, size));
+
+      return nextScenes;
+    });
+  }, []);
 
   const removeRouteStop = useCallback(
     (frameId: string) => {
@@ -976,9 +1030,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         deckLayoutMode={deckLayoutMode}
         onSceneClick={fitSceneInCanvas}
         onAttentionPointChange={setAttentionPoint}
-        routeWaypoints={ribbonWaypoints}
-        routeActiveIndex={activeRouteIndex}
+        frames={frames}
+        routeFrameIds={routeFrameIds}
+        activeFrameId={activeFrameId}
         onRouteStopSelect={(frameId) => focusFrameById(frameId)}
+        onDeckReorder={applyDeckOrder}
+        onSceneReposition={repositionScene}
       />
       <WorkbenchChrome
         isVisible={isChromeVisible}
