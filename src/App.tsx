@@ -633,8 +633,16 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           setSummon("jump");
           return;
         case "summon.dismiss":
-          setSummon(null);
-          setPaletteOpen(false);
+          // Peel overlays one layer per press: summon, then palette, then stage.
+          if (summon) {
+            setSummon(null);
+            return;
+          }
+          if (isPaletteOpen) {
+            setPaletteOpen(false);
+            return;
+          }
+          setStagedSceneId(null);
           return;
         case "scene.focus.next":
           focusRouteFrameByIndex(activeRouteIndex + 1);
@@ -646,9 +654,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     },
     [
       actions,
+      activeDeck,
       activeRouteIndex,
       appendCurrentFrameToRoute,
       focusRouteFrameByIndex,
+      initialFrames,
+      isPaletteOpen,
+      summon,
       toggleDeckStack,
       toggleFrameFocus,
       viewport.scale,

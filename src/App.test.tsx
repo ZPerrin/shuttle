@@ -285,6 +285,23 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("dismisses overlays with Escape in priority order, ending with the stage", () => {
+    render(<App deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "c" });
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+  });
+
   it("grounds the background grid to the camera", () => {
     render(<App deck={workbenchDeck} />);
 

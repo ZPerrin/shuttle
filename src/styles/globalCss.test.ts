@@ -28,6 +28,13 @@ describe("global canvas CSS", () => {
     expect(sceneContentBlock).not.toContain("100vw");
   });
 
+  it("grounds the presentation stage with an entrance animation", () => {
+    const stageBlock = blockFor(".presentation-stage {");
+
+    expect(stageBlock).toContain("animation: stage-enter");
+    expect(css).toContain("@keyframes stage-enter");
+  });
+
   it("hides buried stacked scenes' content so the stack reads as card edges", () => {
     const buriedBlock = blockFor(
       ".scene-node-deck-stack:not(.scene-node-active) .scene > *,",
