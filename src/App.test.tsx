@@ -439,6 +439,115 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("shows the deck route on the presenter rail and jumps on stop select", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
+    const chips = within(rail).getAllByRole("button", { name: /^Go to route stop/ });
+    expect(chips).toHaveLength(5);
+    expect(chips[0]).toHaveAttribute("aria-current", "step");
+
+    fireEvent.click(
+      within(rail).getByRole("button", { name: "Go to route stop 3: Data snapshots" }),
+    );
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    expect(readout).toHaveTextContent("Route3/5");
+    expect(readout).toHaveTextContent("data-frame-001");
+    expect(chips[2]).toHaveAttribute("aria-current", "step");
+  });
+
+  it("reorders the route with the bracket keys and rail controls", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
+
+    // The active stop (origin, index 0) moves later; the index follows it.
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(readout).toHaveTextContent("Route2/5");
+    const movedLabels = within(rail)
+      .getAllByRole("button", { name: /^Go to route stop/ })
+      .map((chip) => chip.getAttribute("aria-label"));
+    expect(movedLabels[0]).toBe("Go to route stop 1: Annotation callouts");
+    expect(movedLabels[1]).toBe("Go to route stop 2: Infinite canvas workbench");
+
+    // The rail's per-stop control moves it back.
+    fireEvent.click(within(rail).getByRole("button", { name: "Move route stop 2 earlier" }));
+
+    expect(readout).toHaveTextContent("Route1/5");
+    const restoredLabels = within(rail)
+      .getAllByRole("button", { name: /^Go to route stop/ })
+      .map((chip) => chip.getAttribute("aria-label"));
+    expect(restoredLabels[0]).toBe("Go to route stop 1: Infinite canvas workbench");
+  });
+
+  it("removes the active stop from the route via the palette without moving the camera", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Route2/5");
+    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
+    const beforeTransform = canvasPlane.style.transform;
+
+    fireEvent.keyDown(window, { key: "c" });
+    fireEvent.change(screen.getByLabelText("Filter commands"), {
+      target: { value: "remove stop" },
+    });
+    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
+
+    // The index clamps to the next surviving stop; the camera stays put.
+    expect(readout).toHaveTextContent("Route2/4");
+    expect(canvasPlane.style.transform).toBe(beforeTransform);
+    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
+    expect(
+      within(rail).queryByRole("button", { name: /Annotation callouts/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("draws the route ribbon through the deck and hides it while stacked", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const ribbon = screen.getByTestId("route-ribbon");
+    const path = document.querySelector(".route-ribbon-path");
+    expect(ribbon).toBeInTheDocument();
+    expect(path?.getAttribute("d")).toMatch(/^M /);
+    expect(path?.getAttribute("d")).toContain("C ");
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Route stop 3: Data Snapshots frame 001" }),
+    );
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route3/5");
+
+    fireEvent.keyDown(window, { key: "s" });
+    expect(screen.queryByTestId("route-ribbon")).not.toBeInTheDocument();
+  });
+
+  it("exposes the scale band so ribbon ink can fade at detail zoom", () => {
+    render(<App deck={workbenchDeck} />);
+
+    expect(screen.getByRole("main", { name: "Shuttle workbench" })).toHaveAttribute(
+      "data-scale-band",
+      "focus",
+    );
+  });
+
+  it("hides the presenter rail with the chrome and while staged", () => {
+    render(<App deck={workbenchDeck} />);
+
+    expect(screen.getByTestId("presenter-rail")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.queryByTestId("presenter-rail")).not.toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "f" });
+    fireEvent.keyDown(window, { key: "\\" });
+    expect(screen.queryByTestId("presenter-rail")).not.toBeInTheDocument();
+  });
+
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
     render(<App deck={workbenchDeck} />);
 

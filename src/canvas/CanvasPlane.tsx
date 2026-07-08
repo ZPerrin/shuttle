@@ -8,6 +8,8 @@ import type { SceneDefinition } from "../scenes/types";
 import type { ViewportActions } from "./useViewportController";
 import type { DeckLayoutMode } from "../workbench/canvasModel";
 import { useCanvasGestures } from "./useCanvasGestures";
+import { RouteRibbon } from "./RouteRibbon";
+import type { RouteWaypoint } from "./routePath";
 import { SceneRenderer } from "../renderers/SceneRenderer";
 
 type CanvasPlaneProps = {
@@ -19,6 +21,9 @@ type CanvasPlaneProps = {
   deckLayoutMode?: DeckLayoutMode;
   onSceneClick?: (sceneId: string) => void;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
+  routeWaypoints?: RouteWaypoint[];
+  routeActiveIndex?: number;
+  onRouteStopSelect?: (frameId: string) => void;
 };
 
 export function CanvasPlane({
@@ -30,6 +35,9 @@ export function CanvasPlane({
   deckLayoutMode = "free",
   onSceneClick,
   onAttentionPointChange,
+  routeWaypoints,
+  routeActiveIndex,
+  onRouteStopSelect,
 }: CanvasPlaneProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
 
@@ -81,6 +89,16 @@ export function CanvasPlane({
           transform: `translate3d(${viewport.x}px, ${viewport.y}px, 0) scale(${viewport.scale})`,
         } as CSSProperties}
       >
+        {/* Under the scene cards: long path crossings hide beneath scenes and
+            emerge between them. Stacked scenes make the path meaningless. */}
+        {deckLayoutMode !== "stack" && routeWaypoints && routeWaypoints.length > 0 ? (
+          <RouteRibbon
+            waypoints={routeWaypoints}
+            activeIndex={routeActiveIndex ?? 0}
+            scale={viewport.scale}
+            onWaypointClick={onRouteStopSelect}
+          />
+        ) : null}
         <SceneRenderer
           scenes={scenes}
           activeSceneId={activeSceneId}

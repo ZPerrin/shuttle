@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import { commandForKeyboardEvent } from "./app/keymap";
+import { PresenterRail } from "./app/PresenterRail";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { gridForViewport } from "./canvas/grid";
+import { routeWaypoints } from "./canvas/routePath";
 import {
   computeZoomScale,
   useViewportController,
@@ -24,7 +26,9 @@ import {
   cameraTargetForScenes,
   createSceneAtAttention,
   frameLabelForScene,
+  moveFrameInRoute,
   parseCanvasAddress,
+  removeFrameFromRoute,
   scaleBandForScale,
   sceneAtScreenPoint,
   viewportForSceneAtScale,
@@ -217,6 +221,28 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const framedSceneIds = useMemo(() => {
     return Array.from(new Set(frames.map((frame) => frame.sceneId)));
   }, [frames]);
+
+  const scenesById = useMemo(() => {
+    return new Map(scenes.map((scene) => [scene.id, scene]));
+  }, [scenes]);
+
+  const railStops = useMemo(() => {
+    return routeFrameIds.flatMap((frameId) => {
+      const frame = framesById.get(frameId);
+
+      if (!frame) {
+        return [];
+      }
+
+      const scene = scenesById.get(frame.sceneId);
+
+      return [{ frameId, label: scene?.title ?? frame.label }];
+    });
+  }, [framesById, routeFrameIds, scenesById]);
+
+  const ribbonWaypoints = useMemo(() => {
+    return routeWaypoints({ frames, routeFrameIds, scenes });
+  }, [frames, routeFrameIds, scenes]);
 
   const stagedScene = useMemo(() => {
     return stagedSceneId
@@ -467,6 +493,54 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     });
   }, [activeFrameId]);
 
+  const moveRouteStop = useCallback(
+    (frameId: string, direction: -1 | 1) => {
+      setRouteFrameIds((current) => {
+        const next = moveFrameInRoute(current, frameId, direction);
+
+        if (next !== current) {
+          const activeId = current[activeRouteIndex];
+
+          if (activeId) {
+            setActiveRouteIndex(next.indexOf(activeId));
+          }
+        }
+
+        return next;
+      });
+    },
+    [activeRouteIndex],
+  );
+
+  const removeRouteStop = useCallback(
+    (frameId: string) => {
+      setRouteFrameIds((current) => {
+        const removedIndex = current.indexOf(frameId);
+        const next = removeFrameFromRoute(current, frameId);
+
+        if (next === current) {
+          return current;
+        }
+
+        // Value-set (never a functional update) so StrictMode's double-invoked
+        // updater stays idempotent, matching appendCurrentFrameToRoute.
+        const nextActive =
+          removedIndex > activeRouteIndex
+            ? activeRouteIndex
+            : removedIndex < activeRouteIndex
+              ? activeRouteIndex - 1
+              : // The active stop itself was removed: point at the next
+                // survivor, or the new last stop, without moving the camera.
+                Math.max(0, Math.min(activeRouteIndex, next.length - 1));
+
+        setActiveRouteIndex(nextActive);
+
+        return next;
+      });
+    },
+    [activeRouteIndex],
+  );
+
   const fitSceneInCanvas = useCallback(
     (sceneId: string) => {
       const size = viewportSize();
@@ -651,6 +725,30 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.append.current":
           appendCurrentFrameToRoute();
           return;
+        case "route.move.earlier": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId) {
+            moveRouteStop(activeStopId, -1);
+          }
+          return;
+        }
+        case "route.move.later": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId) {
+            moveRouteStop(activeStopId, 1);
+          }
+          return;
+        }
+        case "route.remove.current": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId) {
+            removeRouteStop(activeStopId);
+          }
+          return;
+        }
         case "deck.stack.toggle":
           toggleDeckStack();
           return;
@@ -685,6 +783,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       focusRouteFrameByIndex,
       initialFrames,
       isPaletteOpen,
+      moveRouteStop,
+      removeRouteStop,
+      routeFrameIds,
       scenes,
       summon,
       toggleDeckStack,
@@ -863,6 +964,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     <main
       className="app-shell"
       aria-label="Shuttle workbench"
+      data-scale-band={scaleBandForScale(viewport.scale)}
       style={
         {
           "--canvas-grid-step": `${grid.step}px`,
@@ -880,6 +982,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         deckLayoutMode={deckLayoutMode}
         onSceneClick={fitSceneInCanvas}
         onAttentionPointChange={setAttentionPoint}
+        routeWaypoints={ribbonWaypoints}
+        routeActiveIndex={activeRouteIndex}
+        onRouteStopSelect={(frameId) => focusFrameById(frameId)}
       />
       <WorkbenchChrome
         isVisible={isChromeVisible}
@@ -893,6 +998,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         deckLayoutMode={deckLayoutMode}
         scaleBand={scaleBandForScale(viewport.scale)}
         viewport={viewport}
+      />
+      <PresenterRail
+        stops={railStops}
+        activeIndex={activeRouteIndex}
+        isVisible={isChromeVisible && !stagedSceneId}
+        onSelect={focusRouteFrameByIndex}
+        onMove={moveRouteStop}
+        onRemove={removeRouteStop}
       />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <SummonSurface

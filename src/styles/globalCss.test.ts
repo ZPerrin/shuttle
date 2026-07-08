@@ -43,6 +43,25 @@ describe("global canvas CSS", () => {
     expect(buriedBlock).toContain("opacity: 0;");
   });
 
+  it("keeps the route ribbon pointer-transparent except its markers", () => {
+    const ribbonBlock = blockFor(".route-ribbon {");
+    const markerBlock = blockFor(".route-ribbon-marker {");
+
+    expect(ribbonBlock).toContain("pointer-events: none;");
+    expect(markerBlock).toContain("pointer-events: auto;");
+  });
+
+  it("fades the route ribbon at detail zoom", () => {
+    expect(css).toContain('[data-scale-band="detail"] .route-ribbon');
+  });
+
+  it("scrolls the presenter rail inside its own bounds on narrow screens", () => {
+    const railBlock = blockFor(".presenter-rail {");
+
+    expect(railBlock).toContain("overflow-x: auto;");
+    expect(railBlock).toContain("max-width:");
+  });
+
   it("keeps scene panel styles from overriding root scene shells", () => {
     expect(css).not.toContain(".scene-content,\n.scene-media {");
     expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");

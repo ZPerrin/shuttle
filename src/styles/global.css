@@ -134,6 +134,65 @@ select {
   box-shadow: 0 10px 30px rgba(21, 23, 31, 0.12);
 }
 
+.route-ribbon {
+  position: absolute;
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+/* At detail zoom the scene interior is the subject; wayfinding ink recedes. */
+.app-shell[data-scale-band="detail"] .route-ribbon {
+  opacity: 0.15;
+}
+
+.route-ribbon-path {
+  fill: none;
+  stroke: rgba(41, 98, 255, 0.38);
+  stroke-linecap: round;
+}
+
+.route-ribbon-marker {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.route-ribbon-marker circle {
+  fill: var(--shuttle-color-panel);
+  stroke: var(--shuttle-color-accent);
+}
+
+.route-ribbon-marker text {
+  fill: var(--shuttle-color-accent);
+  font-family: var(--shuttle-type-mono-family);
+  font-weight: 700;
+}
+
+.route-ribbon-marker[data-route-stop-status="visited"] circle {
+  fill: var(--shuttle-color-accent);
+}
+
+.route-ribbon-marker[data-route-stop-status="visited"] text {
+  fill: var(--shuttle-color-panel);
+}
+
+.route-ribbon-marker[data-route-stop-status="current"] circle {
+  stroke: var(--shuttle-color-accent-warm);
+  fill: var(--shuttle-color-accent);
+}
+
+.route-ribbon-marker[data-route-stop-status="current"] text {
+  fill: var(--shuttle-color-panel);
+}
+
+.route-ribbon-marker:focus-visible {
+  outline: none;
+}
+
+.route-ribbon-marker:focus-visible circle {
+  stroke: var(--shuttle-color-accent-warm);
+}
+
 .scene {
   position: relative;
   width: 100%;
@@ -866,6 +925,119 @@ select {
   font-family: var(--shuttle-type-mono-family);
 }
 
+.presenter-rail {
+  position: absolute;
+  bottom: calc(var(--shuttle-space-4) + 6.5rem);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 18;
+  max-width: min(58rem, calc(100% - var(--shuttle-space-8)));
+  overflow-x: auto;
+  padding: var(--shuttle-space-2);
+  border: 1px solid rgba(21, 23, 31, 0.08);
+  border-radius: var(--shuttle-radius-chip);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 36px rgba(21, 23, 31, 0.12);
+}
+
+.presenter-rail-stops {
+  display: flex;
+  align-items: center;
+  gap: var(--shuttle-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.presenter-rail-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shuttle-space-1);
+  white-space: nowrap;
+}
+
+.presenter-rail-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shuttle-space-2);
+  min-height: 2rem;
+  padding: 0 var(--shuttle-space-3);
+  border: 1px solid rgba(21, 23, 31, 0.1);
+  border-radius: var(--shuttle-radius-chip);
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--shuttle-color-ink);
+  cursor: pointer;
+}
+
+.presenter-rail-chip:hover,
+.presenter-rail-chip:focus-visible {
+  background: var(--shuttle-color-panel-alt);
+  outline: 2px solid rgba(41, 98, 255, 0.35);
+  outline-offset: 2px;
+}
+
+.presenter-rail-stop-active .presenter-rail-chip {
+  border-color: rgba(41, 98, 255, 0.5);
+  background: var(--shuttle-color-panel-alt);
+  box-shadow: 0 0 0 1px rgba(41, 98, 255, 0.24);
+}
+
+.presenter-rail-number {
+  min-width: 1.4rem;
+  padding: 0.08rem 0.3rem;
+  border-radius: var(--shuttle-radius-chip);
+  background: var(--shuttle-color-accent);
+  color: var(--shuttle-color-panel);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.presenter-rail-label {
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.85rem;
+}
+
+.presenter-rail-tools {
+  display: inline-flex;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.presenter-rail-stop:hover .presenter-rail-tools,
+.presenter-rail-stop:focus-within .presenter-rail-tools {
+  opacity: 1;
+}
+
+.presenter-rail-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid rgba(21, 23, 31, 0.1);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--shuttle-color-muted);
+  cursor: pointer;
+}
+
+.presenter-rail-tool:hover:not(:disabled),
+.presenter-rail-tool:focus-visible {
+  color: var(--shuttle-color-ink);
+  background: var(--shuttle-color-panel-alt);
+}
+
+.presenter-rail-tool:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .command-palette {
   position: absolute;
   bottom: calc(var(--shuttle-space-4) + 5rem);
@@ -1074,6 +1246,11 @@ select {
     bottom: calc(var(--shuttle-space-4) + 13rem);
     left: var(--shuttle-space-2);
     width: calc(100% - var(--shuttle-space-4));
+  }
+
+  .presenter-rail {
+    bottom: calc(var(--shuttle-space-4) + 14rem);
+    max-width: calc(100% - var(--shuttle-space-4));
   }
 
   .command-palette-item {
