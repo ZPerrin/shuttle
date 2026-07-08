@@ -16,8 +16,8 @@ This is Shuttle's shared language for visual work on the infinite canvas. Use th
 - `Frame` - a camera definition for looking at a scene or region.
 - `Presentation Stage` - a fullscreen HTML render context for presenting a scene.
 - `Route` - an ordered path through frames.
-- `Route Ribbon` - the drawn route path on the canvas: a smooth line through numbered stop markers berthed under each routed scene.
-- `Presenter Rail` - the docked strip of route stops with jump, reorder, and remove controls.
+- `Route Ribbon` - the route's live connective tissue on the canvas: a smooth thread through numbered stop markers berthed under each routed scene, re-threading as cards shuffle.
+- `Slot` - a stable canvas position in a deck's constellation, occupied by whichever scene holds that route index.
 - `Deck Layout` - the current spatial arrangement of scenes on the canvas.
 - `Stack Layout` - a deck layout where scenes overlap like cards and the active scene is visually on top.
 - `Unstacked Layout` - a deck layout where scenes sit in first-to-last order on a horizontal row.
@@ -42,9 +42,9 @@ Initial pilot actions:
 - `Create Scene` - summon scene creation at the current attention point.
 - `Toggle Presentation Stage` - promote the current scene into the fullscreen stage or return to the canvas.
 - `Route Next` - append the current frame to the active route.
-- `Jump to Route Stop` - click a route ribbon marker or presenter rail chip to fly to that stop.
-- `Reorder Route` - move a route stop earlier or later from the rail, the palette, or the `[` / `]` keys.
-- `Remove Route Stop` - drop a stop from the route via the rail or palette.
+- `Jump to Route Stop` - click a route ribbon marker to fly to that stop.
+- `Reorder Deck` - drag a scene card between two others on the zoomed-out map; the route, every card, and the ribbon re-seat together (also `[` / `]` and the palette).
+- `Remove Route Stop` - drop a stop from the route via the palette; its ribbon link cuts.
 - `Stack/Unstack Deck` - toggle between card-stack and horizontal-row deck layouts while preserving active scene and zoom context.
 - `Click-Fit Scene` - click a physical scene on the canvas to activate it and fit its preview in the viewport.
 - `Jump` - orient to a scene, frame, presentation, or canvas address.
