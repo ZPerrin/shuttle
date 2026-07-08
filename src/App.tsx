@@ -5,7 +5,11 @@ import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
-import { useViewportController } from "./canvas/useViewportController";
+import {
+  computeZoomScale,
+  useViewportController,
+  type FocusOptions,
+} from "./canvas/useViewportController";
 import type { CameraTarget } from "./canvas/viewport";
 import { PresentationStage } from "./renderers/PresentationStage";
 import { DEFAULT_DECK_ID, getDeck, resolveActiveDeckId } from "./decks/registry";
@@ -299,7 +303,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   );
 
   const focusSceneById = useCallback(
-    (sceneId: string, scale?: number) => {
+    (sceneId: string, scale?: number, focusOptions?: FocusOptions) => {
       const target = cameraTargetsById.get(sceneId);
 
       if (!target) {
@@ -325,7 +329,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         return;
       }
 
-      actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize());
+      actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize(), focusOptions);
     },
     [
       actions,
@@ -338,7 +342,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   );
 
   const focusFrameById = useCallback(
-    (frameId: string, scale?: number) => {
+    (frameId: string, scale?: number, focusOptions?: FocusOptions) => {
       const frame = framesById.get(frameId);
 
       if (!frame) {
@@ -373,6 +377,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           scale: scale ?? frame.target.scale,
         },
         viewportSize(),
+        focusOptions,
       );
     },
     [
@@ -579,26 +584,32 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
-          actions.zoom("in", viewportCenter());
+          actions.flyToScale(computeZoomScale(viewport.scale, "in"), viewportCenter());
           return;
         case "zoom.out":
           if (viewport.scale > (previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE)) {
-            actions.zoomToScale(
+            actions.flyToScale(
               previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE,
               viewportCenter(),
             );
             return;
           }
 
-          actions.zoom("out", viewportCenter());
+          actions.flyToScale(computeZoomScale(viewport.scale, "out"), viewportCenter());
           return;
-        case "canvas.reset":
-          actions.reset();
+        case "canvas.reset": {
+          const size = viewportSize();
+
+          actions.focus(
+            { id: "canvas-origin", x: size.width / 2, y: size.height / 2, scale: 1 },
+            size,
+          );
           setStagedSceneId(null);
           setActiveRouteIndex(0);
           setActiveFrameId(initialFrames[0]?.id);
           setActiveSceneId(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
           return;
+        }
         case "chrome.toggle":
           setChromeVisible((current) => !current);
           return;
@@ -746,13 +757,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     }
 
     if (address.frameId) {
-      focusFrameById(address.frameId, address.scale);
+      focusFrameById(address.frameId, address.scale, { immediate: true });
       restoreAddressViewMode();
       return;
     }
 
     if (address.sceneId) {
-      focusSceneById(address.sceneId, address.scale);
+      focusSceneById(address.sceneId, address.scale, { immediate: true });
       restoreAddressViewMode();
     }
   }, [

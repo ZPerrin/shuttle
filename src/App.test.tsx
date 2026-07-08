@@ -1,12 +1,29 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
 
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
+    // Run the suite under reduced motion so camera flights land in one step
+    // and canvas positions can be asserted synchronously.
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion"),
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        }) as unknown as MediaQueryList,
+    );
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it("opens the command index from the chrome control and C hotkey", () => {
     render(<App deck={workbenchDeck} />);
