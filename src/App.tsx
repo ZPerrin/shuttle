@@ -532,20 +532,20 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [applyRouteFrameOrder, framesBySceneId],
   );
 
-  const repositionScene = useCallback((sceneId: string, position: Point) => {
-    setScenes((current) => {
-      const nextScenes = current.map((scene) =>
+  const repositionScene = useCallback(
+    (sceneId: string, position: Point) => {
+      const nextScenes = scenes.map((scene) =>
         scene.id === sceneId ? { ...scene, x: position.x, y: position.y } : scene,
       );
       const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
       const size = viewportSize();
 
+      setScenes(nextScenes);
       setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-      setFrames((frames) => framesForScenes(frames, nextScenesById, size));
-
-      return nextScenes;
-    });
-  }, []);
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+    },
+    [scenes],
+  );
 
   const removeRouteStop = useCallback(
     (frameId: string) => {

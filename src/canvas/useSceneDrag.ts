@@ -115,6 +115,13 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
 
     if (drag) {
       suppressClickRef.current = true;
+      // A captured drag can end with no synthetic click at all (pointerup is
+      // retargeted to the captured element). The click, when it comes, fires
+      // in this same task — disarm on the next tick so a stale flag can't
+      // swallow a later, unrelated click.
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
       onDrop(drag.sceneId, drag.position);
       setDrag(null);
     }

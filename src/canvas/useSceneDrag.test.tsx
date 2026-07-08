@@ -85,6 +85,25 @@ describe("useSceneDrag", () => {
     expect(outerClick).toHaveBeenCalled();
   });
 
+  it("does not leak suppression to later clicks when no synthetic click follows", async () => {
+    // A captured drag can end with no synthetic click at all (pointerup is
+    // retargeted); the armed flag must not survive to swallow a later click.
+    const onDrop = vi.fn();
+    render(<Probe viewport={viewport} isEnabled onDrop={onDrop} />);
+    const card = screen.getByTestId("card-a");
+
+    fireEvent.pointerDown(card, { pointerId: 1, clientX: 60, clientY: 60 });
+    fireEvent.pointerMove(card, { pointerId: 1, clientX: 160, clientY: 60 });
+    fireEvent.pointerUp(card, { pointerId: 1, clientX: 160, clientY: 60 });
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    const outerClick = vi.fn();
+    window.addEventListener("click", outerClick, { once: true });
+    fireEvent.click(card);
+    expect(outerClick).toHaveBeenCalled();
+  });
+
   it("claims nothing when disabled or off-card, and cancels cleanly", () => {
     const onDrop = vi.fn();
     const { rerender } = render(<Probe viewport={viewport} isEnabled={false} onDrop={onDrop} />);
