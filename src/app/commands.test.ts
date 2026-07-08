@@ -31,10 +31,10 @@ describe("commands", () => {
       { id: "palette.toggle", label: "Command palette", shortcut: "C" },
       { id: "scene.create.summon", label: "Create scene", shortcut: "N" },
       { id: "scene.frame.current", label: "Toggle presentation stage", shortcut: "F" },
-      { id: "route.append.current", label: "Route next", shortcut: "R" },
+      { id: "route.append.current", label: "Add frame to route", shortcut: "R" },
       { id: "deck.stack.toggle", label: "Stack/unstack deck", shortcut: "S" },
       { id: "jump.summon", label: "Jump", shortcut: "J" },
-      { id: "summon.dismiss", label: "Dismiss summon", shortcut: "Esc" },
+      { id: "summon.dismiss", label: "Dismiss overlay", shortcut: "Esc" },
       { id: "scene.focus.next", label: "Focus next scene", shortcut: "Right" },
       { id: "scene.focus.previous", label: "Focus previous scene", shortcut: "Left" },
     ]);

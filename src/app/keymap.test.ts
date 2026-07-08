@@ -54,6 +54,9 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape", target: input }))).toBe(
       "summon.dismiss",
     );
+    expect(
+      commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true, target: input })),
+    ).toBe("palette.toggle");
   });
 
   it("leaves browser shortcuts alone when a modifier is held", () => {

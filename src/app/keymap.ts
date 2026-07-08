@@ -20,12 +20,13 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     return "summon.dismiss";
   }
 
-  if (isTextEntryTarget(event.target)) {
-    return null;
-  }
-
+  // Cmd/Ctrl+K works even from inside a text field, like Escape.
   if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "k") {
     return "palette.toggle";
+  }
+
+  if (isTextEntryTarget(event.target)) {
+    return null;
   }
 
   // Plain-key bindings must not shadow browser shortcuts like Cmd+R or Ctrl+-.

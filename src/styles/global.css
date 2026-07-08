@@ -880,10 +880,34 @@ select {
   transform-origin: bottom left;
 }
 
+.command-palette-filter {
+  width: calc(100% - var(--shuttle-space-4));
+  min-height: 2.5rem;
+  margin: var(--shuttle-space-2) var(--shuttle-space-2) 0;
+  padding: 0 var(--shuttle-space-3);
+  border: 1px solid rgba(21, 23, 31, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--shuttle-color-ink);
+}
+
+.command-palette-filter:focus-visible {
+  outline: 2px solid rgba(41, 98, 255, 0.35);
+  outline-offset: 2px;
+}
+
 .command-palette-list {
   display: grid;
   gap: 1px;
   padding: var(--shuttle-space-2);
+  max-height: min(21rem, 46dvh);
+  overflow-y: auto;
+}
+
+.command-palette-empty {
+  margin: 0;
+  padding: var(--shuttle-space-3) var(--shuttle-space-4);
+  color: var(--shuttle-color-muted);
 }
 
 .command-palette-item {
@@ -902,7 +926,8 @@ select {
 }
 
 .command-palette-item:hover,
-.command-palette-item:focus-visible {
+.command-palette-item:focus-visible,
+.command-palette-item-active {
   background: var(--shuttle-color-panel-alt);
   outline: none;
 }
