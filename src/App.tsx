@@ -151,14 +151,23 @@ function framesForScenes(
 }
 
 function framesForDeck(deck: Deck): CameraFrame[] {
-  return deck.cameraTargets.map((target) => {
-    const scene = deck.scenes.find((candidate) => candidate.id === target.id);
-    const frameId = `${target.id}-frame-001`;
+  const targetsById = new Map(deck.cameraTargets.map((target) => [target.id, target]));
+  // The deck's declared route drives frame order; targets it does not
+  // mention keep their own order at the end.
+  const routedIds = deck.route.filter((sceneId) => targetsById.has(sceneId));
+  const unroutedIds = deck.cameraTargets
+    .map((target) => target.id)
+    .filter((sceneId) => !routedIds.includes(sceneId));
+
+  return [...routedIds, ...unroutedIds].map((sceneId) => {
+    const target = targetsById.get(sceneId)!;
+    const scene = deck.scenes.find((candidate) => candidate.id === sceneId);
+    const frameId = `${sceneId}-frame-001`;
 
     return {
       id: frameId,
-      sceneId: target.id,
-      label: scene ? frameLabelForScene(scene, 1) : `${target.id} frame 001`,
+      sceneId,
+      label: scene ? frameLabelForScene(scene, 1) : `${sceneId} frame 001`,
       target: {
         ...target,
         id: frameId,

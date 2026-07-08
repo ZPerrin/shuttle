@@ -285,6 +285,27 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("orders the initial route by the deck's declared route, not target order", () => {
+    render(
+      <App
+        deck={{
+          ...workbenchDeck,
+          route: ["data", "origin", "annotation", "media", "custom"],
+        }}
+      />,
+    );
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    expect(readout).toHaveTextContent("data-frame-001");
+    expect(readout).toHaveTextContent("Route1/5");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(readout).toHaveTextContent("origin-frame-001");
+    expect(readout).toHaveTextContent("Route2/5");
+  });
+
   it("fits the whole deck in view on O, leaving the stage if needed", () => {
     render(<App deck={workbenchDeck} />);
 
