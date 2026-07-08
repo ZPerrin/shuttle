@@ -21,6 +21,7 @@ import {
   arrangeScenesAsDeckRow,
   arrangeScenesAsDeckStack,
   cameraTargetForSceneFrame,
+  cameraTargetForScenes,
   createSceneAtAttention,
   frameLabelForScene,
   parseCanvasAddress,
@@ -611,6 +612,21 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           setActiveSceneId(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
           return;
         }
+        case "canvas.overview": {
+          const size = viewportSize();
+
+          setStagedSceneId(null);
+          actions.focus(
+            cameraTargetForScenes({
+              scenes,
+              viewportSize: size,
+              id: "deck-overview",
+              padding: 96,
+            }),
+            size,
+          );
+          return;
+        }
         case "chrome.toggle":
           setChromeVisible((current) => !current);
           return;
@@ -660,6 +676,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       focusRouteFrameByIndex,
       initialFrames,
       isPaletteOpen,
+      scenes,
       summon,
       toggleDeckStack,
       toggleFrameFocus,

@@ -285,6 +285,25 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("fits the whole deck in view on O, leaving the stage if needed", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "o" });
+
+    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    // The workbench deck spans 0..5260 x 0..960; at jsdom's 1024x768 window
+    // with 96px padding that fits at scale 0.1582 centered on (2630, 480).
+    expect(readout).toHaveTextContent("Scale0.16");
+    expect(readout).toHaveTextContent("X96");
+    expect(readout).toHaveTextContent("Y308");
+    expect(readout).toHaveTextContent("Bandworld");
+  });
+
   it("dismisses overlays with Escape in priority order, ending with the stage", () => {
     render(<App deck={workbenchDeck} />);
 

@@ -40,6 +40,11 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("scene.focus.previous");
   });
 
+  it("maps the deck overview key", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("canvas.overview");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("canvas.overview");
+  });
+
   it("does not trigger canvas hotkeys while typing in fields", () => {
     const input = document.createElement("input");
     const textarea = document.createElement("textarea");
