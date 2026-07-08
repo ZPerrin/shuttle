@@ -535,10 +535,23 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
         setActiveRouteIndex(nextActive);
 
+        if (removedIndex === activeRouteIndex) {
+          // Hand the active frame to the survivor so the readout, the rail
+          // highlight, and route.append.current agree on the current frame;
+          // an emptied route leaves the scene as an unframed subject.
+          const survivingFrame = framesById.get(next[nextActive] ?? "");
+
+          setActiveFrameId(survivingFrame?.id);
+
+          if (survivingFrame) {
+            setActiveSceneId(survivingFrame.sceneId);
+          }
+        }
+
         return next;
       });
     },
-    [activeRouteIndex],
+    [activeRouteIndex, framesById],
   );
 
   const fitSceneInCanvas = useCallback(

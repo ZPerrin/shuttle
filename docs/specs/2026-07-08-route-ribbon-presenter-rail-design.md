@@ -126,7 +126,10 @@ New component `src/app/PresenterRail.tsx`, docked bottom-center of the shell:
   at the same active frame across any move or removal of *other* stops; when
   the active stop itself moves, the index follows it; when the active stop is
   removed, the index clamps to the next surviving stop (or the previous one
-  when the last stop was removed). Route edits never move the camera.
+  when the last stop was removed) and the active frame and scene hand off to
+  that survivor, so the readout, the rail highlight, and
+  `route.append.current` agree on the current frame (an emptied route leaves
+  the scene as an unframed subject). Route edits never move the camera.
 - `CanvasPlane` accepts the waypoint/interaction props and renders the ribbon;
   `App` derives waypoints from `frames` + `routeFrameIds` and passes
   `focusFrameById` for marker clicks.

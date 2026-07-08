@@ -508,6 +508,30 @@ describe("App canvas-native controls", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("hands the active frame to the surviving stop when the active stop is removed", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("annotation-frame-001");
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove route stop 2 from route" }));
+
+    // The readout's frame follows the surviving stop, not the removed one.
+    expect(readout).toHaveTextContent("Route2/4");
+    expect(readout).toHaveTextContent("data-frame-001");
+
+    // R appends the *current* frame; the survivor is already routed, so this
+    // must be a no-op — not a resurrection of the removed stop.
+    fireEvent.keyDown(window, { key: "r" });
+    expect(readout).toHaveTextContent("Route2/4");
+    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
+    expect(
+      within(rail).queryByRole("button", { name: /Annotation callouts/ }),
+    ).not.toBeInTheDocument();
+  });
+
   it("draws the route ribbon through the deck and hides it while stacked", () => {
     render(<App deck={workbenchDeck} />);
 
