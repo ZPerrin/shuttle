@@ -10,7 +10,9 @@ import {
   carouselSceneIdsFromLead,
   createSceneAtAttention,
   frameViewportForScene,
+  moveFrameInRoute,
   parseCanvasAddress,
+  removeFrameFromRoute,
   scaleBandForScale,
   sceneAtScreenPoint,
   screenPointToCanvasPoint,
@@ -256,5 +258,45 @@ describe("canvasModel", () => {
       y: undefined,
       scale: undefined,
     });
+  });
+});
+
+describe("route order operations", () => {
+  const route = ["a-frame-001", "b-frame-001", "c-frame-001"];
+
+  it("moves a stop later by swapping with its next neighbor", () => {
+    expect(moveFrameInRoute(route, "a-frame-001", 1)).toEqual([
+      "b-frame-001",
+      "a-frame-001",
+      "c-frame-001",
+    ]);
+  });
+
+  it("moves a stop earlier by swapping with its previous neighbor", () => {
+    expect(moveFrameInRoute(route, "c-frame-001", -1)).toEqual([
+      "a-frame-001",
+      "c-frame-001",
+      "b-frame-001",
+    ]);
+  });
+
+  it("returns the same array when a move would leave the route bounds", () => {
+    expect(moveFrameInRoute(route, "a-frame-001", -1)).toBe(route);
+    expect(moveFrameInRoute(route, "c-frame-001", 1)).toBe(route);
+  });
+
+  it("returns the same array when the moved id is not in the route", () => {
+    expect(moveFrameInRoute(route, "ghost", 1)).toBe(route);
+  });
+
+  it("removes a stop from the route", () => {
+    expect(removeFrameFromRoute(route, "b-frame-001")).toEqual([
+      "a-frame-001",
+      "c-frame-001",
+    ]);
+  });
+
+  it("returns the same array when the removed id is not in the route", () => {
+    expect(removeFrameFromRoute(route, "ghost")).toBe(route);
   });
 });

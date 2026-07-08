@@ -337,6 +337,33 @@ export function appendFrameToRoute(routeFrameIds: string[], frameId: string): st
   return [...routeFrameIds, frameId];
 }
 
+export function moveFrameInRoute(
+  routeFrameIds: string[],
+  frameId: string,
+  direction: -1 | 1,
+): string[] {
+  const index = routeFrameIds.indexOf(frameId);
+  const nextIndex = index + direction;
+
+  if (index === -1 || nextIndex < 0 || nextIndex >= routeFrameIds.length) {
+    return routeFrameIds;
+  }
+
+  const next = [...routeFrameIds];
+  next[index] = next[nextIndex];
+  next[nextIndex] = frameId;
+
+  return next;
+}
+
+export function removeFrameFromRoute(routeFrameIds: string[], frameId: string): string[] {
+  if (!routeFrameIds.includes(frameId)) {
+    return routeFrameIds;
+  }
+
+  return routeFrameIds.filter((id) => id !== frameId);
+}
+
 export function scaleBandForScale(scale: number): ScaleBand {
   if (scale < 0.4) {
     return "world";
