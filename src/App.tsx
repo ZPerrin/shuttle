@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import { commandForKeyboardEvent } from "./app/keymap";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
+import { gridForViewport } from "./canvas/grid";
 import {
   computeZoomScale,
   useViewportController,
@@ -818,8 +819,20 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     viewport.y,
   ]);
 
+  const grid = gridForViewport(viewport);
+
   return (
-    <main className="app-shell" aria-label="Shuttle workbench">
+    <main
+      className="app-shell"
+      aria-label="Shuttle workbench"
+      style={
+        {
+          "--canvas-grid-step": `${grid.step}px`,
+          "--canvas-grid-x": `${grid.x}px`,
+          "--canvas-grid-y": `${grid.y}px`,
+        } as CSSProperties
+      }
+    >
       <CanvasPlane
         scenes={scenes}
         viewport={viewport}

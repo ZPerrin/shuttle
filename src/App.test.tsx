@@ -285,6 +285,22 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("grounds the background grid to the camera", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const shell = screen.getByRole("main", { name: "Shuttle workbench" });
+    const canvas = screen.getByRole("region", { name: "Infinite canvas" });
+
+    expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
+
+    fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
+
+    expect(
+      Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step")),
+    ).toBeCloseTo(48 * 1.15, 5);
+    expect(shell.style.getPropertyValue("--canvas-grid-x")).not.toBe("0px");
+  });
+
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
     render(<App deck={workbenchDeck} />);
