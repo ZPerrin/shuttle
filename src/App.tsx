@@ -1,11 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import { commandForKeyboardEvent } from "./app/keymap";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
-import { useViewportController } from "./canvas/useViewportController";
+import { gridForViewport } from "./canvas/grid";
+import {
+  computeZoomScale,
+  useViewportController,
+  type FocusOptions,
+} from "./canvas/useViewportController";
 import type { CameraTarget } from "./canvas/viewport";
 import { PresentationStage } from "./renderers/PresentationStage";
 import { DEFAULT_DECK_ID, getDeck, resolveActiveDeckId } from "./decks/registry";
@@ -16,7 +21,9 @@ import {
   arrangeScenesAsDeckRow,
   arrangeScenesAsDeckStack,
   cameraTargetForSceneFrame,
+  cameraTargetForScenes,
   createSceneAtAttention,
+  frameLabelForScene,
   parseCanvasAddress,
   scaleBandForScale,
   sceneAtScreenPoint,
@@ -143,19 +150,24 @@ function framesForScenes(
   });
 }
 
-function frameLabelForScene(scene: SceneDefinition): string {
-  return `${scene.title.replace(/\b\w/g, (character) => character.toUpperCase())} frame 001`;
-}
-
 function framesForDeck(deck: Deck): CameraFrame[] {
-  return deck.cameraTargets.map((target) => {
-    const scene = deck.scenes.find((candidate) => candidate.id === target.id);
-    const frameId = `${target.id}-frame-001`;
+  const targetsById = new Map(deck.cameraTargets.map((target) => [target.id, target]));
+  // The deck's declared route drives frame order; targets it does not
+  // mention keep their own order at the end.
+  const routedIds = deck.route.filter((sceneId) => targetsById.has(sceneId));
+  const unroutedIds = deck.cameraTargets
+    .map((target) => target.id)
+    .filter((sceneId) => !routedIds.includes(sceneId));
+
+  return [...routedIds, ...unroutedIds].map((sceneId) => {
+    const target = targetsById.get(sceneId)!;
+    const scene = deck.scenes.find((candidate) => candidate.id === sceneId);
+    const frameId = `${sceneId}-frame-001`;
 
     return {
       id: frameId,
-      sceneId: target.id,
-      label: scene ? frameLabelForScene(scene) : `${target.id} frame 001`,
+      sceneId,
+      label: scene ? frameLabelForScene(scene, 1) : `${sceneId} frame 001`,
       target: {
         ...target,
         id: frameId,
@@ -212,6 +224,26 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       : undefined;
   }, [scenes, stagedSceneId]);
 
+  /**
+   * Re-arrange the deck stack around a lead scene and sync scenes, camera
+   * targets, and frames to the new arrangement. Returns the rearranged lead
+   * scene so callers can reframe the camera on it.
+   */
+  const restackAroundScene = useCallback(
+    (leadSceneId: string) => {
+      const size = viewportSize();
+      const nextScenes = arrangeScenesAsDeckStack({ scenes, leadSceneId });
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+
+      return { scene: nextScenesById.get(leadSceneId), size };
+    },
+    [scenes],
+  );
+
   const stageScene = useCallback(
     (scene: SceneDefinition) => {
       const frame = frames.find((candidate) => candidate.sceneId === scene.id);
@@ -249,49 +281,21 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setActiveSceneId(frame.sceneId);
 
       if (stagedSceneId) {
-        const size = viewportSize();
-
         setStagedSceneId(frame.sceneId);
-
-        if (deckLayoutMode === "stack") {
-          const nextScenes = arrangeScenesAsDeckStack({
-            scenes,
-            leadSceneId: frame.sceneId,
-          });
-          const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
-          const scene = nextScenesById.get(frame.sceneId);
-
-          setScenes(nextScenes);
-          setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-          setFrames((current) => framesForScenes(current, nextScenesById, size));
-
-          if (scene) {
-            setViewportImmediately(
-              viewportForSceneAtScale({
-                scene,
-                scale: viewport.scale,
-                viewportSize: size,
-              }),
-            );
-          }
-          return;
-        }
-
-        actions.focus({ ...frame.target, scale: viewport.scale }, size);
-        return;
       }
 
       if (deckLayoutMode === "stack") {
-        const size = viewportSize();
-        const nextScenes = arrangeScenesAsDeckStack({
-          scenes,
-          leadSceneId: frame.sceneId,
-        });
-        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+        const { scene, size } = restackAroundScene(frame.sceneId);
 
-        setScenes(nextScenes);
-        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-        setFrames((current) => framesForScenes(current, nextScenesById, size));
+        if (stagedSceneId && scene) {
+          setViewportImmediately(
+            viewportForSceneAtScale({
+              scene,
+              scale: viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
         return;
       }
 
@@ -301,8 +305,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       actions,
       deckLayoutMode,
       framesById,
+      restackAroundScene,
       routeFrameIds,
-      scenes,
       setViewportImmediately,
       stagedSceneId,
       viewport.scale,
@@ -310,7 +314,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   );
 
   const focusSceneById = useCallback(
-    (sceneId: string, scale?: number) => {
+    (sceneId: string, scale?: number, focusOptions?: FocusOptions) => {
       const target = cameraTargetsById.get(sceneId);
 
       if (!target) {
@@ -322,17 +326,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setActiveFrameId(undefined);
 
       if (deckLayoutMode === "stack") {
-        const size = viewportSize();
-        const nextScenes = arrangeScenesAsDeckStack({
-          scenes,
-          leadSceneId: sceneId,
-        });
-        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
-        const scene = nextScenesById.get(sceneId);
-
-        setScenes(nextScenes);
-        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-        setFrames((current) => framesForScenes(current, nextScenesById, size));
+        const { scene, size } = restackAroundScene(sceneId);
 
         if (scene) {
           setViewportImmediately(
@@ -346,13 +340,20 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         return;
       }
 
-      actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize());
+      actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize(), focusOptions);
     },
-    [actions, cameraTargetsById, deckLayoutMode, scenes, setViewportImmediately, viewport.scale],
+    [
+      actions,
+      cameraTargetsById,
+      deckLayoutMode,
+      restackAroundScene,
+      setViewportImmediately,
+      viewport.scale,
+    ],
   );
 
   const focusFrameById = useCallback(
-    (frameId: string, scale?: number) => {
+    (frameId: string, scale?: number, focusOptions?: FocusOptions) => {
       const frame = framesById.get(frameId);
 
       if (!frame) {
@@ -367,17 +368,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setActiveRouteIndex(routeIndex >= 0 ? routeIndex : activeRouteIndex);
 
       if (deckLayoutMode === "stack") {
-        const size = viewportSize();
-        const nextScenes = arrangeScenesAsDeckStack({
-          scenes,
-          leadSceneId: frame.sceneId,
-        });
-        const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
-        const scene = nextScenesById.get(frame.sceneId);
-
-        setScenes(nextScenes);
-        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-        setFrames((current) => framesForScenes(current, nextScenesById, size));
+        const { scene, size } = restackAroundScene(frame.sceneId);
 
         if (scene) {
           setViewportImmediately(
@@ -397,6 +388,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           scale: scale ?? frame.target.scale,
         },
         viewportSize(),
+        focusOptions,
       );
     },
     [
@@ -404,8 +396,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       activeRouteIndex,
       deckLayoutMode,
       framesById,
+      restackAroundScene,
       routeFrameIds,
-      scenes,
       setViewportImmediately,
       viewport.scale,
     ],
@@ -494,42 +486,15 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         setActiveRouteIndex(routeIndex);
       }
 
-      if (deckLayoutMode === "stack") {
-        const nextScenes = arrangeScenesAsDeckStack({
-          scenes,
-          leadSceneId: scene.id,
-        });
-        const nextScenesById = new Map(nextScenes.map((nextScene) => [nextScene.id, nextScene]));
-        const nextScene = nextScenesById.get(scene.id);
+      const fitScene =
+        deckLayoutMode === "stack" ? restackAroundScene(scene.id).scene : scene;
 
-        setScenes(nextScenes);
-        setCameraTargets(cameraTargetsForScenes(nextScenes, size));
-        setFrames((current) => framesForScenes(current, nextScenesById, size));
-
-        if (nextScene) {
-          const target = cameraTargetForSceneFrame({
-            scene: nextScene,
-            viewportSize: size,
-            padding: 64,
-          });
-
-          if (target.scale > viewport.scale) {
-            previousOverviewScaleRef.current = viewport.scale;
-          }
-
-          setViewportImmediately(
-            viewportForSceneAtScale({
-              scene: nextScene,
-              scale: target.scale,
-              viewportSize: size,
-            }),
-          );
-        }
+      if (!fitScene) {
         return;
       }
 
       const target = cameraTargetForSceneFrame({
-        scene,
+        scene: fitScene,
         viewportSize: size,
         padding: 64,
       });
@@ -540,13 +505,21 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
       setViewportImmediately(
         viewportForSceneAtScale({
-          scene,
+          scene: fitScene,
           scale: target.scale,
           viewportSize: size,
         }),
       );
     },
-    [deckLayoutMode, frames, routeFrameIds, scenes, setViewportImmediately, viewport.scale],
+    [
+      deckLayoutMode,
+      frames,
+      restackAroundScene,
+      routeFrameIds,
+      scenes,
+      setViewportImmediately,
+      viewport.scale,
+    ],
   );
 
   const toggleDeckStack = useCallback(
@@ -622,26 +595,47 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
-          actions.zoom("in", viewportCenter());
+          actions.flyToScale(computeZoomScale(viewport.scale, "in"), viewportCenter());
           return;
         case "zoom.out":
           if (viewport.scale > (previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE)) {
-            actions.zoomToScale(
+            actions.flyToScale(
               previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE,
               viewportCenter(),
             );
             return;
           }
 
-          actions.zoom("out", viewportCenter());
+          actions.flyToScale(computeZoomScale(viewport.scale, "out"), viewportCenter());
           return;
-        case "canvas.reset":
-          actions.reset();
+        case "canvas.reset": {
+          const size = viewportSize();
+
+          actions.focus(
+            { id: "canvas-origin", x: size.width / 2, y: size.height / 2, scale: 1 },
+            size,
+          );
           setStagedSceneId(null);
           setActiveRouteIndex(0);
           setActiveFrameId(initialFrames[0]?.id);
           setActiveSceneId(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
           return;
+        }
+        case "canvas.overview": {
+          const size = viewportSize();
+
+          setStagedSceneId(null);
+          actions.focus(
+            cameraTargetForScenes({
+              scenes,
+              viewportSize: size,
+              id: "deck-overview",
+              padding: 96,
+            }),
+            size,
+          );
+          return;
+        }
         case "chrome.toggle":
           setChromeVisible((current) => !current);
           return;
@@ -664,8 +658,16 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           setSummon("jump");
           return;
         case "summon.dismiss":
-          setSummon(null);
-          setPaletteOpen(false);
+          // Peel overlays one layer per press: summon, then palette, then stage.
+          if (summon) {
+            setSummon(null);
+            return;
+          }
+          if (isPaletteOpen) {
+            setPaletteOpen(false);
+            return;
+          }
+          setStagedSceneId(null);
           return;
         case "scene.focus.next":
           focusRouteFrameByIndex(activeRouteIndex + 1);
@@ -677,9 +679,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     },
     [
       actions,
+      activeDeck,
       activeRouteIndex,
       appendCurrentFrameToRoute,
       focusRouteFrameByIndex,
+      initialFrames,
+      isPaletteOpen,
+      scenes,
+      summon,
       toggleDeckStack,
       toggleFrameFocus,
       viewport.scale,
@@ -789,13 +796,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     }
 
     if (address.frameId) {
-      focusFrameById(address.frameId, address.scale);
+      focusFrameById(address.frameId, address.scale, { immediate: true });
       restoreAddressViewMode();
       return;
     }
 
     if (address.sceneId) {
-      focusSceneById(address.sceneId, address.scale);
+      focusSceneById(address.sceneId, address.scale, { immediate: true });
       restoreAddressViewMode();
     }
   }, [
@@ -850,8 +857,20 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     viewport.y,
   ]);
 
+  const grid = gridForViewport(viewport);
+
   return (
-    <main className="app-shell" aria-label="Shuttle workbench">
+    <main
+      className="app-shell"
+      aria-label="Shuttle workbench"
+      style={
+        {
+          "--canvas-grid-step": `${grid.step}px`,
+          "--canvas-grid-x": `${grid.x}px`,
+          "--canvas-grid-y": `${grid.y}px`,
+        } as CSSProperties
+      }
+    >
       <CanvasPlane
         scenes={scenes}
         viewport={viewport}

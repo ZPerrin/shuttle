@@ -31,7 +31,8 @@ type ZoomAtPointOptions = {
   nextScale: number;
 };
 
-export const MIN_SCALE = 0.2;
+// Low enough that a whole deck can fit in view on small windows.
+export const MIN_SCALE = 0.1;
 export const MAX_SCALE = 4;
 export const DEFAULT_VIEWPORT: ViewportState = { x: 0, y: 0, scale: 1 };
 

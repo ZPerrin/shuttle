@@ -1,12 +1,29 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
 
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
+    // Run the suite under reduced motion so camera flights land in one step
+    // and canvas positions can be asserted synchronously.
+    vi.spyOn(window, "matchMedia").mockImplementation(
+      (query: string) =>
+        ({
+          matches: query.includes("prefers-reduced-motion"),
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        }) as unknown as MediaQueryList,
+    );
   });
+
+  afterEach(() => vi.restoreAllMocks());
 
   it("opens the command index from the chrome control and C hotkey", () => {
     render(<App deck={workbenchDeck} />);
@@ -266,6 +283,79 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("y=-80");
       expect(window.location.search).toContain("deck=workbench");
     });
+  });
+
+  it("orders the initial route by the deck's declared route, not target order", () => {
+    render(
+      <App
+        deck={{
+          ...workbenchDeck,
+          route: ["data", "origin", "annotation", "media", "custom"],
+        }}
+      />,
+    );
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    expect(readout).toHaveTextContent("data-frame-001");
+    expect(readout).toHaveTextContent("Route1/5");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(readout).toHaveTextContent("origin-frame-001");
+    expect(readout).toHaveTextContent("Route2/5");
+  });
+
+  it("fits the whole deck in view on O, leaving the stage if needed", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "o" });
+
+    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    // The workbench deck spans 0..5260 x 0..960; at jsdom's 1024x768 window
+    // with 96px padding that fits at scale 0.1582 centered on (2630, 480).
+    expect(readout).toHaveTextContent("Scale0.16");
+    expect(readout).toHaveTextContent("X96");
+    expect(readout).toHaveTextContent("Y308");
+    expect(readout).toHaveTextContent("Bandworld");
+  });
+
+  it("dismisses overlays with Escape in priority order, ending with the stage", () => {
+    render(<App deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "c" });
+    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+  });
+
+  it("grounds the background grid to the camera", () => {
+    render(<App deck={workbenchDeck} />);
+
+    const shell = screen.getByRole("main", { name: "Shuttle workbench" });
+    const canvas = screen.getByRole("region", { name: "Infinite canvas" });
+
+    expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
+
+    fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
+
+    expect(
+      Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step")),
+    ).toBeCloseTo(48 * 1.15, 5);
+    expect(shell.style.getPropertyValue("--canvas-grid-x")).not.toBe("0px");
   });
 
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {

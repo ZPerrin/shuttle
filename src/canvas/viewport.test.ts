@@ -12,14 +12,15 @@ import {
 
 describe("viewport", () => {
   it("exports scale bounds and a default viewport", () => {
-    expect(MIN_SCALE).toBe(0.2);
+    // 0.1 leaves room for whole-deck overviews on small windows.
+    expect(MIN_SCALE).toBe(0.1);
     expect(MAX_SCALE).toBe(4);
     expect(DEFAULT_VIEWPORT).toEqual({ x: 0, y: 0, scale: 1 });
   });
 
   it("clamps scale after rounding to four decimals", () => {
     expect(clampScale(1.23456)).toBe(1.2346);
-    expect(clampScale(0.19999)).toBe(0.2);
+    expect(clampScale(0.09999)).toBe(0.1);
     expect(clampScale(4.00009)).toBe(4);
   });
 

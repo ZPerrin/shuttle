@@ -20,12 +20,18 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     return "summon.dismiss";
   }
 
+  // Cmd/Ctrl+K works even from inside a text field, like Escape.
+  if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "k") {
+    return "palette.toggle";
+  }
+
   if (isTextEntryTarget(event.target)) {
     return null;
   }
 
-  if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "k") {
-    return "palette.toggle";
+  // Plain-key bindings must not shadow browser shortcuts like Cmd+R or Ctrl+-.
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return null;
   }
 
   switch (key) {
@@ -56,6 +62,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "j":
     case "J":
       return "jump.summon";
+    case "o":
+    case "O":
+      return "canvas.overview";
     case "ArrowRight":
       return "scene.focus.next";
     case "ArrowLeft":

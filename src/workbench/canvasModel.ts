@@ -108,6 +108,13 @@ function titleCase(input: string): string {
   return input.replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
+export function frameLabelForScene(
+  scene: Pick<SceneDefinition, "title">,
+  frameNumber: number,
+): string {
+  return `${titleCase(scene.title)} frame ${numberCode(frameNumber)}`;
+}
+
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
   return {
     x: Math.round(((point.x - viewport.x) / viewport.scale) * 100) / 100,
@@ -218,8 +225,7 @@ export function frameViewportForScene({
   viewportSize,
   frameNumber,
 }: FrameViewportOptions): CameraFrame {
-  const frameCode = numberCode(frameNumber);
-  const id = `${scene.id}-frame-${frameCode}`;
+  const id = `${scene.id}-frame-${numberCode(frameNumber)}`;
   const target = screenPointToCanvasPoint({
     viewport,
     point: {
@@ -231,7 +237,7 @@ export function frameViewportForScene({
   return {
     id,
     sceneId: scene.id,
-    label: `${titleCase(scene.title)} frame ${frameCode}`,
+    label: frameLabelForScene(scene, frameNumber),
     target: {
       id,
       x: target.x,

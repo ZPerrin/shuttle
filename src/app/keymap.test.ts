@@ -40,6 +40,11 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("scene.focus.previous");
   });
 
+  it("maps the deck overview key", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("canvas.overview");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("canvas.overview");
+  });
+
   it("does not trigger canvas hotkeys while typing in fields", () => {
     const input = document.createElement("input");
     const textarea = document.createElement("textarea");
@@ -49,6 +54,16 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape", target: input }))).toBe(
       "summon.dismiss",
     );
+    expect(
+      commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true, target: input })),
+    ).toBe("palette.toggle");
+  });
+
+  it("leaves browser shortcuts alone when a modifier is held", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "r", metaKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "-", ctrlKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "0", metaKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "n", altKey: true }))).toBeNull();
   });
 
   it("returns null for unmapped keys", () => {
