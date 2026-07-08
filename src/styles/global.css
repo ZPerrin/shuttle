@@ -823,12 +823,21 @@ select {
   font-size: 1.45rem;
 }
 
-.workbench-chrome {
+.workbench-dock {
   position: absolute;
   bottom: var(--shuttle-space-4);
   left: var(--shuttle-space-4);
   right: var(--shuttle-space-4);
   z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--shuttle-space-3);
+  pointer-events: none;
+}
+
+.workbench-chrome {
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -926,13 +935,9 @@ select {
 }
 
 .presenter-rail {
-  position: absolute;
-  bottom: calc(var(--shuttle-space-4) + 6.5rem);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 18;
-  max-width: min(58rem, calc(100% - var(--shuttle-space-8)));
+  max-width: min(58rem, 100%);
   overflow-x: auto;
+  pointer-events: auto;
   padding: var(--shuttle-space-2);
   border: 1px solid rgba(21, 23, 31, 0.08);
   border-radius: var(--shuttle-radius-chip);
@@ -1249,8 +1254,7 @@ select {
   }
 
   .presenter-rail {
-    bottom: calc(var(--shuttle-space-4) + 14rem);
-    max-width: calc(100% - var(--shuttle-space-4));
+    max-width: 100%;
   }
 
   .command-palette-item {

@@ -62,6 +62,17 @@ describe("global canvas CSS", () => {
     expect(railBlock).toContain("max-width:");
   });
 
+  it("docks the rail and chrome in one column so they can never overlap", () => {
+    const dockBlock = blockFor(".workbench-dock {");
+    const railBlock = blockFor(".presenter-rail {");
+
+    // The chrome's height varies as it wraps; a fixed bottom offset on the
+    // rail would ride up behind it. The dock stacks them instead.
+    expect(dockBlock).toContain("flex-direction: column;");
+    expect(railBlock).not.toContain("position: absolute;");
+    expect(railBlock).not.toContain("bottom:");
+  });
+
   it("keeps scene panel styles from overriding root scene shells", () => {
     expect(css).not.toContain(".scene-content,\n.scene-media {");
     expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");

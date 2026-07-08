@@ -986,27 +986,31 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         routeActiveIndex={activeRouteIndex}
         onRouteStopSelect={(frameId) => focusFrameById(frameId)}
       />
-      <WorkbenchChrome
-        isVisible={isChromeVisible}
-        isCommandIndexOpen={isPaletteOpen}
-        onCommandIndexToggle={() => setPaletteOpen((current) => !current)}
-        presentationId={PRESENTATION_ID}
-        activeSceneId={activeSceneId}
-        activeFrameId={activeFrameId}
-        routeIndex={activeRouteIndex}
-        routeTotal={routeFrameIds.length}
-        deckLayoutMode={deckLayoutMode}
-        scaleBand={scaleBandForScale(viewport.scale)}
-        viewport={viewport}
-      />
-      <PresenterRail
-        stops={railStops}
-        activeIndex={activeRouteIndex}
-        isVisible={isChromeVisible && !stagedSceneId}
-        onSelect={focusRouteFrameByIndex}
-        onMove={moveRouteStop}
-        onRemove={removeRouteStop}
-      />
+      {/* One column: the rail sits directly above the chrome however tall
+          the chrome wraps, instead of guessing its height with an offset. */}
+      <div className="workbench-dock">
+        <PresenterRail
+          stops={railStops}
+          activeIndex={activeRouteIndex}
+          isVisible={isChromeVisible && !stagedSceneId}
+          onSelect={focusRouteFrameByIndex}
+          onMove={moveRouteStop}
+          onRemove={removeRouteStop}
+        />
+        <WorkbenchChrome
+          isVisible={isChromeVisible}
+          isCommandIndexOpen={isPaletteOpen}
+          onCommandIndexToggle={() => setPaletteOpen((current) => !current)}
+          presentationId={PRESENTATION_ID}
+          activeSceneId={activeSceneId}
+          activeFrameId={activeFrameId}
+          routeIndex={activeRouteIndex}
+          routeTotal={routeFrameIds.length}
+          deckLayoutMode={deckLayoutMode}
+          scaleBand={scaleBandForScale(viewport.scale)}
+          viewport={viewport}
+        />
+      </div>
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <SummonSurface
         summon={summon}
