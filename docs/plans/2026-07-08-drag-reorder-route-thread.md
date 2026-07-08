@@ -1,6 +1,6 @@
 ---
 kind: plan
-status: living
+status: hardened
 updated: 2026-07-08
 ---
 # Drag-Reorder and Live Route Thread Implementation Plan
