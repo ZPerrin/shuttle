@@ -51,6 +51,13 @@ describe("keymap", () => {
     );
   });
 
+  it("leaves browser shortcuts alone when a modifier is held", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "r", metaKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "-", ctrlKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "0", metaKey: true }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "n", altKey: true }))).toBeNull();
+  });
+
   it("returns null for unmapped keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Tab" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBeNull();

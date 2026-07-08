@@ -28,6 +28,11 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     return "palette.toggle";
   }
 
+  // Plain-key bindings must not shadow browser shortcuts like Cmd+R or Ctrl+-.
+  if (event.metaKey || event.ctrlKey || event.altKey) {
+    return null;
+  }
+
   switch (key) {
     case "=":
     case "+":
