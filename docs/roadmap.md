@@ -1,7 +1,7 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-07
+updated: 2026-07-08
 ---
 # Shuttle Roadmap
 
@@ -9,6 +9,7 @@ updated: 2026-07-07
 
 - Decks are now first-class filesystem folders under `decks/<id>/` (a `deck.meta.json` sidecar plus an `index.ts` of scenes/camera/route), discovered by `src/decks/registry.ts` via `import.meta.glob`, selected by a `?deck=` URL param (default `demo`), and exportable as a self-contained bundle with `npm run export -- <deck-id>`. See [specs/2026-07-06-deck-packaging-design.md](specs/2026-07-06-deck-packaging-design.md).
 - The `demo` deck now ships its five showcase scenes — thesis (pointer-reactive title), compounding (live SVG model), explorable cohort data, token playground, and generative field — each a `custom`-kind scene with a co-located interactive component + CSS under `decks/demo/scenes/`. Built per [specs/2026-07-06-showcase-deck-design.md](specs/2026-07-06-showcase-deck-design.md); execution plan at [plans/2026-07-07-showcase-deck.md](plans/2026-07-07-showcase-deck.md).
+- The polish pass grounded the camera: focus/zoom/reset moves fly with easing (`useViewportController` cancels flights on gestures and honors reduced motion), the backdrop grid pans/zooms with the viewport (`src/canvas/grid.ts`), the stage animates in, and `O` fits the whole deck in view. The command palette filters as you type with arrow/Enter navigation; Escape peels overlays summon → palette → stage; the deck's declared `route` now drives frame order.
 - Follow-ups the packaging slice deliberately deferred: prune the scene kinds the demo doesn't use (once its kind usage is fixed), the single-file `--inline` export, a deck-picker UI beyond URL selection, and File System Access API write-back so the UI can persist deck structure.
 
 ## Ideas
