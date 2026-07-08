@@ -12,7 +12,10 @@ import {
   frameViewportForScene,
   moveFrameInRoute,
   parseCanvasAddress,
+  previewDeckOrder,
   removeFrameFromRoute,
+  reseatScenesForOrder,
+  routeSlotsForScenes,
   scaleBandForScale,
   sceneAtScreenPoint,
   screenPointToCanvasPoint,
@@ -298,5 +301,61 @@ describe("route order operations", () => {
 
   it("returns the same array when the removed id is not in the route", () => {
     expect(removeFrameFromRoute(route, "ghost")).toBe(route);
+  });
+});
+
+describe("slot model", () => {
+  function slotScene(id: string, x: number, y: number): SceneDefinition {
+    return { id, kind: "title", x, y, width: 960, height: 540, title: `${id} scene` };
+  }
+
+  const scenes = [slotScene("a", 0, 0), slotScene("b", 1200, 120), slotScene("c", 2400, 0)];
+
+  it("orders slots by the route and skips unknown scenes", () => {
+    expect(routeSlotsForScenes({ scenes, routeSceneIds: ["c", "ghost", "a"] })).toEqual([
+      { sceneId: "c", x: 2400, y: 0 },
+      { sceneId: "a", x: 0, y: 0 },
+    ]);
+  });
+
+  it("previews the order by x with the dragged scene at its live position", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b", "c"] });
+
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "c", dragPosition: { x: -50, y: 0 } }),
+    ).toEqual(["c", "a", "b"]);
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "a", dragPosition: { x: 1300, y: 0 } }),
+    ).toEqual(["b", "a", "c"]);
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "a", dragPosition: { x: 9000, y: 0 } }),
+    ).toEqual(["b", "c", "a"]);
+  });
+
+  it("keeps the order when the dragged scene is not routed", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "c", dragPosition: { x: -50, y: 0 } }),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("re-seats routed scenes onto their order's slots and leaves the rest alone", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+    const reseated = reseatScenesForOrder({ scenes, slots, orderedSceneIds: ["b", "a"] });
+
+    expect(reseated.map((scene) => scene.id)).toEqual(["a", "b", "c"]);
+    expect(reseated[0]).toMatchObject({ id: "a", x: 1200, y: 120 });
+    expect(reseated[1]).toMatchObject({ id: "b", x: 0, y: 0 });
+    // Unrouted scene keeps its identity, not just its values.
+    expect(reseated[2]).toBe(scenes[2]);
+  });
+
+  it("returns already-seated scenes by reference", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+    const reseated = reseatScenesForOrder({ scenes, slots, orderedSceneIds: ["a", "b"] });
+
+    expect(reseated[0]).toBe(scenes[0]);
+    expect(reseated[1]).toBe(scenes[1]);
   });
 });

@@ -364,6 +364,86 @@ export function removeFrameFromRoute(routeFrameIds: string[], frameId: string): 
   return routeFrameIds.filter((id) => id !== frameId);
 }
 
+export type RouteSlot = {
+  sceneId: string;
+  x: number;
+  y: number;
+};
+
+type RouteSlotsForScenesOptions = {
+  scenes: SceneDefinition[];
+  routeSceneIds: string[];
+};
+
+type PreviewDeckOrderOptions = {
+  slots: RouteSlot[];
+  draggedSceneId: string;
+  dragPosition: Point;
+};
+
+type ReseatScenesForOrderOptions = {
+  scenes: SceneDefinition[];
+  slots: RouteSlot[];
+  orderedSceneIds: string[];
+};
+
+/**
+ * Slots are the deck's stable geometry: the positions of routed scenes,
+ * indexed by route order. Reordering permutes which scene occupies which
+ * slot; the slot set itself never moves.
+ */
+export function routeSlotsForScenes({ scenes, routeSceneIds }: RouteSlotsForScenesOptions): RouteSlot[] {
+  const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
+
+  return routeSceneIds.flatMap((sceneId) => {
+    const scene = scenesById.get(sceneId);
+
+    return scene ? [{ sceneId, x: scene.x, y: scene.y }] : [];
+  });
+}
+
+/**
+ * Order by x (y tiebreak) with the dragged scene at its live position.
+ * Deck slot constellations are x-monotonic today, so x-order equals route
+ * order; revisit the projection when decks stop being row-ish.
+ */
+export function previewDeckOrder({ slots, draggedSceneId, dragPosition }: PreviewDeckOrderOptions): string[] {
+  if (!slots.some((slot) => slot.sceneId === draggedSceneId)) {
+    return slots.map((slot) => slot.sceneId);
+  }
+
+  return slots
+    .map((slot) =>
+      slot.sceneId === draggedSceneId
+        ? { sceneId: slot.sceneId, x: dragPosition.x, y: dragPosition.y }
+        : slot,
+    )
+    .sort((first, second) => first.x - second.x || first.y - second.y)
+    .map((entry) => entry.sceneId);
+}
+
+export function reseatScenesForOrder({ scenes, slots, orderedSceneIds }: ReseatScenesForOrderOptions): SceneDefinition[] {
+  const slotBySceneId = new Map<string, RouteSlot>();
+
+  orderedSceneIds.forEach((sceneId, index) => {
+    const slot = slots[index];
+
+    if (slot) {
+      slotBySceneId.set(sceneId, slot);
+    }
+  });
+
+  return scenes.map((scene) => {
+    const slot = slotBySceneId.get(scene.id);
+
+    if (!slot || (scene.x === slot.x && scene.y === slot.y)) {
+      return scene;
+    }
+
+    return { ...scene, x: slot.x, y: slot.y };
+  });
+}
+
 export function scaleBandForScale(scale: number): ScaleBand {
   if (scale < 0.4) {
     return "world";
