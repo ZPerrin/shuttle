@@ -439,48 +439,25 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("shows the deck route on the presenter rail and jumps on stop select", () => {
-    render(<App deck={workbenchDeck} />);
-
-    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
-    const chips = within(rail).getAllByRole("button", { name: /^Go to route stop/ });
-    expect(chips).toHaveLength(5);
-    expect(chips[0]).toHaveAttribute("aria-current", "step");
-
-    fireEvent.click(
-      within(rail).getByRole("button", { name: "Go to route stop 3: Data snapshots" }),
-    );
-
-    const readout = screen.getByTestId("canvas-state-readout");
-    expect(readout).toHaveTextContent("Route3/5");
-    expect(readout).toHaveTextContent("data-frame-001");
-    expect(chips[2]).toHaveAttribute("aria-current", "step");
-  });
-
-  it("reorders the route with the bracket keys and rail controls", () => {
+  it("reorders the route with the bracket keys", () => {
     render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
 
     // The active stop (origin, index 0) moves later; the index follows it.
     fireEvent.keyDown(window, { key: "]" });
 
     expect(readout).toHaveTextContent("Route2/5");
-    const movedLabels = within(rail)
-      .getAllByRole("button", { name: /^Go to route stop/ })
-      .map((chip) => chip.getAttribute("aria-label"));
-    expect(movedLabels[0]).toBe("Go to route stop 1: Annotation callouts");
-    expect(movedLabels[1]).toBe("Go to route stop 2: Infinite canvas workbench");
+    expect(
+      screen.getByRole("button", { name: "Route stop 1: Annotation Callouts frame 001" }),
+    ).toBeInTheDocument();
 
-    // The rail's per-stop control moves it back.
-    fireEvent.click(within(rail).getByRole("button", { name: "Move route stop 2 earlier" }));
+    fireEvent.keyDown(window, { key: "[" });
 
     expect(readout).toHaveTextContent("Route1/5");
-    const restoredLabels = within(rail)
-      .getAllByRole("button", { name: /^Go to route stop/ })
-      .map((chip) => chip.getAttribute("aria-label"));
-    expect(restoredLabels[0]).toBe("Go to route stop 1: Infinite canvas workbench");
+    expect(
+      screen.getByRole("button", { name: "Route stop 1: Infinite Canvas Workbench frame 001" }),
+    ).toBeInTheDocument();
   });
 
   it("removes the active stop from the route via the palette without moving the camera", () => {
@@ -502,9 +479,9 @@ describe("App canvas-native controls", () => {
     // The index clamps to the next surviving stop; the camera stays put.
     expect(readout).toHaveTextContent("Route2/4");
     expect(canvasPlane.style.transform).toBe(beforeTransform);
-    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
+    expect(screen.getAllByRole("button", { name: /^Route stop/ })).toHaveLength(4);
     expect(
-      within(rail).queryByRole("button", { name: /Annotation callouts/ }),
+      screen.queryByRole("button", { name: /Annotation Callouts/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -516,7 +493,11 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(readout).toHaveTextContent("annotation-frame-001");
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove route stop 2 from route" }));
+    fireEvent.keyDown(window, { key: "c" });
+    fireEvent.change(screen.getByLabelText("Filter commands"), {
+      target: { value: "remove stop" },
+    });
+    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
 
     // The readout's frame follows the surviving stop, not the removed one.
     expect(readout).toHaveTextContent("Route2/4");
@@ -526,9 +507,8 @@ describe("App canvas-native controls", () => {
     // must be a no-op — not a resurrection of the removed stop.
     fireEvent.keyDown(window, { key: "r" });
     expect(readout).toHaveTextContent("Route2/4");
-    const rail = screen.getByRole("navigation", { name: "Presenter rail" });
     expect(
-      within(rail).queryByRole("button", { name: /Annotation callouts/ }),
+      screen.queryByRole("button", { name: /Annotation Callouts/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -557,19 +537,6 @@ describe("App canvas-native controls", () => {
       "data-scale-band",
       "focus",
     );
-  });
-
-  it("hides the presenter rail with the chrome and while staged", () => {
-    render(<App deck={workbenchDeck} />);
-
-    expect(screen.getByTestId("presenter-rail")).toBeInTheDocument();
-
-    fireEvent.keyDown(window, { key: "f" });
-    expect(screen.queryByTestId("presenter-rail")).not.toBeInTheDocument();
-
-    fireEvent.keyDown(window, { key: "f" });
-    fireEvent.keyDown(window, { key: "\\" });
-    expect(screen.queryByTestId("presenter-rail")).not.toBeInTheDocument();
   });
 
   it("zooms out to the previous overview scale while keeping the active slide context", () => {

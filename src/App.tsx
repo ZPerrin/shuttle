@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import { commandForKeyboardEvent } from "./app/keymap";
-import { PresenterRail } from "./app/PresenterRail";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import type { CommandId } from "./app/commands";
@@ -221,24 +220,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const framedSceneIds = useMemo(() => {
     return Array.from(new Set(frames.map((frame) => frame.sceneId)));
   }, [frames]);
-
-  const scenesById = useMemo(() => {
-    return new Map(scenes.map((scene) => [scene.id, scene]));
-  }, [scenes]);
-
-  const railStops = useMemo(() => {
-    return routeFrameIds.flatMap((frameId) => {
-      const frame = framesById.get(frameId);
-
-      if (!frame) {
-        return [];
-      }
-
-      const scene = scenesById.get(frame.sceneId);
-
-      return [{ frameId, label: scene?.title ?? frame.label }];
-    });
-  }, [framesById, routeFrameIds, scenesById]);
 
   const ribbonWaypoints = useMemo(() => {
     return routeWaypoints({ frames, routeFrameIds, scenes });
@@ -999,31 +980,19 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         routeActiveIndex={activeRouteIndex}
         onRouteStopSelect={(frameId) => focusFrameById(frameId)}
       />
-      {/* One column: the rail sits directly above the chrome however tall
-          the chrome wraps, instead of guessing its height with an offset. */}
-      <div className="workbench-dock">
-        <PresenterRail
-          stops={railStops}
-          activeIndex={activeRouteIndex}
-          isVisible={isChromeVisible && !stagedSceneId}
-          onSelect={focusRouteFrameByIndex}
-          onMove={moveRouteStop}
-          onRemove={removeRouteStop}
-        />
-        <WorkbenchChrome
-          isVisible={isChromeVisible}
-          isCommandIndexOpen={isPaletteOpen}
-          onCommandIndexToggle={() => setPaletteOpen((current) => !current)}
-          presentationId={PRESENTATION_ID}
-          activeSceneId={activeSceneId}
-          activeFrameId={activeFrameId}
-          routeIndex={activeRouteIndex}
-          routeTotal={routeFrameIds.length}
-          deckLayoutMode={deckLayoutMode}
-          scaleBand={scaleBandForScale(viewport.scale)}
-          viewport={viewport}
-        />
-      </div>
+      <WorkbenchChrome
+        isVisible={isChromeVisible}
+        isCommandIndexOpen={isPaletteOpen}
+        onCommandIndexToggle={() => setPaletteOpen((current) => !current)}
+        presentationId={PRESENTATION_ID}
+        activeSceneId={activeSceneId}
+        activeFrameId={activeFrameId}
+        routeIndex={activeRouteIndex}
+        routeTotal={routeFrameIds.length}
+        deckLayoutMode={deckLayoutMode}
+        scaleBand={scaleBandForScale(viewport.scale)}
+        viewport={viewport}
+      />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <SummonSurface
         summon={summon}
