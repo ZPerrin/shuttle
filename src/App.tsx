@@ -559,8 +559,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           return current;
         }
 
-        // Value-set (never a functional update) so StrictMode's double-invoked
-        // updater stays idempotent, matching appendCurrentFrameToRoute.
+        // The nested sets below read closure values (not `current`), so
+        // StrictMode's double-invoked updater applies them idempotently.
         const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
 
         setActiveRouteIndex(nextActive);

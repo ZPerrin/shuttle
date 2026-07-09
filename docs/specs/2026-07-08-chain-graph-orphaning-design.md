@@ -107,12 +107,14 @@ position:
 - **Inserting** (framed orphan, within tether): the chain previews the splice
   — the two new edges render with `data-edge-forming` (lighter, not yet
   committed); no cards move.
-- **Burst**: when the committed edge set changes (a cut or a join),
-  `RouteGraph` emits a one-shot particle burst at the severed/joined edge's
-  midpoint — a handful of dots blooming outward and fading over ~350ms,
-  Field-style: deterministic per-index jitter (testable), token colors,
-  skipped entirely under reduced motion. Isolated in the component so a
-  taste pass can retune or remove it in one place.
+- **Burst**: when the chain's membership changes — a cut or a join, whether
+  committed on drop or crossed live at the tether mid-drag — `RouteGraph`
+  emits a one-shot particle burst at the changed card: a handful of dots
+  blooming outward and fading over ~350ms, Field-style (deterministic
+  per-index jitter, token colors), skipped entirely under reduced motion.
+  Firing on live crossings makes the snap/rejoin moment legible while the
+  finger is still down. Isolated in the component so a taste pass can
+  retune or remove it in one place.
 - The dragged card lifts a touch more than before (slight inner scale with
   the existing elevation token).
 
