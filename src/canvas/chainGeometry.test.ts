@@ -7,7 +7,7 @@ import {
   graphBounds,
   rectBoundaryPoint,
   type ChainNode,
-} from "./routeGraph";
+} from "./chainGeometry";
 
 function node(sceneId: string, x: number, y: number): ChainNode {
   return { sceneId, x, y, width: 960, height: 540 };

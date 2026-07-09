@@ -3,7 +3,7 @@ import {
   chainEdges,
   graphBounds,
   type ChainNode,
-} from "./routeGraph";
+} from "./chainGeometry";
 
 type GhostSlot = {
   x: number;

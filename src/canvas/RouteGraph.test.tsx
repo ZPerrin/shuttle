@@ -1,7 +1,7 @@
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { RouteGraph } from "./RouteGraph.tsx";
-import type { ChainNode } from "./routeGraph";
+import { RouteGraph } from "./RouteGraph";
+import type { ChainNode } from "./chainGeometry";
 
 function node(sceneId: string, x: number, y: number): ChainNode {
   return { sceneId, x, y, width: 960, height: 540 };
