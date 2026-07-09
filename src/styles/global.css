@@ -115,6 +115,7 @@ select {
 .scene-node-dragging .scene {
   border-color: rgba(41, 98, 255, 0.5);
   box-shadow: var(--shuttle-elevation-floating);
+  transform: scale(1.02);
 }
 
 .scene-node-active .scene {
@@ -145,7 +146,7 @@ select {
   box-shadow: 0 10px 30px rgba(21, 23, 31, 0.12);
 }
 
-.route-ribbon {
+.route-graph {
   position: absolute;
   overflow: visible;
   pointer-events: none;
@@ -153,55 +154,54 @@ select {
 }
 
 /* At detail zoom the scene interior is the subject; wayfinding ink recedes. */
-.app-shell[data-scale-band="detail"] .route-ribbon {
+.app-shell[data-scale-band="detail"] .route-graph {
   opacity: 0.15;
 }
 
-.route-ribbon-path {
+.route-graph-edge {
   fill: none;
   stroke: rgba(41, 98, 255, 0.38);
   stroke-linecap: round;
+  animation: route-flow 30s linear infinite;
+  transition: opacity 160ms ease;
 }
 
-.route-ribbon-marker {
-  pointer-events: auto;
-  cursor: pointer;
+/* A slow drift along the dashes reads as flow in the route's direction. */
+@keyframes route-flow {
+  to {
+    stroke-dashoffset: -400;
+  }
 }
 
-.route-ribbon-marker circle {
-  fill: var(--shuttle-color-panel);
-  stroke: var(--shuttle-color-accent);
+.route-graph-edge[data-edge-status="visited"] {
+  stroke: rgba(21, 23, 31, 0.2);
 }
 
-.route-ribbon-marker text {
+.route-graph-edge[data-edge-status="current"] {
+  stroke: rgba(255, 122, 69, 0.6);
+}
+
+.route-graph-edge[data-edge-forming="true"] {
+  stroke: rgba(41, 98, 255, 0.6);
+}
+
+.route-graph-arrow path {
+  fill: rgba(41, 98, 255, 0.55);
+}
+
+.route-graph-ghost {
+  fill: rgba(41, 98, 255, 0.05);
+  stroke: rgba(41, 98, 255, 0.35);
+  stroke-dasharray: 14 10;
+}
+
+.route-graph-burst circle {
   fill: var(--shuttle-color-accent);
-  font-family: var(--shuttle-type-mono-family);
-  font-weight: 700;
 }
 
-.route-ribbon-marker[data-route-stop-status="visited"] circle {
-  fill: var(--shuttle-color-accent);
-}
-
-.route-ribbon-marker[data-route-stop-status="visited"] text {
-  fill: var(--shuttle-color-panel);
-}
-
-.route-ribbon-marker[data-route-stop-status="current"] circle {
-  stroke: var(--shuttle-color-accent-warm);
-  fill: var(--shuttle-color-accent);
-}
-
-.route-ribbon-marker[data-route-stop-status="current"] text {
-  fill: var(--shuttle-color-panel);
-}
-
-.route-ribbon-marker:focus-visible {
-  outline: none;
-}
-
-.route-ribbon-marker:focus-visible circle {
-  stroke: var(--shuttle-color-accent-warm);
+.scene-node-orphan .scene {
+  border-style: dashed;
+  border-color: rgba(41, 98, 255, 0.45);
 }
 
 .scene {

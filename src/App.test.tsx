@@ -449,15 +449,15 @@ describe("App canvas-native controls", () => {
 
     expect(readout).toHaveTextContent("Route2/5");
     expect(
-      screen.getByRole("button", { name: "Route stop 1: Annotation Callouts frame 001" }),
-    ).toBeInTheDocument();
+      document.querySelector('[data-edge-from="annotation"][data-edge-to="origin"]'),
+    ).not.toBeNull();
 
     fireEvent.keyDown(window, { key: "[" });
 
     expect(readout).toHaveTextContent("Route1/5");
     expect(
-      screen.getByRole("button", { name: "Route stop 1: Infinite Canvas Workbench frame 001" }),
-    ).toBeInTheDocument();
+      document.querySelector('[data-edge-from="origin"][data-edge-to="annotation"]'),
+    ).not.toBeNull();
   });
 
   it("removes the active stop from the route via the palette without moving the camera", () => {
@@ -479,10 +479,11 @@ describe("App canvas-native controls", () => {
     // The index clamps to the next surviving stop; the camera stays put.
     expect(readout).toHaveTextContent("Route2/4");
     expect(canvasPlane.style.transform).toBe(beforeTransform);
-    expect(screen.getAllByRole("button", { name: /^Route stop/ })).toHaveLength(4);
-    expect(
-      screen.queryByRole("button", { name: /Annotation Callouts/ }),
-    ).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
+    expect(document.querySelector('[data-edge-to="annotation"]')).toBeNull();
+    expect(document.querySelector('[data-edge-from="annotation"]')).toBeNull();
+    // The removed card reads as an orphan at rest.
+    expect(screen.getByTestId("scene-node-annotation").className).toContain("scene-node-orphan");
   });
 
   it("hands the active frame to the surviving stop when the active stop is removed", () => {
@@ -507,27 +508,22 @@ describe("App canvas-native controls", () => {
     // must be a no-op — not a resurrection of the removed stop.
     fireEvent.keyDown(window, { key: "r" });
     expect(readout).toHaveTextContent("Route2/4");
-    expect(
-      screen.queryByRole("button", { name: /Annotation Callouts/ }),
-    ).not.toBeInTheDocument();
+    expect(document.querySelector('[data-edge-to="annotation"]')).toBeNull();
   });
 
-  it("draws the route ribbon through the deck and hides it while stacked", () => {
+  it("threads the chain as a directed graph and hides it while stacked", () => {
     render(<App deck={workbenchDeck} />);
 
-    const ribbon = screen.getByTestId("route-ribbon");
-    const path = document.querySelector(".route-ribbon-path");
-    expect(ribbon).toBeInTheDocument();
-    expect(path?.getAttribute("d")).toMatch(/^M /);
-    expect(path?.getAttribute("d")).toContain("C ");
-
-    fireEvent.click(
-      screen.getByRole("button", { name: "Route stop 3: Data Snapshots frame 001" }),
-    );
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route3/5");
+    const edges = [...document.querySelectorAll(".route-graph-edge")];
+    expect(
+      edges.map(
+        (edge) => `${edge.getAttribute("data-edge-from")}->${edge.getAttribute("data-edge-to")}`,
+      ),
+    ).toEqual(["origin->annotation", "annotation->data", "data->media", "media->custom"]);
+    expect(edges[0]?.getAttribute("marker-end")).toBe("url(#route-graph-arrow)");
 
     fireEvent.keyDown(window, { key: "s" });
-    expect(screen.queryByTestId("route-ribbon")).not.toBeInTheDocument();
+    expect(document.querySelector(".route-graph")).toBeNull();
   });
 
   it("exposes the scale band so ribbon ink can fade at detail zoom", () => {
@@ -559,10 +555,15 @@ describe("App canvas-native controls", () => {
     fireEvent.pointerMove(mediaNode, { pointerId: 1, clientX: 320, clientY: 90 });
 
     expect(mediaNode).toHaveStyle({ transform: "translate3d(620px, 160px, 0)" });
-    // Mid-drag the ribbon already threads media as stop 2.
+    // Mid-drag the graph already threads media between origin and annotation,
+    // and the ghost slot marks the seat it will take.
     expect(
-      screen.getByRole("button", { name: "Route stop 2: Media Moments frame 001" }),
-    ).toBeInTheDocument();
+      document.querySelector('[data-edge-from="origin"][data-edge-to="media"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[data-edge-from="media"][data-edge-to="annotation"]'),
+    ).not.toBeNull();
+    expect(document.querySelector(".route-graph-ghost")).not.toBeNull();
 
     fireEvent.pointerUp(mediaNode, { pointerId: 1, clientX: 320, clientY: 90 });
 
@@ -579,8 +580,8 @@ describe("App canvas-native controls", () => {
     });
     // The route follows: origin, media, annotation, data, custom.
     expect(
-      screen.getByRole("button", { name: "Route stop 2: Media Moments frame 001" }),
-    ).toBeInTheDocument();
+      document.querySelector('[data-edge-from="origin"][data-edge-to="media"]'),
+    ).not.toBeNull();
     expect(readout).toHaveTextContent("Route1/5");
     // The camera never moves on a reorder.
     expect(canvasPlane.style.transform).toBe(beforeCamera);
@@ -611,11 +612,11 @@ describe("App canvas-native controls", () => {
     expect(canvasPlane.style.transform).not.toBe(beforeCamera);
     expect(originNode).toHaveStyle({ transform: "translate3d(0px, 0px, 0)" });
     expect(
-      screen.getByRole("button", { name: "Route stop 1: Infinite Canvas Workbench frame 001" }),
-    ).toBeInTheDocument();
+      document.querySelector('[data-edge-from="origin"][data-edge-to="annotation"]'),
+    ).not.toBeNull();
   });
 
-  it("repositions an unrouted scene without touching the route", () => {
+  it("keeps a frameless scene out of the chain even when dropped beside it", () => {
     window.history.replaceState(
       null,
       "",
@@ -640,9 +641,85 @@ describe("App canvas-native controls", () => {
     fireEvent.pointerMove(looseNode, { pointerId: 1, clientX: 700, clientY: 500 });
     fireEvent.pointerUp(looseNode, { pointerId: 1, clientX: 700, clientY: 500 });
 
+    // The drop landed within tether range of the chain, but a frameless
+    // scene cannot join — the route is a path through frames.
     expect(looseNode.style.transform).not.toBe(before);
     expect(readout).toHaveTextContent("Route1/5");
-    expect(screen.getAllByRole("button", { name: /^Route stop/ })).toHaveLength(5);
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
+    expect(document.querySelector('[data-edge-to="scene-006"]')).toBeNull();
+  });
+
+  it("breaks a card loose beyond the tether and closes the chain behind it", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+    );
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const mediaNode = screen.getByTestId("scene-node-media");
+
+    // Grab media at canvas (3200, 180) and pull it far below the chain.
+    fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
+    fireEvent.pointerMove(mediaNode, { pointerId: 1, clientX: 1600, clientY: 1210 });
+
+    // Mid-drag preview: media's edges are gone and the chain has sealed.
+    expect(document.querySelector('[data-edge-to="media"]')).toBeNull();
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
+
+    fireEvent.pointerUp(mediaNode, { pointerId: 1, clientX: 1600, clientY: 1210 });
+
+    expect(readout).toHaveTextContent("Route1/4");
+    expect(mediaNode).toHaveStyle({ transform: "translate3d(3180px, 2400px, 0)" });
+    expect(mediaNode.className).toContain("scene-node-orphan");
+    // custom closed ranks into media's vacated slot.
+    expect(screen.getByTestId("scene-node-custom")).toHaveStyle({
+      transform: "translate3d(3180px, 160px, 0)",
+    });
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
+  });
+
+  it("splices a framed orphan back into the chain where it is dropped", () => {
+    window.history.replaceState(
+      null,
+      "",
+      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+    );
+    render(<App deck={workbenchDeck} />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    const mediaNode = screen.getByTestId("scene-node-media");
+
+    // First break media loose, far below the chain.
+    fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
+    fireEvent.pointerMove(mediaNode, { pointerId: 1, clientX: 1600, clientY: 1210 });
+    fireEvent.pointerUp(mediaNode, { pointerId: 1, clientX: 1600, clientY: 1210 });
+    expect(readout).toHaveTextContent("Route1/4");
+
+    // Now drag it back between origin and annotation: grab at its new home
+    // (canvas 3200, 2420 = screen 1600, 1210), drop at canvas (620, 160).
+    fireEvent.pointerDown(mediaNode, { pointerId: 2, clientX: 1600, clientY: 1210 });
+    fireEvent.pointerMove(mediaNode, { pointerId: 2, clientX: 320, clientY: 90 });
+
+    // Mid-drag: forming edges preview the splice.
+    expect(document.querySelectorAll('[data-edge-forming="true"]').length).toBeGreaterThan(0);
+
+    fireEvent.pointerUp(mediaNode, { pointerId: 2, clientX: 320, clientY: 90 });
+
+    expect(readout).toHaveTextContent("Route1/5");
+    // The chain bends through the drop point: media keeps it, nobody re-seats.
+    expect(mediaNode).toHaveStyle({ transform: "translate3d(620px, 160px, 0)" });
+    expect(mediaNode.className).not.toContain("scene-node-orphan");
+    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+      transform: "translate3d(1200px, 120px, 0)",
+    });
+    expect(
+      document.querySelector('[data-edge-from="origin"][data-edge-to="media"]'),
+    ).not.toBeNull();
+    expect(
+      document.querySelector('[data-edge-from="media"][data-edge-to="annotation"]'),
+    ).not.toBeNull();
   });
 
   it("re-seats card positions when the bracket keys reorder the route", () => {

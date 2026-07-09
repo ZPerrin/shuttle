@@ -43,16 +43,21 @@ describe("global canvas CSS", () => {
     expect(buriedBlock).toContain("opacity: 0;");
   });
 
-  it("keeps the route ribbon pointer-transparent except its markers", () => {
-    const ribbonBlock = blockFor(".route-ribbon {");
-    const markerBlock = blockFor(".route-ribbon-marker {");
+  it("keeps the route graph pointer-transparent", () => {
+    const graphBlock = blockFor(".route-graph {");
 
-    expect(ribbonBlock).toContain("pointer-events: none;");
-    expect(markerBlock).toContain("pointer-events: auto;");
+    expect(graphBlock).toContain("pointer-events: none;");
   });
 
-  it("fades the route ribbon at detail zoom", () => {
-    expect(css).toContain('[data-scale-band="detail"] .route-ribbon');
+  it("fades the route graph at detail zoom and drifts its dashes", () => {
+    expect(css).toContain('[data-scale-band="detail"] .route-graph');
+    expect(css).toContain("@keyframes route-flow");
+  });
+
+  it("marks orphaned cards with a dashed shell", () => {
+    const orphanBlock = blockFor(".scene-node-orphan .scene {");
+
+    expect(orphanBlock).toContain("border-style: dashed;");
   });
 
   it("lets the dragged card track the pointer without easing", () => {

@@ -8,6 +8,7 @@ type SceneRendererProps = {
   framedSceneIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   draggingSceneId?: string;
+  routedSceneIds?: string[];
 };
 
 export function SceneRenderer({
@@ -16,6 +17,7 @@ export function SceneRenderer({
   framedSceneIds,
   deckLayoutMode = "free",
   draggingSceneId,
+  routedSceneIds,
 }: SceneRendererProps) {
   return (
     <DomSceneRenderer
@@ -24,6 +26,7 @@ export function SceneRenderer({
       framedSceneIds={framedSceneIds}
       deckLayoutMode={deckLayoutMode}
       draggingSceneId={draggingSceneId}
+      routedSceneIds={routedSceneIds}
     />
   );
 }

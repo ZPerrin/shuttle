@@ -8,6 +8,7 @@ type DomSceneRendererProps = {
   framedSceneIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   draggingSceneId?: string;
+  routedSceneIds?: string[];
 };
 
 export function DomSceneRenderer({
@@ -16,8 +17,10 @@ export function DomSceneRenderer({
   framedSceneIds = [],
   deckLayoutMode = "free",
   draggingSceneId,
+  routedSceneIds = [],
 }: DomSceneRendererProps) {
   const framedSceneSet = new Set(framedSceneIds);
+  const routedSceneSet = new Set(routedSceneIds);
 
   return (
     <>
@@ -26,6 +29,8 @@ export function DomSceneRenderer({
         const isActive = scene.id === activeSceneId;
         const isFramed = framedSceneSet.has(scene.id);
         const isDragging = scene.id === draggingSceneId;
+        // Framed but off the chain: legible as an orphan at rest.
+        const isOrphan = isFramed && !routedSceneSet.has(scene.id);
         const deckLayoutClass =
           deckLayoutMode === "free" ? "" : ` scene-node-deck-${deckLayoutMode}`;
         const stackDepth =
@@ -38,7 +43,9 @@ export function DomSceneRenderer({
             key={scene.id}
             className={`scene-node${isActive ? " scene-node-active" : ""}${
               isFramed ? " scene-node-framed" : ""
-            }${isDragging ? " scene-node-dragging" : ""}${deckLayoutClass}`}
+            }${isDragging ? " scene-node-dragging" : ""}${
+              isOrphan ? " scene-node-orphan" : ""
+            }${deckLayoutClass}`}
             data-testid={`scene-node-${scene.id}`}
             data-scene-id={scene.id}
             data-active={isActive ? "true" : "false"}

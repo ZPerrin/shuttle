@@ -25,10 +25,12 @@ import {
   cameraTargetForScenes,
   createSceneAtAttention,
   frameLabelForScene,
+  insertFrameInRoute,
   moveFrameInRoute,
   parseCanvasAddress,
   removeFrameFromRoute,
   reseatScenesForOrder,
+  routeIndexAfterRemoval,
   routeSlotsForScenes,
   scaleBandForScale,
   sceneAtScreenPoint,
@@ -559,19 +561,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
         // Value-set (never a functional update) so StrictMode's double-invoked
         // updater stays idempotent, matching appendCurrentFrameToRoute.
-        const nextActive =
-          removedIndex > activeRouteIndex
-            ? activeRouteIndex
-            : removedIndex < activeRouteIndex
-              ? activeRouteIndex - 1
-              : // The active stop itself was removed: point at the next
-                // survivor, or the new last stop, without moving the camera.
-                Math.max(0, Math.min(activeRouteIndex, next.length - 1));
+        const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
 
         setActiveRouteIndex(nextActive);
 
         if (removedIndex === activeRouteIndex) {
-          // Hand the active frame to the survivor so the readout, the rail
+          // Hand the active frame to the survivor so the readout, the graph
           // highlight, and route.append.current agree on the current frame;
           // an emptied route leaves the scene as an unframed subject.
           const survivingFrame = framesById.get(next[nextActive] ?? "");
@@ -587,6 +582,101 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       });
     },
     [activeRouteIndex, framesById],
+  );
+
+  /**
+   * Break a card out of the chain: it leaves the route and stays where it
+   * was dropped while the remaining chain closes ranks onto the leading
+   * slots. The camera never moves.
+   */
+  const orphanScene = useCallback(
+    (sceneId: string, position: Point) => {
+      const frameId = framesBySceneId.get(sceneId)?.id;
+
+      if (!frameId) {
+        return;
+      }
+
+      const nextRoute = removeFrameFromRoute(routeFrameIds, frameId);
+
+      if (nextRoute === routeFrameIds) {
+        return;
+      }
+
+      const currentOrder = routeFrameIds.flatMap(
+        (routedId) => framesById.get(routedId)?.sceneId ?? [],
+      );
+      const slots = routeSlotsForScenes({ scenes, routeSceneIds: currentOrder });
+      const remainingOrder = currentOrder.filter((routedId) => routedId !== sceneId);
+      const closed = reseatScenesForOrder({ scenes, slots, orderedSceneIds: remainingOrder });
+      const nextScenes = closed.map((scene) =>
+        scene.id === sceneId ? { ...scene, x: position.x, y: position.y } : scene,
+      );
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+      const size = viewportSize();
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+      setRouteFrameIds(nextRoute);
+
+      const removedIndex = routeFrameIds.indexOf(frameId);
+      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, nextRoute.length);
+
+      setActiveRouteIndex(nextActive);
+
+      if (removedIndex === activeRouteIndex) {
+        const survivingFrame = framesById.get(nextRoute[nextActive] ?? "");
+
+        setActiveFrameId(survivingFrame?.id);
+
+        if (survivingFrame) {
+          setActiveSceneId(survivingFrame.sceneId);
+        }
+      }
+    },
+    [activeRouteIndex, framesById, framesBySceneId, routeFrameIds, scenes],
+  );
+
+  /**
+   * Splice a framed orphan into the chain where it was dropped: the route
+   * gains its frame at the given index and the chain bends through the drop
+   * point — nobody re-seats.
+   */
+  const insertScene = useCallback(
+    (sceneId: string, index: number, position: Point) => {
+      const frameId = framesBySceneId.get(sceneId)?.id;
+
+      if (!frameId) {
+        return;
+      }
+
+      const nextRoute = insertFrameInRoute(routeFrameIds, frameId, index);
+
+      if (nextRoute === routeFrameIds) {
+        return;
+      }
+
+      const nextScenes = scenes.map((scene) =>
+        scene.id === sceneId ? { ...scene, x: position.x, y: position.y } : scene,
+      );
+      const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
+      const size = viewportSize();
+
+      setScenes(nextScenes);
+      setCameraTargets(cameraTargetsForScenes(nextScenes, size));
+      setFrames((current) => framesForScenes(current, nextScenesById, size));
+      setRouteFrameIds(nextRoute);
+
+      const activeInNext = activeFrameId ? nextRoute.indexOf(activeFrameId) : -1;
+
+      if (activeInNext >= 0) {
+        setActiveRouteIndex(activeInNext);
+      } else if (index <= activeRouteIndex) {
+        setActiveRouteIndex(activeRouteIndex + 1);
+      }
+    },
+    [activeFrameId, activeRouteIndex, framesBySceneId, routeFrameIds, scenes],
   );
 
   const fitSceneInCanvas = useCallback(
@@ -1032,9 +1122,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         onAttentionPointChange={setAttentionPoint}
         frames={frames}
         routeFrameIds={routeFrameIds}
-        activeFrameId={activeFrameId}
-        onRouteStopSelect={(frameId) => focusFrameById(frameId)}
         onDeckReorder={applyDeckOrder}
+        onOrphanScene={orphanScene}
+        onInsertScene={insertScene}
         onSceneReposition={repositionScene}
       />
       <WorkbenchChrome
