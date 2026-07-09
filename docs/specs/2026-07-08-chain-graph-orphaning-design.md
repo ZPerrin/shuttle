@@ -1,6 +1,6 @@
 ---
 kind: spec
-status: living
+status: hardened
 updated: 2026-07-08
 ---
 # Chain graph and orphaning design
@@ -24,13 +24,13 @@ carry forward.
 ## What is removed
 
 - `RouteRibbon` and `routePath.ts` (numbered berthed markers, the single
-  smoothed thread) — replaced by `RouteGraph` + `routeGraph.ts`.
+  smoothed thread) — replaced by `RouteGraph` + `chainGeometry.ts`.
 - Marker click-to-jump: cards are the nodes and click-fit already activates a
   card's frame, so the affordance is native now.
 
 ## The directed graph
 
-New pure module `src/canvas/routeGraph.ts`:
+New pure module `src/canvas/chainGeometry.ts` (named apart from `RouteGraph.tsx` — the two differ only by case otherwise, which misresolves extensionless imports on case-insensitive filesystems):
 
 - `rectBoundaryPoint(rect, toward)` — where the segment from a rect's center
   toward a point crosses the rect's boundary.
@@ -127,7 +127,7 @@ set.)
 
 ## Module boundaries
 
-- `routeGraph.ts` — geometry + tether math, pure.
+- `chainGeometry.ts` — geometry + tether math, pure.
 - `RouteGraph.tsx` — rendering, edge statuses, ghost slot, tension styling,
   commit tween, burst. No route knowledge beyond ordered nodes.
 - `useSceneDrag` — unchanged (pointer bookkeeping only).
