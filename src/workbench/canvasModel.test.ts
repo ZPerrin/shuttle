@@ -10,11 +10,13 @@ import {
   carouselSceneIdsFromLead,
   createSceneAtAttention,
   frameViewportForScene,
+  insertFrameInRoute,
   moveFrameInRoute,
   parseCanvasAddress,
   previewDeckOrder,
   removeFrameFromRoute,
   reseatScenesForOrder,
+  routeIndexAfterRemoval,
   routeSlotsForScenes,
   scaleBandForScale,
   sceneAtScreenPoint,
@@ -357,5 +359,46 @@ describe("slot model", () => {
 
     expect(reseated[0]).toBe(scenes[0]);
     expect(reseated[1]).toBe(scenes[1]);
+  });
+});
+
+describe("insertFrameInRoute", () => {
+  const route = ["a-frame-001", "b-frame-001"];
+
+  it("splices at the ends and in the middle", () => {
+    expect(insertFrameInRoute(route, "x-frame-001", 0)).toEqual([
+      "x-frame-001",
+      "a-frame-001",
+      "b-frame-001",
+    ]);
+    expect(insertFrameInRoute(route, "x-frame-001", 1)).toEqual([
+      "a-frame-001",
+      "x-frame-001",
+      "b-frame-001",
+    ]);
+    expect(insertFrameInRoute(route, "x-frame-001", 2)).toEqual([
+      "a-frame-001",
+      "b-frame-001",
+      "x-frame-001",
+    ]);
+  });
+
+  it("clamps out-of-range indices", () => {
+    expect(insertFrameInRoute(route, "x-frame-001", -5)[0]).toBe("x-frame-001");
+    expect(insertFrameInRoute(route, "x-frame-001", 99)[2]).toBe("x-frame-001");
+  });
+
+  it("returns the same array when the id is already routed", () => {
+    expect(insertFrameInRoute(route, "a-frame-001", 1)).toBe(route);
+  });
+});
+
+describe("routeIndexAfterRemoval", () => {
+  it("keeps, shifts, or clamps the active index", () => {
+    expect(routeIndexAfterRemoval(3, 1, 4)).toBe(1);
+    expect(routeIndexAfterRemoval(0, 2, 4)).toBe(1);
+    expect(routeIndexAfterRemoval(2, 2, 4)).toBe(2);
+    expect(routeIndexAfterRemoval(3, 3, 3)).toBe(2);
+    expect(routeIndexAfterRemoval(0, 0, 0)).toBe(0);
   });
 });

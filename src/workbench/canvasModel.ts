@@ -364,6 +364,41 @@ export function removeFrameFromRoute(routeFrameIds: string[], frameId: string): 
   return routeFrameIds.filter((id) => id !== frameId);
 }
 
+export function insertFrameInRoute(
+  routeFrameIds: string[],
+  frameId: string,
+  index: number,
+): string[] {
+  if (routeFrameIds.includes(frameId)) {
+    return routeFrameIds;
+  }
+
+  const clamped = Math.max(0, Math.min(index, routeFrameIds.length));
+
+  return [...routeFrameIds.slice(0, clamped), frameId, ...routeFrameIds.slice(clamped)];
+}
+
+/**
+ * Where the active route index lands after removing a stop: unaffected when
+ * the removal was later, shifted when earlier, clamped to the next survivor
+ * when the active stop itself was removed.
+ */
+export function routeIndexAfterRemoval(
+  removedIndex: number,
+  activeIndex: number,
+  nextLength: number,
+): number {
+  if (removedIndex > activeIndex) {
+    return activeIndex;
+  }
+
+  if (removedIndex < activeIndex) {
+    return activeIndex - 1;
+  }
+
+  return Math.max(0, Math.min(activeIndex, nextLength - 1));
+}
+
 export type RouteSlot = {
   sceneId: string;
   x: number;
