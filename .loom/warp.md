@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-08
+updated: 2026-07-10
 ---
 # warp - how we open work here
 
@@ -48,3 +48,6 @@ Start the app, once it's up treat the live browser preview as the shared design 
 - React-controlled inputs in preview_eval ignore direct `.value` writes; use the native setter (`Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, v)`) then dispatch an `input` event.
 - Never name a lowercase module the same word as a PascalCase component (`routeGraph.ts` vs `RouteGraph.tsx`): extensionless imports misresolve on case-insensitive APFS and the wrong module loads silently (component came back undefined). A subagent's BLOCKED report caught it — second time that report discipline surfaced a real defect; keep telling agents to refuse unsatisfiable tests.
 - Dispatching implementers with "transcribe Task N from the committed plan verbatim" (instead of inlining the code in the prompt) kept prompts small and worked flawlessly across three agents — requires the plan committed inside the worktree first.
+- At weave open, scope both layers of the delta: `git diff <target>..HEAD` for already-committed branch work and plain `git diff` for the current slice. This branch held several completed route-graph iterations beneath one uncommitted global-stage feature, so the merge message needed both views to describe the integration honestly.
+- For camera-driven search or selection, browser proof should capture the highlighted option, active scene, deck layout, and canvas transform before/after one navigation step. A changing result label alone does not prove that the spatial preview moved or expanded the intended deck.
+- Harness worktree staging can succeed while `git commit` fails to create `.git/worktrees/<name>/index.lock` under the managed sandbox. After checks and staging are clean, request the narrow Git write escalation directly for commit/merge instead of treating the lock failure as repository corruption.
