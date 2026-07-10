@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: living
-updated: 2026-07-08
+updated: 2026-07-10
 ---
 # Canvas Language
 
@@ -16,7 +16,7 @@ This is Shuttle's shared language for visual work on the infinite canvas. Use th
 - `Frame` - a camera definition for looking at a scene or region.
 - `Presentation Stage` - a fullscreen HTML render context for presenting a scene.
 - `Route` - an ordered path through frames.
-- `Route Graph` - the route drawn as a directed graph whose nodes are the slides themselves: dashed, arrowed edges from card to card, re-threading live as cards shuffle.
+- `Route Graph` - the route drawn as a directed graph whose nodes are the slides themselves: dashed, flow-drifting edges from card to card, re-threading live as cards shuffle.
 - `Slot` - a stable canvas position in a deck's constellation, occupied by whichever scene holds that route index.
 - `Orphan` - a framed scene outside the chain: dashed shell at rest, free to move, ready to splice back in.
 - `Tether` - the break-loose radius: within it a dragged card reorders or splices; beyond it the chain lets go.
@@ -49,7 +49,7 @@ Initial pilot actions:
 - `Splice a Card In` - drop a framed orphan near the chain: forming edges preview the splice and the chain bends through the drop point.
 - `Remove Route Stop` - drop a stop from the route via the palette; its edges cut and the card reads as an orphan.
 - `Stack/Unstack Deck` - toggle between card-stack and horizontal-row deck layouts while preserving active scene and zoom context.
-- `Click-Fit Scene` - click a physical scene on the canvas to activate it and fit its preview in the viewport.
+- `Stage Scene` - click a map-scale scene to open it on the presentation stage while preserving its canvas return context; scene controls remain interactive at closer scales.
 - `Jump` - orient to a scene, frame, presentation, or canvas address.
 
 ## Evidence Loop

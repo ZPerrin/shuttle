@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-07
+updated: 2026-07-10
 ---
 # Shuttle
 
@@ -43,9 +43,9 @@ npm install
 npm run dev
 ```
 
-The app opens on the infinite canvas with the default `demo` deck. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to focus sample scenes, `F` to toggle the presentation stage, `S` to stack/unstack the deck, `J` to jump by address, `\` to toggle chrome, and `Cmd/Ctrl+K` to open the command palette.
+The app opens on the global stage with every registered deck collapsed. Use pointer drag to pan, wheel or trackpad scroll to zoom, `0` to reset, arrow keys to move along the active route, `F` to toggle the presentation stage, `S` to expand or collapse the contextual deck, `O` to search slides, `J` to jump by address, `\` to toggle chrome, and `C` or `Cmd/Ctrl+K` to open the command palette.
 
-Decks live under [decks](decks/), one folder per deck; drop in a new `decks/<id>/` (with a `deck.meta.json` and `index.ts`) and it is discovered automatically. Load a specific deck with the `?deck=<id>` URL param. Produce a self-contained, shareable bundle with:
+Decks live under [decks](decks/), one folder per deck; drop in a new `decks/<id>/` (with a `deck.meta.json` and `index.ts`) and it is discovered automatically. Address a deck with the `?deck=<id>` URL param. Produce a self-contained, shareable bundle with:
 
 ```bash
 npm run export -- <deck-id>   # writes dist/decks/<deck-id>/, runnable on any static host
