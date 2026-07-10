@@ -1,16 +1,18 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-08
+updated: 2026-07-10
 ---
 # Shuttle Roadmap
 
 ## Now
 
-- Decks are now first-class filesystem folders under `decks/<id>/` (a `deck.meta.json` sidecar plus an `index.ts` of scenes/camera/route), discovered by `src/decks/registry.ts` via `import.meta.glob`, selected by a `?deck=` URL param (default `demo`), and exportable as a self-contained bundle with `npm run export -- <deck-id>`. See [specs/2026-07-06-deck-packaging-design.md](specs/2026-07-06-deck-packaging-design.md).
+- Decks are first-class filesystem folders under `decks/<id>/` (a `deck.meta.json` sidecar plus an `index.ts` of scenes/camera/route), discovered by `src/decks/registry.ts` via `import.meta.glob`. The workbench automatically composes every registered deck into the global stage, while `npm run export -- <deck-id>` still emits a self-contained single-deck bundle. See [specs/2026-07-06-deck-packaging-design.md](specs/2026-07-06-deck-packaging-design.md).
 - The `demo` deck now ships its five showcase scenes — thesis (pointer-reactive title), compounding (live SVG model), explorable cohort data, token playground, and generative field — each a `custom`-kind scene with a co-located interactive component + CSS under `decks/demo/scenes/`. Built per [specs/2026-07-06-showcase-deck-design.md](specs/2026-07-06-showcase-deck-design.md); execution plan at [plans/2026-07-07-showcase-deck.md](plans/2026-07-07-showcase-deck.md).
-- The polish pass grounded the camera: focus/zoom/reset moves fly with easing (`useViewportController` cancels flights on gestures and honors reduced motion), the backdrop grid pans/zooms with the viewport (`src/canvas/grid.ts`), the stage animates in, and `O` fits the whole deck in view. The command palette filters as you type with arrow/Enter navigation; Escape peels overlays summon → palette → stage; the deck's declared `route` now drives frame order.
-- Follow-ups the packaging slice deliberately deferred: prune the scene kinds the demo doesn't use (once its kind usage is fixed), the single-file `--inline` export, a deck-picker UI beyond URL selection, and File System Access API write-back so the UI can persist deck structure.
+- The global stage starts decks as vertically separated collapsed stacks with a consistent three-card silhouette, independent of deck size. A collapsed deck drags as one tactile object; hover or activation establishes the contextual deck, and `S` expands only that deck without joining neighboring routes. Buried slide bodies are not rendered until their deck expands. The workbench chrome reports the active or hovered deck and its local slide position.
+- The polish pass grounded the camera: focus/zoom/reset moves fly with easing (`useViewportController` cancels flights on gestures and honors reduced motion), the backdrop grid pans/zooms with the viewport (`src/canvas/grid.ts`), and the stage animates in. `O` now summons live global slide search; typing filters across every registered deck, and Up/Down previews move the camera through matches before Enter keeps focus. The command palette remains searchable, Escape peels overlays in context, and each deck retains its declared route.
+- The route is a directed graph with physicality: slides are the nodes (dashed, arrowed, flow-drifting edges card to card — the numbered ribbon and earlier presenter rail were tried and retired), dragging a card on the zoomed-out map reorders with a live preview and ghost slot, pulling it past the tether strains and snaps its edges (Field-style burst) so the chain closes ranks and the card orphans with a dashed shell, and dropping a framed orphan near the chain splices it back in wherever it lands. `[` / `]` and the palette reorder through the same commit path. Route edits stay session-local until the write-back slice. See [specs/2026-07-08-chain-graph-orphaning-design.md](specs/2026-07-08-chain-graph-orphaning-design.md).
+- Follow-ups the packaging and global-stage slices deliberately deferred: prune the scene kinds the demo does not use (once its kind usage is fixed), the single-file `--inline` export, zoom-aware rendering beyond collapsed-deck elision, and File System Access API write-back so the UI can persist deck structure.
 
 ## Ideas
 
@@ -27,3 +29,4 @@ updated: 2026-07-08
 - A small harness of scripts and skills that can generate, inspect, and tune presentation artifacts through the browser.
 - Export paths: the self-contained static bundle shipped (`npm run export`); single-file HTML, then image/PDF/video capture, remain later options if the live artifact earns them.
 - URL-addressable canvas and stage locations so a user and Codex can reopen the same presentation, scene, frame, layout, view mode, position, and scale context.
+- Search-driven cross-deck workflows that can clone or reference slides into new compositions without erasing their source-deck identity.

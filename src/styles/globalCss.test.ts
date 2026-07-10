@@ -37,11 +37,44 @@ describe("global canvas CSS", () => {
 
   it("hides buried stacked scenes' content so the stack reads as card edges", () => {
     const buriedBlock = blockFor(
-      ".scene-node-deck-stack:not(.scene-node-active) .scene > *,",
+      ".scene-node-deck-stack:not(.scene-node-stack-lead) .scene > *,",
     );
 
     expect(buriedBlock).toContain("opacity: 0;");
+    const buriedNodeBlock = blockFor(
+      ".scene-node-deck-stack:not(.scene-node-stack-lead) {",
+    );
+
+    expect(buriedNodeBlock).toContain("visibility: hidden;");
+    expect(buriedNodeBlock).toContain("pointer-events: none;");
+    expect(css).toContain(".scene-node-deck-stack .scene::before,");
+    expect(css).toContain(".scene-node-deck-stack .scene::after");
   });
+
+  it("keeps the route graph pointer-transparent", () => {
+    const graphBlock = blockFor(".route-graph {");
+
+    expect(graphBlock).toContain("pointer-events: none;");
+  });
+
+  it("fades the route graph at detail zoom and drifts its dashes", () => {
+    expect(css).toContain('[data-scale-band="detail"] .route-graph');
+    expect(css).toContain("@keyframes route-flow");
+  });
+
+  it("marks orphaned cards with a dashed shell", () => {
+    const orphanBlock = blockFor(".scene-node-orphan .scene {");
+
+    expect(orphanBlock).toContain("border-style: dashed;");
+  });
+
+  it("lets the dragged card track the pointer without easing", () => {
+    const draggingBlock = blockFor(".scene-node-dragging {");
+
+    expect(draggingBlock).toContain("transition: none;");
+    expect(draggingBlock).toContain("z-index:");
+  });
+
 
   it("keeps scene panel styles from overriding root scene shells", () => {
     expect(css).not.toContain(".scene-content,\n.scene-media {");

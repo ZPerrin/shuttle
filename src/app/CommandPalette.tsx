@@ -27,7 +27,7 @@ export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
     return commandCatalog.filter(
       (command) =>
         command.label.toLowerCase().includes(needle) ||
-        command.shortcut.toLowerCase() === needle,
+        command.shortcut?.toLowerCase() === needle,
     );
   }, [query]);
 
@@ -94,7 +94,9 @@ export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
             onClick={() => onCommand(command.id)}
           >
             <span className="command-palette-label">{command.label}</span>
-            <span className="command-palette-shortcut">{command.shortcut}</span>
+            {command.shortcut ? (
+              <span className="command-palette-shortcut">{command.shortcut}</span>
+            ) : null}
           </button>
         ))}
         {matches.length === 0 ? (

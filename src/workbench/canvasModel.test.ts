@@ -3,14 +3,26 @@ import type { SceneDefinition } from "../scenes/types";
 import {
   appendFrameToRoute,
   arrangeScenesAsDeckRow,
+  arrangeScenesAsDeckRows,
   arrangeScenesAsDeckStack,
+  arrangeScenesAsDeckStacks,
+  arrangeDeckGroupAsRow,
+  arrangeDeckGroupAsStack,
   cameraTargetForSceneFrame,
   cameraTargetForScenes,
   CANVAS_SLIDE_SIZE,
   carouselSceneIdsFromLead,
   createSceneAtAttention,
+  DECK_ROW_GAP,
   frameViewportForScene,
+  insertFrameInRoute,
+  moveFrameInRoute,
   parseCanvasAddress,
+  previewDeckOrder,
+  removeFrameFromRoute,
+  reseatScenesForOrder,
+  routeIndexAfterRemoval,
+  routeSlotsForScenes,
   scaleBandForScale,
   sceneAtScreenPoint,
   screenPointToCanvasPoint,
@@ -198,7 +210,56 @@ describe("canvasModel", () => {
 
     expect(unstackedScenes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))).toEqual([
       { id: "origin", x: -480, y: -270, width: 960, height: 540 },
-      { id: "data", x: 576, y: -270, width: 960, height: 540 },
+      { id: "data", x: 800, y: -270, width: 960, height: 540 },
+    ]);
+    expect(DECK_ROW_GAP).toBe(CANVAS_SLIDE_SIZE.width / 3);
+  });
+
+  it("keeps composed decks in independent stacks and expansion lanes", () => {
+    const scenes: SceneDefinition[] = [
+      { ...originScene, id: "a-1", deckId: "a" },
+      { ...originScene, id: "a-2", deckId: "a" },
+      { ...originScene, id: "b-1", deckId: "b" },
+      { ...originScene, id: "b-2", deckId: "b" },
+    ];
+    const stacks = arrangeScenesAsDeckStacks({ scenes, leadSceneId: "a-2" });
+
+    expect(stacks.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 0, y: 1500 },
+      { id: "b-2", x: 28, y: 1522 },
+    ]);
+
+    const rows = arrangeScenesAsDeckRows({ scenes: stacks });
+
+    expect(rows.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 0, y: 0 },
+      { id: "a-2", x: 1280, y: 0 },
+      { id: "b-1", x: 0, y: 860 },
+      { id: "b-2", x: 1280, y: 860 },
+    ]);
+
+    const onlyBExpanded = arrangeDeckGroupAsRow({ scenes: stacks, deckId: "b" });
+
+    expect(onlyBExpanded.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 0, y: 1500 },
+      { id: "b-2", x: 1280, y: 1500 },
+    ]);
+
+    const bCollapsedAgain = arrangeDeckGroupAsStack({
+      scenes: onlyBExpanded,
+      deckId: "b",
+      leadSceneId: "b-2",
+    });
+
+    expect(bCollapsedAgain.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 28, y: 1522 },
+      { id: "b-2", x: 0, y: 1500 },
     ]);
   });
 
@@ -256,5 +317,142 @@ describe("canvasModel", () => {
       y: undefined,
       scale: undefined,
     });
+  });
+});
+
+describe("route order operations", () => {
+  const route = ["a-frame-001", "b-frame-001", "c-frame-001"];
+
+  it("moves a stop later by swapping with its next neighbor", () => {
+    expect(moveFrameInRoute(route, "a-frame-001", 1)).toEqual([
+      "b-frame-001",
+      "a-frame-001",
+      "c-frame-001",
+    ]);
+  });
+
+  it("moves a stop earlier by swapping with its previous neighbor", () => {
+    expect(moveFrameInRoute(route, "c-frame-001", -1)).toEqual([
+      "a-frame-001",
+      "c-frame-001",
+      "b-frame-001",
+    ]);
+  });
+
+  it("returns the same array when a move would leave the route bounds", () => {
+    expect(moveFrameInRoute(route, "a-frame-001", -1)).toBe(route);
+    expect(moveFrameInRoute(route, "c-frame-001", 1)).toBe(route);
+  });
+
+  it("returns the same array when the moved id is not in the route", () => {
+    expect(moveFrameInRoute(route, "ghost", 1)).toBe(route);
+  });
+
+  it("removes a stop from the route", () => {
+    expect(removeFrameFromRoute(route, "b-frame-001")).toEqual([
+      "a-frame-001",
+      "c-frame-001",
+    ]);
+  });
+
+  it("returns the same array when the removed id is not in the route", () => {
+    expect(removeFrameFromRoute(route, "ghost")).toBe(route);
+  });
+});
+
+describe("slot model", () => {
+  function slotScene(id: string, x: number, y: number): SceneDefinition {
+    return { id, kind: "title", x, y, width: 960, height: 540, title: `${id} scene` };
+  }
+
+  const scenes = [slotScene("a", 0, 0), slotScene("b", 1200, 120), slotScene("c", 2400, 0)];
+
+  it("orders slots by the route and skips unknown scenes", () => {
+    expect(routeSlotsForScenes({ scenes, routeSceneIds: ["c", "ghost", "a"] })).toEqual([
+      { sceneId: "c", x: 2400, y: 0 },
+      { sceneId: "a", x: 0, y: 0 },
+    ]);
+  });
+
+  it("previews the order by x with the dragged scene at its live position", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b", "c"] });
+
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "c", dragPosition: { x: -50, y: 0 } }),
+    ).toEqual(["c", "a", "b"]);
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "a", dragPosition: { x: 1300, y: 0 } }),
+    ).toEqual(["b", "a", "c"]);
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "a", dragPosition: { x: 9000, y: 0 } }),
+    ).toEqual(["b", "c", "a"]);
+  });
+
+  it("keeps the order when the dragged scene is not routed", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+
+    expect(
+      previewDeckOrder({ slots, draggedSceneId: "c", dragPosition: { x: -50, y: 0 } }),
+    ).toEqual(["a", "b"]);
+  });
+
+  it("re-seats routed scenes onto their order's slots and leaves the rest alone", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+    const reseated = reseatScenesForOrder({ scenes, slots, orderedSceneIds: ["b", "a"] });
+
+    expect(reseated.map((scene) => scene.id)).toEqual(["a", "b", "c"]);
+    expect(reseated[0]).toMatchObject({ id: "a", x: 1200, y: 120 });
+    expect(reseated[1]).toMatchObject({ id: "b", x: 0, y: 0 });
+    // Unrouted scene keeps its identity, not just its values.
+    expect(reseated[2]).toBe(scenes[2]);
+  });
+
+  it("returns already-seated scenes by reference", () => {
+    const slots = routeSlotsForScenes({ scenes, routeSceneIds: ["a", "b"] });
+    const reseated = reseatScenesForOrder({ scenes, slots, orderedSceneIds: ["a", "b"] });
+
+    expect(reseated[0]).toBe(scenes[0]);
+    expect(reseated[1]).toBe(scenes[1]);
+  });
+});
+
+describe("insertFrameInRoute", () => {
+  const route = ["a-frame-001", "b-frame-001"];
+
+  it("splices at the ends and in the middle", () => {
+    expect(insertFrameInRoute(route, "x-frame-001", 0)).toEqual([
+      "x-frame-001",
+      "a-frame-001",
+      "b-frame-001",
+    ]);
+    expect(insertFrameInRoute(route, "x-frame-001", 1)).toEqual([
+      "a-frame-001",
+      "x-frame-001",
+      "b-frame-001",
+    ]);
+    expect(insertFrameInRoute(route, "x-frame-001", 2)).toEqual([
+      "a-frame-001",
+      "b-frame-001",
+      "x-frame-001",
+    ]);
+  });
+
+  it("clamps out-of-range indices", () => {
+    expect(insertFrameInRoute(route, "x-frame-001", -5)[0]).toBe("x-frame-001");
+    expect(insertFrameInRoute(route, "x-frame-001", 99)[2]).toBe("x-frame-001");
+  });
+
+  it("returns the same array when the id is already routed", () => {
+    expect(insertFrameInRoute(route, "a-frame-001", 1)).toBe(route);
+  });
+});
+
+describe("routeIndexAfterRemoval", () => {
+  it("keeps, shifts, or clamps the active index", () => {
+    expect(routeIndexAfterRemoval(3, 1, 4)).toBe(1);
+    expect(routeIndexAfterRemoval(0, 2, 4)).toBe(1);
+    expect(routeIndexAfterRemoval(2, 2, 4)).toBe(2);
+    expect(routeIndexAfterRemoval(3, 3, 3)).toBe(2);
+    expect(routeIndexAfterRemoval(0, 0, 0)).toBe(0);
   });
 });

@@ -56,6 +56,10 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "r":
     case "R":
       return "route.append.current";
+    case "[":
+      return "route.move.earlier";
+    case "]":
+      return "route.move.later";
     case "s":
     case "S":
       return "deck.stack.toggle";
@@ -64,7 +68,7 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "jump.summon";
     case "o":
     case "O":
-      return "canvas.overview";
+      return "search.toggle";
     case "ArrowRight":
       return "scene.focus.next";
     case "ArrowLeft":

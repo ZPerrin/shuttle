@@ -6,10 +6,11 @@ describe("deck registry", () => {
     expect(DEFAULT_DECK_ID).toBe("demo");
   });
 
-  it("discovers the demo deck from its metadata sidecar", () => {
+  it("discovers filesystem decks from their metadata sidecars", () => {
     const ids = deckCatalog.map((meta) => meta.id);
 
     expect(ids).toContain("demo");
+    expect(ids).toContain("instrument");
     const demo = deckCatalog.find((meta) => meta.id === "demo");
     expect(demo?.title).toBeTruthy();
   });
@@ -35,6 +36,7 @@ describe("deck registry", () => {
 
   it("resolves the active deck from a ?deck= param and falls back to the default", () => {
     expect(resolveActiveDeckId("?deck=demo")).toBe("demo");
+    expect(resolveActiveDeckId("?deck=instrument")).toBe("instrument");
     expect(resolveActiveDeckId("?deck=does-not-exist")).toBe(DEFAULT_DECK_ID);
     expect(resolveActiveDeckId("")).toBe(DEFAULT_DECK_ID);
   });

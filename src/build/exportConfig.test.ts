@@ -8,6 +8,7 @@ describe("deckBuildOptions", () => {
     expect(options.base).toBe("./");
     expect(options.outDir).toBe("dist/decks/demo");
     expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
+    expect(options.define.__SHUTTLE_DECK__).toBe('"demo"');
   });
 
   it("defaults to root base, dist outDir, and the demo default when unset", () => {
@@ -16,6 +17,7 @@ describe("deckBuildOptions", () => {
     expect(options.base).toBe("/");
     expect(options.outDir).toBe("dist");
     expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
+    expect(options.define.__SHUTTLE_DECK__).toBe("null");
   });
 
   it("treats an empty string as unset", () => {

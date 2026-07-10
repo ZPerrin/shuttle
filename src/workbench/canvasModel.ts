@@ -88,17 +88,35 @@ type ArrangeScenesAsDeckRowOptions = {
   gap?: number;
 };
 
+type ArrangeDeckGroupsOptions = {
+  scenes: SceneDefinition[];
+  origin?: Point;
+  leadSceneId?: string;
+};
+
+type ArrangeDeckGroupOptions = {
+  scenes: SceneDefinition[];
+  deckId: string;
+  leadSceneId?: string;
+};
+
 export const CANVAS_SLIDE_SIZE = {
   width: 960,
   height: 540,
 } as const;
 
+// Leave enough air for the route to read as connective tissue instead of a
+// tiny bridge between nearly-touching cards.
+export const DECK_ROW_GAP = CANVAS_SLIDE_SIZE.width / 3;
+
+// Collapsed source decks sit far enough apart that expanding one deck cannot
+// accidentally pull a neighboring deck into its route tether.
+export const DECK_STACK_STRIDE = 1500;
+
 const DECK_STACK_OFFSET = {
   x: 28,
   y: 22,
 } as const;
-
-const DECK_ROW_GAP = 96;
 
 function numberCode(input: number): string {
   return input.toString().padStart(3, "0");
@@ -219,6 +237,131 @@ export function arrangeScenesAsDeckRow({
   }));
 }
 
+function scenesGroupedByDeck(scenes: SceneDefinition[]): SceneDefinition[][] {
+  const groups = new Map<string, SceneDefinition[]>();
+
+  for (const scene of scenes) {
+    const key = scene.deckId ?? "__single-deck__";
+    const group = groups.get(key) ?? [];
+
+    group.push(scene);
+    groups.set(key, group);
+  }
+
+  return Array.from(groups.values());
+}
+
+function frontSceneId(scenes: SceneDefinition[]): string | undefined {
+  return [...scenes]
+    .sort((first, second) => first.x - second.x || first.y - second.y)
+    .at(0)?.id;
+}
+
+/** Arrange source decks as independently collapsed stacks on one horizontal shelf. */
+export function arrangeScenesAsDeckStacks({
+  scenes,
+  origin = { x: 0, y: 0 },
+  leadSceneId,
+}: ArrangeDeckGroupsOptions): SceneDefinition[] {
+  const arrangedById = new Map<string, SceneDefinition>();
+
+  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
+    const groupLead = group.some((scene) => scene.id === leadSceneId)
+      ? leadSceneId
+      : frontSceneId(group);
+    const arranged = arrangeScenesAsDeckStack({
+      scenes: group,
+      anchor: { x: origin.x, y: origin.y + deckIndex * DECK_STACK_STRIDE },
+      leadSceneId: groupLead,
+    });
+
+    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+  });
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+}
+
+function anchorForScenes(scenes: SceneDefinition[]): Point {
+  return {
+    x: Math.min(...scenes.map((scene) => scene.x)),
+    y: Math.min(...scenes.map((scene) => scene.y)),
+  };
+}
+
+function mergeArrangedGroup(
+  scenes: SceneDefinition[],
+  arranged: SceneDefinition[],
+): SceneDefinition[] {
+  const arrangedById = new Map(arranged.map((scene) => [scene.id, scene]));
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+}
+
+/** Collapse one source deck in place while leaving every other deck untouched. */
+export function arrangeDeckGroupAsStack({
+  scenes,
+  deckId,
+  leadSceneId,
+}: ArrangeDeckGroupOptions): SceneDefinition[] {
+  const group = scenes.filter((scene) => scene.deckId === deckId);
+
+  if (group.length === 0) {
+    return scenes;
+  }
+
+  return mergeArrangedGroup(
+    scenes,
+    arrangeScenesAsDeckStack({
+      scenes: group,
+      anchor: anchorForScenes(group),
+      leadSceneId,
+    }),
+  );
+}
+
+/** Expand one source deck in place while leaving every other deck collapsed. */
+export function arrangeDeckGroupAsRow({
+  scenes,
+  deckId,
+}: ArrangeDeckGroupOptions): SceneDefinition[] {
+  const group = scenes.filter((scene) => scene.deckId === deckId);
+
+  if (group.length === 0) {
+    return scenes;
+  }
+
+  const orderedIds = carouselSceneIdsFromLead(group, frontSceneId(group));
+  const scenesById = new Map(group.map((scene) => [scene.id, scene]));
+  const orderedGroup = orderedIds.flatMap((sceneId) => scenesById.get(sceneId) ?? []);
+
+  return mergeArrangedGroup(
+    scenes,
+    arrangeScenesAsDeckRow({ scenes: orderedGroup, origin: anchorForScenes(group) }),
+  );
+}
+
+/** Expand each source deck into its own horizontal lane for spatial editing. */
+export function arrangeScenesAsDeckRows({
+  scenes,
+  origin = { x: 0, y: 0 },
+}: ArrangeDeckGroupsOptions): SceneDefinition[] {
+  const arrangedById = new Map<string, SceneDefinition>();
+
+  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
+    const arranged = arrangeScenesAsDeckRow({
+      scenes: group,
+      origin: {
+        x: origin.x,
+        y: origin.y + deckIndex * (CANVAS_SLIDE_SIZE.height + DECK_ROW_GAP),
+      },
+    });
+
+    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+  });
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+}
+
 export function frameViewportForScene({
   scene,
   viewport,
@@ -335,6 +478,148 @@ export function appendFrameToRoute(routeFrameIds: string[], frameId: string): st
   }
 
   return [...routeFrameIds, frameId];
+}
+
+export function moveFrameInRoute(
+  routeFrameIds: string[],
+  frameId: string,
+  direction: -1 | 1,
+): string[] {
+  const index = routeFrameIds.indexOf(frameId);
+  const nextIndex = index + direction;
+
+  if (index === -1 || nextIndex < 0 || nextIndex >= routeFrameIds.length) {
+    return routeFrameIds;
+  }
+
+  const next = [...routeFrameIds];
+  next[index] = next[nextIndex];
+  next[nextIndex] = frameId;
+
+  return next;
+}
+
+export function removeFrameFromRoute(routeFrameIds: string[], frameId: string): string[] {
+  if (!routeFrameIds.includes(frameId)) {
+    return routeFrameIds;
+  }
+
+  return routeFrameIds.filter((id) => id !== frameId);
+}
+
+export function insertFrameInRoute(
+  routeFrameIds: string[],
+  frameId: string,
+  index: number,
+): string[] {
+  if (routeFrameIds.includes(frameId)) {
+    return routeFrameIds;
+  }
+
+  const clamped = Math.max(0, Math.min(index, routeFrameIds.length));
+
+  return [...routeFrameIds.slice(0, clamped), frameId, ...routeFrameIds.slice(clamped)];
+}
+
+/**
+ * Where the active route index lands after removing a stop: unaffected when
+ * the removal was later, shifted when earlier, clamped to the next survivor
+ * when the active stop itself was removed.
+ */
+export function routeIndexAfterRemoval(
+  removedIndex: number,
+  activeIndex: number,
+  nextLength: number,
+): number {
+  if (removedIndex > activeIndex) {
+    return activeIndex;
+  }
+
+  if (removedIndex < activeIndex) {
+    return activeIndex - 1;
+  }
+
+  return Math.max(0, Math.min(activeIndex, nextLength - 1));
+}
+
+export type RouteSlot = {
+  sceneId: string;
+  x: number;
+  y: number;
+};
+
+type RouteSlotsForScenesOptions = {
+  scenes: SceneDefinition[];
+  routeSceneIds: string[];
+};
+
+type PreviewDeckOrderOptions = {
+  slots: RouteSlot[];
+  draggedSceneId: string;
+  dragPosition: Point;
+};
+
+type ReseatScenesForOrderOptions = {
+  scenes: SceneDefinition[];
+  slots: RouteSlot[];
+  orderedSceneIds: string[];
+};
+
+/**
+ * Slots are the deck's stable geometry: the positions of routed scenes,
+ * indexed by route order. Reordering permutes which scene occupies which
+ * slot; the slot set itself never moves.
+ */
+export function routeSlotsForScenes({ scenes, routeSceneIds }: RouteSlotsForScenesOptions): RouteSlot[] {
+  const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
+
+  return routeSceneIds.flatMap((sceneId) => {
+    const scene = scenesById.get(sceneId);
+
+    return scene ? [{ sceneId, x: scene.x, y: scene.y }] : [];
+  });
+}
+
+/**
+ * Order by x (y tiebreak) with the dragged scene at its live position.
+ * Deck slot constellations are x-monotonic today, so x-order equals route
+ * order; revisit the projection when decks stop being row-ish.
+ */
+export function previewDeckOrder({ slots, draggedSceneId, dragPosition }: PreviewDeckOrderOptions): string[] {
+  if (!slots.some((slot) => slot.sceneId === draggedSceneId)) {
+    return slots.map((slot) => slot.sceneId);
+  }
+
+  return slots
+    .map((slot) =>
+      slot.sceneId === draggedSceneId
+        ? { sceneId: slot.sceneId, x: dragPosition.x, y: dragPosition.y }
+        : slot,
+    )
+    .sort((first, second) => first.x - second.x || first.y - second.y)
+    .map((entry) => entry.sceneId);
+}
+
+export function reseatScenesForOrder({ scenes, slots, orderedSceneIds }: ReseatScenesForOrderOptions): SceneDefinition[] {
+  const slotBySceneId = new Map<string, RouteSlot>();
+
+  orderedSceneIds.forEach((sceneId, index) => {
+    const slot = slots[index];
+
+    if (slot) {
+      slotBySceneId.set(sceneId, slot);
+    }
+  });
+
+  return scenes.map((scene) => {
+    const slot = slotBySceneId.get(scene.id);
+
+    if (!slot || (scene.x === slot.x && scene.y === slot.y)) {
+      return scene;
+    }
+
+    return { ...scene, x: slot.x, y: slot.y };
+  });
 }
 
 export function scaleBandForScale(scale: number): ScaleBand {
