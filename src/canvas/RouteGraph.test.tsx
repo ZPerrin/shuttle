@@ -28,7 +28,7 @@ describe("RouteGraph", () => {
 
     expect(ab).not.toBeNull();
     expect(bc).not.toBeNull();
-    expect(ab?.getAttribute("marker-end")).toBe("url(#route-graph-arrow)");
+    expect(ab).not.toHaveAttribute("marker-end");
     expect(ab?.getAttribute("data-edge-status")).toBe("visited");
     expect(bc?.getAttribute("data-edge-status")).toBe("current");
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(2);

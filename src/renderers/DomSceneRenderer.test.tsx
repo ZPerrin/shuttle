@@ -39,4 +39,41 @@ describe("DomSceneRenderer", () => {
     expect(within(scene).getByText("42%")).toBeInTheDocument();
     expect(within(scene).getByText("Expansion cohort")).toBeInTheDocument();
   });
+
+  it("mounts only the front scene from each collapsed source deck", () => {
+    const scenes = [
+      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22, title: "A back" },
+      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 0, y: 0, title: "A front" },
+      { ...workbenchDeck.scenes[0], id: "b-front", deckId: "b", x: 1280, y: 0, title: "B front" },
+      { ...workbenchDeck.scenes[0], id: "b-back", deckId: "b", x: 1308, y: 22, title: "B back" },
+    ];
+
+    render(<DomSceneRenderer scenes={scenes} deckLayoutMode="stack" />);
+
+    expect(screen.getByRole("region", { name: "A front" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "B front" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "A back" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "B back" })).not.toBeInTheDocument();
+    expect(screen.getByTestId("scene-node-a-back")).toHaveAttribute("data-stack-lead", "false");
+  });
+
+  it("keeps the grabbed scene as the collapsed stack lead during an incoherent preview", () => {
+    const scenes = [
+      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22, title: "A back" },
+      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 120, y: 120, title: "A front" },
+    ];
+
+    render(
+      <DomSceneRenderer
+        scenes={scenes}
+        deckLayoutMode="stack"
+        draggingSceneId="a-front"
+      />,
+    );
+
+    expect(screen.getByTestId("scene-node-a-front")).toHaveAttribute("data-stack-lead", "true");
+    expect(screen.getByTestId("scene-node-a-back")).toHaveAttribute("data-stack-lead", "false");
+    expect(screen.getByRole("region", { name: "A front" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "A back" })).not.toBeInTheDocument();
+  });
 });

@@ -28,7 +28,7 @@ export type GraphBounds = Rect;
 
 /**
  * Beyond this distance from every other routed card's center, a dragged card
- * is off the chain. A hair over the deck stride (1200) so dragging along the
+ * is off the chain. A hair over the deck stride (1280) so dragging along the
  * row can never orphan by accident; breaking loose is a deliberate pull.
  */
 export const CHAIN_TETHER_RADIUS = 1300;

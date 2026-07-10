@@ -40,9 +40,9 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("scene.focus.previous");
   });
 
-  it("maps the deck overview key", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("canvas.overview");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("canvas.overview");
+  it("maps the global slide-search key", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("search.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("search.toggle");
   });
 
   it("maps the bracket keys to route reordering", () => {

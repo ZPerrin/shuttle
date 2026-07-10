@@ -88,17 +88,35 @@ type ArrangeScenesAsDeckRowOptions = {
   gap?: number;
 };
 
+type ArrangeDeckGroupsOptions = {
+  scenes: SceneDefinition[];
+  origin?: Point;
+  leadSceneId?: string;
+};
+
+type ArrangeDeckGroupOptions = {
+  scenes: SceneDefinition[];
+  deckId: string;
+  leadSceneId?: string;
+};
+
 export const CANVAS_SLIDE_SIZE = {
   width: 960,
   height: 540,
 } as const;
 
+// Leave enough air for the route to read as connective tissue instead of a
+// tiny bridge between nearly-touching cards.
+export const DECK_ROW_GAP = CANVAS_SLIDE_SIZE.width / 3;
+
+// Collapsed source decks sit far enough apart that expanding one deck cannot
+// accidentally pull a neighboring deck into its route tether.
+export const DECK_STACK_STRIDE = 1500;
+
 const DECK_STACK_OFFSET = {
   x: 28,
   y: 22,
 } as const;
-
-const DECK_ROW_GAP = 96;
 
 function numberCode(input: number): string {
   return input.toString().padStart(3, "0");
@@ -217,6 +235,131 @@ export function arrangeScenesAsDeckRow({
     x: origin.x + index * (CANVAS_SLIDE_SIZE.width + gap),
     y: origin.y,
   }));
+}
+
+function scenesGroupedByDeck(scenes: SceneDefinition[]): SceneDefinition[][] {
+  const groups = new Map<string, SceneDefinition[]>();
+
+  for (const scene of scenes) {
+    const key = scene.deckId ?? "__single-deck__";
+    const group = groups.get(key) ?? [];
+
+    group.push(scene);
+    groups.set(key, group);
+  }
+
+  return Array.from(groups.values());
+}
+
+function frontSceneId(scenes: SceneDefinition[]): string | undefined {
+  return [...scenes]
+    .sort((first, second) => first.x - second.x || first.y - second.y)
+    .at(0)?.id;
+}
+
+/** Arrange source decks as independently collapsed stacks on one horizontal shelf. */
+export function arrangeScenesAsDeckStacks({
+  scenes,
+  origin = { x: 0, y: 0 },
+  leadSceneId,
+}: ArrangeDeckGroupsOptions): SceneDefinition[] {
+  const arrangedById = new Map<string, SceneDefinition>();
+
+  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
+    const groupLead = group.some((scene) => scene.id === leadSceneId)
+      ? leadSceneId
+      : frontSceneId(group);
+    const arranged = arrangeScenesAsDeckStack({
+      scenes: group,
+      anchor: { x: origin.x, y: origin.y + deckIndex * DECK_STACK_STRIDE },
+      leadSceneId: groupLead,
+    });
+
+    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+  });
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+}
+
+function anchorForScenes(scenes: SceneDefinition[]): Point {
+  return {
+    x: Math.min(...scenes.map((scene) => scene.x)),
+    y: Math.min(...scenes.map((scene) => scene.y)),
+  };
+}
+
+function mergeArrangedGroup(
+  scenes: SceneDefinition[],
+  arranged: SceneDefinition[],
+): SceneDefinition[] {
+  const arrangedById = new Map(arranged.map((scene) => [scene.id, scene]));
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+}
+
+/** Collapse one source deck in place while leaving every other deck untouched. */
+export function arrangeDeckGroupAsStack({
+  scenes,
+  deckId,
+  leadSceneId,
+}: ArrangeDeckGroupOptions): SceneDefinition[] {
+  const group = scenes.filter((scene) => scene.deckId === deckId);
+
+  if (group.length === 0) {
+    return scenes;
+  }
+
+  return mergeArrangedGroup(
+    scenes,
+    arrangeScenesAsDeckStack({
+      scenes: group,
+      anchor: anchorForScenes(group),
+      leadSceneId,
+    }),
+  );
+}
+
+/** Expand one source deck in place while leaving every other deck collapsed. */
+export function arrangeDeckGroupAsRow({
+  scenes,
+  deckId,
+}: ArrangeDeckGroupOptions): SceneDefinition[] {
+  const group = scenes.filter((scene) => scene.deckId === deckId);
+
+  if (group.length === 0) {
+    return scenes;
+  }
+
+  const orderedIds = carouselSceneIdsFromLead(group, frontSceneId(group));
+  const scenesById = new Map(group.map((scene) => [scene.id, scene]));
+  const orderedGroup = orderedIds.flatMap((sceneId) => scenesById.get(sceneId) ?? []);
+
+  return mergeArrangedGroup(
+    scenes,
+    arrangeScenesAsDeckRow({ scenes: orderedGroup, origin: anchorForScenes(group) }),
+  );
+}
+
+/** Expand each source deck into its own horizontal lane for spatial editing. */
+export function arrangeScenesAsDeckRows({
+  scenes,
+  origin = { x: 0, y: 0 },
+}: ArrangeDeckGroupsOptions): SceneDefinition[] {
+  const arrangedById = new Map<string, SceneDefinition>();
+
+  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
+    const arranged = arrangeScenesAsDeckRow({
+      scenes: group,
+      origin: {
+        x: origin.x,
+        y: origin.y + deckIndex * (CANVAS_SLIDE_SIZE.height + DECK_ROW_GAP),
+      },
+    });
+
+    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+  });
+
+  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
 }
 
 export function frameViewportForScene({

@@ -3,6 +3,7 @@ export type CommandId =
   | "zoom.out"
   | "canvas.reset"
   | "canvas.overview"
+  | "search.toggle"
   | "chrome.toggle"
   | "palette.toggle"
   | "scene.create.summon"
@@ -20,14 +21,15 @@ export type CommandId =
 export type CommandDefinition = {
   id: CommandId;
   label: string;
-  shortcut: string;
+  shortcut?: string;
 };
 
 export const commandCatalog: CommandDefinition[] = [
   { id: "zoom.in", label: "Zoom in", shortcut: "=" },
   { id: "zoom.out", label: "Zoom out", shortcut: "-" },
   { id: "canvas.reset", label: "Reset canvas", shortcut: "0" },
-  { id: "canvas.overview", label: "Fit deck in view", shortcut: "O" },
+  { id: "canvas.overview", label: "Fit global stage" },
+  { id: "search.toggle", label: "Search global slides", shortcut: "O" },
   { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
   { id: "palette.toggle", label: "Command palette", shortcut: "C" },
   { id: "scene.create.summon", label: "Create scene", shortcut: "N" },

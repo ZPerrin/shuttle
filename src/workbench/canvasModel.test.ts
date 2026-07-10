@@ -3,12 +3,17 @@ import type { SceneDefinition } from "../scenes/types";
 import {
   appendFrameToRoute,
   arrangeScenesAsDeckRow,
+  arrangeScenesAsDeckRows,
   arrangeScenesAsDeckStack,
+  arrangeScenesAsDeckStacks,
+  arrangeDeckGroupAsRow,
+  arrangeDeckGroupAsStack,
   cameraTargetForSceneFrame,
   cameraTargetForScenes,
   CANVAS_SLIDE_SIZE,
   carouselSceneIdsFromLead,
   createSceneAtAttention,
+  DECK_ROW_GAP,
   frameViewportForScene,
   insertFrameInRoute,
   moveFrameInRoute,
@@ -205,7 +210,56 @@ describe("canvasModel", () => {
 
     expect(unstackedScenes.map(({ id, x, y, width, height }) => ({ id, x, y, width, height }))).toEqual([
       { id: "origin", x: -480, y: -270, width: 960, height: 540 },
-      { id: "data", x: 576, y: -270, width: 960, height: 540 },
+      { id: "data", x: 800, y: -270, width: 960, height: 540 },
+    ]);
+    expect(DECK_ROW_GAP).toBe(CANVAS_SLIDE_SIZE.width / 3);
+  });
+
+  it("keeps composed decks in independent stacks and expansion lanes", () => {
+    const scenes: SceneDefinition[] = [
+      { ...originScene, id: "a-1", deckId: "a" },
+      { ...originScene, id: "a-2", deckId: "a" },
+      { ...originScene, id: "b-1", deckId: "b" },
+      { ...originScene, id: "b-2", deckId: "b" },
+    ];
+    const stacks = arrangeScenesAsDeckStacks({ scenes, leadSceneId: "a-2" });
+
+    expect(stacks.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 0, y: 1500 },
+      { id: "b-2", x: 28, y: 1522 },
+    ]);
+
+    const rows = arrangeScenesAsDeckRows({ scenes: stacks });
+
+    expect(rows.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 0, y: 0 },
+      { id: "a-2", x: 1280, y: 0 },
+      { id: "b-1", x: 0, y: 860 },
+      { id: "b-2", x: 1280, y: 860 },
+    ]);
+
+    const onlyBExpanded = arrangeDeckGroupAsRow({ scenes: stacks, deckId: "b" });
+
+    expect(onlyBExpanded.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 0, y: 1500 },
+      { id: "b-2", x: 1280, y: 1500 },
+    ]);
+
+    const bCollapsedAgain = arrangeDeckGroupAsStack({
+      scenes: onlyBExpanded,
+      deckId: "b",
+      leadSceneId: "b-2",
+    });
+
+    expect(bCollapsedAgain.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 28, y: 1522 },
+      { id: "b-2", x: 0, y: 1500 },
     ]);
   });
 

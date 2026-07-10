@@ -13,6 +13,11 @@ describe("WorkbenchChrome", () => {
         isCommandIndexOpen
         onCommandIndexToggle={onCommandIndexToggle}
         presentationId="self-demo"
+        activeDeckId="demo"
+        activeDeckTitle="The slide is a program"
+        activeDeckSceneIndex={1}
+        activeDeckSceneTotal={5}
+        isDeckHoverContext
         activeSceneId="origin"
         activeFrameId="origin-frame-001"
         routeIndex={0}
@@ -23,6 +28,10 @@ describe("WorkbenchChrome", () => {
     );
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("self-demo");
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent(
+      "Deck under pointerThe slide is a programdemo",
+    );
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Slides2/5");
     expect(screen.getByRole("button", { name: "Commands C" })).toHaveAttribute(
       "aria-expanded",
       "true",

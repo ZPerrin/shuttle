@@ -6,6 +6,11 @@ type WorkbenchChromeProps = {
   isCommandIndexOpen?: boolean;
   onCommandIndexToggle?: () => void;
   presentationId: string;
+  activeDeckId?: string;
+  activeDeckTitle?: string;
+  activeDeckSceneIndex?: number;
+  activeDeckSceneTotal?: number;
+  isDeckHoverContext?: boolean;
   activeSceneId: string;
   activeFrameId?: string;
   routeIndex: number;
@@ -24,6 +29,11 @@ export function WorkbenchChrome({
   isCommandIndexOpen = false,
   onCommandIndexToggle,
   presentationId,
+  activeDeckId,
+  activeDeckTitle,
+  activeDeckSceneIndex = 0,
+  activeDeckSceneTotal = 0,
+  isDeckHoverContext = false,
   activeSceneId,
   activeFrameId,
   routeIndex,
@@ -49,6 +59,15 @@ export function WorkbenchChrome({
           <span className="workbench-chip-label">Presentation</span>
           <strong>{presentationId}</strong>
         </div>
+        {activeDeckId ? (
+          <div className="workbench-chip workbench-active-deck" data-hover-context={isDeckHoverContext}>
+            <span className="workbench-chip-label">
+              {isDeckHoverContext ? "Deck under pointer" : "Active deck"}
+            </span>
+            <strong>{activeDeckTitle ?? activeDeckId}</strong>
+            <span className="workbench-chip-meta">{activeDeckId}</span>
+          </div>
+        ) : null}
         <button
           type="button"
           className="workbench-command-button"
@@ -74,6 +93,16 @@ export function WorkbenchChrome({
           <dt>Route</dt>
           <dd>{routeLabel}</dd>
         </div>
+        {activeDeckId ? (
+          <div className="workbench-stat">
+            <dt>Slides</dt>
+            <dd>
+              {activeDeckSceneTotal > 0
+                ? `${activeDeckSceneIndex + 1}/${activeDeckSceneTotal}`
+                : "0/0"}
+            </dd>
+          </div>
+        ) : null}
         <div className="workbench-stat">
           <dt>Layout</dt>
           <dd>{deckLayoutMode}</dd>

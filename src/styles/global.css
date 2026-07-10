@@ -185,10 +185,6 @@ select {
   stroke: rgba(41, 98, 255, 0.6);
 }
 
-.route-graph-arrow path {
-  fill: rgba(41, 98, 255, 0.55);
-}
-
 .route-graph-ghost {
   fill: rgba(41, 98, 255, 0.05);
   stroke: rgba(41, 98, 255, 0.35);
@@ -222,6 +218,28 @@ select {
   overflow: visible;
 }
 
+.scene-node-deck-stack.scene-node-deck-active .scene {
+  border-color: rgba(41, 98, 255, 0.58);
+  box-shadow:
+    0 0 0 3px rgba(41, 98, 255, 0.13),
+    var(--shuttle-elevation-panel);
+}
+
+.scene-node-deck-stack.scene-node-stack-lead:hover .scene {
+  border-color: rgba(255, 122, 69, 0.62);
+  box-shadow:
+    0 0 0 3px rgba(255, 122, 69, 0.12),
+    var(--shuttle-elevation-floating);
+}
+
+/* A collapsed deck always reads as the same three-card object. Its real
+   buried scene nodes stay out of hit-testing and layout paint, regardless of
+   whether the source deck contains two slides or two hundred. */
+.scene-node-deck-stack:not(.scene-node-stack-lead) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .scene-node-deck-stack .scene::before,
 .scene-node-deck-stack .scene::after {
   content: "";
@@ -242,8 +260,8 @@ select {
 
 /* Buried cards keep their shell but hide live content, so the stack
    reads as clean card edges instead of chart and slider fragments. */
-.scene-node-deck-stack:not(.scene-node-active) .scene > *,
-.scene-node-deck-stack:not(.scene-node-active) .scene-frame-marker {
+.scene-node-deck-stack:not(.scene-node-stack-lead) .scene > *,
+.scene-node-deck-stack:not(.scene-node-stack-lead) .scene-frame-marker {
   opacity: 0;
 }
 
@@ -870,6 +888,26 @@ select {
   min-width: 0;
 }
 
+.workbench-active-deck {
+  max-width: min(34rem, 46vw);
+}
+
+.workbench-active-deck strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workbench-chip-meta {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.72rem;
+}
+
+.workbench-active-deck[data-hover-context="true"] {
+  color: var(--shuttle-color-accent);
+}
+
 .workbench-command-button {
   pointer-events: auto;
   display: inline-flex;
@@ -1004,6 +1042,138 @@ select {
 
 .command-palette-label {
   min-width: 0;
+}
+
+.global-slide-search {
+  position: absolute;
+  top: var(--shuttle-space-4);
+  right: var(--shuttle-space-4);
+  z-index: 28;
+  width: min(30rem, calc(100% - var(--shuttle-space-8)));
+  border: 1px solid rgba(21, 23, 31, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shuttle-elevation-floating);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+.global-slide-search-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3);
+  padding: var(--shuttle-space-4) var(--shuttle-space-4) var(--shuttle-space-2);
+}
+
+.global-slide-search-heading > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.global-slide-search-heading span,
+.global-slide-search-count,
+.global-slide-search-meta,
+.global-slide-search-hint {
+  color: var(--shuttle-color-muted);
+  font-size: 0.76rem;
+}
+
+.global-slide-search-heading strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.global-slide-search-count {
+  font-family: var(--shuttle-type-mono-family);
+  white-space: nowrap;
+}
+
+.global-slide-search-filter {
+  width: calc(100% - var(--shuttle-space-6));
+  min-height: 2.75rem;
+  margin: 0 var(--shuttle-space-3);
+  padding: 0 var(--shuttle-space-3);
+  border: 1px solid rgba(21, 23, 31, 0.16);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--shuttle-color-ink);
+  font: inherit;
+}
+
+.global-slide-search-filter:focus-visible {
+  border-color: rgba(41, 98, 255, 0.45);
+  outline: 2px solid rgba(41, 98, 255, 0.2);
+  outline-offset: 1px;
+}
+
+.global-slide-search-hint {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: var(--shuttle-space-2) var(--shuttle-space-4);
+}
+
+.global-slide-search-hint kbd {
+  min-width: 1.25rem;
+  padding: 0.05rem 0.28rem;
+  border: 1px solid rgba(21, 23, 31, 0.12);
+  border-radius: 5px;
+  background: rgba(21, 23, 31, 0.04);
+  color: var(--shuttle-color-ink);
+  font-family: var(--shuttle-type-mono-family);
+  text-align: center;
+}
+
+.global-slide-search-results {
+  display: grid;
+  gap: 2px;
+  max-height: min(28rem, 54dvh);
+  padding: var(--shuttle-space-2);
+  border-top: 1px solid rgba(21, 23, 31, 0.08);
+  overflow-y: auto;
+}
+
+.global-slide-search-item {
+  display: grid;
+  gap: 0.28rem;
+  width: 100%;
+  padding: var(--shuttle-space-3);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.global-slide-search-item:hover,
+.global-slide-search-item:focus-visible,
+.global-slide-search-item-active {
+  background: color-mix(in srgb, var(--shuttle-color-accent) 9%, white);
+  outline: none;
+}
+
+.global-slide-search-item-active {
+  box-shadow: inset 3px 0 0 var(--shuttle-color-accent);
+}
+
+.global-slide-search-title {
+  overflow: hidden;
+  font-weight: 720;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.global-slide-search-meta {
+  font-family: var(--shuttle-type-mono-family);
+}
+
+.global-slide-search-empty {
+  margin: 0;
+  padding: var(--shuttle-space-5) var(--shuttle-space-4);
+  color: var(--shuttle-color-muted);
+  text-align: center;
 }
 
 .summon-surface {
@@ -1148,6 +1318,12 @@ select {
 
   .command-palette-item {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .global-slide-search {
+    right: var(--shuttle-space-2);
+    left: var(--shuttle-space-2);
+    width: auto;
   }
 
   .summon-surface {

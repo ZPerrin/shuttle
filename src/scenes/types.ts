@@ -4,6 +4,8 @@ export type SceneKind = "title" | "annotation" | "data" | "media" | "custom";
 
 export type SceneDefinition = {
   id: string;
+  /** Source deck in a composed workbench. Authored deck files may omit it. */
+  deckId?: string;
   kind: SceneKind;
   x: number;
   y: number;

@@ -2,6 +2,11 @@ import type { Deck, DeckContent, DeckMeta } from "./types";
 
 const FALLBACK_DECK_ID = "demo";
 
+export const EXPORTED_DECK_ID: string | undefined =
+  typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__.length > 0
+    ? __SHUTTLE_DECK__
+    : undefined;
+
 export const DEFAULT_DECK_ID: string =
   typeof __DEFAULT_DECK__ === "string" && __DEFAULT_DECK__.length > 0
     ? __DEFAULT_DECK__
@@ -65,6 +70,10 @@ export const deckCatalog: DeckMeta[] = Object.values(decks).map(
 
 export function getDeck(id: string): Deck | undefined {
   return decks[id];
+}
+
+export function getRegisteredDecks(): Deck[] {
+  return Object.values(decks);
 }
 
 export function resolveActiveDeckId(search: string): string {

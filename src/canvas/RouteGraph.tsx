@@ -239,20 +239,6 @@ export function RouteGraph({
       viewBox={`0 0 ${bounds.width} ${bounds.height}`}
       style={{ left: bounds.x, top: bounds.y }}
     >
-      <defs>
-        <marker
-          id="route-graph-arrow"
-          className="route-graph-arrow"
-          markerUnits="strokeWidth"
-          markerWidth={8}
-          markerHeight={8}
-          refX={7}
-          refY={4}
-          orient="auto"
-        >
-          <path d="M 0 0 L 8 4 L 0 8 Z" />
-        </marker>
-      </defs>
       {ghostSlot ? (
         <rect
           className="route-graph-ghost"
@@ -285,7 +271,6 @@ export function RouteGraph({
             strokeWidth={strokeWidth}
             strokeDasharray={`${strokeWidth * 3} ${strokeWidth * 2.2 * (1 + strain * 2)}`}
             opacity={1 - strain * 0.8}
-            markerEnd="url(#route-graph-arrow)"
           />
         );
       })}

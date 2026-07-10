@@ -37,10 +37,18 @@ describe("global canvas CSS", () => {
 
   it("hides buried stacked scenes' content so the stack reads as card edges", () => {
     const buriedBlock = blockFor(
-      ".scene-node-deck-stack:not(.scene-node-active) .scene > *,",
+      ".scene-node-deck-stack:not(.scene-node-stack-lead) .scene > *,",
     );
 
     expect(buriedBlock).toContain("opacity: 0;");
+    const buriedNodeBlock = blockFor(
+      ".scene-node-deck-stack:not(.scene-node-stack-lead) {",
+    );
+
+    expect(buriedNodeBlock).toContain("visibility: hidden;");
+    expect(buriedNodeBlock).toContain("pointer-events: none;");
+    expect(css).toContain(".scene-node-deck-stack .scene::before,");
+    expect(css).toContain(".scene-node-deck-stack .scene::after");
   });
 
   it("keeps the route graph pointer-transparent", () => {

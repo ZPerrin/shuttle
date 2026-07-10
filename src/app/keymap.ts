@@ -68,7 +68,7 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "jump.summon";
     case "o":
     case "O":
-      return "canvas.overview";
+      return "search.toggle";
     case "ArrowRight":
       return "scene.focus.next";
     case "ArrowLeft":
