@@ -973,4 +973,12 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "-" });
     expect(readout).toHaveTextContent("Scale0.5");
   });
+
+  it("loads scenes missing from the deck route as framed orphans off the chain", () => {
+    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
+    expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
+    expect(document.querySelector('[data-edge-to="custom"]')).toBeNull();
+  });
 });

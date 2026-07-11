@@ -322,7 +322,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const [scenes, setScenes] = useState(activeDeck.scenes);
   const [cameraTargets, setCameraTargets] = useState(activeDeck.cameraTargets);
   const [frames, setFrames] = useState(initialFrames);
-  const [routeFrameIds, setRouteFrameIds] = useState(() => initialFrames.map((frame) => frame.id));
+  const [routeFrameIds, setRouteFrameIds] = useState(() => {
+    const routedSceneIds = new Set(activeDeck.route);
+
+    return initialFrames
+      .filter((frame) => routedSceneIds.has(frame.sceneId))
+      .map((frame) => frame.id);
+  });
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [isGlobalSearchOpen, setGlobalSearchOpen] = useState(false);
