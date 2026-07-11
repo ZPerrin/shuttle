@@ -1,5 +1,5 @@
 [discovery]
-exclude = ["CLAUDE.md"]
+exclude = ['node_modules']
 
 [context]
 recent_commits = 15
