@@ -1,5 +1,3 @@
-import { isWriteBackSupported } from "../persistence/deckWriteBack";
-
 export type CommandId =
   | "zoom.in"
   | "zoom.out"
@@ -18,8 +16,7 @@ export type CommandId =
   | "jump.summon"
   | "summon.dismiss"
   | "scene.focus.next"
-  | "scene.focus.previous"
-  | "persist.connect";
+  | "scene.focus.previous";
 
 export type CommandDefinition = {
   id: CommandId;
@@ -46,21 +43,8 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "summon.dismiss", label: "Dismiss overlay", shortcut: "Esc" },
   { id: "scene.focus.next", label: "Focus next scene", shortcut: "Right" },
   { id: "scene.focus.previous", label: "Focus previous scene", shortcut: "Left" },
-  { id: "persist.connect", label: "Connect decks folder" },
 ];
 
 export function getCommandById(id: string): CommandDefinition | undefined {
   return commandCatalog.find((command) => command.id === id);
-}
-
-/**
- * The catalog as this session can actually run it: folder connection only
- * registers where the File System Access API exists (Chromium).
- */
-export function availableCommands(): CommandDefinition[] {
-  if (isWriteBackSupported()) {
-    return commandCatalog;
-  }
-
-  return commandCatalog.filter((command) => command.id !== "persist.connect");
 }

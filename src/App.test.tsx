@@ -4,9 +4,8 @@ import { App } from "./App";
 import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
 
 const writeBackMocks = vi.hoisted(() => ({
-  isWriteBackSupported: vi.fn((): boolean => false),
+  initWriteBack: vi.fn(async (): Promise<boolean> => false),
   isWriteBackConnected: vi.fn((): boolean => false),
-  connectDecksFolder: vi.fn(async (): Promise<boolean> => false),
   persistDeckLayout: vi.fn(),
   getWriteBackStatus: vi.fn((): "off" | "on" | "error" => "off"),
   subscribeWriteBackStatus: vi.fn(() => () => {}),
@@ -44,12 +43,11 @@ describe("App canvas-native controls", () => {
           dispatchEvent: vi.fn(() => false),
         }) as unknown as MediaQueryList,
     );
-    writeBackMocks.isWriteBackSupported.mockReturnValue(false);
+    writeBackMocks.initWriteBack.mockResolvedValue(false);
     writeBackMocks.isWriteBackConnected.mockReturnValue(false);
-    writeBackMocks.connectDecksFolder.mockResolvedValue(false);
     writeBackMocks.getWriteBackStatus.mockReturnValue("off");
     writeBackMocks.persistDeckLayout.mockClear();
-    writeBackMocks.connectDecksFolder.mockClear();
+    writeBackMocks.initWriteBack.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -1019,22 +1017,14 @@ describe("App canvas-native controls", () => {
     expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
   });
 
-  it("connects via the palette and then persists only the edited deck", async () => {
-    writeBackMocks.isWriteBackSupported.mockReturnValue(true);
+  it("auto-connects at boot and persists only the edited deck", async () => {
+    writeBackMocks.initWriteBack.mockResolvedValue(true);
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
-    writeBackMocks.connectDecksFolder.mockResolvedValue(true);
 
     render(<App />);
-    fireEvent.keyDown(window, { key: "c" });
-    fireEvent.change(screen.getByLabelText("Filter commands"), {
-      target: { value: "connect decks" },
-    });
-    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
 
-    await waitFor(() =>
-      expect(writeBackMocks.connectDecksFolder).toHaveBeenCalledWith(["demo", "instrument"]),
-    );
-    // Let the post-connect baseline seeding settle.
+    await waitFor(() => expect(writeBackMocks.initWriteBack).toHaveBeenCalled());
+    // Let the post-probe baseline seeding settle.
     await act(async () => {});
 
     fireEvent.keyDown(window, { key: "]" });

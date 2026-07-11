@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { availableCommands, type CommandId } from "./commands";
+import { commandCatalog, type CommandId } from "./commands";
 
 type CommandPaletteProps = {
   isOpen: boolean;
@@ -18,14 +18,13 @@ export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
   }, [isOpen]);
 
   const matches = useMemo(() => {
-    const catalog = availableCommands();
     const needle = query.trim().toLowerCase();
 
     if (!needle) {
-      return catalog;
+      return commandCatalog;
     }
 
-    return catalog.filter(
+    return commandCatalog.filter(
       (command) =>
         command.label.toLowerCase().includes(needle) ||
         command.shortcut?.toLowerCase() === needle,

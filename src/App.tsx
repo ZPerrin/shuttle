@@ -21,8 +21,8 @@ import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "./app/searchHighlights";
 import type { CommandId } from "./app/commands";
 import {
-  connectDecksFolder,
   getWriteBackStatus,
+  initWriteBack,
   isWriteBackConnected,
   persistDeckLayout,
   subscribeWriteBackStatus,
@@ -397,13 +397,18 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [frames, persistableDecks],
   );
 
-  const connectPersistence = useCallback(() => {
-    void connectDecksFolder(persistableDecks.map((deck) => deck.id)).then((connected) => {
-      if (!connected) {
+  // Probe the dev server once at mount: served by the workbench dev server
+  // means persistence is on from the first frame; a static build stays
+  // view-only. The baseline is the loaded composition, so what is already
+  // on the canvas is not an edit and unedited decks never gain sidecars.
+  useEffect(() => {
+    let cancelled = false;
+
+    void initWriteBack().then((enabled) => {
+      if (!enabled || cancelled) {
         return;
       }
 
-      // Baseline: what is already on the canvas is not an edit.
       lastQueuedLayoutsRef.current = new Map(
         persistableDecks.map((deck) => [
           deck.id,
@@ -411,7 +416,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         ]),
       );
     });
-  }, [frames, persistableDecks, routeFrameIds]);
+
+    return () => {
+      cancelled = true;
+    };
+    // Mount-only: the closure's frames/routeFrameIds are the loaded state,
+    // which is exactly what the baseline should capture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
     attentionPointRef.current = point;
@@ -1477,9 +1489,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "scene.focus.previous":
           focusRouteFrameByIndex(activeRouteIndex - 1);
           return;
-        case "persist.connect":
-          connectPersistence();
-          return;
       }
     },
     [
@@ -1488,7 +1497,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       activeFrameId,
       activeRouteIndex,
       appendCurrentFrameToRoute,
-      connectPersistence,
       focusRouteFrameByIndex,
       initialFrames,
       isGlobalSearchOpen,

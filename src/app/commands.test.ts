@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { availableCommands, commandCatalog, getCommandById } from "./commands";
+import { describe, expect, it } from "vitest";
+import { commandCatalog, getCommandById } from "./commands";
 
 describe("commands", () => {
   it("exports the command catalog in the expected order", () => {
@@ -22,7 +22,6 @@ describe("commands", () => {
       "summon.dismiss",
       "scene.focus.next",
       "scene.focus.previous",
-      "persist.connect",
     ]);
   });
 
@@ -46,7 +45,6 @@ describe("commands", () => {
       { id: "summon.dismiss", label: "Dismiss overlay", shortcut: "Esc" },
       { id: "scene.focus.next", label: "Focus next scene", shortcut: "Right" },
       { id: "scene.focus.previous", label: "Focus previous scene", shortcut: "Left" },
-      { id: "persist.connect", label: "Connect decks folder" },
     ]);
   });
 
@@ -60,21 +58,5 @@ describe("commands", () => {
 
   it("returns undefined for unknown command ids", () => {
     expect(getCommandById("missing.command")).toBeUndefined();
-  });
-});
-
-describe("availableCommands", () => {
-  afterEach(() => {
-    delete window.showDirectoryPicker;
-  });
-
-  it("omits folder connection where the File System Access API is missing", () => {
-    expect(availableCommands().map((command) => command.id)).not.toContain("persist.connect");
-  });
-
-  it("lists folder connection where the File System Access API exists", () => {
-    window.showDirectoryPicker = vi.fn();
-
-    expect(availableCommands().map((command) => command.id)).toContain("persist.connect");
   });
 });
