@@ -1455,6 +1455,82 @@ Commit: `feat: deck write-back via sidecar layout and FSA`
 
 ---
 
+## Phase 2 — dev-endpoint transport (supersedes FSA)
+
+Operator direction after using Phase 1: the dev server is the workbench and
+owns the disk; the FSA picker/connect ceremony is the wrong fit. Replace the
+transport, delete FSA. Everything pure survives (deckLayout, registry merge,
+App fan-out shape). Spec updated in place.
+
+**Execution notes (orchestrator):** Tasks A and B are file-disjoint — fan
+out. Task C is the integration seam (App/commands/palette) — orchestrator
+implements it directly. One focused review on the plugin's request handling,
+then live verification writes to the real worktree `decks/` via the endpoint
+(no OPFS stand-in needed anymore).
+
+### Task A: dev plugin — endpoint, validation, module refresh
+
+**Files:**
+- Create: `src/build/deckLayoutDevPlugin.ts`
+- Test: `src/build/deckLayoutDevPlugin.test.ts` (node env)
+- Modify: `vite.config.ts` (register plugin)
+
+Shape: a pure `resolveDeckLayoutWrite(decksRoot, deckId, layout)` returning
+either `{ file, json }` or `{ error: { status, reason } }` — deck id must
+match `^[a-z0-9][a-z0-9-]*$` and `decks/<id>/deck.meta.json` must exist
+(404 otherwise; never scaffold); layout must be `{ version: 1, route:
+string[] }`-shaped (400 otherwise). `deckLayoutDevPlugin(): Plugin` with
+`apply: "serve"` registers middleware at `/__shuttle/deck-layout`: GET →
+`{ "enabled": true }`, POST → parse JSON body, resolve, `writeFile`, then
+quietly invalidate the sidecar module and `src/decks/registry.ts` in
+`server.moduleGraph` (via `normalizePath`, no HMR broadcast), respond 204.
+Tests (with `// @vitest-environment node`) cover the pure resolver against a
+temp decks root: traversal ids rejected, unknown deck 404, bad shape 400,
+valid write emits pretty JSON + trailing newline.
+
+### Task B: deckWriteBack — fetch transport, same queue semantics
+
+**Files:**
+- Modify: `src/persistence/deckWriteBack.ts`, `src/persistence/deckWriteBack.test.ts`
+- Modify: `src/globals.d.ts` (drop the `showDirectoryPicker` declaration)
+
+Replace FSA internals: `initWriteBack(): Promise<boolean>` probes
+`GET /__shuttle/deck-layout` (ok → status `on`), `isWriteBackConnected()`
+reflects the probe, and the flush POSTs `{ deckId, layout }`. Keep
+unchanged: `DECK_WRITE_DEBOUNCE_MS`, per-deck debounce timers, the single
+write chain, the guarded pending-delete (in-flight race), retry-on-next-
+commit, status listeners, `resetWriteBackForTests`. A 404 warns and drops
+the layout (guarded); other non-ok/network failures mark `error` and keep
+pending. Delete `connectDecksFolder` and `isWriteBackSupported`. Tests
+rewrite the FSA fakes as a `fetch` mock recording bodies; every Phase 1
+behavior test carries over (probe off/on, no-op until enabled, debounce
+burst → one POST of the latest layout, failure → error → retry, in-flight
+race keeps the newer layout, 404 skip, status subscription).
+
+### Task C: seam — auto-connect App, delete the connect command (orchestrator)
+
+**Files:**
+- Modify: `src/App.tsx`, `src/App.test.tsx`
+- Modify: `src/app/commands.ts`, `src/app/commands.test.ts`,
+  `src/app/CommandPalette.tsx`, `src/app/CommandPalette.test.tsx`
+
+App: drop `connectPersistence` and the `persist.connect` dispatch case; add
+a mount effect calling `initWriteBack()` that, on success, seeds
+`lastQueuedLayoutsRef` from the initial state (StrictMode-idempotent,
+cancelled on unmount). Commands: remove the `persist.connect` id, catalog
+entry, and `availableCommands`; palette returns to `commandCatalog`; revert
+the Phase 1 test additions. App tests: mock `initWriteBack` +
+`isWriteBackConnected`; "auto-connects on boot and persists only the edited
+deck" replaces the palette-connect test; not-connected and chip tests stay.
+
+### Task D: gate, review, live evidence (orchestrator)
+
+Full gate; focused adversarial pass on the plugin's request handling (path
+safety, body limits, error paths); live run on the worktree dev server —
+boot (chip `on` with no ceremony), drag-reorder, confirm the real
+`decks/demo/deck.layout.json` on disk, refresh shows the persisted order
+without a server restart, delete the sidecar + restart reverts.
+
 ## Self-review notes
 
 - **Spec coverage:** sidecar schema + version guard (T1), merge semantics at registry build (T4), per-deck route projection with multi-frame collapse and orphan membership (T1), connect validation + rejection (T5), debounced serialized writes + retry-on-next-commit + missing-folder skip (T5), feature detection (T6), commit-path fan-out for all five named handlers plus `applyDeckOrder`'s direct-commit branch (T7), empty-route persistence (T1 test), Persist chip (T2, T7), dev-watch guard (T8), orphan round-trip on load (T3 — implied by "deleting the sidecar reverts the deck" + route membership defining orphans).
