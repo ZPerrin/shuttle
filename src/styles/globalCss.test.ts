@@ -21,7 +21,7 @@ describe("global canvas CSS", () => {
   });
 
   it("sizes scene content panels from the slide, not the browser viewport", () => {
-    const sceneContentBlock = blockFor(".scene > .scene-content,\n.scene > .scene-media {");
+    const sceneContentBlock = blockFor(".scene > .scene-content {");
 
     expect(sceneContentBlock).toContain("width: 100%;");
     expect(sceneContentBlock).toContain("max-width: none;");
@@ -81,9 +81,23 @@ describe("global canvas CSS", () => {
   });
 
 
-  it("keeps scene panel styles from overriding root scene shells", () => {
+  it("keeps scene panel styles anchored to the root scene shell", () => {
+    expect(css).toContain(".scene > .scene-content {");
     expect(css).not.toContain(".scene-content,\n.scene-media {");
     expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");
-    expect(css).toContain(".scene > .scene-content,\n.scene > .scene-media {");
+  });
+
+  it("carries no scene-kind styles after the prune", () => {
+    for (const stale of [
+      ".scene-media",
+      ".scene-data",
+      ".scene-custom",
+      ".scene-annotation",
+      ".data-viz",
+      ".annotation-",
+      ".video-embed",
+    ]) {
+      expect(css).not.toContain(stale);
+    }
   });
 });

@@ -1,4 +1,4 @@
-import { getSceneComponent } from "../scenes/registry";
+import { Scene } from "../scenes/Scene";
 import type { SceneDefinition } from "../scenes/types";
 import { carouselDepthForScene, type DeckLayoutMode } from "../workbench/canvasModel";
 
@@ -47,7 +47,6 @@ export function DomSceneRenderer({
   return (
     <>
       {scenes.map((scene, index) => {
-        const SceneComponent = getSceneComponent(scene.kind);
         const isActive = scene.id === activeSceneId;
         const isFramed = framedSceneSet.has(scene.id);
         const isDragging = scene.id === draggingSceneId;
@@ -102,7 +101,7 @@ export function DomSceneRenderer({
             }}
           >
             {shouldRenderContent ? (
-              <SceneComponent scene={scene} />
+              <Scene scene={scene} />
             ) : null}
           </article>
         );

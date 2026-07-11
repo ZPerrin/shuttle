@@ -1,5 +1,28 @@
+import { useState } from "react";
 import type { Deck } from "../types";
 import { CANVAS_SLIDE_SIZE } from "../../workbench/canvasModel";
+
+// Author-supplied interactive content, standing in for the live components
+// shipped decks embed. The control stops pointer propagation itself, matching
+// the shipped-deck contract that keeps embedded controls from staging the card.
+function SwapPanel() {
+  const [variant, setVariant] = useState("baseline");
+
+  return (
+    <figure data-viz-variant={variant}>
+      <button
+        type="button"
+        onPointerDown={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          setVariant((current) => (current === "baseline" ? "expansion" : "baseline"));
+        }}
+      >
+        Swap data
+      </button>
+    </figure>
+  );
+}
 
 // Snapshot of the original prototype deck, kept as a stable multi-scene fixture so app
 // and stage tests do not depend on the shipped demo deck's evolving content.
@@ -9,7 +32,6 @@ export const workbenchDeck: Deck = {
   scenes: [
     {
       id: "origin",
-      kind: "title",
       x: 0,
       y: 0,
       width: CANVAS_SLIDE_SIZE.width,
@@ -21,7 +43,6 @@ export const workbenchDeck: Deck = {
     },
     {
       id: "annotation",
-      kind: "annotation",
       x: 1200,
       y: 120,
       width: CANVAS_SLIDE_SIZE.width,
@@ -33,7 +54,6 @@ export const workbenchDeck: Deck = {
     },
     {
       id: "data",
-      kind: "data",
       x: 2200,
       y: 320,
       width: CANVAS_SLIDE_SIZE.width,
@@ -41,11 +61,10 @@ export const workbenchDeck: Deck = {
       title: "Data snapshots",
       eyebrow: "Instrumented views",
       body: "Bring structured evidence into the story without breaking pace.",
-      content: "Charts, tables, and live metrics can live in this scene class.",
+      content: <SwapPanel />,
     },
     {
       id: "media",
-      kind: "media",
       x: 3180,
       y: 160,
       width: CANVAS_SLIDE_SIZE.width,
@@ -57,7 +76,6 @@ export const workbenchDeck: Deck = {
     },
     {
       id: "custom",
-      kind: "custom",
       x: 4300,
       y: 420,
       width: CANVAS_SLIDE_SIZE.width,

@@ -15,9 +15,9 @@ describe("demo deck content", () => {
     expect(demo.scenes.map((scene) => scene.id)).toEqual(EXPECTED_IDS);
   });
 
-  it("uses custom-kind scenes sized to the canvas slide", () => {
+  it("authors plain scenes sized to the canvas slide", () => {
     for (const scene of demo.scenes) {
-      expect(scene.kind).toBe("custom");
+      expect(scene).not.toHaveProperty("kind");
       expect(scene.width).toBe(CANVAS_SLIDE_SIZE.width);
       expect(scene.height).toBe(CANVAS_SLIDE_SIZE.height);
       expect(scene.content).toBeTruthy();

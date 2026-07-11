@@ -17,7 +17,7 @@ describe("instrument deck content", () => {
 
   it("uses live custom components in canonical scene envelopes", () => {
     for (const scene of instrument.scenes) {
-      expect(scene.kind).toBe("custom");
+      expect(scene).not.toHaveProperty("kind");
       expect(scene.width).toBe(CANVAS_SLIDE_SIZE.width);
       expect(scene.height).toBe(CANVAS_SLIDE_SIZE.height);
       expect(scene.content).toBeTruthy();

@@ -10,7 +10,6 @@ Shipped behavior lives in [README.md](../README.md) (surface, keys, export) and 
 ## Now
 
 - File System Access API write-back so the UI can persist deck structure. Route edits (drag reorder, orphaning, splice-back, `[` / `]`) commit through one path but stay session-local; this is the write-back slice the chain graph deferred. See [specs/2026-07-08-chain-graph-orphaning-design.md](specs/2026-07-08-chain-graph-orphaning-design.md).
-- Prune unused scene kinds: `src/scenes` registers `title`, `annotation`, `data`, and `media`, but every shipped deck scene is `custom`.
 - Single-file `--inline` export alongside the static bundle.
 - Zoom-aware rendering beyond collapsed-deck elision.
 
