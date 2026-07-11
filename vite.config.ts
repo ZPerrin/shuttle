@@ -1,12 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
+import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
 
-const { base, define, outDir } = deckBuildOptions(process.env.SHUTTLE_DECK);
+const { base, define, outDir, isDeckBuild } = deckBuildOptions(process.env.SHUTTLE_DECK);
 
 export default defineConfig({
-  plugins: [react(), deckLayoutDevPlugin()],
+  plugins: [react(), deckLayoutDevPlugin(), ...(isDeckBuild ? [viteSingleFile()] : [])],
   base,
   define,
   build: { outDir },

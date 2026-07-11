@@ -7,6 +7,7 @@ describe("deckBuildOptions", () => {
 
     expect(options.base).toBe("./");
     expect(options.outDir).toBe("dist/decks/demo");
+    expect(options.isDeckBuild).toBe(true);
     expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
     expect(options.define.__SHUTTLE_DECK__).toBe('"demo"');
   });
@@ -16,6 +17,7 @@ describe("deckBuildOptions", () => {
 
     expect(options.base).toBe("/");
     expect(options.outDir).toBe("dist");
+    expect(options.isDeckBuild).toBe(false);
     expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
     expect(options.define.__SHUTTLE_DECK__).toBe("null");
   });
