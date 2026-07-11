@@ -1,4 +1,4 @@
-import { getSceneComponent } from "../scenes/registry";
+import { Scene } from "../scenes/Scene";
 import type { SceneDefinition } from "../scenes/types";
 
 type PresentationStageProps = {
@@ -10,8 +10,6 @@ export function PresentationStage({ scene }: PresentationStageProps) {
     return null;
   }
 
-  const SceneComponent = getSceneComponent(scene.kind);
-
   return (
     <section
       className="presentation-stage"
@@ -21,7 +19,7 @@ export function PresentationStage({ scene }: PresentationStageProps) {
       data-scene-id={scene.id}
     >
       <div className="presentation-stage-surface">
-        <SceneComponent scene={scene} />
+        <Scene scene={scene} />
       </div>
     </section>
   );

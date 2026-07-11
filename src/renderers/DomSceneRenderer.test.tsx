@@ -4,12 +4,13 @@ import { DomSceneRenderer } from "./DomSceneRenderer";
 import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 
 describe("DomSceneRenderer", () => {
-  it("renders the title scene as a named region", () => {
+  it("renders a scene as a named region with the plain scene shell", () => {
     render(<DomSceneRenderer scenes={[workbenchDeck.scenes[0]]} />);
 
-    expect(
-      screen.getByRole("region", { name: workbenchDeck.scenes[0].title }),
-    ).toBeInTheDocument();
+    const region = screen.getByRole("region", { name: workbenchDeck.scenes[0].title });
+
+    expect(region).toBeInTheDocument();
+    expect(region.className).toBe("scene");
   });
 
   it("marks the active scene and framed scenes without rendering transient frame chrome", () => {
@@ -28,16 +29,17 @@ describe("DomSceneRenderer", () => {
     expect(screen.queryByText("Frame saved")).not.toBeInTheDocument();
   });
 
-  it("supports swapping chart data on a canvas scene", () => {
+  it("keeps author-supplied interactive content live on the canvas", () => {
     render(<DomSceneRenderer scenes={[workbenchDeck.scenes[2]]} />);
 
     const scene = screen.getByRole("region", { name: "Data snapshots" });
+    const swap = within(scene).getByRole("button", { name: "Swap data" });
+    const figure = swap.closest("figure");
+    const beforeVariant = figure?.getAttribute("data-viz-variant");
 
-    expect(within(scene).getByText("68%")).toBeInTheDocument();
-    fireEvent.click(within(scene).getByRole("button", { name: "Swap data" }));
+    fireEvent.click(swap);
 
-    expect(within(scene).getByText("42%")).toBeInTheDocument();
-    expect(within(scene).getByText("Expansion cohort")).toBeInTheDocument();
+    expect(figure?.getAttribute("data-viz-variant")).not.toBe(beforeVariant);
   });
 
   it("mounts only the front scene from each collapsed source deck", () => {
