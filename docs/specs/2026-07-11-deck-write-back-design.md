@@ -1,6 +1,6 @@
 ---
 kind: spec
-status: ideation
+status: hardened
 updated: 2026-07-11
 ---
 # Deck write-back design
