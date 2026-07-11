@@ -78,7 +78,14 @@ export function buildDecks(
   return decks;
 }
 
-const decks = buildDecks(metaModules, contentModules, layoutModules);
+// Sidecars are local composition state, not shipped deck content; the unit
+// suite asserts authored behavior, so a sidecar left by a dev session must
+// not leak into it. Merge coverage lives in the fixture-driven tests.
+const decks = buildDecks(
+  metaModules,
+  contentModules,
+  import.meta.env.VITEST ? {} : layoutModules,
+);
 
 export const deckCatalog: DeckMeta[] = Object.values(decks).map(
   ({ scenes: _scenes, cameraTargets: _cameraTargets, route: _route, ...meta }) => meta,
