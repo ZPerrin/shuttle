@@ -375,6 +375,58 @@ select {
   border-radius: 16px;
 }
 
+.presentation-controls {
+  position: fixed;
+  bottom: var(--shuttle-space-4);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--shuttle-space-3);
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+  border: 1px solid rgba(21, 23, 31, 0.08);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 12px 36px rgba(21, 23, 31, 0.12);
+  transition: opacity 240ms ease;
+}
+
+.presentation-shell[data-idle="true"] .presentation-controls {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.presentation-controls button {
+  padding: 0 var(--shuttle-space-3);
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--shuttle-color-ink);
+  font-size: 1.4rem;
+  line-height: 1.6;
+  cursor: pointer;
+}
+
+.presentation-controls button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.presentation-controls button:hover:not(:disabled),
+.presentation-controls button:focus-visible {
+  outline: 2px solid rgba(41, 98, 255, 0.35);
+  outline-offset: 2px;
+}
+
+.presentation-progress {
+  margin: 0;
+  color: var(--shuttle-color-ink);
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .workbench-chrome {
   position: absolute;
   bottom: var(--shuttle-space-4);

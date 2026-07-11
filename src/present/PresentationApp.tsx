@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_DECK_ID, EXPORTED_DECK_ID, getDeck } from "../decks/registry";
 import type { Deck } from "../decks/types";
 import { PresentationStage } from "../renderers/PresentationStage";
+
+const CONTROLS_IDLE_MS = 2500;
 
 /** Route stops that resolve to real scenes; an emptied route falls back to
  * authored order so a shared deck never renders blank. */
@@ -85,11 +87,52 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [stops.length]);
 
+  const [isIdle, setIdle] = useState(false);
+  // React 19's useRef requires an explicit initial value.
+  const idleTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    function wake() {
+      setIdle(false);
+      window.clearTimeout(idleTimerRef.current);
+      idleTimerRef.current = window.setTimeout(() => setIdle(true), CONTROLS_IDLE_MS);
+    }
+
+    wake();
+    window.addEventListener("pointermove", wake);
+
+    return () => {
+      window.removeEventListener("pointermove", wake);
+      window.clearTimeout(idleTimerRef.current);
+    };
+  }, []);
+
   const scene = scenesById.get(stops[stopIndex]);
 
   return (
-    <main className="presentation-shell" aria-label="Presentation">
+    <main className="presentation-shell" aria-label="Presentation" data-idle={isIdle ? "true" : "false"}>
       <PresentationStage scene={scene} />
+      <nav className="presentation-controls" aria-label="Presentation controls">
+        <button
+          type="button"
+          aria-label="Previous stop"
+          disabled={stopIndex === 0}
+          onClick={() => goToStop(stopIndex - 1)}
+        >
+          ‹
+        </button>
+        <p className="presentation-progress">
+          {stopIndex + 1} / {stops.length}
+        </p>
+        <button
+          type="button"
+          aria-label="Next stop"
+          disabled={stopIndex === stops.length - 1}
+          onClick={() => goToStop(stopIndex + 1)}
+        >
+          ›
+        </button>
+      </nav>
     </main>
   );
 }

@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 import { PresentationApp } from "./PresentationApp";
 
@@ -124,5 +124,49 @@ describe("PresentationApp keyboard navigation", () => {
     fireEvent.keyDown(button, { key: " " });
 
     expect(stageSceneId()).toBe("data");
+  });
+});
+
+describe("PresentationApp controls", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("pages with the controls and reports progress", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    expect(screen.getByText("1 / 5")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next stop" }));
+    expect(stageSceneId()).toBe("annotation");
+    expect(screen.getByText("2 / 5")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Previous stop" }));
+    expect(stageSceneId()).toBe("origin");
+  });
+
+  it("disables the controls at their ends", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    expect(screen.getByRole("button", { name: "Previous stop" })).toBeDisabled();
+
+    fireEvent.keyDown(window, { key: "End" });
+    expect(screen.getByRole("button", { name: "Next stop" })).toBeDisabled();
+  });
+
+  it("fades the controls after idle and wakes them on pointer movement", () => {
+    vi.useFakeTimers();
+    render(<PresentationApp deck={workbenchDeck} />);
+    const shell = screen.getByRole("main");
+
+    expect(shell).toHaveAttribute("data-idle", "false");
+
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+    expect(shell).toHaveAttribute("data-idle", "true");
+
+    fireEvent.pointerMove(window);
+    expect(shell).toHaveAttribute("data-idle", "false");
   });
 });

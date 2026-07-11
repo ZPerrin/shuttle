@@ -100,4 +100,15 @@ describe("global canvas CSS", () => {
       expect(css).not.toContain(stale);
     }
   });
+
+  it("fades the presentation controls when the shell goes idle", () => {
+    const idleBlock = blockFor('.presentation-shell[data-idle="true"] .presentation-controls {');
+
+    expect(idleBlock).toContain("opacity: 0;");
+    expect(idleBlock).toContain("pointer-events: none;");
+
+    const controlsBlock = blockFor(".presentation-controls {");
+
+    expect(controlsBlock).toContain("transition: opacity");
+  });
 });
