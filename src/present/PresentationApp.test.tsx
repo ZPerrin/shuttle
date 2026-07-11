@@ -3,6 +3,12 @@ import { describe, expect, it } from "vitest";
 import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 import { PresentationApp } from "./PresentationApp";
 
+function stageSceneId(): string | null {
+  return screen
+    .getByRole("region", { name: "Presentation stage" })
+    .getAttribute("data-scene-id");
+}
+
 describe("PresentationApp", () => {
   it("boots into the fullscreen stage at the first route stop", () => {
     render(<PresentationApp deck={workbenchDeck} />);
@@ -53,5 +59,61 @@ describe("PresentationApp", () => {
     render(<PresentationApp deck={workbenchDeck} />);
 
     expect(document.title).toBe("Workbench");
+  });
+});
+
+describe("PresentationApp keyboard navigation", () => {
+  it("advances with ArrowRight, Space, and PageDown", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(stageSceneId()).toBe("annotation");
+
+    fireEvent.keyDown(window, { key: " " });
+    expect(stageSceneId()).toBe("data");
+
+    fireEvent.keyDown(window, { key: "PageDown" });
+    expect(stageSceneId()).toBe("media");
+  });
+
+  it("rewinds with ArrowLeft, Shift+Space, and PageUp", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "End" });
+    expect(stageSceneId()).toBe("custom");
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(stageSceneId()).toBe("media");
+
+    fireEvent.keyDown(window, { key: " ", shiftKey: true });
+    expect(stageSceneId()).toBe("data");
+
+    fireEvent.keyDown(window, { key: "PageUp" });
+    expect(stageSceneId()).toBe("annotation");
+
+    fireEvent.keyDown(window, { key: "Home" });
+    expect(stageSceneId()).toBe("origin");
+  });
+
+  it("clamps at both ends instead of wrapping", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(stageSceneId()).toBe("origin");
+
+    fireEvent.keyDown(window, { key: "End" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(stageSceneId()).toBe("custom");
+  });
+
+  it("ignores keys originating in editable elements", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+
+    expect(stageSceneId()).toBe("origin");
+    input.remove();
   });
 });
