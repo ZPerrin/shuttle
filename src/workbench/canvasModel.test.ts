@@ -31,7 +31,6 @@ import {
 
 const originScene: SceneDefinition = {
   id: "origin",
-  kind: "title",
   x: 0,
   y: 0,
   width: 960,
@@ -57,9 +56,9 @@ describe("canvasModel", () => {
       title: "Sketch camera control",
     });
 
+    expect(result.scene).not.toHaveProperty("kind");
     expect(result.scene).toMatchObject({
       id: "scene-002",
-      kind: "custom",
       x: -180,
       y: -145,
       width: CANVAS_SLIDE_SIZE.width,
@@ -128,7 +127,6 @@ describe("canvasModel", () => {
   it("finds a scene under a screen point", () => {
     const annotationScene: SceneDefinition = {
       id: "annotation",
-      kind: "annotation",
       x: 1200,
       y: 120,
       width: 720,
@@ -161,7 +159,6 @@ describe("canvasModel", () => {
         originScene,
         {
           id: "annotation",
-          kind: "annotation",
           x: 1200,
           y: 80,
           width: 720,
@@ -375,7 +372,7 @@ describe("route order operations", () => {
 
 describe("slot model", () => {
   function slotScene(id: string, x: number, y: number): SceneDefinition {
-    return { id, kind: "title", x, y, width: 960, height: 540, title: `${id} scene` };
+    return { id, x, y, width: 960, height: 540, title: `${id} scene` };
   }
 
   const scenes = [slotScene("a", 0, 0), slotScene("b", 1200, 120), slotScene("c", 2400, 0)];

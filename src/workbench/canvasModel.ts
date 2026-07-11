@@ -6,7 +6,7 @@ import {
   type Size,
   type ViewportState,
 } from "../canvas/viewport";
-import type { SceneDefinition, SceneKind } from "../scenes/types";
+import type { SceneDefinition } from "../scenes/types";
 
 export type ScaleBand = "world" | "map" | "focus" | "detail";
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
@@ -40,7 +40,6 @@ type CreateSceneOptions = {
   viewport: ViewportState;
   attentionPoint: Point;
   title: string;
-  kind?: SceneKind;
 };
 
 type FrameViewportOptions = {
@@ -146,7 +145,6 @@ export function createSceneAtAttention({
   viewport,
   attentionPoint,
   title,
-  kind = "custom",
 }: CreateSceneOptions): { scene: SceneDefinition; cameraTarget: CameraTarget } {
   const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
   const sceneNumber = existingScenes.length + 1;
@@ -155,7 +153,6 @@ export function createSceneAtAttention({
   return {
     scene: {
       id,
-      kind,
       x: center.x - CANVAS_SLIDE_SIZE.width / 2,
       y: center.y - CANVAS_SLIDE_SIZE.height / 2,
       width: CANVAS_SLIDE_SIZE.width,

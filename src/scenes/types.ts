@@ -1,12 +1,9 @@
-import type { ComponentType, ReactNode } from "react";
-
-export type SceneKind = "title" | "annotation" | "data" | "media" | "custom";
+import type { ReactNode } from "react";
 
 export type SceneDefinition = {
   id: string;
   /** Source deck in a composed workbench. Authored deck files may omit it. */
   deckId?: string;
-  kind: SceneKind;
   x: number;
   y: number;
   width: number;
@@ -23,5 +20,3 @@ export type SceneDefinition = {
 export type SceneComponentProps = {
   scene: SceneDefinition;
 };
-
-export type SceneComponent = ComponentType<SceneComponentProps>;

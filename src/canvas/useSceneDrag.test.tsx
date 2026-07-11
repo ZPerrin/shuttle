@@ -5,7 +5,7 @@ import type { Point, ViewportState } from "./viewport";
 import { useSceneDrag } from "./useSceneDrag";
 
 const scenes: SceneDefinition[] = [
-  { id: "a", kind: "title", x: 100, y: 100, width: 960, height: 540, title: "a scene" },
+  { id: "a", x: 100, y: 100, width: 960, height: 540, title: "a scene" },
 ];
 
 function Probe({
