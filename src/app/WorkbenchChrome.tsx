@@ -18,6 +18,7 @@ type WorkbenchChromeProps = {
   deckLayoutMode?: DeckLayoutMode;
   scaleBand: ScaleBand;
   viewport: ViewportState;
+  persistStatus?: "off" | "on" | "error";
 };
 
 function roundScale(scale: number): number {
@@ -41,6 +42,7 @@ export function WorkbenchChrome({
   deckLayoutMode = "free",
   scaleBand,
   viewport,
+  persistStatus = "off",
 }: WorkbenchChromeProps) {
   if (!isVisible) {
     return null;
@@ -122,6 +124,10 @@ export function WorkbenchChrome({
         <div className="workbench-stat">
           <dt>Band</dt>
           <dd>{scaleBand}</dd>
+        </div>
+        <div className="workbench-stat">
+          <dt>Persist</dt>
+          <dd>{persistStatus}</dd>
         </div>
       </dl>
     </aside>

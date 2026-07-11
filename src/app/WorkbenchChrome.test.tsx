@@ -64,4 +64,37 @@ describe("WorkbenchChrome", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("shows write-back state in the persist chip", () => {
+    render(
+      <WorkbenchChrome
+        isVisible
+        presentationId="self-demo"
+        activeSceneId="origin"
+        routeIndex={0}
+        routeTotal={0}
+        scaleBand="map"
+        viewport={{ x: 0, y: 0, scale: 1 }}
+        persistStatus="error"
+      />,
+    );
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persisterror");
+  });
+
+  it("defaults the persist chip to off", () => {
+    render(
+      <WorkbenchChrome
+        isVisible
+        presentationId="self-demo"
+        activeSceneId="origin"
+        routeIndex={0}
+        routeTotal={0}
+        scaleBand="map"
+        viewport={{ x: 0, y: 0, scale: 1 }}
+      />,
+    );
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persistoff");
+  });
 });
