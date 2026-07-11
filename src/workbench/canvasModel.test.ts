@@ -261,6 +261,19 @@ describe("canvasModel", () => {
       { id: "b-1", x: 28, y: 1522 },
       { id: "b-2", x: 0, y: 1500 },
     ]);
+
+    const bExpandedInRouteOrder = arrangeDeckGroupAsRow({
+      scenes: bCollapsedAgain,
+      deckId: "b",
+      orderedSceneIds: ["b-1", "b-2"],
+    });
+
+    expect(bExpandedInRouteOrder.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
+      { id: "a-1", x: 28, y: 22 },
+      { id: "a-2", x: 0, y: 0 },
+      { id: "b-1", x: 0, y: 1500 },
+      { id: "b-2", x: 1280, y: 1500 },
+    ]);
   });
 
   it("creates an overview camera target for a laid out scene collection", () => {

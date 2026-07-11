@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-10
+updated: 2026-07-11
 ---
 # warp - how we open work here
 
@@ -13,6 +13,5 @@ Use one agent for risky or isolated changes; group adjacent tasks only when shar
 
 ## Experiments
 
-- Add `**/.claude/worktrees/**` to Vitest's exclusions and compare main-checkout and active-worktree test counts. If they match, let config own the rule and remove this experiment.
 - Prototype deterministic preview-port allocation for harness worktrees. Success is two simultaneous previews starting without manual edits to `.claude/launch.json`.
 - Prototype one atomic browser-evidence helper that opens an addressed state, performs a camera or drag action, and captures the screenshot, state readout, transform delta, and console result. Promote it only if repeated runs avoid stale-DOM and HMR false positives.

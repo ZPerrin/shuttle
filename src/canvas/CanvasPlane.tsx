@@ -390,10 +390,10 @@ export function CanvasPlane({
       return;
     }
 
-    // At map scale the card itself opens the stage, but controls embedded in
-    // the scene keep their native click behavior. Zoomed-in scene content is
-    // the subject, so it never acquires a card-level click action.
-    if (!isMapScale || event.target.closest(INTERACTIVE_SCENE_TARGET)) {
+    // A non-interactive part of a card opens the stage at every scale band.
+    // Embedded controls keep their native behavior, while scene dragging
+    // remains independently gated to the zoomed-out map above.
+    if (event.target.closest(INTERACTIVE_SCENE_TARGET)) {
       return;
     }
 

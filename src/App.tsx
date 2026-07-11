@@ -1,4 +1,5 @@
 import {
+  isValidElement,
   useCallback,
   useEffect,
   useMemo,
@@ -8,10 +9,15 @@ import {
   type ReactNode,
 } from "react";
 import { CommandPalette } from "./app/CommandPalette";
-import { GlobalSlideSearch, type GlobalSlideSearchItem } from "./app/GlobalSlideSearch";
+import {
+  filterGlobalSlides,
+  GlobalSlideSearch,
+  type GlobalSlideSearchItem,
+} from "./app/GlobalSlideSearch";
 import { commandForKeyboardEvent } from "./app/keymap";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
+import { clearSearchHighlights, syncSearchHighlights } from "./app/searchHighlights";
 import type { CommandId } from "./app/commands";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { gridForViewport } from "./canvas/grid";
@@ -106,6 +112,10 @@ function searchableText(value: ReactNode): string {
 
   if (Array.isArray(value)) {
     return value.map(searchableText).join(" ");
+  }
+
+  if (isValidElement<{ children?: ReactNode }>(value)) {
+    return searchableText(value.props.children);
   }
 
   return "";
@@ -316,6 +326,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [isGlobalSearchOpen, setGlobalSearchOpen] = useState(false);
+  const [globalSearchQuery, setGlobalSearchQuery] = useState("");
   const [summon, setSummon] = useState<SummonKind | null>(null);
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const [activeSceneId, setActiveSceneId] = useState(initialFrames[0]?.sceneId ?? activeDeck.scenes[0].id);
@@ -344,6 +355,21 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     return new Map(frames.map((frame) => [frame.id, frame] satisfies [string, CameraFrame]));
   }, [frames]);
 
+  const routedSceneIdsByDeck = useMemo(() => {
+    const ordered = new Map<string, string[]>();
+
+    for (const frameId of routeFrameIds) {
+      const sceneId = framesById.get(frameId)?.sceneId;
+      const deckId = sceneId ? scenes.find((scene) => scene.id === sceneId)?.deckId : undefined;
+
+      if (sceneId && deckId) {
+        ordered.set(deckId, [...(ordered.get(deckId) ?? []), sceneId]);
+      }
+    }
+
+    return ordered;
+  }, [framesById, routeFrameIds, scenes]);
+
   const framedSceneIds = useMemo(() => {
     return Array.from(new Set(frames.map((frame) => frame.sceneId)));
   }, [frames]);
@@ -357,6 +383,17 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       ? scenes.find((scene) => scene.id === stagedSceneId)
       : undefined;
   }, [scenes, stagedSceneId]);
+
+  useEffect(() => {
+    if (!isGlobalSearchOpen) {
+      clearSearchHighlights();
+      return;
+    }
+
+    syncSearchHighlights(activeSceneId, globalSearchQuery);
+
+    return clearSearchHighlights;
+  }, [activeSceneId, globalSearchQuery, isGlobalSearchOpen, scenes]);
   const contextualDeckId = hoveredDeckId ?? activeSourceDeckId;
   const contextualDeck = useMemo(
     () => registeredDecks.find((deck) => deck.id === contextualDeckId),
@@ -390,10 +427,24 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         deckTitle: sourceDeck?.title ?? activeDeck.title,
         slideIndex: sourceIndex >= 0 ? sourceIndex : 0,
         slideTotal: sourceScenes.length,
-        searchableText: [searchableText(scene.eyebrow), searchableText(scene.body)].join(" "),
+        searchableText: [
+          searchableText(scene.eyebrow),
+          searchableText(scene.body),
+          searchableText(scene.accent),
+          searchableText(scene.content),
+          scene.searchText,
+        ].join(" "),
       };
     });
   }, [activeDeck, registeredDecks, scenes]);
+  const globalSearchHasMatches = useMemo(
+    () => filterGlobalSlides(globalSearchSlides, globalSearchQuery).length > 0,
+    [globalSearchQuery, globalSearchSlides],
+  );
+  const canvasActiveSceneId =
+    isGlobalSearchOpen && globalSearchQuery.trim() && !globalSearchHasMatches
+      ? undefined
+      : activeSceneId;
 
   const layoutModeForScene = useCallback(
     (sceneId: string): DeckLayoutMode => {
@@ -433,7 +484,11 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         }
 
         if (expandedDeckId !== scene.deckId) {
-          nextScenes = arrangeDeckGroupAsRow({ scenes: nextScenes, deckId: scene.deckId });
+          nextScenes = arrangeDeckGroupAsRow({
+            scenes: nextScenes,
+            deckId: scene.deckId,
+            orderedSceneIds: routedSceneIdsByDeck.get(scene.deckId),
+          });
         }
 
         setExpandedDeckId(scene.deckId);
@@ -473,9 +528,17 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       framesBySceneId,
       layoutModeForScene,
       routeFrameIds,
+      routedSceneIdsByDeck,
       scenes,
     ],
   );
+
+  const updateGlobalSearchQuery = useCallback((query: string) => {
+    // Clear synchronously so a zero-result edit cannot leave the previous
+    // browser highlight painted until another scene preview occurs.
+    clearSearchHighlights();
+    setGlobalSearchQuery(query);
+  }, []);
 
   /**
    * Re-arrange the deck stack around a lead scene and sync scenes, camera
@@ -1070,7 +1133,11 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         const nextExpandedDeckId = expandedDeckId === targetDeckId ? null : targetDeckId;
 
         if (nextExpandedDeckId) {
-          nextScenes = arrangeDeckGroupAsRow({ scenes: nextScenes, deckId: nextExpandedDeckId });
+          nextScenes = arrangeDeckGroupAsRow({
+            scenes: nextScenes,
+            deckId: nextExpandedDeckId,
+            orderedSceneIds: routedSceneIdsByDeck.get(nextExpandedDeckId),
+          });
         }
 
         const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
@@ -1158,6 +1225,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       expandedDeckId,
       framesBySceneId,
       routeFrameIds,
+      routedSceneIdsByDeck,
       scenes,
       setViewportImmediately,
       viewport,
@@ -1544,7 +1612,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         scenes={scenes}
         viewport={viewport}
         gestureActions={actions}
-        activeSceneId={activeSceneId}
+        activeSceneId={canvasActiveSceneId}
         activeDeckId={activeSourceDeckId}
         framedSceneIds={framedSceneIds}
         deckLayoutMode={deckLayoutMode}
@@ -1588,6 +1656,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         activeSceneId={activeSceneId}
         onPreview={previewGlobalSearchScene}
         onAccept={() => setGlobalSearchOpen(false)}
+        onQueryChange={updateGlobalSearchQuery}
       />
       <SummonSurface
         summon={summon}

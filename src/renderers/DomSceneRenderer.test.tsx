@@ -12,7 +12,7 @@ describe("DomSceneRenderer", () => {
     ).toBeInTheDocument();
   });
 
-  it("marks the active scene and scenes with saved frames", () => {
+  it("marks the active scene and framed scenes without rendering transient frame chrome", () => {
     render(
       <DomSceneRenderer
         scenes={[workbenchDeck.scenes[0]]}
@@ -25,7 +25,7 @@ describe("DomSceneRenderer", () => {
 
     expect(node).toHaveAttribute("data-active", "true");
     expect(node).toHaveAttribute("data-framed", "true");
-    expect(screen.getByText("Frame saved")).toBeInTheDocument();
+    expect(screen.queryByText("Frame saved")).not.toBeInTheDocument();
   });
 
   it("supports swapping chart data on a canvas scene", () => {

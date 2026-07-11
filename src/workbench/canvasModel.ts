@@ -98,6 +98,7 @@ type ArrangeDeckGroupOptions = {
   scenes: SceneDefinition[];
   deckId: string;
   leadSceneId?: string;
+  orderedSceneIds?: string[];
 };
 
 export const CANVAS_SLIDE_SIZE = {
@@ -323,6 +324,7 @@ export function arrangeDeckGroupAsStack({
 export function arrangeDeckGroupAsRow({
   scenes,
   deckId,
+  orderedSceneIds,
 }: ArrangeDeckGroupOptions): SceneDefinition[] {
   const group = scenes.filter((scene) => scene.deckId === deckId);
 
@@ -330,7 +332,12 @@ export function arrangeDeckGroupAsRow({
     return scenes;
   }
 
-  const orderedIds = carouselSceneIdsFromLead(group, frontSceneId(group));
+  const groupIds = new Set(group.map((scene) => scene.id));
+  const requestedOrder = orderedSceneIds?.filter((sceneId) => groupIds.has(sceneId)) ?? [];
+  const requestedSet = new Set(requestedOrder);
+  const orderedIds = requestedOrder.length > 0
+    ? [...requestedOrder, ...group.map((scene) => scene.id).filter((id) => !requestedSet.has(id))]
+    : carouselSceneIdsFromLead(group, frontSceneId(group));
   const scenesById = new Map(group.map((scene) => [scene.id, scene]));
   const orderedGroup = orderedIds.flatMap((sceneId) => scenesById.get(sceneId) ?? []);
 

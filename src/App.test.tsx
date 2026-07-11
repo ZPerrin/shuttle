@@ -426,6 +426,19 @@ describe("App canvas-native controls", () => {
     expect(input).toHaveFocus();
     expect(search).toHaveTextContent("8 results");
 
+    fireEvent.change(input, { target: { value: "program" } });
+    expect(search).toHaveTextContent("1 results");
+    expect(screen.getByRole("option", { name: /A slide is a picture/i })).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "custom property" } });
+
+    expect(search).toHaveTextContent("1 results");
+    expect(screen.getByRole("option", { name: /Token playground/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(readout).toHaveTextContent("Scenedemo-tokens");
+
     fireEvent.change(input, { target: { value: "instrument" } });
 
     expect(search).toHaveTextContent("3 results");
@@ -453,8 +466,29 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(input, { key: "Enter" });
 
-    expect(screen.queryByRole("dialog", { name: "Global slide search" })).not.toBeInTheDocument();
-    expect(readout).toHaveTextContent("Sceneinstrument-voice");
+    expect(screen.getByRole("dialog", { name: "Global slide search" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /Teach it a rule/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(readout).toHaveTextContent("Sceneinstrument-life");
+  });
+
+  it("clears the stale slide focus treatment when a refined query has no matches", () => {
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: "o" });
+    const input = screen.getByLabelText("Search global slides");
+
+    fireEvent.change(input, { target: { value: "ut" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(document.querySelector(".scene-node-active")).not.toBeNull();
+
+    fireEvent.change(input, { target: { value: "uts" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(screen.getByText("No matching slides")).toBeInTheDocument();
+    expect(document.querySelector(".scene-node-active")).toBeNull();
   });
 
   it("dismisses overlays with Escape in priority order, ending with the stage", () => {
@@ -587,13 +621,13 @@ describe("App canvas-native controls", () => {
     expect(figure?.getAttribute("data-viz-variant")).not.toBe(beforeVariant);
   });
 
-  it("does not assign a card-level click action at focus zoom", () => {
+  it("stages a non-interactive card click at focus zoom", () => {
     render(<App deck={workbenchDeck} />);
 
     fireEvent.click(screen.getByTestId("scene-node-media"));
 
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Sceneorigin");
+    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "media");
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Scenemedia");
   });
 
   it("reorders the route with the bracket keys", () => {
@@ -681,6 +715,31 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "s" });
     expect(document.querySelector(".route-graph")).toBeNull();
+  });
+
+  it("expands a stack in route order after a middle slide becomes its lead", () => {
+    render(<App />);
+
+    fireEvent.keyDown(window, { key: "o" });
+    const input = screen.getByLabelText("Search global slides");
+    fireEvent.change(input, { target: { value: "custom property" } });
+    fireEvent.keyDown(input, { key: "Escape" });
+
+    // Token playground is now the collapsed lead. Expansion must not rotate
+    // the horizontal row around that positional accident: the ribbon and row
+    // both remain in the deck's current route order.
+    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "s" });
+
+    const routeOrder = ["demo-thesis", "demo-model", "demo-data", "demo-tokens", "demo-field"];
+    const xPositions = routeOrder.map((sceneId) => {
+      const transform = screen.getByTestId(`scene-node-${sceneId}`).style.transform;
+
+      return Number.parseFloat(transform.match(/translate3d\(([-\d.]+)px/)?.[1] ?? "NaN");
+    });
+
+    expect(xPositions).toEqual([...xPositions].sort((first, second) => first - second));
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
   });
 
   it("exposes the scale band so ribbon ink can fade at detail zoom", () => {

@@ -37,7 +37,7 @@ describe("global canvas CSS", () => {
 
   it("hides buried stacked scenes' content so the stack reads as card edges", () => {
     const buriedBlock = blockFor(
-      ".scene-node-deck-stack:not(.scene-node-stack-lead) .scene > *,",
+      ".scene-node-deck-stack:not(.scene-node-stack-lead) .scene > * {",
     );
 
     expect(buriedBlock).toContain("opacity: 0;");
@@ -49,6 +49,7 @@ describe("global canvas CSS", () => {
     expect(buriedNodeBlock).toContain("pointer-events: none;");
     expect(css).toContain(".scene-node-deck-stack .scene::before,");
     expect(css).toContain(".scene-node-deck-stack .scene::after");
+    expect(blockFor(".scene-node-deck-stack .scene {")).toContain("isolation: isolate;");
   });
 
   it("keeps the route graph pointer-transparent", () => {
@@ -60,6 +61,10 @@ describe("global canvas CSS", () => {
   it("fades the route graph at detail zoom and drifts its dashes", () => {
     expect(css).toContain('[data-scale-band="detail"] .route-graph');
     expect(css).toContain("@keyframes route-flow");
+    expect(blockFor(".route-graph {")).toContain("animation: route-flow 25s linear infinite;");
+    expect(blockFor(".route-graph-edge {")).toContain(
+      "stroke-dashoffset: var(--route-flow-offset);",
+    );
   });
 
   it("marks orphaned cards with a dashed shell", () => {

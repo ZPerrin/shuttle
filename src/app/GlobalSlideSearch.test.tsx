@@ -19,6 +19,7 @@ const slides: GlobalSlideSearchItem[] = [
     deckTitle: "Instrument No. 1",
     slideIndex: 0,
     slideTotal: 2,
+    searchableText: "Instrument 01 time",
   },
   {
     sceneId: "instrument-voice",
@@ -27,20 +28,23 @@ const slides: GlobalSlideSearchItem[] = [
     deckTitle: "Instrument No. 1",
     slideIndex: 1,
     slideTotal: 2,
+    searchableText: "Instrument 02 language",
   },
 ];
 
 describe("GlobalSlideSearch", () => {
-  it("searches across title, deck metadata, id, and authored text", () => {
-    expect(filterGlobalSlides(slides, "instrument voice").map((slide) => slide.sceneId)).toEqual([
+  it("searches only slide-visible title and authored text", () => {
+    expect(filterGlobalSlides(slides, "voice").map((slide) => slide.sceneId)).toEqual([
       "instrument-voice",
     ]);
     expect(filterGlobalSlides(slides, "browser native").map((slide) => slide.sceneId)).toEqual([
       "demo-thesis",
     ]);
+    expect(filterGlobalSlides(slides, "Instrument No. 1")).toEqual([]);
+    expect(filterGlobalSlides(slides, "instrument-voice")).toEqual([]);
   });
 
-  it("live-previews the first match and iterates previews with arrow keys", () => {
+  it("live-previews the first match and iterates previews with arrows and Enter", () => {
     const onPreview = vi.fn();
     const onAccept = vi.fn();
 
@@ -71,7 +75,12 @@ describe("GlobalSlideSearch", () => {
     );
 
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(onAccept).toHaveBeenCalledWith("instrument-voice");
+    expect(onPreview).toHaveBeenLastCalledWith("instrument-tempo");
+    expect(onAccept).not.toHaveBeenCalled();
+    expect(screen.getByRole("option", { name: /Tap the room/i })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
   });
 
   it("shows an empty state and renders nothing when closed", () => {
@@ -87,6 +96,8 @@ describe("GlobalSlideSearch", () => {
     fireEvent.change(screen.getByLabelText("Search global slides"), {
       target: { value: "missing" },
     });
+    expect(screen.getByText("No matching slides")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByLabelText("Search global slides"), { key: "Enter" });
     expect(screen.getByText("No matching slides")).toBeInTheDocument();
 
     rerender(

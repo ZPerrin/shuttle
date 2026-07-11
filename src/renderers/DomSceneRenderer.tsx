@@ -102,10 +102,7 @@ export function DomSceneRenderer({
             }}
           >
             {shouldRenderContent ? (
-              <>
-                {isFramed ? <span className="scene-frame-marker">Frame saved</span> : null}
-                <SceneComponent scene={scene} />
-              </>
+              <SceneComponent scene={scene} />
             ) : null}
           </article>
         );
