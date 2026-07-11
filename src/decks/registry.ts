@@ -1,3 +1,4 @@
+import { applyDeckLayout } from "../workbench/deckLayout";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
 const FALLBACK_DECK_ID = "demo";
@@ -20,6 +21,10 @@ const contentModules = import.meta.glob<{ default: DeckContent }>(
   "../../decks/*/index.ts",
   { eager: true },
 );
+const layoutModules = import.meta.glob<{ default: unknown }>(
+  "../../decks/*/deck.layout.json",
+  { eager: true },
+);
 
 function folderFromPath(path: string): string {
   const match = path.match(/\/decks\/([^/]+)\//);
@@ -31,10 +36,16 @@ function folderFromPath(path: string): string {
   return match[1];
 }
 
-function buildDecks(): Record<string, Deck> {
+type ModuleMap<T> = Record<string, { default: T }>;
+
+export function buildDecks(
+  metas: ModuleMap<DeckMeta>,
+  contents: ModuleMap<DeckContent>,
+  layouts: ModuleMap<unknown> = {},
+): Record<string, Deck> {
   const decks: Record<string, Deck> = {};
 
-  for (const [path, module] of Object.entries(metaModules)) {
+  for (const [path, module] of Object.entries(metas)) {
     const folder = folderFromPath(path);
     const meta = module.default;
 
@@ -48,7 +59,7 @@ function buildDecks(): Record<string, Deck> {
       throw new Error(`Duplicate deck id "${meta.id}"`);
     }
 
-    const contentEntry = Object.entries(contentModules).find(
+    const contentEntry = Object.entries(contents).find(
       ([contentPath]) => folderFromPath(contentPath) === folder,
     );
 
@@ -56,13 +67,18 @@ function buildDecks(): Record<string, Deck> {
       throw new Error(`Deck "${meta.id}" is missing an index.ts`);
     }
 
-    decks[meta.id] = { ...meta, ...contentEntry[1].default };
+    const layoutEntry = Object.entries(layouts).find(
+      ([layoutPath]) => folderFromPath(layoutPath) === folder,
+    );
+    const authored: Deck = { ...meta, ...contentEntry[1].default };
+
+    decks[meta.id] = layoutEntry ? applyDeckLayout(authored, layoutEntry[1].default) : authored;
   }
 
   return decks;
 }
 
-const decks = buildDecks();
+const decks = buildDecks(metaModules, contentModules, layoutModules);
 
 export const deckCatalog: DeckMeta[] = Object.values(decks).map(
   ({ scenes: _scenes, cameraTargets: _cameraTargets, route: _route, ...meta }) => meta,
