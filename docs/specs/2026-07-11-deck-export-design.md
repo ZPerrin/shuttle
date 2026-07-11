@@ -71,8 +71,9 @@ small:
 - **Keyboard** — ArrowRight / Space / PageDown advance; ArrowLeft /
   Shift+Space / PageUp rewind; Home / End jump to the ends. Navigation
   clamps at both ends — no wraparound restart mid-talk. Key events whose
-  target is editable (input, textarea, select, contenteditable) are
-  ignored so interactive scene content never fights navigation.
+  target is editable or interactive (input, textarea, select,
+  contenteditable, button, role="button") are ignored so interactive
+  scene content never fights navigation.
 - **Controls** — a minimal overlay: prev/next affordances and a `3 / 9`
   readout. Visible on load and on pointer movement, fading after ~2.5 s
   idle (a `data-idle` attribute driven by a timer; CSS owns the

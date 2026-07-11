@@ -116,4 +116,13 @@ describe("PresentationApp keyboard navigation", () => {
     expect(stageSceneId()).toBe("origin");
     input.remove();
   });
+
+  it("yields to focused in-scene interactive controls", () => {
+    render(<PresentationApp deck={{ ...workbenchDeck, route: ["data", "media"] }} />);
+
+    const button = screen.getByRole("button", { name: "Swap data" });
+    fireEvent.keyDown(button, { key: " " });
+
+    expect(stageSceneId()).toBe("data");
+  });
 });

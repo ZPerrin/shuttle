@@ -36,18 +36,20 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, [deck.title]);
 
   useEffect(() => {
-    function isEditableTarget(target: EventTarget | null): boolean {
+    function isInteractiveTarget(target: EventTarget | null): boolean {
       return (
         target instanceof HTMLElement &&
         (target instanceof HTMLInputElement ||
           target instanceof HTMLTextAreaElement ||
           target instanceof HTMLSelectElement ||
+          target instanceof HTMLButtonElement ||
+          target.closest('[role="button"]') !== null ||
           target.isContentEditable)
       );
     }
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (isEditableTarget(event.target)) {
+      if (isInteractiveTarget(event.target)) {
         return;
       }
 
