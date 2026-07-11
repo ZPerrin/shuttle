@@ -111,4 +111,22 @@ describe("CommandPalette", () => {
 
     expect(onCommand).toHaveBeenCalledWith("canvas.reset");
   });
+
+  it("hides folder connection where the File System Access API is missing", () => {
+    render(<CommandPalette isOpen onCommand={() => {}} />);
+
+    expect(
+      screen.queryByRole("option", { name: /Connect decks folder/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("lists folder connection when the File System Access API exists", () => {
+    window.showDirectoryPicker = vi.fn();
+
+    render(<CommandPalette isOpen onCommand={() => {}} />);
+
+    expect(screen.getByRole("option", { name: /Connect decks folder/i })).toBeInTheDocument();
+
+    delete window.showDirectoryPicker;
+  });
 });
