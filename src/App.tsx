@@ -1336,6 +1336,10 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
+      const isOrphanFrameFocused = Boolean(
+        activeFrameId && !routeFrameIds.includes(activeFrameId),
+      );
+
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1416,10 +1420,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.append.current":
           appendCurrentFrameToRoute();
           return;
+        // The three stop commands act on activeRouteIndex, which tracks the
+        // last routed focus. While an orphan frame is focused that stop is
+        // off-screen, so reordering (and persisting) it would be an invisible
+        // edit — the commands go quiet instead.
         case "route.move.earlier": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             moveRouteStop(activeStopId, -1);
           }
           return;
@@ -1427,7 +1435,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.move.later": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             moveRouteStop(activeStopId, 1);
           }
           return;
@@ -1435,7 +1443,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.remove.current": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             removeRouteStop(activeStopId);
           }
           return;
@@ -1477,6 +1485,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [
       actions,
       activeDeck,
+      activeFrameId,
       activeRouteIndex,
       appendCurrentFrameToRoute,
       connectPersistence,

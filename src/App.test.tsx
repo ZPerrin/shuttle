@@ -1053,4 +1053,17 @@ describe("App canvas-native controls", () => {
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
   });
+
+  it("quiets the stop commands while an orphan frame is focused", () => {
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+
+    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    // Focus the orphan: its frame exists but sits off the route, so the
+    // indexed stop the bracket keys would act on is off-screen.
+    fireEvent.click(screen.getByTestId("scene-node-custom"));
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
+  });
 });
