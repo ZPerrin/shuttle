@@ -33,6 +33,11 @@ __pycache__/
 .venv/
 venv/
 
+# UI-owned deck layout sidecars: written by the app while a decks folder is
+# connected; local layout state, not authored deck content. Ship one
+# deliberately with `git add -f` (and update the registry tests to match).
+decks/*/deck.layout.json
+
 # OS and editor files
 .DS_Store
 Thumbs.db
