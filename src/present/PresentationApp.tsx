@@ -14,6 +14,19 @@ export function presentationStops(deck: Deck): string[] {
   return routed.length > 0 ? routed : deck.scenes.map((scene) => scene.id);
 }
 
+function isSceneInteractiveTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    target.closest(".presentation-stage") !== null &&
+    (target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      target instanceof HTMLSelectElement ||
+      target.isContentEditable ||
+      target instanceof HTMLButtonElement ||
+      target.closest('[role="button"]') !== null)
+  );
+}
+
 function stopIndexFromHash(hash: string, stops: string[]): number {
   const match = hash.match(/^#stop-(.+)$/);
   const index = match ? stops.indexOf(decodeURIComponent(match[1])) : -1;
@@ -60,20 +73,8 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, [stopIndex, stops]);
 
   useEffect(() => {
-    function isInteractiveTarget(target: EventTarget | null): boolean {
-      return (
-        target instanceof HTMLElement &&
-        (target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement ||
-          target instanceof HTMLSelectElement ||
-          target instanceof HTMLButtonElement ||
-          target.closest('[role="button"]') !== null ||
-          target.isContentEditable)
-      );
-    }
-
     function handleKeyDown(event: KeyboardEvent) {
-      if (isInteractiveTarget(event.target)) {
+      if (isSceneInteractiveTarget(event.target)) {
         return;
       }
 
@@ -122,9 +123,11 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
     wake();
     window.addEventListener("pointermove", wake);
+    window.addEventListener("keydown", wake);
 
     return () => {
       window.removeEventListener("pointermove", wake);
+      window.removeEventListener("keydown", wake);
       window.clearTimeout(idleTimerRef.current);
     };
   }, []);

@@ -116,8 +116,9 @@ describe("PresentationApp keyboard navigation", () => {
   it("ignores keys originating in editable elements", () => {
     render(<PresentationApp deck={workbenchDeck} />);
 
+    const stage = screen.getByRole("region", { name: "Presentation stage" });
     const input = document.createElement("input");
-    document.body.appendChild(input);
+    stage.appendChild(input);
     fireEvent.keyDown(input, { key: "ArrowRight" });
 
     expect(stageSceneId()).toBe("origin");
@@ -129,6 +130,17 @@ describe("PresentationApp keyboard navigation", () => {
 
     const button = screen.getByRole("button", { name: "Swap data" });
     fireEvent.keyDown(button, { key: " " });
+
+    expect(stageSceneId()).toBe("data");
+  });
+
+  it("keeps keyboard navigation live after using the on-screen controls", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    const next = screen.getByRole("button", { name: "Next stop" });
+    fireEvent.click(next);
+    next.focus();
+    fireEvent.keyDown(next, { key: "ArrowRight" });
 
     expect(stageSceneId()).toBe("data");
   });
@@ -174,6 +186,20 @@ describe("PresentationApp controls", () => {
     expect(shell).toHaveAttribute("data-idle", "true");
 
     fireEvent.pointerMove(window);
+    expect(shell).toHaveAttribute("data-idle", "false");
+  });
+
+  it("wakes the controls on key navigation", () => {
+    vi.useFakeTimers();
+    render(<PresentationApp deck={workbenchDeck} />);
+    const shell = screen.getByRole("main");
+
+    act(() => {
+      vi.advanceTimersByTime(2600);
+    });
+    expect(shell).toHaveAttribute("data-idle", "true");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(shell).toHaveAttribute("data-idle", "false");
   });
 });
