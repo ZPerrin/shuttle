@@ -138,7 +138,9 @@ function flushPendingLayouts(): void {
         console.warn(
           `[shuttle] no "${deckId}" folder in the connected decks directory; skipping write-back`,
         );
-        pendingLayouts.delete(deckId);
+        if (pendingLayouts.get(deckId) === layout) {
+          pendingLayouts.delete(deckId);
+        }
         continue;
       }
 
@@ -148,7 +150,12 @@ function flushPendingLayouts(): void {
 
         await writable.write(`${JSON.stringify(layout, null, 2)}\n`);
         await writable.close();
-        pendingLayouts.delete(deckId);
+        // A commit may have queued a newer layout while this write was in
+        // flight; only clear the entry if it is still the one just written —
+        // the newer layout's own timer flushes it.
+        if (pendingLayouts.get(deckId) === layout) {
+          pendingLayouts.delete(deckId);
+        }
         setStatus("on");
       } catch (error) {
         console.warn(`[shuttle] failed to write deck.layout.json for "${deckId}"`, error);

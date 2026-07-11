@@ -16,6 +16,7 @@ function createFakeDecksDirectory(initial: Record<string, Record<string, string>
   const files: Record<string, Record<string, string>> = structuredClone(initial);
   const writes: Array<{ path: string; content: string }> = [];
   let failNextWrite = false;
+  let writeGate: Promise<void> | null = null;
 
   const handle = {
     getDirectoryHandle: async (name: string) => {
@@ -43,6 +44,13 @@ function createFakeDecksDirectory(initial: Record<string, Record<string, string>
                   buffer += data;
                 },
                 close: async () => {
+                  if (writeGate) {
+                    const gate = writeGate;
+
+                    writeGate = null;
+                    await gate;
+                  }
+
                   files[name][fileName] = buffer;
                   writes.push({ path: `${name}/${fileName}`, content: buffer });
                 },
@@ -60,6 +68,15 @@ function createFakeDecksDirectory(initial: Record<string, Record<string, string>
     writes,
     failNextWrite: () => {
       failNextWrite = true;
+    },
+    holdNextWrite: () => {
+      let release!: () => void;
+
+      writeGate = new Promise((resolve) => {
+        release = resolve;
+      });
+
+      return release;
     },
   };
 }
@@ -155,6 +172,24 @@ describe("deckWriteBack", () => {
 
     expect(directory.writes).toHaveLength(1);
     expect(getWriteBackStatus()).toBe("on");
+  });
+
+  it("keeps a layout queued during an in-flight write and flushes it after", async () => {
+    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
+    await connect(directory);
+
+    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    const release = directory.holdNextWrite();
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS);
+    // The first write is parked inside close(); a newer commit lands now.
+    persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
+    release();
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
+
+    expect(directory.writes).toHaveLength(2);
+    expect(directory.writes[1].content).toBe(
+      `${JSON.stringify({ version: 1, route: ["b", "a"] }, null, 2)}\n`,
+    );
   });
 
   it("warns and skips decks whose folder is missing without scaffolding it", async () => {
