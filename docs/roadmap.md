@@ -3,9 +3,6 @@ kind: roadmap
 status: living
 updated: 2026-07-11
 ---
-# Shuttle Roadmap
-
-Shipped behavior lives in [README.md](../README.md) (surface, keys, export) and [specs](specs/) (design decisions); this file holds only what comes next.
 
 ## Now
 
