@@ -1,90 +1,73 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  connectDecksFolder,
+  DECK_LAYOUT_ENDPOINT,
   DECK_WRITE_DEBOUNCE_MS,
   getWriteBackStatus,
+  initWriteBack,
   isWriteBackConnected,
-  isWriteBackSupported,
   persistDeckLayout,
   resetWriteBackForTests,
   subscribeWriteBackStatus,
 } from "./deckWriteBack";
 
-type FakeDirectory = ReturnType<typeof createFakeDecksDirectory>;
+function createFetchMock() {
+  const posts: Array<{ deckId: string; layout: unknown }> = [];
+  let probeOk = true;
+  let failNextPost = false;
+  const missingDecks = new Set<string>();
+  let gate: Promise<void> | null = null;
 
-function createFakeDecksDirectory(initial: Record<string, Record<string, string>>) {
-  const files: Record<string, Record<string, string>> = structuredClone(initial);
-  const writes: Array<{ path: string; content: string }> = [];
-  let failNextWrite = false;
-  let writeGate: Promise<void> | null = null;
-
-  const handle = {
-    getDirectoryHandle: async (name: string) => {
-      if (!files[name]) {
-        throw new DOMException(`${name} not found`, "NotFoundError");
-      }
-
+  const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    if (!init || init.method !== "POST") {
       return {
-        getFileHandle: async (fileName: string, options?: { create?: boolean }) => {
-          if (files[name][fileName] === undefined && !options?.create) {
-            throw new DOMException(`${fileName} not found`, "NotFoundError");
-          }
+        ok: probeOk,
+        status: probeOk ? 200 : 404,
+        json: async () => ({ enabled: true }),
+      } as unknown as Response;
+    }
 
-          return {
-            createWritable: async () => {
-              if (failNextWrite) {
-                failNextWrite = false;
-                throw new DOMException("permission revoked", "NotAllowedError");
-              }
+    if (gate) {
+      const parked = gate;
 
-              let buffer = "";
+      gate = null;
+      await parked;
+    }
 
-              return {
-                write: async (data: string) => {
-                  buffer += data;
-                },
-                close: async () => {
-                  if (writeGate) {
-                    const gate = writeGate;
+    if (failNextPost) {
+      failNextPost = false;
+      throw new TypeError("network down");
+    }
 
-                    writeGate = null;
-                    await gate;
-                  }
+    const body = JSON.parse(String(init.body)) as { deckId: string; layout: unknown };
 
-                  files[name][fileName] = buffer;
-                  writes.push({ path: `${name}/${fileName}`, content: buffer });
-                },
-              };
-            },
-          };
-        },
-      };
-    },
-  } as unknown as FileSystemDirectoryHandle;
+    if (missingDecks.has(body.deckId)) {
+      return { ok: false, status: 404 } as Response;
+    }
+
+    posts.push(body);
+    return { ok: true, status: 204 } as Response;
+  });
 
   return {
-    handle,
-    files,
-    writes,
-    failNextWrite: () => {
-      failNextWrite = true;
+    fetchMock,
+    posts,
+    disableProbe: () => {
+      probeOk = false;
     },
-    holdNextWrite: () => {
+    failNextPost: () => {
+      failNextPost = true;
+    },
+    markDeckMissing: (deckId: string) => missingDecks.add(deckId),
+    holdNextPost: () => {
       let release!: () => void;
 
-      writeGate = new Promise((resolve) => {
+      gate = new Promise((resolve) => {
         release = resolve;
       });
 
       return release;
     },
   };
-}
-
-async function connect(directory: FakeDirectory, deckIds = ["demo"]) {
-  window.showDirectoryPicker = vi.fn(async () => directory.handle);
-
-  return connectDecksFolder(deckIds);
 }
 
 describe("deckWriteBack", () => {
@@ -95,124 +78,151 @@ describe("deckWriteBack", () => {
 
   afterEach(() => {
     vi.useRealTimers();
-    delete window.showDirectoryPicker;
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
-  it("is unsupported without a directory picker and connect resolves false", async () => {
-    expect(isWriteBackSupported()).toBe(false);
-    await expect(connectDecksFolder(["demo"])).resolves.toBe(false);
+  it("starts disconnected and ignores persist calls before init", async () => {
+    const { fetchMock } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+
+    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
+
+    expect(fetchMock).not.toHaveBeenCalledWith(
+      DECK_LAYOUT_ENDPOINT,
+      expect.objectContaining({ method: "POST" }),
+    );
+    expect(getWriteBackStatus()).toBe("off");
     expect(isWriteBackConnected()).toBe(false);
   });
 
-  it("connects a directory that contains a registered deck folder", async () => {
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
+  it("connects when the probe succeeds", async () => {
+    const { fetchMock } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
 
-    await expect(connect(directory)).resolves.toBe(true);
+    await expect(initWriteBack()).resolves.toBe(true);
     expect(isWriteBackConnected()).toBe(true);
     expect(getWriteBackStatus()).toBe("on");
   });
 
-  it("rejects a directory that holds none of the registered decks", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const directory = createFakeDecksDirectory({ unrelated: {} });
+  it("stays disconnected when the probe returns non-ok", async () => {
+    const { fetchMock, disableProbe } = createFetchMock();
+    disableProbe();
+    vi.stubGlobal("fetch", fetchMock);
 
-    await expect(connect(directory)).resolves.toBe(false);
+    await expect(initWriteBack()).resolves.toBe(false);
     expect(isWriteBackConnected()).toBe(false);
     expect(getWriteBackStatus()).toBe("off");
-    expect(warn).toHaveBeenCalled();
   });
 
-  it("treats a dismissed picker as no connection", async () => {
-    window.showDirectoryPicker = vi.fn(async () => {
-      throw new DOMException("dismissed", "AbortError");
-    });
+  it("stays disconnected when a static host answers the probe with fallback HTML", async () => {
+    const fetchMock = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("not JSON");
+      },
+    }) as unknown as Response);
+    vi.stubGlobal("fetch", fetchMock);
 
-    await expect(connectDecksFolder(["demo"])).resolves.toBe(false);
-  });
-
-  it("ignores persist calls until a folder is connected", async () => {
-    persistDeckLayout("demo", { version: 1, route: ["a"] });
-    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
-
+    await expect(initWriteBack()).resolves.toBe(false);
+    expect(isWriteBackConnected()).toBe(false);
     expect(getWriteBackStatus()).toBe("off");
   });
 
-  it("debounces a burst into one pretty-printed write of the latest layout", async () => {
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
-    await connect(directory);
+  it("stays disconnected when the probe fetch throws", async () => {
+    const fetchMock = vi.fn(async () => {
+      throw new TypeError("no dev server");
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(initWriteBack()).resolves.toBe(false);
+    expect(isWriteBackConnected()).toBe(false);
+    expect(getWriteBackStatus()).toBe("off");
+  });
+
+  it("debounces a burst into one POST carrying the latest layout", async () => {
+    const { fetchMock, posts } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+    await initWriteBack();
 
     persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS / 2);
     persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
-    expect(directory.writes).toHaveLength(1);
-    expect(directory.writes[0].path).toBe("demo/deck.layout.json");
-    expect(directory.writes[0].content).toBe(
-      `${JSON.stringify({ version: 1, route: ["b", "a"] }, null, 2)}\n`,
-    );
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, route: ["b", "a"] } });
   });
 
-  it("marks a failed write as an error and retries it on the next commit", async () => {
+  it("marks a network failure as an error and retries on the next commit", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
-    await connect(directory);
+    const { fetchMock, posts, failNextPost } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+    await initWriteBack();
 
-    directory.failNextWrite();
+    failNextPost();
     persistDeckLayout("demo", { version: 1, route: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(getWriteBackStatus()).toBe("error");
-    expect(directory.writes).toHaveLength(0);
+    expect(posts).toHaveLength(0);
     expect(warn).toHaveBeenCalled();
 
     persistDeckLayout("demo", { version: 1, route: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
-    expect(directory.writes).toHaveLength(1);
+    expect(posts).toHaveLength(1);
     expect(getWriteBackStatus()).toBe("on");
   });
 
-  it("keeps a layout queued during an in-flight write and flushes it after", async () => {
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
-    await connect(directory);
-
-    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
-    const release = directory.holdNextWrite();
-    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS);
-    // The first write is parked inside close(); a newer commit lands now.
-    persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
-    release();
-    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
-
-    expect(directory.writes).toHaveLength(2);
-    expect(directory.writes[1].content).toBe(
-      `${JSON.stringify({ version: 1, route: ["b", "a"] }, null, 2)}\n`,
-    );
-  });
-
-  it("warns and skips decks whose folder is missing without scaffolding it", async () => {
+  it("warns and drops a 404 deck without affecting later writes", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
-    await connect(directory);
+    const { fetchMock, posts, markDeckMissing } = createFetchMock();
+    markDeckMissing("ghost");
+    vi.stubGlobal("fetch", fetchMock);
+    await initWriteBack();
 
     persistDeckLayout("ghost", { version: 1, route: [] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
-    expect(directory.writes).toHaveLength(0);
-    expect(directory.files.ghost).toBeUndefined();
+    expect(posts).toHaveLength(0);
     expect(getWriteBackStatus()).toBe("on");
     expect(warn).toHaveBeenCalled();
+
+    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
+
+    expect(posts).toHaveLength(1);
+    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, route: ["a"] } });
+  });
+
+  it("keeps a layout queued during an in-flight write and flushes it after", async () => {
+    const { fetchMock, posts, holdNextPost } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+    await initWriteBack();
+
+    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    const release = holdNextPost();
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS);
+    // The first POST is parked mid-flight; a newer commit lands now.
+    persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
+    release();
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
+
+    expect(posts).toHaveLength(2);
+    expect(posts[1]).toEqual({ deckId: "demo", layout: { version: 1, route: ["b", "a"] } });
   });
 
   it("notifies status subscribers on transitions", async () => {
     const seen: string[] = [];
     const unsubscribe = subscribeWriteBackStatus(() => seen.push(getWriteBackStatus()));
-    const directory = createFakeDecksDirectory({ demo: { "deck.meta.json": "{}" } });
+    const { fetchMock, failNextPost } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
 
-    await connect(directory);
-    directory.failNextWrite();
+    await initWriteBack();
+    failNextPost();
     persistDeckLayout("demo", { version: 1, route: [] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 

@@ -3,14 +3,19 @@ import type { DeckLayoutSidecar } from "../workbench/deckLayout";
 export type WriteBackStatus = "off" | "on" | "error";
 
 export const DECK_WRITE_DEBOUNCE_MS = 500;
+export const DECK_LAYOUT_ENDPOINT = "/__shuttle/deck-layout";
 
-let directoryHandle: FileSystemDirectoryHandle | null = null;
+let connected = false;
 let status: WriteBackStatus = "off";
 const statusListeners = new Set<() => void>();
 const pendingLayouts = new Map<string, DeckLayoutSidecar>();
 const writeTimers = new Map<string, number>();
 // Writes chain onto one promise so debounced flushes never interleave.
 let writeChain: Promise<void> = Promise.resolve();
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
 
 function setStatus(next: WriteBackStatus): void {
   if (status === next) {
@@ -23,12 +28,8 @@ function setStatus(next: WriteBackStatus): void {
   }
 }
 
-export function isWriteBackSupported(): boolean {
-  return typeof window !== "undefined" && typeof window.showDirectoryPicker === "function";
-}
-
 export function isWriteBackConnected(): boolean {
-  return directoryHandle !== null;
+  return connected;
 }
 
 export function getWriteBackStatus(): WriteBackStatus {
@@ -43,61 +44,40 @@ export function subscribeWriteBackStatus(listener: () => void): () => void {
   };
 }
 
-async function containsDeckFolder(
-  handle: FileSystemDirectoryHandle,
-  deckIds: string[],
-): Promise<boolean> {
-  for (const deckId of deckIds) {
-    try {
-      const deckDirectory = await handle.getDirectoryHandle(deckId);
-
-      await deckDirectory.getFileHandle("deck.meta.json");
-      return true;
-    } catch {
-      // Keep probing; any one registered deck folder validates the pick.
-    }
-  }
-
-  return false;
-}
-
 /**
- * Ask the user for the decks folder. Resolves true when a directory holding
- * at least one registered deck folder was connected; the handle lives in
- * memory for the session only.
+ * Probe the dev server for the deck-layout write-back endpoint. Resolves
+ * true when it answers; the connection lives in memory for the session only.
  */
-export async function connectDecksFolder(deckIds: string[]): Promise<boolean> {
-  if (!isWriteBackSupported()) {
-    return false;
-  }
-
-  let handle: FileSystemDirectoryHandle;
+export async function initWriteBack(): Promise<boolean> {
+  let enabled = false;
 
   try {
-    handle = await window.showDirectoryPicker!({ mode: "readwrite" });
+    const response = await fetch(DECK_LAYOUT_ENDPOINT);
+    // A static host may answer any path with the SPA fallback page (200,
+    // HTML); only the dev endpoint's own JSON handshake counts.
+    const payload: unknown = response.ok ? await response.json() : null;
+
+    enabled = isRecord(payload) && payload.enabled === true;
   } catch {
-    return false;
+    enabled = false;
   }
 
-  if (!(await containsDeckFolder(handle, deckIds))) {
-    console.warn(
-      "[shuttle] the picked folder holds none of the registered decks; connection rejected",
-    );
-    return false;
+  connected = enabled;
+
+  if (enabled) {
+    setStatus("on");
   }
 
-  directoryHandle = handle;
-  setStatus("on");
-  return true;
+  return enabled;
 }
 
 /**
- * Queue a debounced write of decks/<id>/deck.layout.json. A no-op until a
- * folder is connected. A failed write keeps its layout pending; any later
- * flush retries it.
+ * Queue a debounced write of a deck's layout sidecar. A no-op until the
+ * write-back endpoint is connected. A failed write keeps its layout pending;
+ * any later flush retries it.
  */
 export function persistDeckLayout(deckId: string, layout: DeckLayoutSidecar): void {
-  if (!directoryHandle) {
+  if (!connected) {
     return;
   }
 
@@ -119,7 +99,7 @@ export function persistDeckLayout(deckId: string, layout: DeckLayoutSidecar): vo
 
 function flushPendingLayouts(): void {
   writeChain = writeChain.then(async () => {
-    if (!directoryHandle) {
+    if (!connected) {
       return;
     }
 
@@ -129,36 +109,38 @@ function flushPendingLayouts(): void {
         continue;
       }
 
-      let deckDirectory: FileSystemDirectoryHandle;
-
       try {
-        deckDirectory = await directoryHandle.getDirectoryHandle(deckId);
-      } catch {
-        // The app never scaffolds deck folders.
-        console.warn(
-          `[shuttle] no "${deckId}" folder in the connected decks directory; skipping write-back`,
-        );
-        if (pendingLayouts.get(deckId) === layout) {
-          pendingLayouts.delete(deckId);
+        const response = await fetch(DECK_LAYOUT_ENDPOINT, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ deckId, layout }),
+        });
+
+        if (!response.ok) {
+          if (response.status === 404) {
+            // The app never scaffolds deck folders.
+            console.warn(
+              `[shuttle] no "${deckId}" deck registered on the dev server; skipping write-back`,
+            );
+            // A commit may have queued a newer layout while this request was
+            // in flight; only clear the entry if it is still the one just
+            // handled — the newer layout's own timer flushes it.
+            if (pendingLayouts.get(deckId) === layout) {
+              pendingLayouts.delete(deckId);
+            }
+            continue;
+          }
+
+          throw new Error(`unexpected status ${response.status}`);
         }
-        continue;
-      }
 
-      try {
-        const file = await deckDirectory.getFileHandle("deck.layout.json", { create: true });
-        const writable = await file.createWritable();
-
-        await writable.write(`${JSON.stringify(layout, null, 2)}\n`);
-        await writable.close();
-        // A commit may have queued a newer layout while this write was in
-        // flight; only clear the entry if it is still the one just written —
-        // the newer layout's own timer flushes it.
+        // Same guarded delete as the 404 branch above.
         if (pendingLayouts.get(deckId) === layout) {
           pendingLayouts.delete(deckId);
         }
         setStatus("on");
       } catch (error) {
-        console.warn(`[shuttle] failed to write deck.layout.json for "${deckId}"`, error);
+        console.warn(`[shuttle] failed to write deck layout for "${deckId}"`, error);
         setStatus("error");
       }
     }
@@ -167,7 +149,7 @@ function flushPendingLayouts(): void {
 
 /** Test-only: drop the connection, pending writes, timers, and listeners. */
 export function resetWriteBackForTests(): void {
-  directoryHandle = null;
+  connected = false;
   status = "off";
   statusListeners.clear();
   pendingLayouts.clear();
