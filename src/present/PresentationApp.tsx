@@ -14,6 +14,13 @@ export function presentationStops(deck: Deck): string[] {
   return routed.length > 0 ? routed : deck.scenes.map((scene) => scene.id);
 }
 
+function stopIndexFromHash(hash: string, stops: string[]): number {
+  const match = hash.match(/^#stop-(.+)$/);
+  const index = match ? stops.indexOf(decodeURIComponent(match[1])) : -1;
+
+  return index >= 0 ? index : 0;
+}
+
 export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const deck = useMemo(
     () => injectedDeck ?? getDeck(EXPORTED_DECK_ID ?? DEFAULT_DECK_ID) ?? getDeck(DEFAULT_DECK_ID)!,
@@ -24,7 +31,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
     () => new Map(deck.scenes.map((scene) => [scene.id, scene])),
     [deck],
   );
-  const [stopIndex, setStopIndex] = useState(0);
+  const [stopIndex, setStopIndex] = useState(() => stopIndexFromHash(window.location.hash, stops));
 
   const goToStop = useCallback(
     (index: number) => {
@@ -36,6 +43,21 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   useEffect(() => {
     document.title = deck.title;
   }, [deck.title]);
+
+  useEffect(() => {
+    const sceneId = stops[stopIndex];
+
+    if (!sceneId) {
+      return;
+    }
+
+    try {
+      window.history.replaceState(null, "", `#stop-${encodeURIComponent(sceneId)}`);
+    } catch {
+      // Same guard as the workbench URL sync: skip a write if the browser's
+      // history rate limit ever trips; the next stop change resyncs.
+    }
+  }, [stopIndex, stops]);
 
   useEffect(() => {
     function isInteractiveTarget(target: EventTarget | null): boolean {

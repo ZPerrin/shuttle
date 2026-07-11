@@ -9,6 +9,13 @@ function stageSceneId(): string | null {
     .getAttribute("data-scene-id");
 }
 
+// The hash-resume sync effect writes "#stop-..." on every render, so any
+// hash set by one test would otherwise leak into the next test's initial
+// state. Reset it after every test, file-wide.
+afterEach(() => {
+  window.history.replaceState(null, "", window.location.pathname);
+});
+
 describe("PresentationApp", () => {
   it("boots into the fullscreen stage at the first route stop", () => {
     render(<PresentationApp deck={workbenchDeck} />);
@@ -168,5 +175,32 @@ describe("PresentationApp controls", () => {
 
     fireEvent.pointerMove(window);
     expect(shell).toHaveAttribute("data-idle", "false");
+  });
+});
+
+describe("PresentationApp hash resume", () => {
+  it("restores the stop named by the location hash", () => {
+    window.location.hash = "#stop-data";
+
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    expect(stageSceneId()).toBe("data");
+    expect(screen.getByText("3 / 5")).toBeInTheDocument();
+  });
+
+  it("boots at the first stop for an unrecognized hash", () => {
+    window.location.hash = "#stop-ghost";
+
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    expect(stageSceneId()).toBe("origin");
+  });
+
+  it("writes the current stop into the hash as navigation happens", () => {
+    render(<PresentationApp deck={workbenchDeck} />);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(window.location.hash).toBe("#stop-annotation");
   });
 });
