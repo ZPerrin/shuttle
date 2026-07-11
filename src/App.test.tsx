@@ -1,7 +1,18 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
+
+const writeBackMocks = vi.hoisted(() => ({
+  isWriteBackSupported: vi.fn((): boolean => false),
+  isWriteBackConnected: vi.fn((): boolean => false),
+  connectDecksFolder: vi.fn(async (): Promise<boolean> => false),
+  persistDeckLayout: vi.fn(),
+  getWriteBackStatus: vi.fn((): "off" | "on" | "error" => "off"),
+  subscribeWriteBackStatus: vi.fn(() => () => {}),
+}));
+
+vi.mock("./persistence/deckWriteBack", () => writeBackMocks);
 
 function readTransformDelta(before: string, after: string) {
   const read = (transform: string) => {
@@ -33,6 +44,12 @@ describe("App canvas-native controls", () => {
           dispatchEvent: vi.fn(() => false),
         }) as unknown as MediaQueryList,
     );
+    writeBackMocks.isWriteBackSupported.mockReturnValue(false);
+    writeBackMocks.isWriteBackConnected.mockReturnValue(false);
+    writeBackMocks.connectDecksFolder.mockResolvedValue(false);
+    writeBackMocks.getWriteBackStatus.mockReturnValue("off");
+    writeBackMocks.persistDeckLayout.mockClear();
+    writeBackMocks.connectDecksFolder.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -980,5 +997,60 @@ describe("App canvas-native controls", () => {
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
     expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
     expect(document.querySelector('[data-edge-to="custom"]')).toBeNull();
+  });
+
+  it("persists the deck's layout when a bracket key reorders the route while connected", () => {
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+
+    render(<App deck={workbenchDeck} />);
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("workbench", {
+      version: 1,
+      route: ["annotation", "origin", "data", "media", "custom"],
+    });
+  });
+
+  it("writes nothing when no decks folder is connected", () => {
+    render(<App deck={workbenchDeck} />);
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
+  });
+
+  it("connects via the palette and then persists only the edited deck", async () => {
+    writeBackMocks.isWriteBackSupported.mockReturnValue(true);
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+    writeBackMocks.connectDecksFolder.mockResolvedValue(true);
+
+    render(<App />);
+    fireEvent.keyDown(window, { key: "c" });
+    fireEvent.change(screen.getByLabelText("Filter commands"), {
+      target: { value: "connect decks" },
+    });
+    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
+
+    await waitFor(() =>
+      expect(writeBackMocks.connectDecksFolder).toHaveBeenCalledWith(["demo", "instrument"]),
+    );
+    // Let the post-connect baseline seeding settle.
+    await act(async () => {});
+
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("demo", {
+      version: 1,
+      route: ["demo-model", "demo-thesis", "demo-data", "demo-tokens", "demo-field"],
+    });
+  });
+
+  it("surfaces write-back status through the persist chip", () => {
+    writeBackMocks.getWriteBackStatus.mockReturnValue("on");
+
+    render(<App deck={workbenchDeck} />);
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
   });
 });
