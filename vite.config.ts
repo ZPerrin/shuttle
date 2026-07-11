@@ -9,6 +9,11 @@ export default defineConfig({
   base,
   define,
   build: { outDir },
+  server: {
+    // The app's own sidecar writes must not trigger a dev reload
+    // mid-session; sidecar changes apply on the next dev-server pass.
+    watch: { ignored: ["**/deck.layout.json"] },
+  },
   test: {
     environment: "jsdom",
     globals: true,
