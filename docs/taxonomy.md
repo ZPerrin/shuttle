@@ -30,6 +30,7 @@ Two contexts anchor everything: the `Canvas` is the authoring space; the `Stage`
 | Summon | `SummonSurface` | a temporary UI surface opened by hotkey or command |
 | Pilot Action | commands (`CommandId`) | a named action any human, agent, or script performs via visible UI |
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
+| Cargo | `assetsInlineLimit`, `decks/payload/assets/` | binary assets (images, audio) a deck imports like modules; deck builds fold them into the artifact as data URIs |
 
 ### Pilot actions
 
