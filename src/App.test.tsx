@@ -59,22 +59,22 @@ describe("App canvas-native controls", () => {
 
     expect(readout).toHaveTextContent("global-stage");
     expect(readout).toHaveTextContent("Layoutstack");
-    expect(readout).toHaveTextContent("Active deckThe slide is a programdemo");
+    expect(readout).toHaveTextContent("Active deckDeep Timedeep-time");
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
-    expect(screen.getByTestId("scene-node-demo-thesis")).toHaveStyle({
-      transform: "translate3d(0px, 0px, 0)",
-    });
-    expect(screen.getByTestId("scene-node-instrument-tempo")).toHaveStyle({
+    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveStyle({
       transform: "translate3d(0px, 1500px, 0)",
     });
-    expect(screen.getByTestId("scene-node-demo-thesis")).toHaveAttribute(
+    expect(screen.getByTestId("scene-node-instrument-tempo")).toHaveStyle({
+      transform: "translate3d(0px, 3000px, 0)",
+    });
+    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveAttribute(
       "data-deck-active",
       "true",
     );
-    expect(screen.getByRole("region", { name: "demo-thesis" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "deep-time-title" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "instrument-tempo" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "demo-model" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "deep-time-strata" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Registered decks" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("scene-node-instrument-tempo"));
@@ -98,13 +98,13 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "s" });
 
-    expect(screen.getByTestId("scene-node-demo-thesis")).toHaveAttribute(
+    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveAttribute(
       "data-deck-layout",
       "stack",
     );
     expect(instrument).toHaveAttribute("data-deck-layout", "unstacked");
     expect(screen.getByTestId("scene-node-instrument-voice")).toHaveStyle({
-      transform: "translate3d(1280px, 1500px, 0)",
+      transform: "translate3d(1280px, 3000px, 0)",
     });
     expect(
       [...document.querySelectorAll(".route-graph-edge")].map(
@@ -121,10 +121,10 @@ describe("App canvas-native controls", () => {
 
     const tempo = screen.getByTestId("scene-node-instrument-tempo");
     const voice = screen.getByTestId("scene-node-instrument-voice");
-    const demo = screen.getByTestId("scene-node-demo-thesis");
+    const bystander = screen.getByTestId("scene-node-deep-time-title");
     const beforeTempo = tempo.style.transform;
     const beforeVoice = voice.style.transform;
-    const beforeDemo = demo.style.transform;
+    const beforeBystander = bystander.style.transform;
 
     fireEvent.pointerDown(tempo, { pointerId: 1, clientX: 300, clientY: 500 });
     fireEvent.pointerMove(tempo, { pointerId: 1, clientX: 420, clientY: 620 });
@@ -142,7 +142,7 @@ describe("App canvas-native controls", () => {
 
     expect(tempo.style.transform).not.toBe(beforeTempo);
     expect(voice.style.transform).not.toBe(beforeVoice);
-    expect(demo.style.transform).toBe(beforeDemo);
+    expect(bystander.style.transform).toBe(beforeBystander);
     expect(readTransformDelta(beforeTempo, tempo.style.transform)).toEqual(
       readTransformDelta(beforeVoice, voice.style.transform),
     );
@@ -441,20 +441,20 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("8 results");
+    expect(search).toHaveTextContent("27 results");
 
-    fireEvent.change(input, { target: { value: "program" } });
+    fireEvent.change(input, { target: { value: "starfield" } });
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /demo-thesis/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /deep-time-title/i })).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "custom property" } });
+    fireEvent.change(input, { target: { value: "Great Dying" } });
 
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /demo-tokens/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /deep-time-extinctions/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
-    expect(readout).toHaveTextContent("Scenedemo-tokens");
+    expect(readout).toHaveTextContent("Scenedeep-time-extinctions");
 
     fireEvent.change(input, { target: { value: "instrument" } });
 
@@ -739,16 +739,22 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "o" });
     const input = screen.getByLabelText("Search global slides");
-    fireEvent.change(input, { target: { value: "custom property" } });
+    fireEvent.change(input, { target: { value: "Great Dying" } });
     fireEvent.keyDown(input, { key: "Escape" });
 
-    // Token playground is now the collapsed lead. Expansion must not rotate
-    // the horizontal row around that positional accident: the ribbon and row
-    // both remain in the deck's current route order.
+    // The extinctions slide is now the collapsed lead. Expansion must not
+    // rotate the horizontal row around that positional accident: the ribbon
+    // and row both remain in the deck's current route order.
     fireEvent.keyDown(window, { key: "s" });
     fireEvent.keyDown(window, { key: "s" });
 
-    const routeOrder = ["demo-thesis", "demo-model", "demo-data", "demo-tokens", "demo-field"];
+    const routeOrder = [
+      "deep-time-title",
+      "deep-time-strata",
+      "deep-time-clock",
+      "deep-time-extinctions",
+      "deep-time-you",
+    ];
     const xPositions = routeOrder.map((sceneId) => {
       const transform = screen.getByTestId(`scene-node-${sceneId}`).style.transform;
 
@@ -999,9 +1005,15 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("demo", {
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("deep-time", {
       version: 1,
-      route: ["demo-model", "demo-thesis", "demo-data", "demo-tokens", "demo-field"],
+      route: [
+        "deep-time-strata",
+        "deep-time-title",
+        "deep-time-clock",
+        "deep-time-extinctions",
+        "deep-time-you",
+      ],
     });
   });
 
