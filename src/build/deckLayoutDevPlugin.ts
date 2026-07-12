@@ -51,23 +51,20 @@ export function resolveDeckLayoutWrite(
 
 /**
  * The dev watcher ignores sidecars so the app's own writes cannot reload a
- * live session; re-transform the affected modules quietly instead so the
+ * live session; invalidate the whole module graph instead, quietly, so the
  * next load (manual refresh, or the reload an index.ts edit triggers)
- * reads the fresh composition.
+ * re-transforms everything and composes one consistent registry.
+ *
+ * Invalidating only the sidecar and registry modules is not enough: Vite
+ * keys module instances by URL including the ?t= cache-buster it stamps on
+ * invalidated importees, so re-stamping part of the import graph lets one
+ * page load evaluate both a fresh and a stale registry singleton — mixed
+ * route orders and an incoherent chain.
  */
-function refreshSidecarModules(server: ViteDevServer, deckId: string): void {
-  // Match by suffix rather than resolving against config.root: the module
-  // graph keys files by realpath, which diverges from the configured root
-  // when the project is served through a junction or symlink.
-  const suffixes = [`/decks/${deckId}/deck.layout.json`, "/src/decks/registry.ts"];
-
-  for (const [file, modules] of server.moduleGraph.fileToModulesMap) {
-    if (suffixes.some((suffix) => file.endsWith(suffix))) {
-      for (const mod of modules) {
-        server.moduleGraph.invalidateModule(mod);
-      }
-    }
-  }
+export function refreshSidecarModules(server: {
+  moduleGraph: Pick<ViteDevServer["moduleGraph"], "invalidateAll">;
+}): void {
+  server.moduleGraph.invalidateAll();
 }
 
 /** Dev-only write-back endpoint for decks/<id>/deck.layout.json sidecars. */
@@ -133,7 +130,7 @@ export function deckLayoutDevPlugin(): Plugin {
               return;
             }
 
-            refreshSidecarModules(server, String(request.deckId));
+            refreshSidecarModules(server);
             res.statusCode = 204;
             res.end();
           })();

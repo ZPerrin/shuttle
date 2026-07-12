@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveDeckLayoutWrite } from "./deckLayoutDevPlugin";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { refreshSidecarModules, resolveDeckLayoutWrite } from "./deckLayoutDevPlugin";
 
 let decksRoot: string;
 
@@ -80,5 +80,19 @@ describe("resolveDeckLayoutWrite", () => {
     const roundTripped = JSON.parse(readFileSync(result.file, "utf8"));
 
     expect(roundTripped).toEqual(validLayout);
+  });
+});
+
+describe("refreshSidecarModules", () => {
+  it("invalidates the whole module graph so the next load composes one registry", () => {
+    // Partial invalidation is not enough: Vite keys module instances by URL
+    // including its ?t= cache-buster, so re-stamping only part of the import
+    // graph lets a single page load evaluate both a fresh and a stale
+    // registry singleton.
+    const invalidateAll = vi.fn();
+
+    refreshSidecarModules({ moduleGraph: { invalidateAll } });
+
+    expect(invalidateAll).toHaveBeenCalledTimes(1);
   });
 });
