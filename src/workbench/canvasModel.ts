@@ -35,10 +35,8 @@ type ScreenPointToCanvasPointOptions = {
 };
 
 type CreateSceneOptions = {
-  existingScenes: SceneDefinition[];
   viewport: ViewportState;
   attentionPoint: Point;
-  text: string;
 };
 
 type FrameViewportOptions = {
@@ -141,14 +139,13 @@ export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanva
 }
 
 export function createSceneAtAttention({
-  existingScenes,
   viewport,
   attentionPoint,
-  text,
 }: CreateSceneOptions): { scene: SceneDefinition; cameraTarget: CameraTarget } {
   const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
-  const sceneNumber = existingScenes.length + 1;
-  const id = `scene-${numberCode(sceneNumber)}`;
+  // Scenes carry no human-facing name: the id only needs to be unique, and
+  // the content is authored later (usually by an agent) directly in code.
+  const id = `scene-${crypto.randomUUID()}`;
 
   return {
     scene: {
@@ -157,7 +154,6 @@ export function createSceneAtAttention({
       y: center.y - CANVAS_SLIDE_SIZE.height / 2,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      content: text.trim() || `Scene ${numberCode(sceneNumber)}`,
     },
     cameraTarget: {
       id,

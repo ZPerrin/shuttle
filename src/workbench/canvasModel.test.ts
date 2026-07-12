@@ -46,29 +46,34 @@ describe("canvasModel", () => {
     ).toEqual({ x: 300, y: 125 });
   });
 
-  it("creates a scene centered at the attention point with a stable id", () => {
+  it("creates an empty scene centered at the attention point with a generated id", () => {
     const result = createSceneAtAttention({
-      existingScenes: [originScene],
       viewport: { x: -100, y: 50, scale: 2 },
       attentionPoint: { x: 500, y: 300 },
-      text: "Sketch camera control",
     });
 
+    expect(result.scene.id).toMatch(/^scene-[0-9a-f]{8}-[0-9a-f-]{27}$/);
     expect(result.scene).not.toHaveProperty("kind");
     expect(result.scene).toMatchObject({
-      id: "scene-002",
       x: -180,
       y: -145,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      content: "Sketch camera control",
     });
+    expect(result.scene.content).toBeUndefined();
     expect(result.cameraTarget).toEqual({
-      id: "scene-002",
+      id: result.scene.id,
       x: 300,
       y: 125,
       scale: 0.9,
     });
+
+    const second = createSceneAtAttention({
+      viewport: { x: -100, y: 50, scale: 2 },
+      attentionPoint: { x: 500, y: 300 },
+    });
+
+    expect(second.scene.id).not.toBe(result.scene.id);
   });
 
   it("frames the current viewport for a scene", () => {

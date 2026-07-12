@@ -175,22 +175,19 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("workbench");
     expect(readout).toHaveTextContent("origin");
 
+    // N creates an empty scene immediately — no dialog, no text prompt.
     fireEvent.keyDown(window, { key: "n" });
-    fireEvent.change(screen.getByLabelText("Scene text"), {
-      target: { value: "Camera notes" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
-    expect(screen.getByText("Camera notes")).toBeInTheDocument();
-    expect(readout).toHaveTextContent("scene-006");
+    const createdNode = document.querySelector<HTMLElement>('[data-testid^="scene-node-scene-"]');
+    const createdId = createdNode?.getAttribute("data-scene-id") ?? "";
+
+    expect(createdId).toMatch(/^scene-[0-9a-f]{8}-/);
+    expect(readout).toHaveTextContent(createdId);
     expect(readout).toHaveTextContent("unframed");
 
     fireEvent.keyDown(window, { key: "f" });
     const stage = screen.getByTestId("presentation-stage");
-    expect(stage).toHaveAttribute("data-scene-id", "scene-006");
-    // Created-scene text becomes the authored content, so the stage shows it.
-    expect(within(stage).getByText("Camera notes")).toBeInTheDocument();
-    expect(readout).toHaveTextContent("scene-006");
+    expect(stage).toHaveAttribute("data-scene-id", createdId);
     expect(readout).toHaveTextContent("unframed");
     expect(readout).toHaveTextContent("0.9");
 
@@ -828,15 +825,16 @@ describe("App canvas-native controls", () => {
     render(<App deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "n" });
-    fireEvent.change(screen.getByLabelText("Scene text"), { target: { value: "Loose note" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
     // Creation focused the camera; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    const looseNode = screen.getByTestId("scene-node-scene-006");
+    const looseNode = document.querySelector<HTMLElement>(
+      '[data-testid^="scene-node-scene-"]',
+    ) as HTMLElement;
+    const looseId = looseNode.getAttribute("data-scene-id") ?? "";
     const before = looseNode.style.transform;
 
     fireEvent.pointerDown(looseNode, { pointerId: 1, clientX: 512, clientY: 384 });
@@ -848,7 +846,7 @@ describe("App canvas-native controls", () => {
     expect(looseNode.style.transform).not.toBe(before);
     expect(readout).toHaveTextContent("Route1/5");
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
-    expect(document.querySelector('[data-edge-to="scene-006"]')).toBeNull();
+    expect(document.querySelector(`[data-edge-to="${looseId}"]`)).toBeNull();
   });
 
   it("breaks a card loose beyond the tether and closes the chain behind it", () => {
