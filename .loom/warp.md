@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-11
+updated: 2026-07-12
 ---
 # warp - how we open work here
 
@@ -20,3 +20,5 @@ Use one agent for risky or isolated changes; group adjacent tasks only when shar
 - Before verifying any fix against "the running server," identify the server first: enumerate listening ports, resolve each PID's working directory, and confirm the junction/`--prefix` target matches the branch under edit. This session's phantom bugs came from fixes landing in deck-export while the junction served deck-write-back and the only live server was master.
 - When a graphical bug resists fixes, stop tooling and ask the operator for the exact repro gesture; "Cmd+R with URL params vs clean root URL" localized in one turn what several verification rounds missed. Ask for the discriminating observation before instrumenting.
 - Multiple `deck.layout.json` sidecars accumulated across checkouts and misled debugging. When a bug involves persistence, diff every copy of the persisted artifact across worktrees before theorizing about the code.
+- Fresh harness worktrees branch from origin/master, which is stale when local master is unpushed, and arrive without node_modules. Open with `git merge --ff-only master` then `npm ci` before the first gate run.
+- Worktree removal on Windows: kill node processes whose CommandLine matches the worktree path first, then remove; if the final directory handle is held by the session itself, `git worktree prune` the registry and leave the empty husk — it clears when the session ends.
