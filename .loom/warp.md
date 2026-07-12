@@ -17,4 +17,3 @@ At session open, read `## Experiments` below and pick one or more that plausibly
 
 - Shell-side line edits (sed) on a file invalidate the harness Edit tool's read state. Batch line-range deletions before text edits, or re-read between the two.
 - When fanning out parallel deck (or module) authors, pre-scaffold every unit's registration surface first — a valid `deck.meta.json` plus a minimal `index.ts` — so the registry's eager glob never sees a half-written folder; this session a mid-flight deck transiently broke every registry-dependent suite.
-- When retiring an identifier, enumerate coverage with a files-with-matches search before reading content matches; a truncated content grep hid `registry.test.ts` this session and the miss surfaced only at the full gate.
