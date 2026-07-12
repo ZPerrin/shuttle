@@ -3,22 +3,24 @@ import { deckBuildOptions } from "./exportConfig";
 
 describe("deckBuildOptions", () => {
   it("uses relative base and a deck-scoped outDir when a deck is set", () => {
-    const options = deckBuildOptions("demo");
+    const options = deckBuildOptions("instrument");
 
     expect(options.base).toBe("./");
-    expect(options.outDir).toBe("dist/decks/demo");
+    expect(options.outDir).toBe("dist/decks/instrument");
     expect(options.isDeckBuild).toBe(true);
-    expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
-    expect(options.define.__SHUTTLE_DECK__).toBe('"demo"');
+    expect(options.assetsInlineLimit).toBe(Number.MAX_SAFE_INTEGER);
+    expect(options.define.__DEFAULT_DECK__).toBe('"instrument"');
+    expect(options.define.__SHUTTLE_DECK__).toBe('"instrument"');
   });
 
-  it("defaults to root base, dist outDir, and the demo default when unset", () => {
+  it("defaults to root base, dist outDir, and the deep-time default when unset", () => {
     const options = deckBuildOptions(undefined);
 
     expect(options.base).toBe("/");
     expect(options.outDir).toBe("dist");
     expect(options.isDeckBuild).toBe(false);
-    expect(options.define.__DEFAULT_DECK__).toBe('"demo"');
+    expect(options.assetsInlineLimit).toBe(4096);
+    expect(options.define.__DEFAULT_DECK__).toBe('"deep-time"');
     expect(options.define.__SHUTTLE_DECK__).toBe("null");
   });
 

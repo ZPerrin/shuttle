@@ -167,6 +167,39 @@ the browser paints.", tags ["visual", "generative", "art"].
 Reserved search terms — `searchText` in this deck must NOT contain "starfield",
 "Great Dying", or "instrument" (App.test.tsx asserts exact result counts on those).
 
+### payload — "Payload" (4 scenes, asset-bundling experiment — added mid-slice by the operator)
+
+A meta-deck that answers the roadmap's open asset question by carrying real binary cargo:
+what non-code assets can ride inside the exported single-file artifact, and at what cost?
+Mechanism under test: Vite inlines imported assets as base64 data URIs when
+`build.assetsInlineLimit` covers them, so deck builds raise that limit to effectively-
+infinite (orchestrator change in `src/build/exportConfig.ts`). Assets are generated
+deterministically by `scripts/generate-payload-assets.mjs` (zero-dep: hand-rolled PNG
+encoder over node:zlib, synthesized WAV) and committed under `decks/payload/assets/` —
+no licensing, no network. Aesthetic: freight manifest / customs form — stencil type,
+manila paper, rubber-stamp accents.
+
+1. `payload-manifest` — Title: the deck introduces itself as a shipping container; a
+   manifest table lists every bundled asset with its true byte weight measured at runtime
+   from the imported data URI.
+2. `payload-plates` — The bundled PNG plates in a small gallery with a slow Ken Burns
+   drift and a lightbox; proof that raster images render from inside the file.
+3. `payload-chime` — The bundled WAV: play button, plus the waveform drawn from the
+   actually-decoded samples (Web Audio decodes the same data URI it plays) — proof the
+   asset round-trips as data, not just as a src.
+4. `payload-ledger` — The weight budget: a bar ledger of asset bytes vs. code bytes,
+   computed live from the imports; closing note on what one file can carry, and that video
+   is the same mechanism but a budget question (deferred, per roadmap).
+
+deck.meta.json: id "payload", title "Payload", description "A deck that ships its own
+cargo: images and sound bundled into the single-file artifact.", tags
+["assets", "export", "meta"]. Reserved search terms as for spectra: searchText must not
+contain "starfield", "Great Dying", or "instrument".
+
+Experiment to score at weave: does the data-URI inline path make binary assets a
+first-class deck ingredient (evidence: exported payload artifact is one file, zero
+subresource requests, images visible, audio decodable) without bloating non-deck builds?
+
 ## Retirement of `demo` (orchestrator)
 
 Delete `decks/demo/` and `src/decks/demo.test.ts`. Rewire `FALLBACK_DECK_ID`
