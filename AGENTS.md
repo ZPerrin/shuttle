@@ -23,4 +23,7 @@ updated: 2026-07-12
 - Gate code changes from the active worktree root with both `npx tsc -b` and `npm test` before pushing.
 - Test animated camera math with a controlled `requestAnimationFrame` clock; keep App-level assertions synchronous through the reduced-motion seam.
 - Use stylesheet contract tests for layout and motion invariants that jsdom cannot compute.
-- For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained.
+- For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained. Canvas addresses parse at boot only — renavigate to change state; `pushState` does nothing.
+- Install one reusable in-page probe per session (a window-scoped function returning a single JSON readout: state readout text, scene/DOM census, stage state) and reuse it per addressed state instead of ad-hoc pokes. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
+- In the hidden Browser pane, CSS animations freeze alongside rAF — run `document.getAnimations().forEach(a => a.finish())` before reading layout, and judge WebGL by `gl.isContextLost() === false`, never by context presence.
+- StrictMode double-effects exist only in dev, so effects that own resources (GL contexts, observers, listeners) must be verified on the dev surface — exported-artifact checks structurally cannot catch that class of bug.
