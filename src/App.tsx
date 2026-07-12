@@ -65,7 +65,6 @@ import {
   reseatScenesForOrder,
   routeIndexAfterRemoval,
   routeSlotsForScenes,
-  scaleBandForScale,
   sceneAtScreenPoint,
   viewportForSceneAtScale,
   type CameraFrame,
@@ -161,10 +160,12 @@ function layoutScenesForDeckMode({
   scenes,
   mode,
   leadSceneId,
+  orderedSceneIds,
 }: {
   scenes: SceneDefinition[];
   mode: DeckLayoutMode;
   leadSceneId?: string;
+  orderedSceneIds?: string[];
 }) {
   const isGlobalStage = scenes.some((scene) => scene.deckId);
   const targetDeckId = leadSceneId
@@ -183,8 +184,8 @@ function layoutScenesForDeckMode({
 
   if (mode === "unstacked") {
     return isGlobalStage && targetDeckId
-      ? arrangeDeckGroupAsRow({ scenes, deckId: targetDeckId })
-      : arrangeScenesAsDeckRow({ scenes });
+      ? arrangeDeckGroupAsRow({ scenes, deckId: targetDeckId, orderedSceneIds })
+      : arrangeScenesAsDeckRow({ scenes, orderedSceneIds });
   }
 
   return scenes;
@@ -1582,10 +1583,15 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     restoreAddressViewMode();
 
     if (address.deckLayoutMode) {
+      const routeSceneIds = routeFrameIds.flatMap(
+        (frameId) => framesById.get(frameId)?.sceneId ?? [],
+      );
+
       nextScenes = layoutScenesForDeckMode({
         scenes,
         mode: address.deckLayoutMode,
         leadSceneId: nextActiveSceneId,
+        orderedSceneIds: routeSceneIds,
       });
       const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
 
@@ -1696,7 +1702,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     <main
       className="app-shell"
       aria-label="Shuttle workbench"
-      data-scale-band={scaleBandForScale(viewport.scale)}
       style={
         {
           "--canvas-grid-step": `${grid.step}px`,
@@ -1743,7 +1748,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         routeIndex={activeRouteIndex}
         routeTotal={routeFrameIds.length}
         deckLayoutMode={contextualLayoutMode}
-        scaleBand={scaleBandForScale(viewport.scale)}
         viewport={viewport}
         persistStatus={persistStatus}
       />

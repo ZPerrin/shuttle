@@ -8,7 +8,6 @@ import {
 } from "../canvas/viewport";
 import type { SceneDefinition } from "../scenes/types";
 
-export type ScaleBand = "world" | "map" | "focus" | "detail";
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
 export type CanvasViewMode = "stage";
 
@@ -85,6 +84,7 @@ type ArrangeScenesAsDeckRowOptions = {
   scenes: SceneDefinition[];
   origin?: Point;
   gap?: number;
+  orderedSceneIds?: string[];
 };
 
 type ArrangeDeckGroupsOptions = {
@@ -227,10 +227,22 @@ export function arrangeScenesAsDeckRow({
   scenes,
   origin = { x: 0, y: 0 },
   gap = DECK_ROW_GAP,
+  orderedSceneIds,
 }: ArrangeScenesAsDeckRowOptions): SceneDefinition[] {
-  return scenes.map((scene, index) => ({
+  const sceneIds = scenes.map((scene) => scene.id);
+  const idSet = new Set(sceneIds);
+  const requestedOrder = orderedSceneIds?.filter((sceneId) => idSet.has(sceneId)) ?? [];
+  const requestedSet = new Set(requestedOrder);
+  const orderedIds = requestedOrder.length > 0
+    ? [...requestedOrder, ...sceneIds.filter((sceneId) => !requestedSet.has(sceneId))]
+    : sceneIds;
+  const rankBySceneId = new Map(
+    orderedIds.map((sceneId, index) => [sceneId, index] satisfies [string, number]),
+  );
+
+  return scenes.map((scene) => ({
     ...asCanonicalSlide(scene),
-    x: origin.x + index * (CANVAS_SLIDE_SIZE.width + gap),
+    x: origin.x + (rankBySceneId.get(scene.id) ?? 0) * (CANVAS_SLIDE_SIZE.width + gap),
     y: origin.y,
   }));
 }
@@ -624,22 +636,6 @@ export function reseatScenesForOrder({ scenes, slots, orderedSceneIds }: ReseatS
 
     return { ...scene, x: slot.x, y: slot.y };
   });
-}
-
-export function scaleBandForScale(scale: number): ScaleBand {
-  if (scale < 0.4) {
-    return "world";
-  }
-
-  if (scale < 0.8) {
-    return "map";
-  }
-
-  if (scale < 1.8) {
-    return "focus";
-  }
-
-  return "detail";
 }
 
 export function parseCanvasAddress(input: string): CanvasAddress {
