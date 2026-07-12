@@ -138,6 +138,35 @@ accents (violet→cyan), big rounded geometry, confident sans type.
    filter, and switch between list/grid — every reflow animated via layout animations
    (`motion` layout + AnimatePresence). Closing line: the browser is the timeline.
 
+### spectra — "Spectra" (5 scenes, pure visual — added mid-slice by the operator)
+
+No thesis, no data story: the deck exists to show how hard the browser can be pushed as a
+paint surface. Each scene is one rendering medium at full tilt, with its own visual
+identity; together they read as "the browser painted all of this." Every scene must
+render a gorgeous still under reduced motion.
+
+1. `spectra-aurora` — Layered animated CSS gradients (conic/radial, blur, mix-blend-mode)
+   drifting like slow weather; pointer position tilts and warms the field. No canvas —
+   this one is pure CSS doing the impossible.
+2. `spectra-flow` — Canvas 2D flow field: thousands of particles advected by curl noise
+   with additive trails; the pointer stirs the field; the palette drifts slowly. Particle
+   count capped and adaptive; trails fade via translucent fills.
+3. `spectra-rosette` — Generative SVG guilloché: a parametric rosette engine (nested
+   epitrochoids / harmonograph curves) rendering ultra-fine banknote-style linework; a
+   seed shuffle and one or two parameter sliders make each press a new engraving.
+4. `spectra-plasma` — A WebGL fragment shader (inline GLSL, no libraries): vivid plasma /
+   metaball blob with palette cycling. Detect WebGL failure and fall back to a canvas 2D
+   approximation so the scene never renders blank.
+5. `spectra-type` — CSS-only 3D finale: floating glass panes with pointer parallax and
+   backdrop-filter refraction over a gradient backdrop, framing a single line of giant
+   type: "The browser painted all of this." No images, no fonts, no canvas.
+
+deck.meta.json: id "spectra", title "Spectra", description "Pure visual play: five ways
+the browser paints.", tags ["visual", "generative", "art"].
+
+Reserved search terms — `searchText` in this deck must NOT contain "starfield",
+"Great Dying", or "instrument" (App.test.tsx asserts exact result counts on those).
+
 ## Retirement of `demo` (orchestrator)
 
 Delete `decks/demo/` and `src/decks/demo.test.ts`. Rewire `FALLBACK_DECK_ID`
