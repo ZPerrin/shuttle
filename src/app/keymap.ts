@@ -49,7 +49,7 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "palette.toggle";
     case "n":
     case "N":
-      return "scene.create.summon";
+      return "scene.create";
     case "f":
     case "F":
       return "scene.frame.current";

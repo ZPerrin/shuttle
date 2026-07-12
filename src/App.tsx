@@ -505,15 +505,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
       return {
         sceneId: scene.id,
-        title: scene.title,
+        title: scene.id,
         deckId: sourceDeck?.id ?? scene.deckId ?? activeDeck.id,
         deckTitle: sourceDeck?.title ?? activeDeck.title,
         slideIndex: sourceIndex >= 0 ? sourceIndex : 0,
         slideTotal: sourceScenes.length,
         searchableText: [
-          searchableText(scene.eyebrow),
-          searchableText(scene.body),
-          searchableText(scene.accent),
           searchableText(scene.content),
           scene.searchText,
         ].join(" "),
@@ -843,26 +840,21 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     ],
   );
 
-  const createScene = useCallback(
-    (title: string) => {
-      const { scene, cameraTarget } = createSceneAtAttention({
-        existingScenes: scenes,
-        viewport,
-        attentionPoint: attentionPointRef.current,
-        title,
-      });
+  const createScene = useCallback(() => {
+    const { scene, cameraTarget } = createSceneAtAttention({
+      viewport,
+      attentionPoint: attentionPointRef.current,
+    });
 
-      setScenes((current) => [...current, scene]);
-      setCameraTargets((current) => [...current, cameraTarget]);
-      setStagedSceneId(null);
-      setActiveSceneId(scene.id);
-      setActiveFrameId(undefined);
-      setDeckLayoutMode("free");
-      setSummon(null);
-      actions.focus(cameraTarget, viewportSize());
-    },
-    [actions, scenes, viewport],
-  );
+    setScenes((current) => [...current, scene]);
+    setCameraTargets((current) => [...current, cameraTarget]);
+    setStagedSceneId(null);
+    setActiveSceneId(scene.id);
+    setActiveFrameId(undefined);
+    setDeckLayoutMode("free");
+    setSummon(null);
+    actions.focus(cameraTarget, viewportSize());
+  }, [actions, viewport]);
 
   const toggleFrameFocus = useCallback(() => {
     if (stagedSceneId) {
@@ -1423,9 +1415,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           setSummon(null);
           setStagedSceneId(null);
           return;
-        case "scene.create.summon":
+        case "scene.create":
           setGlobalSearchOpen(false);
-          setSummon("create-scene");
+          createScene();
           return;
         case "scene.frame.current":
           toggleFrameFocus();
@@ -1762,7 +1754,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       />
       <SummonSurface
         summon={summon}
-        onCreateScene={createScene}
         onJump={jumpToTarget}
         onDismiss={() => setSummon(null)}
       />

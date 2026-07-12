@@ -72,9 +72,9 @@ describe("App canvas-native controls", () => {
       "data-deck-active",
       "true",
     );
-    expect(screen.getByRole("region", { name: "A slide is a picture. A web page is a program." })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Tap the room" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Compounding" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "demo-thesis" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "instrument-tempo" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "demo-model" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Registered decks" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("scene-node-instrument-tempo"));
@@ -132,8 +132,8 @@ describe("App canvas-native controls", () => {
     expect(tempo).toHaveAttribute("data-stack-lead", "true");
     expect(tempo).toBeVisible();
     expect(voice).toHaveAttribute("data-stack-lead", "false");
-    expect(screen.getByRole("region", { name: "Tap the room" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "Give it a voice" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "instrument-tempo" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "instrument-voice" })).not.toBeInTheDocument();
     expect(readTransformDelta(beforeTempo, tempo.style.transform)).toEqual(
       readTransformDelta(beforeVoice, voice.style.transform),
     );
@@ -175,21 +175,19 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("workbench");
     expect(readout).toHaveTextContent("origin");
 
+    // N creates an empty scene immediately — no dialog, no text prompt.
     fireEvent.keyDown(window, { key: "n" });
-    fireEvent.change(screen.getByLabelText("Scene title"), {
-      target: { value: "Camera notes" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
-    expect(screen.getByText("Camera notes")).toBeInTheDocument();
-    expect(readout).toHaveTextContent("scene-006");
+    const createdNode = document.querySelector<HTMLElement>('[data-testid^="scene-node-scene-"]');
+    const createdId = createdNode?.getAttribute("data-scene-id") ?? "";
+
+    expect(createdId).toMatch(/^scene-[0-9a-f]{8}-/);
+    expect(readout).toHaveTextContent(createdId);
     expect(readout).toHaveTextContent("unframed");
 
     fireEvent.keyDown(window, { key: "f" });
     const stage = screen.getByTestId("presentation-stage");
-    expect(stage).toHaveAttribute("data-scene-id", "scene-006");
-    expect(within(stage).getByRole("region", { name: "Camera notes" })).toBeInTheDocument();
-    expect(readout).toHaveTextContent("scene-006");
+    expect(stage).toHaveAttribute("data-scene-id", createdId);
     expect(readout).toHaveTextContent("unframed");
     expect(readout).toHaveTextContent("0.9");
 
@@ -225,7 +223,7 @@ describe("App canvas-native controls", () => {
     const dataStage = screen.getByTestId("presentation-stage");
     expect(dataStage).toHaveAttribute("data-scene-id", "data");
     expect(
-      within(dataStage).getByRole("region", { name: "Data snapshots" }),
+      within(dataStage).getByRole("button", { name: "Swap data" }),
     ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -234,7 +232,9 @@ describe("App canvas-native controls", () => {
     const customStage = screen.getByTestId("presentation-stage");
     expect(customStage).toHaveAttribute("data-scene-id", "custom");
     expect(
-      within(customStage).getByRole("region", { name: "Custom experiments" }),
+      within(customStage).getByText(
+        "This placeholder reserves space for expressive bespoke work.",
+      ),
     ).toBeInTheDocument();
     expect(readout).toHaveTextContent("custom");
     expect(readout).toHaveTextContent("custom-frame-001");
@@ -270,7 +270,9 @@ describe("App canvas-native controls", () => {
     const stage = screen.getByTestId("presentation-stage");
 
     expect(stage).toHaveAttribute("data-scene-id", "media");
-    expect(within(stage).getByRole("region", { name: "Media moments" })).toBeInTheDocument();
+    expect(
+      within(stage).getByText("Use this space for embedded visuals or live media later on."),
+    ).toBeInTheDocument();
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("X-2880");
@@ -443,12 +445,12 @@ describe("App canvas-native controls", () => {
 
     fireEvent.change(input, { target: { value: "program" } });
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /A slide is a picture/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /demo-thesis/i })).toBeInTheDocument();
 
     fireEvent.change(input, { target: { value: "custom property" } });
 
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /Token playground/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /demo-tokens/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -457,7 +459,7 @@ describe("App canvas-native controls", () => {
     fireEvent.change(input, { target: { value: "instrument" } });
 
     expect(search).toHaveTextContent("3 results");
-    expect(screen.getByRole("option", { name: /Tap the room/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /instrument-tempo/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -470,7 +472,7 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
-    expect(screen.getByRole("option", { name: /Give it a voice/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /instrument-voice/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -482,7 +484,7 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(screen.getByRole("dialog", { name: "Global slide search" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /Teach it a rule/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /instrument-life/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
@@ -823,15 +825,16 @@ describe("App canvas-native controls", () => {
     render(<App deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "n" });
-    fireEvent.change(screen.getByLabelText("Scene title"), { target: { value: "Loose note" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
     // Creation focused the camera; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    const looseNode = screen.getByTestId("scene-node-scene-006");
+    const looseNode = document.querySelector<HTMLElement>(
+      '[data-testid^="scene-node-scene-"]',
+    ) as HTMLElement;
+    const looseId = looseNode.getAttribute("data-scene-id") ?? "";
     const before = looseNode.style.transform;
 
     fireEvent.pointerDown(looseNode, { pointerId: 1, clientX: 512, clientY: 384 });
@@ -843,7 +846,7 @@ describe("App canvas-native controls", () => {
     expect(looseNode.style.transform).not.toBe(before);
     expect(readout).toHaveTextContent("Route1/5");
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
-    expect(document.querySelector('[data-edge-to="scene-006"]')).toBeNull();
+    expect(document.querySelector(`[data-edge-to="${looseId}"]`)).toBeNull();
   });
 
   it("breaks a card loose beyond the tether and closes the chain behind it", () => {

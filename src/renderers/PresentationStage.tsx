@@ -1,4 +1,3 @@
-import { Scene } from "../scenes/Scene";
 import type { SceneDefinition } from "../scenes/types";
 
 type PresentationStageProps = {
@@ -18,9 +17,9 @@ export function PresentationStage({ scene }: PresentationStageProps) {
       data-testid="presentation-stage"
       data-scene-id={scene.id}
     >
-      <div className="presentation-stage-surface">
-        <Scene scene={scene} />
-      </div>
+      {/* The stage is the shipped page: author-supplied content only. Title,
+          eyebrow, and body are workbench metadata and never render here. */}
+      <div className="presentation-stage-surface">{scene.content}</div>
     </section>
   );
 }

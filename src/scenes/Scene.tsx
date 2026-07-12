@@ -1,12 +1,13 @@
 import type { SceneComponentProps } from "./types";
 
+/**
+ * The canvas card: the rendered slide plus a padded margin that gives the
+ * pointer something to grab without touching the content. The slide itself
+ * is the label a human navigates by; only the id identifies it to tools.
+ */
 export function Scene({ scene }: SceneComponentProps) {
   return (
-    <section className="scene" role="region" aria-label={scene.title}>
-      {scene.eyebrow ? <p className="scene-eyebrow">{scene.eyebrow}</p> : null}
-      <h2>{scene.title}</h2>
-      {scene.body ? <p className="scene-body">{scene.body}</p> : null}
-      {scene.accent ? <div className="scene-accent">{scene.accent}</div> : null}
+    <section className="scene" role="region" aria-label={scene.id}>
       {scene.content ? <div className="scene-content">{scene.content}</div> : null}
     </section>
   );

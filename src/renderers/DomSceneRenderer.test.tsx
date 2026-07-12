@@ -7,7 +7,7 @@ describe("DomSceneRenderer", () => {
   it("renders a scene as a named region with the plain scene shell", () => {
     render(<DomSceneRenderer scenes={[workbenchDeck.scenes[0]]} />);
 
-    const region = screen.getByRole("region", { name: workbenchDeck.scenes[0].title });
+    const region = screen.getByRole("region", { name: workbenchDeck.scenes[0].id });
 
     expect(region).toBeInTheDocument();
     expect(region.className).toBe("scene");
@@ -32,7 +32,7 @@ describe("DomSceneRenderer", () => {
   it("keeps author-supplied interactive content live on the canvas", () => {
     render(<DomSceneRenderer scenes={[workbenchDeck.scenes[2]]} />);
 
-    const scene = screen.getByRole("region", { name: "Data snapshots" });
+    const scene = screen.getByRole("region", { name: "data" });
     const swap = within(scene).getByRole("button", { name: "Swap data" });
     const figure = swap.closest("figure");
     const beforeVariant = figure?.getAttribute("data-viz-variant");
@@ -44,25 +44,25 @@ describe("DomSceneRenderer", () => {
 
   it("mounts only the front scene from each collapsed source deck", () => {
     const scenes = [
-      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22, title: "A back" },
-      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 0, y: 0, title: "A front" },
-      { ...workbenchDeck.scenes[0], id: "b-front", deckId: "b", x: 1280, y: 0, title: "B front" },
-      { ...workbenchDeck.scenes[0], id: "b-back", deckId: "b", x: 1308, y: 22, title: "B back" },
+      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22 },
+      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 0, y: 0 },
+      { ...workbenchDeck.scenes[0], id: "b-front", deckId: "b", x: 1280, y: 0 },
+      { ...workbenchDeck.scenes[0], id: "b-back", deckId: "b", x: 1308, y: 22 },
     ];
 
     render(<DomSceneRenderer scenes={scenes} deckLayoutMode="stack" />);
 
-    expect(screen.getByRole("region", { name: "A front" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "B front" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "A back" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "B back" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "a-front" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "b-front" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "a-back" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "b-back" })).not.toBeInTheDocument();
     expect(screen.getByTestId("scene-node-a-back")).toHaveAttribute("data-stack-lead", "false");
   });
 
   it("keeps the grabbed scene as the collapsed stack lead during an incoherent preview", () => {
     const scenes = [
-      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22, title: "A back" },
-      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 120, y: 120, title: "A front" },
+      { ...workbenchDeck.scenes[0], id: "a-back", deckId: "a", x: 28, y: 22 },
+      { ...workbenchDeck.scenes[0], id: "a-front", deckId: "a", x: 120, y: 120 },
     ];
 
     render(
@@ -75,7 +75,7 @@ describe("DomSceneRenderer", () => {
 
     expect(screen.getByTestId("scene-node-a-front")).toHaveAttribute("data-stack-lead", "true");
     expect(screen.getByTestId("scene-node-a-back")).toHaveAttribute("data-stack-lead", "false");
-    expect(screen.getByRole("region", { name: "A front" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "A back" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "a-front" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "a-back" })).not.toBeInTheDocument();
   });
 });

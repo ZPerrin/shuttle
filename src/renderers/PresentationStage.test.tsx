@@ -10,7 +10,7 @@ describe("PresentationStage", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders the selected scene in a fullscreen presentation region", () => {
+  it("renders only the author-supplied content, never workbench metadata", () => {
     const scene = workbenchDeck.scenes[1];
 
     render(<PresentationStage scene={scene} />);
@@ -19,11 +19,10 @@ describe("PresentationStage", () => {
 
     expect(stage).toHaveAttribute("data-testid", "presentation-stage");
     expect(stage).toHaveAttribute("data-scene-id", scene.id);
+    expect(within(stage).getByText(scene.content as string)).toBeInTheDocument();
 
-    const sceneRegion = within(stage).getByRole("region", { name: scene.title });
-
-    expect(sceneRegion).toBeInTheDocument();
-    expect(sceneRegion.className).toBe("scene");
+    // The shipped page carries no canvas-card shell around the content.
+    expect(stage.querySelector(".scene")).toBeNull();
   });
 
   it("keeps author-supplied interactive content live on the stage", () => {

@@ -1,7 +1,7 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-11
+updated: 2026-07-12
 ---
 
 ## Now
@@ -18,6 +18,8 @@ updated: 2026-07-11
 
 ## Ideas
 
+- Taxonomy pass before the product grows further: crystallize what the application is in a small vocabulary (canvas vs. stage, scene vs. slide, workbench metadata vs. authored content, retire or rename "global stage"), then sweep class names, component names, and docs to match. The stage-purity seam is the model: `title`/`eyebrow`/`body`/`searchText` are workbench metadata that renders on canvas cards only; the stage and the exported artifact render authored `content` and nothing else.
+- A reusable scene/style library decks can opt into: scene factories, layout helpers, and shared visual components (headline treatments, chart frames) that keep the one-line common case without capping expressiveness. The demo deck's `definitions.map(...)` sugar is the embryo.
 - Presenter controls that expose route, camera, progress, and live edit hooks without crowding the canvas. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
 - Browser verification scripts once the manual loop repeats: desktop/narrow screenshots, basic control dispatch, and layout checks.
 - Capture export paths — image, PDF, video — if the live artifact earns them.

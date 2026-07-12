@@ -6,7 +6,7 @@ export type CommandId =
   | "search.toggle"
   | "chrome.toggle"
   | "palette.toggle"
-  | "scene.create.summon"
+  | "scene.create"
   | "scene.frame.current"
   | "route.append.current"
   | "route.move.earlier"
@@ -32,7 +32,7 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "search.toggle", label: "Search global slides", shortcut: "O" },
   { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
   { id: "palette.toggle", label: "Command palette", shortcut: "C" },
-  { id: "scene.create.summon", label: "Create scene", shortcut: "N" },
+  { id: "scene.create", label: "Create scene", shortcut: "N" },
   { id: "scene.frame.current", label: "Toggle presentation stage", shortcut: "F" },
   { id: "route.append.current", label: "Add frame to route", shortcut: "R" },
   { id: "route.move.earlier", label: "Move route stop earlier", shortcut: "[" },

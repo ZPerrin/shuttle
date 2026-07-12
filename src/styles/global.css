@@ -261,38 +261,10 @@ select {
   opacity: 0.72;
 }
 
-.scene h2,
-.scene p {
-  margin: 0;
-}
-
-.scene h2 {
-  font-size: 2.6rem;
-  line-height: 1.08;
-}
-
-.scene-eyebrow {
-  color: var(--shuttle-color-accent);
-  font-size: 0.85rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.scene-body {
-  max-width: min(48ch, calc(100vw - 4rem));
-  color: var(--shuttle-color-muted);
-  line-height: 1.6;
-}
-
-.scene > .scene-content,
-.scene > .scene-accent {
+.scene > .scene-content {
   display: flex;
   align-items: center;
   min-height: 0;
-}
-
-.scene > .scene-content {
   flex: 1 1 auto;
   width: 100%;
   max-width: none;
@@ -337,37 +309,6 @@ select {
   height: 100%;
   min-width: 0;
   min-height: 0;
-}
-
-.presentation-stage .scene {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  flex: none;
-  gap: var(--shuttle-space-6);
-  padding: var(--shuttle-space-12);
-  border: 0;
-  border-radius: 0;
-  background: var(--shuttle-color-panel);
-  box-shadow: none;
-  overflow: hidden;
-}
-
-.presentation-stage .scene h2 {
-  max-width: min(18ch, 100%);
-  font-size: 4rem;
-}
-
-.presentation-stage .scene-body {
-  max-width: min(64ch, 100%);
-  font-size: 1.15rem;
-}
-
-.presentation-stage .scene > .scene-content {
-  width: 100%;
-  max-width: none;
-  min-height: 10rem;
-  border-radius: 16px;
 }
 
 .presentation-controls {
@@ -822,22 +763,6 @@ select {
 @media (max-width: 720px) {
   .scene {
     padding: var(--shuttle-space-6);
-  }
-
-  .scene h2 {
-    font-size: 2rem;
-  }
-
-  .presentation-stage .scene {
-    padding: var(--shuttle-space-6);
-  }
-
-  .presentation-stage .scene h2 {
-    font-size: 2.75rem;
-  }
-
-  .presentation-stage .scene-body {
-    font-size: 1rem;
   }
 
   .workbench-chrome {

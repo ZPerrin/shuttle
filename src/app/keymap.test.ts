@@ -27,7 +27,7 @@ describe("keymap", () => {
   });
 
   it("maps canvas-native pilot action keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("scene.create.summon");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("scene.create");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("scene.frame.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
