@@ -1,9 +1,13 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-11
+updated: 2026-07-12
 ---
 # AGENTS
+
+## Operator Communication
+
+- The operator dictates most messages. Expect transcription artifacts: misspelled or soundalike words ("work tree" for worktree, "Laud" for LOD, "weave" homophone slips), dropped punctuation, and run-on phrasing. Interpret by intent, fill the gaps from project context, and only ask when a plausible reading genuinely can't be picked.
 
 ## Agentic Guidelines
 
