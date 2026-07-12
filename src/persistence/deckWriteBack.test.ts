@@ -230,3 +230,66 @@ describe("deckWriteBack", () => {
     unsubscribe();
   });
 });
+
+describe("pagehide flush", () => {
+  beforeEach(() => {
+    resetWriteBackForTests();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("flushes a pending layout with keepalive on pagehide and cancels the debounce timer", async () => {
+    const { fetchMock, posts } = createFetchMock();
+    vi.stubGlobal("fetch", fetchMock);
+    await initWriteBack();
+
+    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    // Still inside the debounce window: no timer has fired yet.
+
+    window.dispatchEvent(new Event("pagehide"));
+    // Flushing is synchronous handoff to fetch(); let any microtasks settle.
+    await vi.advanceTimersByTimeAsync(0);
+
+    const postCalls = fetchMock.mock.calls.filter(
+      ([, init]) => (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(postCalls).toHaveLength(1);
+    const [url, init] = postCalls[0] as [string, RequestInit];
+    expect(url).toBe(DECK_LAYOUT_ENDPOINT);
+    expect(init.keepalive).toBe(true);
+    expect(JSON.parse(String(init.body))).toEqual({
+      deckId: "demo",
+      layout: { version: 1, route: ["a", "b"] },
+    });
+
+    // The debounce timer was cancelled, so letting it "fire" must not POST again.
+    await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
+    const postCallsAfter = fetchMock.mock.calls.filter(
+      ([, init]) => (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(postCallsAfter).toHaveLength(1);
+    expect(posts).toHaveLength(1);
+  });
+
+  it("sends nothing on pagehide when the write-back endpoint never connected", async () => {
+    const { fetchMock, disableProbe } = createFetchMock();
+    disableProbe();
+    vi.stubGlobal("fetch", fetchMock);
+
+    await initWriteBack();
+    expect(isWriteBackConnected()).toBe(false);
+
+    window.dispatchEvent(new Event("pagehide"));
+    await vi.advanceTimersByTimeAsync(0);
+
+    const postCalls = fetchMock.mock.calls.filter(
+      ([, init]) => (init as RequestInit | undefined)?.method === "POST",
+    );
+    expect(postCalls).toHaveLength(0);
+  });
+});

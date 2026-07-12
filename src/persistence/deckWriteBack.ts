@@ -12,6 +12,7 @@ const pendingLayouts = new Map<string, DeckLayoutSidecar>();
 const writeTimers = new Map<string, number>();
 // Writes chain onto one promise so debounced flushes never interleave.
 let writeChain: Promise<void> = Promise.resolve();
+let pageHideRegistered = false;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -66,6 +67,11 @@ export async function initWriteBack(): Promise<boolean> {
 
   if (enabled) {
     setStatus("on");
+
+    if (!pageHideRegistered) {
+      pageHideRegistered = true;
+      window.addEventListener("pagehide", flushPendingLayoutsOnPageHide);
+    }
   }
 
   return enabled;
@@ -147,6 +153,33 @@ function flushPendingLayouts(): void {
   });
 }
 
+/**
+ * The page is going away: cancel the debounce and hand every pending layout
+ * to the network with keepalive so the write survives the unload.
+ */
+function flushPendingLayoutsOnPageHide(): void {
+  if (!connected) {
+    return;
+  }
+
+  for (const timer of writeTimers.values()) {
+    window.clearTimeout(timer);
+  }
+  writeTimers.clear();
+
+  for (const [deckId, layout] of pendingLayouts) {
+    void fetch(DECK_LAYOUT_ENDPOINT, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ deckId, layout }),
+      keepalive: true,
+    }).catch(() => {
+      // The page is unloading; there is no retry surface left.
+    });
+  }
+  pendingLayouts.clear();
+}
+
 /** Test-only: drop the connection, pending writes, timers, and listeners. */
 export function resetWriteBackForTests(): void {
   connected = false;
@@ -158,4 +191,6 @@ export function resetWriteBackForTests(): void {
   }
   writeTimers.clear();
   writeChain = Promise.resolve();
+  window.removeEventListener("pagehide", flushPendingLayoutsOnPageHide);
+  pageHideRegistered = false;
 }
