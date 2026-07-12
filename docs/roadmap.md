@@ -7,7 +7,7 @@ updated: 2026-07-12
 ## Now
 
 - Taxonomy pass before the product grows further: crystallize what the application is in a small vocabulary (canvas vs. stage, scene vs. slide, workbench metadata vs. authored content, retire or rename "global stage"), then sweep class names, component names, and docs to match. The stage-purity seam is the model: workbench metadata renders on canvas cards only; the stage and the exported artifact render authored `content` and nothing else.
-- Produce real slides and ship them: `N` mints an empty scene, an agent authors its content in code, `npm run export <deck>` emits the shareable single-file artifact. The pipeline exists end to end; the slides are what's missing. Open question deferred from the export slice: video assets in artifacts.
+- Produce real slides and ship them: `N` mints an empty scene, an agent authors its content in code, `npm run export <deck>` emits the shareable single-file artifact. Five expressive decks now ship as the proof (deep-time, clockwork, springs, spectra, payload). Binary assets are answered: deck builds inline imported images/audio as data URIs (`assetsInlineLimit`), proven self-contained by the payload deck. Still open: video assets (same mechanism, heavier budget), and deck-scoped export bundling — the registry's eager glob folds every registered deck, cargo included, into every artifact (~1.1 MB each today, grows with any deck's assets).
 
 ## Ideas
 
