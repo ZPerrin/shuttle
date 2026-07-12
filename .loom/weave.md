@@ -24,6 +24,27 @@ runs a dev server pointed at the worktree, and neither should block removal.
   ends. This deliberately overrides the skill's never-remove default.
 - Then delete the merged branch (`cleanup = always`).
 
+## Vocabulary harvest
+
+During distill, sweep the session for names: terms the operator used for
+parts of the system, and names the slice itself minted (a new component,
+gesture, or seam that got called something). Route each into the tables in
+[docs/taxonomy.md](../docs/taxonomy.md) — term, code anchor, one owning
+clause. If the operator's word and the code's word disagree, record the
+operator's term and flag the rename for the taxonomy sweep rather than
+inventing a third. The vocabulary accretes at every weave; the taxonomy
+doc is its only home.
+
+## Plan and spec retirement
+
+Plans and specs are working docs for in-flight slices, not records. When a
+weave into master lands the feature a plan or spec describes, distill
+anything still durable and useful into the living project docs (taxonomy,
+roadmap, charter, READMEs), then delete the plan and spec outright — the
+code and its tests are the record. Git history keeps the full text if it
+is ever needed. A spec survives a weave only while some part of what it
+describes has not landed.
+
 ## Experiment reconciliation
 
 As part of the RSI retro, run a weft pass scoped to `## Experiments` in

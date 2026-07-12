@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-11
+updated: 2026-07-12
 ---
 # Shuttle
 
@@ -9,7 +9,7 @@ Shuttle is a browser-native presentation lab: a tactile infinite-canvas map for 
 
 ## Module Map
 
-- [decks](decks/) - shareable deck folders; each `decks/<id>/` holds a `deck.meta.json` sidecar and an `index.ts` of scenes, camera targets, and route
+- [decks](decks/) - shareable deck folders; each `decks/<id>/` holds a `deck.meta.json` sidecar and an `index.ts` of scenes, camera targets, and route; UI reorders persist to a gitignored `decks/<id>/deck.layout.json` written back through the dev server
 - [docs](docs/) - project documentation and design artifacts
 
 ## Stack

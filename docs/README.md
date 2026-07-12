@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-06
+updated: 2026-07-12
 ---
 # docs
 
@@ -12,8 +12,6 @@ The docs route active work and preserve decisions that should change the next ac
 ## Module Map
 
 - [charter.md](charter.md) - living product charter and current architectural bet
-- [canvas-language.md](canvas-language.md) - shared terms for canvas-native controls, camera movement, and browser evidence
-- [design](design/) - browsable design packages and visual system references
-- [canvas-native design system](design/canvas_native_controls/design-system/index.html) - current browsable design-system page
+- [taxonomy.md](taxonomy.md) - the shared vocabulary: spatial terms, control terms, pilot actions, and the evidence loop
 - [roadmap.md](roadmap.md) - current focus and useful ideas under consideration
-- [specs](specs/) - approved product and interaction designs
+- `specs/` and `plans/` - working design and implementation docs for in-flight slices only; deleted at weave once the feature lands and the durable signal is distilled here

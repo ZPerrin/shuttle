@@ -3,7 +3,7 @@ exclude = ['node_modules']
 
 [context]
 recent_commits = 15
-slice_headers = ["## Project Vision", "## Now", "## Module Map", "## Ideas"]
+slice_headers = ["## Project Vision", "## Taxonomy", "## Now", "## Module Map", "## Ideas"]
 inject_fields = ["updated", "kind", "location"]
 
 [lint]
