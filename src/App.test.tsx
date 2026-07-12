@@ -59,7 +59,7 @@ describe("App canvas-native controls", () => {
 
     expect(readout).toHaveTextContent("global-stage");
     expect(readout).toHaveTextContent("Layoutstack");
-    expect(readout).toHaveTextContent("Active deckDeep Timedeep-time");
+    expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
     expect(screen.getByTestId("scene-node-deep-time-title")).toHaveStyle({
@@ -68,7 +68,7 @@ describe("App canvas-native controls", () => {
     expect(screen.getByTestId("scene-node-instrument-tempo")).toHaveStyle({
       transform: "translate3d(0px, 3000px, 0)",
     });
-    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveAttribute(
+    expect(screen.getByTestId("scene-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
       "true",
     );
@@ -1005,14 +1005,14 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("deep-time", {
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("clockwork", {
       version: 1,
       route: [
-        "deep-time-strata",
-        "deep-time-title",
-        "deep-time-clock",
-        "deep-time-extinctions",
-        "deep-time-you",
+        "clockwork-train",
+        "clockwork-title",
+        "clockwork-linkage",
+        "clockwork-escapement",
+        "clockwork-epicycles",
       ],
     });
   });

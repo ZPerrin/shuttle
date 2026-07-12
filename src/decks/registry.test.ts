@@ -8,25 +8,32 @@ import {
 } from "./registry";
 
 describe("deck registry", () => {
-  it("defaults to the demo deck", () => {
-    expect(DEFAULT_DECK_ID).toBe("demo");
+  it("defaults to the deep-time deck", () => {
+    expect(DEFAULT_DECK_ID).toBe("deep-time");
   });
 
   it("discovers filesystem decks from their metadata sidecars", () => {
     const ids = deckCatalog.map((meta) => meta.id);
 
-    expect(ids).toContain("demo");
-    expect(ids).toContain("instrument");
-    const demo = deckCatalog.find((meta) => meta.id === "demo");
-    expect(demo?.title).toBeTruthy();
+    expect(ids).toEqual([
+      "clockwork",
+      "deep-time",
+      "instrument",
+      "payload",
+      "spectra",
+      "springs",
+    ]);
+    for (const meta of deckCatalog) {
+      expect(meta.title).toBeTruthy();
+    }
   });
 
   it("merges metadata with content into a full deck", () => {
-    const demo = getDeck("demo");
+    const deepTime = getDeck("deep-time");
 
-    expect(demo).toBeDefined();
-    expect(demo?.title).toBeTruthy();
-    expect(demo!.scenes.length).toBeGreaterThan(0);
+    expect(deepTime).toBeDefined();
+    expect(deepTime?.title).toBe("Deep Time");
+    expect(deepTime!.scenes.length).toBeGreaterThan(0);
   });
 
   it("gives each deck one camera target and route entry per scene with unique ids", () => {
@@ -41,7 +48,7 @@ describe("deck registry", () => {
   });
 
   it("resolves the active deck from a ?deck= param and falls back to the default", () => {
-    expect(resolveActiveDeckId("?deck=demo")).toBe("demo");
+    expect(resolveActiveDeckId("?deck=spectra")).toBe("spectra");
     expect(resolveActiveDeckId("?deck=instrument")).toBe("instrument");
     expect(resolveActiveDeckId("?deck=does-not-exist")).toBe(DEFAULT_DECK_ID);
     expect(resolveActiveDeckId("")).toBe(DEFAULT_DECK_ID);

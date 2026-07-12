@@ -101,13 +101,17 @@ describe("buildRosette", () => {
   });
 
   it("stays inside the plate radius", () => {
-    // The path strings are absolute coordinates; scan their extremes.
+    // The path strings are absolute coordinates; scan their extremes. One
+    // aggregate assertion keeps the scan fast (a per-number expect() is
+    // hundreds of thousands of calls and times out under full-suite load).
     const strokes = buildRosette(0xabcdef, { ratio: 0.9, amplitude: 1 });
+    let maxCoordinate = 0;
     for (const stroke of strokes) {
       const numbers = stroke.d.match(/-?\d+\.\d+/g) ?? [];
       for (const value of numbers) {
-        expect(Math.abs(Number(value))).toBeLessThanOrEqual(ROSETTE_RADIUS);
+        maxCoordinate = Math.max(maxCoordinate, Math.abs(Number(value)));
       }
     }
+    expect(maxCoordinate).toBeLessThanOrEqual(ROSETTE_RADIUS);
   });
 });
