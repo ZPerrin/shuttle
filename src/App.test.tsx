@@ -188,7 +188,8 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "f" });
     const stage = screen.getByTestId("presentation-stage");
     expect(stage).toHaveAttribute("data-scene-id", "scene-006");
-    expect(within(stage).getByRole("region", { name: "Camera notes" })).toBeInTheDocument();
+    // The stage shows authored content only; the workbench title stays off it.
+    expect(within(stage).queryByText("Camera notes")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("scene-006");
     expect(readout).toHaveTextContent("unframed");
     expect(readout).toHaveTextContent("0.9");
@@ -225,7 +226,7 @@ describe("App canvas-native controls", () => {
     const dataStage = screen.getByTestId("presentation-stage");
     expect(dataStage).toHaveAttribute("data-scene-id", "data");
     expect(
-      within(dataStage).getByRole("region", { name: "Data snapshots" }),
+      within(dataStage).getByRole("button", { name: "Swap data" }),
     ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
@@ -234,7 +235,9 @@ describe("App canvas-native controls", () => {
     const customStage = screen.getByTestId("presentation-stage");
     expect(customStage).toHaveAttribute("data-scene-id", "custom");
     expect(
-      within(customStage).getByRole("region", { name: "Custom experiments" }),
+      within(customStage).getByText(
+        "This placeholder reserves space for expressive bespoke work.",
+      ),
     ).toBeInTheDocument();
     expect(readout).toHaveTextContent("custom");
     expect(readout).toHaveTextContent("custom-frame-001");
@@ -270,7 +273,9 @@ describe("App canvas-native controls", () => {
     const stage = screen.getByTestId("presentation-stage");
 
     expect(stage).toHaveAttribute("data-scene-id", "media");
-    expect(within(stage).getByRole("region", { name: "Media moments" })).toBeInTheDocument();
+    expect(
+      within(stage).getByText("Use this space for embedded visuals or live media later on."),
+    ).toBeInTheDocument();
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("X-2880");
