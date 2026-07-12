@@ -123,7 +123,7 @@ export function RouteGraph({
       return !origin || origin.x !== node.x || origin.y !== node.y;
     });
 
-    if (!animateChanges || reduced || !coordinatesChanged) {
+    if (!animateChanges || reduced || document.visibilityState === "hidden" || !coordinatesChanged) {
       setDisplayNodes(nodes);
       return;
     }
@@ -214,9 +214,14 @@ export function RouteGraph({
   }
 
   const strokeWidth = Math.min(STROKE_SCREEN_PX / scale, STROKE_MAX_CANVAS_PX);
-  const edges = chainEdges({ nodes: displayNodes });
+  const displayNodesById = new Map(displayNodes.map((node) => [node.sceneId, node]));
+  // Pairing follows the authoritative route order; only coordinates may lag
+  // behind through the tween, so a stalled frame can never redraw old links.
+  const edges = chainEdges({
+    nodes: nodes.map((node) => displayNodesById.get(node.sceneId) ?? node),
+  });
   const activeIndex = activeSceneId
-    ? displayNodes.findIndex((node) => node.sceneId === activeSceneId)
+    ? nodes.findIndex((node) => node.sceneId === activeSceneId)
     : -1;
   const burstRadius = Math.min(BURST_RADIUS_SCREEN_PX / scale, 320);
   const burstDotRadius = Math.min(BURST_DOT_SCREEN_PX / scale, 18);
