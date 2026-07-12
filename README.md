@@ -29,4 +29,5 @@ Drop a new `decks/<id>/` folder (a `deck.meta.json` plus `index.ts`) and it is d
 
 ```bash
 npm run export -- <deck-id>   # writes dist/decks/<deck-id>/, runnable on any static host
+npm run export:all            # writes one artifact per shipped deck
 ```

@@ -1,7 +1,7 @@
 # Dependencies
 node_modules/
 
-# Build output
+# Build output. Commit deck artifacts with `git add -f dist/decks/<id>/index.html`.
 dist/
 /build/
 coverage/
