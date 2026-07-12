@@ -1,7 +1,7 @@
 import { applyDeckLayout } from "../workbench/deckLayout";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
-const FALLBACK_DECK_ID = "demo";
+const FALLBACK_DECK_ID = "deep-time";
 
 export const EXPORTED_DECK_ID: string | undefined =
   typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__.length > 0

@@ -2,7 +2,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 
-const deck = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? "demo";
+const deck = process.argv.slice(2).find((arg) => !arg.startsWith("--")) ?? "deep-time";
 
 if (!existsSync(new URL(`../decks/${deck}/deck.meta.json`, import.meta.url))) {
   console.error(`No deck at decks/${deck}/ (missing deck.meta.json).`);

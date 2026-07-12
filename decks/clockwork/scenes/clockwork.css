@@ -1,0 +1,267 @@
+/* Clockwork — a manual of machines drawn from math.
+   Technical-drawing plates: warm paper, ink hairlines, one oxide accent.
+   All rules scoped to clockwork-* classes; nothing global is touched. */
+
+.clockwork-plate {
+  --cw-paper: #f3ead7;
+  --cw-paper-high: #f8f1e2;
+  --cw-grid: rgba(84, 70, 52, 0.07);
+  --cw-ink: #33302a;
+  --cw-ink-soft: rgba(51, 48, 42, 0.58);
+  --cw-hairline: rgba(51, 48, 42, 0.32);
+  --cw-hairline-faint: rgba(51, 48, 42, 0.16);
+  --cw-accent: #b2401f;
+  --cw-accent-soft: rgba(178, 64, 31, 0.4);
+  --cw-accent-faint: rgba(178, 64, 31, 0.16);
+
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--cw-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--cw-grid) 1px, transparent 1px),
+    radial-gradient(circle at 28% 18%, var(--cw-paper-high), var(--cw-paper) 72%);
+  background-size:
+    64px 64px,
+    64px 64px,
+    100% 100%;
+  color: var(--cw-ink);
+  font-family: var(--shuttle-type-mono-family, ui-monospace, monospace);
+  font-size: clamp(0.62rem, 1.15vw, 0.82rem);
+  line-height: 1.45;
+}
+
+/* Double hairline plate frame with a paper margin. */
+.clockwork-plate::after {
+  content: "";
+  position: absolute;
+  inset: clamp(0.55rem, 1.5vw, 1.1rem);
+  z-index: 4;
+  border: 1px solid var(--cw-hairline);
+  outline: 1px solid var(--cw-hairline-faint);
+  outline-offset: 3px;
+  pointer-events: none;
+}
+
+.clockwork-figure {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ---- captions & annotations ------------------------------------------- */
+
+.clockwork-caption {
+  position: absolute;
+  top: clamp(1.3rem, 3.4vw, 2.6rem);
+  left: clamp(1.3rem, 3.4vw, 2.6rem);
+  z-index: 5;
+  display: grid;
+  gap: 0.3rem;
+  max-width: 46%;
+  text-transform: uppercase;
+}
+
+.clockwork-plate-no {
+  color: var(--cw-accent);
+  font-size: 0.82em;
+  letter-spacing: 0.22em;
+}
+
+.clockwork-caption strong {
+  font-family: var(--shuttle-type-display-family, inherit);
+  font-size: clamp(1.05rem, 2.3vw, 1.8rem);
+  font-weight: 650;
+  letter-spacing: 0.06em;
+}
+
+.clockwork-caption small {
+  color: var(--cw-ink-soft);
+  font-size: 0.85em;
+  letter-spacing: 0.14em;
+}
+
+.clockwork-readout {
+  position: absolute;
+  right: clamp(1.3rem, 3.4vw, 2.6rem);
+  top: clamp(1.3rem, 3.4vw, 2.6rem);
+  z-index: 5;
+  display: grid;
+  gap: 0.28rem;
+  justify-items: end;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cw-hairline);
+  background: color-mix(in srgb, var(--cw-paper-high) 88%, transparent);
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.clockwork-readout .clockwork-figure-value {
+  font-size: 1.5em;
+  letter-spacing: 0.06em;
+}
+
+.clockwork-readout .clockwork-accent {
+  color: var(--cw-accent);
+}
+
+.clockwork-note {
+  color: var(--cw-ink-soft);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.clockwork-footnote {
+  position: absolute;
+  left: clamp(1.3rem, 3.4vw, 2.6rem);
+  bottom: clamp(1.3rem, 3.4vw, 2.6rem);
+  z-index: 5;
+  max-width: 60%;
+  color: var(--cw-ink-soft);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* SVG text + strokes inherit the palette via CSS variables. */
+.clockwork-plate svg text {
+  font-family: var(--shuttle-type-mono-family, ui-monospace, monospace);
+  text-transform: uppercase;
+}
+
+/* ---- controls ----------------------------------------------------------- */
+
+.clockwork-controls {
+  position: absolute;
+  right: clamp(1.3rem, 3.4vw, 2.6rem);
+  bottom: clamp(1.3rem, 3.4vw, 2.6rem);
+  left: clamp(1.3rem, 3.4vw, 2.6rem);
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 1.1rem;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--cw-hairline);
+  background: color-mix(in srgb, var(--cw-paper-high) 90%, transparent);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.clockwork-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.clockwork-controls button {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  min-height: 1.85rem;
+  min-width: 1.85rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--cw-ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--cw-ink);
+  cursor: pointer;
+}
+
+.clockwork-controls button:hover {
+  background: var(--cw-ink);
+  color: var(--cw-paper);
+}
+
+.clockwork-controls button.clockwork-primary {
+  border-color: var(--cw-accent);
+  color: var(--cw-accent);
+}
+
+.clockwork-controls button.clockwork-primary:hover {
+  background: var(--cw-accent);
+  color: var(--cw-paper);
+}
+
+.clockwork-controls input[type="range"] {
+  width: clamp(4.5rem, 10vw, 9rem);
+  accent-color: var(--cw-accent);
+}
+
+.clockwork-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.clockwork-stepper output {
+  min-width: 2ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.clockwork-controls .clockwork-value {
+  min-width: 4.5ch;
+  font-variant-numeric: tabular-nums;
+  color: var(--cw-accent);
+}
+
+/* ---- title plate --------------------------------------------------------- */
+
+.clockwork-title-block {
+  position: absolute;
+  left: clamp(1.8rem, 6vw, 4.5rem);
+  top: 50%;
+  transform: translateY(-52%);
+  z-index: 5;
+  display: grid;
+  gap: clamp(0.4rem, 1.4vw, 0.9rem);
+  max-width: 52%;
+}
+
+.clockwork-title-block h1 {
+  margin: 0;
+  font-family: var(--shuttle-type-display-family, inherit);
+  font-size: clamp(2.4rem, 8.2vw, 6.2rem);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 0.98;
+}
+
+.clockwork-title-block .clockwork-subtitle {
+  color: var(--cw-ink-soft);
+  font-size: clamp(0.72rem, 1.6vw, 1.05rem);
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+}
+
+.clockwork-title-block .clockwork-rule {
+  width: clamp(4rem, 12vw, 9rem);
+  height: 1px;
+  background: var(--cw-accent);
+}
+
+.clockwork-title-block .clockwork-title-note {
+  color: var(--cw-ink-soft);
+  font-size: clamp(0.58rem, 1.1vw, 0.78rem);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+/* Draggable pivots (linkage plate). */
+.clockwork-pivot {
+  cursor: grab;
+  touch-action: none;
+}
+
+.clockwork-pivot:active {
+  cursor: grabbing;
+}

@@ -4,13 +4,15 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
 
-const { base, define, outDir, isDeckBuild } = deckBuildOptions(process.env.SHUTTLE_DECK);
+const { base, define, outDir, isDeckBuild, assetsInlineLimit } = deckBuildOptions(
+  process.env.SHUTTLE_DECK,
+);
 
 export default defineConfig({
   plugins: [react(), deckLayoutDevPlugin(), ...(isDeckBuild ? [viteSingleFile()] : [])],
   base,
   define,
-  build: { outDir },
+  build: { outDir, assetsInlineLimit },
   server: {
     // The app's own sidecar writes must not trigger a dev reload
     // mid-session; sidecar changes apply on the next dev-server pass.

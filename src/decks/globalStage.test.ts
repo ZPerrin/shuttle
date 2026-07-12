@@ -4,19 +4,19 @@ import { composeGlobalStage, GLOBAL_DECK_STRIDE, GLOBAL_STAGE_ID } from "./globa
 
 describe("composeGlobalStage", () => {
   it("places every registered deck in its own collapsed horizontal stack", () => {
-    const demo = getDeck("demo")!;
+    const deepTime = getDeck("deep-time")!;
     const instrument = getDeck("instrument")!;
-    const stage = composeGlobalStage([demo, instrument]);
+    const stage = composeGlobalStage([deepTime, instrument]);
 
     expect(stage.id).toBe(GLOBAL_STAGE_ID);
-    expect(stage.scenes).toHaveLength(demo.scenes.length + instrument.scenes.length);
-    expect(stage.scenes.find((scene) => scene.id === "demo-thesis")).toMatchObject({
-      deckId: "demo",
+    expect(stage.scenes).toHaveLength(deepTime.scenes.length + instrument.scenes.length);
+    expect(stage.scenes.find((scene) => scene.id === deepTime.scenes[0].id)).toMatchObject({
+      deckId: "deep-time",
       x: 0,
       y: 0,
     });
-    expect(stage.scenes.find((scene) => scene.id === "demo-model")).toMatchObject({
-      deckId: "demo",
+    expect(stage.scenes.find((scene) => scene.id === deepTime.scenes[1].id)).toMatchObject({
+      deckId: "deep-time",
       x: 28,
       y: 22,
     });
@@ -25,23 +25,23 @@ describe("composeGlobalStage", () => {
       x: 0,
       y: GLOBAL_DECK_STRIDE,
     });
-    expect(stage.route).toEqual([...demo.route, ...instrument.route]);
+    expect(stage.route).toEqual([...deepTime.route, ...instrument.route]);
   });
 
   it("rejects cross-deck scene-id collisions", () => {
-    const demo = getDeck("demo")!;
+    const deepTime = getDeck("deep-time")!;
 
-    expect(() => composeGlobalStage([demo, { ...demo, id: "copy" }])).toThrow(
+    expect(() => composeGlobalStage([deepTime, { ...deepTime, id: "copy" }])).toThrow(
       /global-stage scene ids must be unique/,
     );
   });
 
   it("keeps scenes a deck routes out as orphans instead of re-appending them", () => {
-    const demo = getDeck("demo")!;
+    const deepTime = getDeck("deep-time")!;
     const instrument = getDeck("instrument")!;
-    const stage = composeGlobalStage([{ ...demo, route: demo.route.slice(1) }, instrument]);
+    const stage = composeGlobalStage([{ ...deepTime, route: deepTime.route.slice(1) }, instrument]);
 
-    expect(stage.route).toEqual([...demo.route.slice(1), ...instrument.route]);
-    expect(stage.scenes.map((scene) => scene.id)).toContain(demo.route[0]);
+    expect(stage.route).toEqual([...deepTime.route.slice(1), ...instrument.route]);
+    expect(stage.scenes.map((scene) => scene.id)).toContain(deepTime.route[0]);
   });
 });

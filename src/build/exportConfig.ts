@@ -2,10 +2,16 @@ export type DeckBuildOptions = {
   base: string;
   outDir: string;
   isDeckBuild: boolean;
+  assetsInlineLimit: number;
   define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string };
 };
 
-const FALLBACK_DECK = "demo";
+const FALLBACK_DECK = "deep-time";
+
+// The exported artifact is one self-contained file, so deck builds must fold
+// every imported asset into a data URI instead of emitting sidecar files.
+const INLINE_EVERYTHING = Number.MAX_SAFE_INTEGER;
+const VITE_DEFAULT_INLINE_LIMIT = 4096;
 
 export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions {
   const deck = deckEnv && deckEnv.length > 0 ? deckEnv : undefined;
@@ -14,6 +20,7 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     base: deck ? "./" : "/",
     outDir: deck ? `dist/decks/${deck}` : "dist",
     isDeckBuild: Boolean(deck),
+    assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,
     define: {
       __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
       __SHUTTLE_DECK__: JSON.stringify(deck ?? null),
