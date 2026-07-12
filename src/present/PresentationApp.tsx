@@ -35,6 +35,7 @@ function stopIndexFromHash(hash: string, stops: string[]): number {
 }
 
 export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
+  const shellRef = useRef<HTMLElement>(null);
   const deck = useMemo(
     () => injectedDeck ?? getDeck(EXPORTED_DECK_ID ?? DEFAULT_DECK_ID) ?? getDeck(DEFAULT_DECK_ID)!,
     [injectedDeck],
@@ -56,6 +57,10 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   useEffect(() => {
     document.title = deck.title;
   }, [deck.title]);
+
+  useEffect(() => {
+    shellRef.current?.focus({ preventScroll: true });
+  }, []);
 
   useEffect(() => {
     const sceneId = stops[stopIndex];
@@ -135,7 +140,13 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const scene = scenesById.get(stops[stopIndex]);
 
   return (
-    <main className="presentation-shell" aria-label="Presentation" data-idle={isIdle ? "true" : "false"}>
+    <main
+      ref={shellRef}
+      className="presentation-shell"
+      aria-label="Presentation"
+      data-idle={isIdle ? "true" : "false"}
+      tabIndex={-1}
+    >
       <PresentationStage scene={scene} />
       <nav className="presentation-controls" aria-label="Presentation controls">
         <button
