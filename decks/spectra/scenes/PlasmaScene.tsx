@@ -115,16 +115,29 @@ function compileProgram(gl: WebGLRenderingContext): WebGLProgram | null {
  */
 export function PlasmaScene() {
   const hostRef = useRef<HTMLDivElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reduce = useReducedMotion();
 
   useEffect(() => {
     const host = hostRef.current;
-    const canvas = canvasRef.current;
-    if (!host || !canvas) {
+    if (!host) {
       return;
     }
 
+    // The canvas is minted here, not in JSX: cleanup kills its GL context via
+    // loseContext(), and getContext() on the same element only ever returns
+    // that dead context afterwards — StrictMode's dev re-run (and any future
+    // re-run of this effect) must start from a virgin element. A canvas that
+    // owns a GL context also can never hand out a 2d one, so the fallback
+    // path needs a fresh element too.
+    const mintCanvas = () => {
+      const el = document.createElement("canvas");
+      el.className = "sp-canvas";
+      el.setAttribute("aria-hidden", "true");
+      host.prepend(el);
+      return el;
+    };
+
+    let canvas = mintCanvas();
     let raf = 0;
     let running = false;
     let disposed = false;
@@ -135,9 +148,10 @@ export function PlasmaScene() {
     let cleanupContext: (() => void) | null = null;
 
     const gl = canvas.getContext("webgl") as WebGLRenderingContext | null;
-    const program = gl ? compileProgram(gl) : null;
+    const program = gl && !gl.isContextLost() ? compileProgram(gl) : null;
 
     if (gl && program) {
+      canvas.dataset.renderer = "webgl";
       const buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(
@@ -162,6 +176,14 @@ export function PlasmaScene() {
         gl.getExtension("WEBGL_lose_context")?.loseContext();
       };
     } else {
+      if (gl) {
+        // A context was created but the program failed: retire this canvas
+        // (it can no longer provide a 2d context) and fall back on a new one.
+        gl.getExtension("WEBGL_lose_context")?.loseContext();
+        canvas.remove();
+        canvas = mintCanvas();
+      }
+      canvas.dataset.renderer = "canvas2d";
       const ctx = canvas.getContext("2d");
       if (ctx) {
         renderFrame = () => {
@@ -237,12 +259,12 @@ export function PlasmaScene() {
       observer.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       cleanupContext?.();
+      canvas.remove();
     };
   }, [reduce]);
 
   return (
     <div ref={hostRef} className="spectra-scene spectra-plasma">
-      <canvas ref={canvasRef} className="sp-canvas" aria-hidden="true" />
       <div className="sp-grain" aria-hidden="true" />
       <div className="sp-vignette" aria-hidden="true" />
       <p className="sp-caption sp-caption-light">
