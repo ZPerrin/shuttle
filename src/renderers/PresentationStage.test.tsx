@@ -21,11 +21,7 @@ describe("PresentationStage", () => {
     expect(stage).toHaveAttribute("data-scene-id", scene.id);
     expect(within(stage).getByText(scene.content as string)).toBeInTheDocument();
 
-    // Title, eyebrow, and body are canvas-card chrome; the shipped page shows
-    // none of them.
-    expect(within(stage).queryByText(scene.title)).not.toBeInTheDocument();
-    expect(within(stage).queryByText(scene.eyebrow as string)).not.toBeInTheDocument();
-    expect(within(stage).queryByText(scene.body as string)).not.toBeInTheDocument();
+    // The shipped page carries no canvas-card shell around the content.
     expect(stage.querySelector(".scene")).toBeNull();
   });
 

@@ -4,7 +4,7 @@ export type SummonKind = "create-scene" | "jump";
 
 type SummonSurfaceProps = {
   summon: SummonKind | null;
-  onCreateScene: (title: string) => void;
+  onCreateScene: (text: string) => void;
   onJump: (target: string) => void;
   onDismiss: () => void;
 };
@@ -40,7 +40,7 @@ export function SummonSurface({
     event.preventDefault();
 
     if (summon === "create-scene") {
-      onCreateScene(readFormValue(event.currentTarget, "title"));
+      onCreateScene(readFormValue(event.currentTarget, "text"));
     }
 
     if (summon === "jump") {
@@ -66,8 +66,8 @@ export function SummonSurface({
       <form className="summon-form" onSubmit={handleSubmit}>
         {summon === "create-scene" ? (
           <label className="summon-field">
-            <span>Scene title</span>
-            <input name="title" autoFocus placeholder="Untitled scene" data-testid="scene-title-input" />
+            <span>Scene text</span>
+            <input name="text" autoFocus placeholder="Empty scene" data-testid="scene-text-input" />
           </label>
         ) : null}
 

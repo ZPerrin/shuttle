@@ -8,12 +8,8 @@ export type SceneDefinition = {
   y: number;
   width: number;
   height: number;
-  title: string;
   /** Search-only copy for content rendered inside custom scene components. */
   searchText?: string;
-  eyebrow?: ReactNode;
-  body?: ReactNode;
-  accent?: ReactNode;
   content?: ReactNode;
 };
 

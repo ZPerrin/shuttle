@@ -38,7 +38,7 @@ type CreateSceneOptions = {
   existingScenes: SceneDefinition[];
   viewport: ViewportState;
   attentionPoint: Point;
-  title: string;
+  text: string;
 };
 
 type FrameViewportOptions = {
@@ -127,10 +127,10 @@ function titleCase(input: string): string {
 }
 
 export function frameLabelForScene(
-  scene: Pick<SceneDefinition, "title">,
+  scene: Pick<SceneDefinition, "id">,
   frameNumber: number,
 ): string {
-  return `${titleCase(scene.title)} frame ${numberCode(frameNumber)}`;
+  return `${titleCase(scene.id)} frame ${numberCode(frameNumber)}`;
 }
 
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
@@ -144,7 +144,7 @@ export function createSceneAtAttention({
   existingScenes,
   viewport,
   attentionPoint,
-  title,
+  text,
 }: CreateSceneOptions): { scene: SceneDefinition; cameraTarget: CameraTarget } {
   const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
   const sceneNumber = existingScenes.length + 1;
@@ -157,10 +157,7 @@ export function createSceneAtAttention({
       y: center.y - CANVAS_SLIDE_SIZE.height / 2,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      title: title.trim() || `Scene ${numberCode(sceneNumber)}`,
-      eyebrow: "New scene",
-      body: "A canvas-native scene created at the current attention point.",
-      content: "Frame it, route it, or jump back to it from the canvas address.",
+      content: text.trim() || `Scene ${numberCode(sceneNumber)}`,
     },
     cameraTarget: {
       id,

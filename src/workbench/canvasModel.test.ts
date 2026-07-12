@@ -34,7 +34,6 @@ const originScene: SceneDefinition = {
   y: 0,
   width: 960,
   height: 540,
-  title: "Origin",
 };
 
 describe("canvasModel", () => {
@@ -52,7 +51,7 @@ describe("canvasModel", () => {
       existingScenes: [originScene],
       viewport: { x: -100, y: 50, scale: 2 },
       attentionPoint: { x: 500, y: 300 },
-      title: "Sketch camera control",
+      text: "Sketch camera control",
     });
 
     expect(result.scene).not.toHaveProperty("kind");
@@ -62,8 +61,7 @@ describe("canvasModel", () => {
       y: -145,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      title: "Sketch camera control",
-      eyebrow: "New scene",
+      content: "Sketch camera control",
     });
     expect(result.cameraTarget).toEqual({
       id: "scene-002",
@@ -130,7 +128,6 @@ describe("canvasModel", () => {
       y: 120,
       width: 720,
       height: 420,
-      title: "Annotation",
     };
 
     expect(
@@ -162,7 +159,6 @@ describe("canvasModel", () => {
           y: 80,
           width: 720,
           height: 420,
-          title: "Annotation",
         },
       ],
       anchor: { x: 100, y: 200 },
@@ -177,8 +173,8 @@ describe("canvasModel", () => {
   it("can stack scenes with the focused slide projected as the top card", () => {
     const scenes: SceneDefinition[] = [
       originScene,
-      { ...originScene, id: "annotation", title: "Annotation" },
-      { ...originScene, id: "media", title: "Media" },
+      { ...originScene, id: "annotation" },
+      { ...originScene, id: "media" },
     ];
     const stackedScenes = arrangeScenesAsDeckStack({
       scenes,
@@ -200,7 +196,7 @@ describe("canvasModel", () => {
 
   it("unstacks scenes into a horizontal deck row with canonical slide sizing", () => {
     const unstackedScenes = arrangeScenesAsDeckRow({
-      scenes: [originScene, { ...originScene, id: "data", title: "Data" }],
+      scenes: [originScene, { ...originScene, id: "data" }],
       origin: { x: -480, y: -270 },
     });
 
@@ -364,7 +360,7 @@ describe("route order operations", () => {
 
 describe("slot model", () => {
   function slotScene(id: string, x: number, y: number): SceneDefinition {
-    return { id, x, y, width: 960, height: 540, title: `${id} scene` };
+    return { id, x, y, width: 960, height: 540 };
   }
 
   const scenes = [slotScene("a", 0, 0), slotScene("b", 1200, 120), slotScene("c", 2400, 0)];

@@ -16,7 +16,7 @@ describe("SummonSurface", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("submits a create scene title from a real form field", () => {
+  it("submits create-scene text from a real form field", () => {
     const onCreateScene = vi.fn();
 
     render(
@@ -28,7 +28,7 @@ describe("SummonSurface", () => {
       />,
     );
 
-    fireEvent.change(screen.getByLabelText("Scene title"), {
+    fireEvent.change(screen.getByLabelText("Scene text"), {
       target: { value: "Camera notes" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Create scene" }));

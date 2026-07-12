@@ -505,15 +505,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
       return {
         sceneId: scene.id,
-        title: scene.title,
+        title: scene.id,
         deckId: sourceDeck?.id ?? scene.deckId ?? activeDeck.id,
         deckTitle: sourceDeck?.title ?? activeDeck.title,
         slideIndex: sourceIndex >= 0 ? sourceIndex : 0,
         slideTotal: sourceScenes.length,
         searchableText: [
-          searchableText(scene.eyebrow),
-          searchableText(scene.body),
-          searchableText(scene.accent),
           searchableText(scene.content),
           scene.searchText,
         ].join(" "),
@@ -844,12 +841,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   );
 
   const createScene = useCallback(
-    (title: string) => {
+    (text: string) => {
       const { scene, cameraTarget } = createSceneAtAttention({
         existingScenes: scenes,
         viewport,
         attentionPoint: attentionPointRef.current,
-        title,
+        text,
       });
 
       setScenes((current) => [...current, scene]);
