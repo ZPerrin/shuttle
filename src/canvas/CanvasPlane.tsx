@@ -11,7 +11,6 @@ import {
   previewDeckOrder,
   reseatScenesForOrder,
   routeSlotsForScenes,
-  scaleBandForScale,
   type CameraFrame,
   type DeckLayoutMode,
   type RouteSlot,
@@ -78,7 +77,6 @@ export function CanvasPlane({
   onSceneReposition,
 }: CanvasPlaneProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
-  const scaleBand = scaleBandForScale(viewport.scale);
   const hasComposedDecks = scenes.some((scene) => scene.deckId);
   const routedSceneIds = useMemo(() => {
     const framesById = new Map(frames.map((frame) => [frame.id, frame]));
@@ -112,11 +110,6 @@ export function CanvasPlane({
 
     return expandedDeckId === scene.deckId ? "unstacked" : "stack";
   }
-
-  // Card-level review belongs to the zoomed-out map. Collapsed stacks can be
-  // opened there, while spatial dragging remains reserved for expanded cards.
-  const isMapScale = scaleBand === "world" || scaleBand === "map";
-  const isDragEnabled = isMapScale;
 
   /**
    * Where a drag would land, from geometry alone: within the tether a routed
@@ -174,7 +167,7 @@ export function CanvasPlane({
   const sceneDrag = useSceneDrag({
     scenes,
     viewport,
-    isEnabled: isDragEnabled,
+    isEnabled: true,
     onDrop: (sceneId, position) => {
       if (layoutModeForScene(sceneId) === "stack") {
         onSceneReposition?.(sceneId, position);

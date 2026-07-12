@@ -757,15 +757,6 @@ describe("App canvas-native controls", () => {
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
   });
 
-  it("exposes the scale band so ribbon ink can fade at detail zoom", () => {
-    render(<App deck={workbenchDeck} />);
-
-    expect(screen.getByRole("main", { name: "Shuttle workbench" })).toHaveAttribute(
-      "data-scale-band",
-      "focus",
-    );
-  });
-
   it("drags a card between two others to reorder and re-seat the deck", () => {
     window.history.replaceState(
       null,
@@ -823,30 +814,6 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin-frame-001");
   });
 
-  it("keeps card presses as pans when zoomed in past the map band", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=1",
-    );
-    render(<App deck={workbenchDeck} />);
-
-    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
-    const originNode = screen.getByTestId("scene-node-origin");
-    const beforeCamera = canvasPlane.style.transform;
-
-    fireEvent.pointerDown(originNode, { pointerId: 1, clientX: 200, clientY: 200 });
-    fireEvent.pointerMove(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
-    fireEvent.pointerUp(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
-
-    // The press panned the camera; the card kept its canvas position.
-    expect(canvasPlane.style.transform).not.toBe(beforeCamera);
-    expect(originNode).toHaveStyle({ transform: "translate3d(0px, 0px, 0)" });
-    expect(
-      document.querySelector('[data-edge-from="origin"][data-edge-to="annotation"]'),
-    ).not.toBeNull();
-  });
-
   it("keeps a frameless scene out of the chain even when dropped beside it", () => {
     window.history.replaceState(
       null,
@@ -859,11 +826,10 @@ describe("App canvas-native controls", () => {
     fireEvent.change(screen.getByLabelText("Scene title"), { target: { value: "Loose note" } });
     fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
-    // Creation focused the camera; zoom back out to the map band to drag.
+    // Creation focused the camera; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
-    expect(readout).toHaveTextContent("Bandmap");
 
     const looseNode = screen.getByTestId("scene-node-scene-006");
     const before = looseNode.style.transform;

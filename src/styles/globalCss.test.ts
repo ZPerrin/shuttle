@@ -58,8 +58,7 @@ describe("global canvas CSS", () => {
     expect(graphBlock).toContain("pointer-events: none;");
   });
 
-  it("fades the route graph at detail zoom and drifts its dashes", () => {
-    expect(css).toContain('[data-scale-band="detail"] .route-graph');
+  it("drifts the route graph dashes", () => {
     expect(css).toContain("@keyframes route-flow");
     expect(blockFor(".route-graph {")).toContain("animation: route-flow 25s linear infinite;");
     expect(blockFor(".route-graph-edge {")).toContain(

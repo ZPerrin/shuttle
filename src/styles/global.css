@@ -145,11 +145,6 @@ select {
   transition: opacity 400ms ease;
 }
 
-/* At detail zoom the scene interior is the subject; wayfinding ink recedes. */
-.app-shell[data-scale-band="detail"] .route-graph {
-  opacity: 0.15;
-}
-
 .route-graph-edge {
   fill: none;
   stroke: rgba(41, 98, 255, 0.38);

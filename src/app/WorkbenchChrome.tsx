@@ -1,5 +1,5 @@
 import type { ViewportState } from "../canvas/viewport";
-import type { DeckLayoutMode, ScaleBand } from "../workbench/canvasModel";
+import type { DeckLayoutMode } from "../workbench/canvasModel";
 
 type WorkbenchChromeProps = {
   isVisible: boolean;
@@ -16,7 +16,6 @@ type WorkbenchChromeProps = {
   routeIndex: number;
   routeTotal: number;
   deckLayoutMode?: DeckLayoutMode;
-  scaleBand: ScaleBand;
   viewport: ViewportState;
   persistStatus?: "off" | "on" | "error";
 };
@@ -40,7 +39,6 @@ export function WorkbenchChrome({
   routeIndex,
   routeTotal,
   deckLayoutMode = "free",
-  scaleBand,
   viewport,
   persistStatus = "off",
 }: WorkbenchChromeProps) {
@@ -120,10 +118,6 @@ export function WorkbenchChrome({
         <div className="workbench-stat">
           <dt>Scale</dt>
           <dd>{roundScale(viewport.scale)}</dd>
-        </div>
-        <div className="workbench-stat">
-          <dt>Band</dt>
-          <dd>{scaleBand}</dd>
         </div>
         <div className="workbench-stat">
           <dt>Persist</dt>

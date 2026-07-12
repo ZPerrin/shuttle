@@ -1,6 +1,6 @@
 ---
 kind: spec
-status: approved
+status: hardened
 updated: 2026-07-11
 ---
 # Single-file deck export design

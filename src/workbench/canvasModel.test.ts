@@ -23,7 +23,6 @@ import {
   reseatScenesForOrder,
   routeIndexAfterRemoval,
   routeSlotsForScenes,
-  scaleBandForScale,
   sceneAtScreenPoint,
   screenPointToCanvasPoint,
   viewportForSceneAtScale,
@@ -290,13 +289,6 @@ describe("canvasModel", () => {
       y: 270,
       scale: 0.5714,
     });
-  });
-
-  it("names scale bands from the current zoom level", () => {
-    expect(scaleBandForScale(0.25)).toBe("world");
-    expect(scaleBandForScale(0.55)).toBe("map");
-    expect(scaleBandForScale(1)).toBe("focus");
-    expect(scaleBandForScale(2.25)).toBe("detail");
   });
 
   it("parses a URL-oriented canvas address", () => {

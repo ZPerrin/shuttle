@@ -14,7 +14,7 @@ updated: 2026-07-11
   route stop (`--inline` is gone — single-file is the only flavor). Open
   question deferred: video assets in artifacts.
 - Zoom-aware rendering beyond collapsed-deck elision.
-  - Survey: scale bands (`world`/`map`/`focus`/`detail`) exist and drive drag gating plus one CSS rule (route-graph fade at detail), but content LOD is layout-state driven only — buried stack cards skip React content entirely while every visible scene renders its full live component at all scales.
+  - Survey: the scale-band system (`world`/`map`/`focus`/`detail`) is gone — it only gated dragging (a gate that caused more bugs than it prevented) and faded the route graph at detail zoom. The app now has two modes: the canvas (drag works at every zoom) and the fullscreen stage. Content LOD, if it comes, keys off raw zoom level; today buried stack cards skip React content entirely while every visible scene renders its full live component at all scales.
 
 ## Ideas
 
