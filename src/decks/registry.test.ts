@@ -20,6 +20,7 @@ describe("deck registry", () => {
       "deep-time",
       "instrument",
       "payload",
+      "service-overview",
       "spectra",
       "springs",
     ]);

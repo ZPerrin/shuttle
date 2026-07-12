@@ -13,7 +13,9 @@ gitignored `deck.layout.json` written back through the dev server — never auth
 The shipped decks are the product's own argument, each from a different angle:
 `deep-time` (narrative data story, the default deck), `clockwork` (SVG kinematics drawn
 from math), `springs` (motion/react on its own body), `spectra` (pure visual play),
-`payload` (binary cargo riding the exported artifact), and `instrument` (playable rooms).
+`payload` (binary cargo riding the exported artifact), `instrument` (playable rooms),
+and `service-overview` (a zoomable whiteboard map with light/dark themes and clickable
+evidence carousels).
 
 ## Authoring conventions
 
@@ -27,6 +29,9 @@ from math), `springs` (motion/react on its own body), `spectra` (pure visual pla
   flex/grid) so both read as intentional.
 - Scope all CSS under deck-prefixed class names or `[data-scene-id^="<deck>-"]`; never
   restyle `.scene`, `.presentation-stage`, or global tokens.
+- Treat a deck rename as one identifier retirement: search the old id first, then move
+  the folder/meta id, scene ids, content-shape tests, registry expectations, and CSS
+  namespace together before running the full gate.
 - Interactive controls must not fight canvas gestures: stop propagation on pointerdown
   and click (each deck keeps a small `scenes/interaction.ts`); draggables capture the
   pointer. Pointer-tracking surfaces track without capturing.
