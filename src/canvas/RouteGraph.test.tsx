@@ -111,6 +111,56 @@ describe("RouteGraph motion", () => {
     expect(document.querySelector(edgeSelector("b", "a"))).not.toBeNull();
   });
 
+  it("keeps edge pairing on the new route order even when rAF stalls (never flushed)", () => {
+    const initial = [node("a", 0, 0), node("b", 1280, 0), node("c", 2560, 0)];
+    const { rerender } = render(<RouteGraph nodes={initial} scale={1} />);
+
+    // Route reorder after reseating: b and a swap seats, c stays put.
+    rerender(
+      <RouteGraph
+        nodes={[node("b", 0, 0), node("a", 1280, 0), node("c", 2560, 0)]}
+        scale={1}
+      />,
+    );
+
+    // rAF callbacks were queued (frameQueue is non-empty) but deliberately
+    // never flushed here, simulating a stalled tween (hidden/occluded window).
+    expect(document.querySelector(edgeSelector("b", "a"))).not.toBeNull();
+    expect(document.querySelector(edgeSelector("a", "c"))).not.toBeNull();
+    expect(document.querySelector(edgeSelector("a", "b"))).toBeNull();
+    expect(document.querySelector(edgeSelector("b", "c"))).toBeNull();
+  });
+
+  it("updates edge geometry immediately when the document is hidden, without waiting for rAF", () => {
+    const visibilitySpy = vi
+      .spyOn(document, "visibilityState", "get")
+      .mockReturnValue("hidden");
+
+    const movedChain = [node("a", 0, 0), node("b", 1280, 0), node("c", 2560, 0)];
+    const { rerender } = render(<RouteGraph nodes={chain} scale={1} />);
+
+    // Same membership, coordinates change (b moves from x=1200 to x=1280).
+    rerender(<RouteGraph nodes={movedChain} scale={1} />);
+
+    // A hidden document must skip the tween entirely: no rAF scheduled.
+    expect(frameQueue).toHaveLength(0);
+
+    const ab = document.querySelector(edgeSelector("a", "b"));
+    const d = ab?.getAttribute("d") ?? "";
+
+    // A fresh mount at the moved coordinates paints instantly (no prior
+    // state to tween from), so its geometry is ground truth for "already at
+    // the new position." The hidden-document path must match it exactly,
+    // proving it snapped straight there instead of leaving a stale tween.
+    const { container: freshContainer } = render(<RouteGraph nodes={movedChain} scale={1} />);
+    const freshD = freshContainer.querySelector(edgeSelector("a", "b"))?.getAttribute("d") ?? "";
+
+    expect(d).toBe(freshD);
+    expect(d).not.toBe("");
+
+    visibilitySpy.mockRestore();
+  });
+
   it("bursts on chain membership change, once, then cleans up", () => {
     const { rerender } = render(<RouteGraph nodes={chain} scale={1} />);
 

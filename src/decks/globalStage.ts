@@ -49,9 +49,9 @@ export function composeGlobalStage(decks: Deck[]): Deck {
       y: scene.y + scene.height / 2,
       scale: 1,
     })),
-    route: [
-      ...route.filter((sceneId) => scenesById.has(sceneId)),
-      ...scenes.map((scene) => scene.id).filter((sceneId) => !route.includes(sceneId)),
-    ],
+    // Route membership is deck-authored (and sidecar-merged upstream):
+    // scenes a deck leaves off its route stay orphans on the composed stage
+    // instead of being re-appended as trailing stops.
+    route: route.filter((sceneId) => scenesById.has(sceneId)),
   };
 }

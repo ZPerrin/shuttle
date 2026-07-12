@@ -1,7 +1,17 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
+
+const writeBackMocks = vi.hoisted(() => ({
+  initWriteBack: vi.fn(async (): Promise<boolean> => false),
+  isWriteBackConnected: vi.fn((): boolean => false),
+  persistDeckLayout: vi.fn(),
+  getWriteBackStatus: vi.fn((): "off" | "on" | "error" => "off"),
+  subscribeWriteBackStatus: vi.fn(() => () => {}),
+}));
+
+vi.mock("./persistence/deckWriteBack", () => writeBackMocks);
 
 function readTransformDelta(before: string, after: string) {
   const read = (transform: string) => {
@@ -33,6 +43,11 @@ describe("App canvas-native controls", () => {
           dispatchEvent: vi.fn(() => false),
         }) as unknown as MediaQueryList,
     );
+    writeBackMocks.initWriteBack.mockResolvedValue(false);
+    writeBackMocks.isWriteBackConnected.mockReturnValue(false);
+    writeBackMocks.getWriteBackStatus.mockReturnValue("off");
+    writeBackMocks.persistDeckLayout.mockClear();
+    writeBackMocks.initWriteBack.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -742,15 +757,6 @@ describe("App canvas-native controls", () => {
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
   });
 
-  it("exposes the scale band so ribbon ink can fade at detail zoom", () => {
-    render(<App deck={workbenchDeck} />);
-
-    expect(screen.getByRole("main", { name: "Shuttle workbench" })).toHaveAttribute(
-      "data-scale-band",
-      "focus",
-    );
-  });
-
   it("drags a card between two others to reorder and re-seat the deck", () => {
     window.history.replaceState(
       null,
@@ -808,30 +814,6 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin-frame-001");
   });
 
-  it("keeps card presses as pans when zoomed in past the map band", () => {
-    window.history.replaceState(
-      null,
-      "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=1",
-    );
-    render(<App deck={workbenchDeck} />);
-
-    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
-    const originNode = screen.getByTestId("scene-node-origin");
-    const beforeCamera = canvasPlane.style.transform;
-
-    fireEvent.pointerDown(originNode, { pointerId: 1, clientX: 200, clientY: 200 });
-    fireEvent.pointerMove(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
-    fireEvent.pointerUp(originNode, { pointerId: 1, clientX: 400, clientY: 200 });
-
-    // The press panned the camera; the card kept its canvas position.
-    expect(canvasPlane.style.transform).not.toBe(beforeCamera);
-    expect(originNode).toHaveStyle({ transform: "translate3d(0px, 0px, 0)" });
-    expect(
-      document.querySelector('[data-edge-from="origin"][data-edge-to="annotation"]'),
-    ).not.toBeNull();
-  });
-
   it("keeps a frameless scene out of the chain even when dropped beside it", () => {
     window.history.replaceState(
       null,
@@ -844,11 +826,10 @@ describe("App canvas-native controls", () => {
     fireEvent.change(screen.getByLabelText("Scene title"), { target: { value: "Loose note" } });
     fireEvent.click(screen.getByRole("button", { name: "Create scene" }));
 
-    // Creation focused the camera; zoom back out to the map band to drag.
+    // Creation focused the camera; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
-    expect(readout).toHaveTextContent("Bandmap");
 
     const looseNode = screen.getByTestId("scene-node-scene-006");
     const before = looseNode.style.transform;
@@ -972,5 +953,73 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "-" });
     expect(readout).toHaveTextContent("Scale0.5");
+  });
+
+  it("loads scenes missing from the deck route as framed orphans off the chain", () => {
+    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
+    expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
+    expect(document.querySelector('[data-edge-to="custom"]')).toBeNull();
+  });
+
+  it("persists the deck's layout when a bracket key reorders the route while connected", () => {
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+
+    render(<App deck={workbenchDeck} />);
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("workbench", {
+      version: 1,
+      route: ["annotation", "origin", "data", "media", "custom"],
+    });
+  });
+
+  it("writes nothing when no decks folder is connected", () => {
+    render(<App deck={workbenchDeck} />);
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
+  });
+
+  it("auto-connects at boot and persists only the edited deck", async () => {
+    writeBackMocks.initWriteBack.mockResolvedValue(true);
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+
+    render(<App />);
+
+    await waitFor(() => expect(writeBackMocks.initWriteBack).toHaveBeenCalled());
+    // Let the post-probe baseline seeding settle.
+    await act(async () => {});
+
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("demo", {
+      version: 1,
+      route: ["demo-model", "demo-thesis", "demo-data", "demo-tokens", "demo-field"],
+    });
+  });
+
+  it("surfaces write-back status through the persist chip", () => {
+    writeBackMocks.getWriteBackStatus.mockReturnValue("on");
+
+    render(<App deck={workbenchDeck} />);
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
+  });
+
+  it("quiets the stop commands while an orphan frame is focused", () => {
+    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
+
+    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    // Focus the orphan: its frame exists but sits off the route, so the
+    // indexed stop the bracket keys would act on is off-screen.
+    fireEvent.click(screen.getByTestId("scene-node-custom"));
+    fireEvent.keyDown(window, { key: "]" });
+
+    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
   });
 });

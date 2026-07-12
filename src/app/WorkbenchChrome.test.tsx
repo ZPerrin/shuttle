@@ -22,7 +22,6 @@ describe("WorkbenchChrome", () => {
         activeFrameId="origin-frame-001"
         routeIndex={0}
         routeTotal={3}
-        scaleBand="focus"
         viewport={{ x: -120.4, y: 45.6, scale: 0.85 }}
       />,
     );
@@ -39,7 +38,6 @@ describe("WorkbenchChrome", () => {
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("origin");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("origin-frame-001");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("1/3");
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("focus");
     expect(screen.getByTestId("canvas-state-readout")).not.toHaveTextContent("Motion");
     expect(screen.getByText("-120")).toBeInTheDocument();
     expect(screen.getByText("46")).toBeInTheDocument();
@@ -57,11 +55,41 @@ describe("WorkbenchChrome", () => {
         activeSceneId="origin"
         routeIndex={0}
         routeTotal={0}
-        scaleBand="map"
         viewport={{ x: 0, y: 0, scale: 1 }}
       />,
     );
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("shows write-back state in the persist chip", () => {
+    render(
+      <WorkbenchChrome
+        isVisible
+        presentationId="self-demo"
+        activeSceneId="origin"
+        routeIndex={0}
+        routeTotal={0}
+        viewport={{ x: 0, y: 0, scale: 1 }}
+        persistStatus="error"
+      />,
+    );
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persisterror");
+  });
+
+  it("defaults the persist chip to off", () => {
+    render(
+      <WorkbenchChrome
+        isVisible
+        presentationId="self-demo"
+        activeSceneId="origin"
+        routeIndex={0}
+        routeTotal={0}
+        viewport={{ x: 0, y: 0, scale: 1 }}
+      />,
+    );
+
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persistoff");
   });
 });

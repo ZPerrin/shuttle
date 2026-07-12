@@ -35,4 +35,13 @@ describe("composeGlobalStage", () => {
       /global-stage scene ids must be unique/,
     );
   });
+
+  it("keeps scenes a deck routes out as orphans instead of re-appending them", () => {
+    const demo = getDeck("demo")!;
+    const instrument = getDeck("instrument")!;
+    const stage = composeGlobalStage([{ ...demo, route: demo.route.slice(1) }, instrument]);
+
+    expect(stage.route).toEqual([...demo.route.slice(1), ...instrument.route]);
+    expect(stage.scenes.map((scene) => scene.id)).toContain(demo.route[0]);
+  });
 });

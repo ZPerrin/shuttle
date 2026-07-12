@@ -9,11 +9,10 @@ updated: 2026-07-11
 
 Deck edits made in the app — route reorder, orphaning, splice-back, `[` / `]`
 — currently live only in React state and evaporate on reload. This slice
-persists them into the deck folder via the File System Access API, so the
-deck folder remains the single shareable artifact and the app remains a
-compositional viewer over `decks/`.
+persists them into the deck folder, so the deck folder remains the single
+shareable artifact and the app remains a compositional viewer over `decks/`.
 
-Two decisions anchor the design, per operator direction:
+Three decisions anchor the design, per operator direction:
 
 - **The deck folder is the artifact; the composition is algorithmic.** No
   stage-level persistence file. The global stage keeps deriving its
@@ -21,6 +20,12 @@ Two decisions anchor the design, per operator direction:
 - **Authored `index.ts` stays a program.** UI edits land in a UI-owned
   sidecar that the loader merges over authored structure; deleting the
   sidecar reverts the deck to its authored layout.
+- **The dev server is the workbench, and it owns the disk.** Persistence is
+  automatic whenever the app is served by the Shuttle dev server: no connect
+  step, no permission prompt, no browser gate. A first revision used the
+  File System Access API (picker, per-session grant, Chromium-only); the
+  operator superseded it the same day — that ceremony belongs to hosted
+  viewers, not to a local workbench whose server already owns the files.
 
 This is the write-back slice deferred by
 [2026-07-08-chain-graph-orphaning-design.md](2026-07-08-chain-graph-orphaning-design.md).
@@ -29,7 +34,7 @@ consumes what this one persists.
 
 ## The sidecar
 
-`decks/<id>/deck.layout.json`, written only by the app:
+`decks/<id>/deck.layout.json`, written only by the app (via the dev server):
 
 ```json
 {
@@ -54,13 +59,13 @@ coordinates).
 
 ## Merge semantics
 
-`buildDecks()` in `src/decks/registry.ts` gains a third eager glob for
+`buildDecks()` in `src/decks/registry.ts` takes a third eager glob for
 `decks/*/deck.layout.json` and merges each sidecar over its authored deck:
 
 - `route`: replaces the authored route after filtering to scene ids that
   exist in the deck (stale ids from deleted scenes drop silently).
 - `scenes`: per-id `x`/`y` override onto the authored scene definitions.
-- Malformed JSON or wrong version: warn and fall back to authored values.
+- Malformed shape or wrong version: warn and fall back to authored values.
 
 Merging happens once at registry build, so every consumer — global stage,
 single-deck view, export — sees the persisted structure with no further
@@ -86,88 +91,106 @@ edits back into deck vocabulary by context:
 - Orphan drop positions on the global stage are ephemeral; orphan-ness
   itself persists via route membership.
 
-## Connection and write path
+## Write path: the dev-server endpoint
 
-New module `src/persistence/deckWriteBack.ts` owns all FSA contact:
+A dev-only Vite plugin (`src/build/deckLayoutDevPlugin.ts`, registered in
+`vite.config.ts`, `apply: "serve"`) owns all disk contact:
 
-- **Connect** — a command-palette entry ("Connect decks folder") calls
-  `showDirectoryPicker({ mode: "readwrite" })`. The picked directory must
-  contain the deck folders (validated by probing for `<deckId>/deck.meta.json`);
-  otherwise the connection is rejected with a warning. The handle lives in
-  memory for the session — no IndexedDB handle persistence in v1
-  (reconnecting is one command).
-- **Write** — `persistDeckLayout(deckId, layout)` resolves
-  `decks/<id>/deck.layout.json` (`create: true`) and writes pretty-printed
-  JSON. Writes are debounced (~500 ms per deck) and serialized so a drag
-  burst produces one write.
-- **Trigger** — the existing single commit path in `App` fans out here:
-  `applyRouteFrameOrder`, `orphanScene`, `insertScene`, `removeRouteStop`,
-  and `appendCurrentFrameToRoute` each mark their deck dirty after
-  committing state. Not connected → no-op; the app behaves exactly as today.
-- **Serialization** — a pure `serializeDeckLayout({ deck, scenes,
-  routeFrameIds, frames })` computes the sidecar object; the FSA module only
-  moves bytes.
-
-Feature detection: no `showDirectoryPicker` (Firefox, Safari) → the palette
-command does not register. Chromium is the authoring environment; viewing
-remains universal.
+- **Endpoint** — `GET /__shuttle/deck-layout` answers `{ "enabled": true }`
+  as the capability probe; `POST /__shuttle/deck-layout` with
+  `{ deckId, layout }` writes `decks/<deckId>/deck.layout.json`
+  (pretty-printed, trailing newline).
+- **Validation** — `deckId` must match `^[a-z0-9][a-z0-9-]*$` (no path
+  traversal) and resolve to an existing `decks/<id>/deck.meta.json`; the
+  layout body must be shape-valid (`version: 1`, string-array `route`).
+  Anything else is rejected; the server never scaffolds deck folders.
+- **Auto-connect** — the app probes the endpoint once at boot
+  (`initWriteBack()`); present means persistence is `on` from the first
+  frame, in every browser. Absent (static build, `vite preview`, hosted
+  viewer) means the app is view-only and behaves exactly as before
+  write-back existed.
+- **Client transport** — `src/persistence/deckWriteBack.ts` keeps the same
+  queueing semantics in front of `fetch`: `persistDeckLayout(deckId,
+  layout)` debounces ~500 ms per deck, serializes flushes on one promise
+  chain, guards against dropping a layout queued during an in-flight write,
+  and retries failed writes on the next commit.
+- **Trigger** — every route commit in `App` (`applyRouteFrameOrder`,
+  `applyDeckOrder`, `orphanScene`, `insertScene`, `removeRouteStop`,
+  `appendCurrentFrameToRoute`) fans into one `syncDeckLayouts`, which
+  serializes each deck and hands changed layouts to the writer. A baseline
+  captured at probe time means unedited decks never gain sidecar files.
+- **Serialization** — the pure `serializeDeckLayout({ deck, frames,
+  routeFrameIds })` computes the sidecar object; the transport only moves
+  bytes.
 
 ## Dev-server behavior
 
-The registry's eager glob makes Vite watch sidecar files, so the app's own
-write would trigger a full dev reload mid-session. `vite.config.ts` adds
-`server.watch.ignored: ["**/deck.layout.json"]`: self-inflicted reload storms
-disappear, and sidecar changes (the app's own, or external edits) apply on
-the next manual reload. Because the sidecar always equals the state the app
-just committed, that reload is idempotent.
+Two cooperating rules keep the loop live without reload storms:
+
+- `server.watch.ignored: ["**/deck.layout.json"]` — the app's own writes
+  never trigger a dev reload mid-session.
+- After each write the plugin quietly invalidates the sidecar's module and
+  the registry glob owner in Vite's module graph (no HMR broadcast), so the
+  **next** page load — a manual refresh, or the full reload Vite issues when
+  authored `index.ts` changes — re-reads the fresh composition.
+
+Together: editing a slide's source hot-reloads the page as today, and the
+reload comes back with the latest persisted composition. Restarting the dev
+server does the same. The live session never reloads because of its own
+writes.
 
 ## Error handling and edge cases
 
-- Permission revoked mid-session or write failure: console warning, the deck
-  stays dirty, and the next commit retries. No modal interruptions.
-- Deck folder missing inside the connected directory (new deck added after
-  connect): `getDirectoryHandle` without `create`; a miss warns and skips —
-  the app never scaffolds deck folders.
+- Endpoint write failure (server stopped, disk error): console warning, the
+  deck stays dirty, the `Persist` chip shows `error`, and the next commit
+  retries. No modal interruptions.
+- Unknown deck id (deck added after boot, or a folder deleted on disk): the
+  server answers 404; the client warns and drops that layout — the app never
+  scaffolds deck folders.
 - Empty route (last stop orphaned) persists as `"route": []` — an explicit
   authored-route override, distinct from a missing sidecar.
 - A sidecar for a deck that no longer exists is simply never read.
 - Readout: the workbench chrome shows a small `Persist` chip
-  (`off` / `on` / `error`) so write-back state is visible on the canvas
-  without new chrome surfaces.
+  (`off` / `on` / `error`); `on` is the normal dev-session state from boot.
 
 ## Module boundaries
 
-- `src/persistence/deckWriteBack.ts` — FSA handles, validation, debounced
-  writer, connection state. No React, no deck knowledge beyond ids.
+- `src/build/deckLayoutDevPlugin.ts` — dev-only Vite plugin: endpoint,
+  validation, disk writes, module-graph refresh. Node-side; no React.
+- `src/persistence/deckWriteBack.ts` — client transport: probe, debounced
+  queue, retry, connection/status state. No React, no deck knowledge beyond
+  ids, no filesystem.
 - `src/workbench/deckLayout.ts` — `serializeDeckLayout` and
-  `applyDeckLayout` (merge), both pure; no FSA, no React.
+  `applyDeckLayout` (merge), both pure; no transport, no React.
 - `src/decks/registry.ts` — sidecar glob + merge at build.
-- `App.tsx` — marks decks dirty on the existing commit handlers; owns the
-  connect command and the readout chip state.
+- `App.tsx` — probes at mount, marks decks dirty on the existing commit
+  handlers, owns the readout chip state.
 
 ## Testing
 
 TDD; gate `npx tsc -b && npx vitest run`:
 
-- `deckLayout.test.ts` — `serializeDeckLayout` (route mapping from frame ids,
-  per-deck filtering on a composed route, multi-frame collapse, orphan
-  membership, route-only output); `applyDeckLayout` (route replacement,
-  stale-id filtering, position overrides from hand-authored sidecars,
-  malformed/versioned fallbacks).
-- `registry.test.ts` — a fixture sidecar reorders and orphans a fixture
-  deck's scenes; malformed sidecar falls back to authored.
-- `deckWriteBack.test.ts` — mocked FSA handles (jsdom has none): connect
-  validation accepts a decks dir and rejects others; writes debounce and
-  serialize; failure marks error state and retries on next commit.
-- `App.test.tsx` — with a stubbed writer connected, a bracket-key reorder
-  produces one persisted layout whose route matches the new order; when not
-  connected, no writes occur.
+- `deckLayout.test.ts` — serialization (route mapping, per-deck filtering,
+  multi-frame collapse, orphan membership, empty route) and merge (route
+  replacement, stale-id filtering, position overrides, version fallbacks).
+- `registry.test.ts` — fixture sidecars reorder/orphan a fixture deck;
+  malformed sidecar falls back to authored.
+- `deckLayoutDevPlugin.test.ts` — node-env: deck-id validation rejects
+  traversal and unknown decks; shape validation; a valid write lands
+  pretty-printed JSON in a temp decks root.
+- `deckWriteBack.test.ts` — mocked `fetch`: probe drives status; writes
+  debounce and serialize; in-flight-write races keep newer layouts; failures
+  mark error and retry; 404 warns and drops.
+- `App.test.tsx` — with the transport mocked as enabled, a bracket-key
+  reorder persists one layout for the edited deck only; disabled transport
+  writes nothing; the chip surfaces status.
 
 ## Out of scope
 
 - The `--inline` single-file export and stage-first boot (next slice).
 - Camera-target editing (nothing in the UI edits them).
 - Stage-level/global composition persistence (deliberately never).
-- IndexedDB handle persistence across sessions.
+- Any browser-side filesystem access (File System Access API) — superseded;
+  hosted-viewer persistence, if ever wanted, is a future slice.
 - Writing authored `index.ts` or scaffolding new deck folders from the app.
 - Image/video asset strategy for the export artifact (next slice's spec).

@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { DEFAULT_DECK_ID, deckCatalog, getDeck, resolveActiveDeckId } from "./registry";
+import { describe, expect, it, vi } from "vitest";
+import {
+  buildDecks,
+  DEFAULT_DECK_ID,
+  deckCatalog,
+  getDeck,
+  resolveActiveDeckId,
+} from "./registry";
 
 describe("deck registry", () => {
   it("defaults to the demo deck", () => {
@@ -39,5 +45,78 @@ describe("deck registry", () => {
     expect(resolveActiveDeckId("?deck=instrument")).toBe("instrument");
     expect(resolveActiveDeckId("?deck=does-not-exist")).toBe(DEFAULT_DECK_ID);
     expect(resolveActiveDeckId("")).toBe(DEFAULT_DECK_ID);
+  });
+});
+
+function fixtureModules(layout?: unknown) {
+  const scenes = ["a", "b", "c"].map((id, index) => ({
+    id,
+    kind: "custom" as const,
+    x: index * 1000,
+    y: 0,
+    width: 960,
+    height: 540,
+    title: id.toUpperCase(),
+  }));
+
+  return {
+    metas: {
+      "../../decks/fixture/deck.meta.json": { default: { id: "fixture", title: "Fixture" } },
+    },
+    contents: {
+      "../../decks/fixture/index.ts": {
+        default: {
+          scenes,
+          cameraTargets: scenes.map((scene) => ({
+            id: scene.id,
+            x: scene.x + 480,
+            y: 270,
+            scale: 1,
+          })),
+          route: ["a", "b", "c"],
+        },
+      },
+    },
+    layouts: (layout === undefined
+      ? {}
+      : { "../../decks/fixture/deck.layout.json": { default: layout } }) as Record<
+      string,
+      { default: unknown }
+    >,
+  };
+}
+
+describe("deck.layout.json sidecar merge", () => {
+  it("reorders and orphans a deck's scenes from its sidecar", () => {
+    const { metas, contents, layouts } = fixtureModules({
+      version: 1,
+      route: ["c", "a"],
+      scenes: { b: { x: 4800, y: 320 } },
+    });
+    const fixture = buildDecks(metas, contents, layouts).fixture;
+
+    expect(fixture.route).toEqual(["c", "a"]);
+    expect(fixture.scenes.find((scene) => scene.id === "b")).toMatchObject({ x: 4800, y: 320 });
+  });
+
+  it("drops sidecar route ids for scenes the deck no longer has", () => {
+    const { metas, contents, layouts } = fixtureModules({ version: 1, route: ["c", "ghost", "a"] });
+
+    expect(buildDecks(metas, contents, layouts).fixture.route).toEqual(["c", "a"]);
+  });
+
+  it("falls back to the authored deck for a malformed sidecar", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { metas, contents, layouts } = fixtureModules({ version: 99, route: ["c"] });
+
+    expect(buildDecks(metas, contents, layouts).fixture.route).toEqual(["a", "b", "c"]);
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it("builds decks untouched when no sidecar exists", () => {
+    const { metas, contents, layouts } = fixtureModules();
+
+    expect(buildDecks(metas, contents, layouts).fixture.route).toEqual(["a", "b", "c"]);
   });
 });

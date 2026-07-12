@@ -5,6 +5,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -19,6 +20,14 @@ import { SummonSurface, type SummonKind } from "./app/SummonSurface";
 import { WorkbenchChrome } from "./app/WorkbenchChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "./app/searchHighlights";
 import type { CommandId } from "./app/commands";
+import {
+  getWriteBackStatus,
+  initWriteBack,
+  isWriteBackConnected,
+  persistDeckLayout,
+  subscribeWriteBackStatus,
+} from "./persistence/deckWriteBack";
+import { serializeDeckLayout } from "./workbench/deckLayout";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { gridForViewport } from "./canvas/grid";
 import { focusCameraTarget, type Point } from "./canvas/viewport";
@@ -56,7 +65,6 @@ import {
   reseatScenesForOrder,
   routeIndexAfterRemoval,
   routeSlotsForScenes,
-  scaleBandForScale,
   sceneAtScreenPoint,
   viewportForSceneAtScale,
   type CameraFrame,
@@ -152,10 +160,12 @@ function layoutScenesForDeckMode({
   scenes,
   mode,
   leadSceneId,
+  orderedSceneIds,
 }: {
   scenes: SceneDefinition[];
   mode: DeckLayoutMode;
   leadSceneId?: string;
+  orderedSceneIds?: string[];
 }) {
   const isGlobalStage = scenes.some((scene) => scene.deckId);
   const targetDeckId = leadSceneId
@@ -174,8 +184,8 @@ function layoutScenesForDeckMode({
 
   if (mode === "unstacked") {
     return isGlobalStage && targetDeckId
-      ? arrangeDeckGroupAsRow({ scenes, deckId: targetDeckId })
-      : arrangeScenesAsDeckRow({ scenes });
+      ? arrangeDeckGroupAsRow({ scenes, deckId: targetDeckId, orderedSceneIds })
+      : arrangeScenesAsDeckRow({ scenes, orderedSceneIds });
   }
 
   return scenes;
@@ -322,7 +332,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const [scenes, setScenes] = useState(activeDeck.scenes);
   const [cameraTargets, setCameraTargets] = useState(activeDeck.cameraTargets);
   const [frames, setFrames] = useState(initialFrames);
-  const [routeFrameIds, setRouteFrameIds] = useState(() => initialFrames.map((frame) => frame.id));
+  const [routeFrameIds, setRouteFrameIds] = useState(() => {
+    const routedSceneIds = new Set(activeDeck.route);
+
+    return initialFrames
+      .filter((frame) => routedSceneIds.has(frame.sceneId))
+      .map((frame) => frame.id);
+  });
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
   const [isGlobalSearchOpen, setGlobalSearchOpen] = useState(false);
@@ -342,6 +358,73 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const attentionPointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
   const previousOverviewScaleRef = useRef<number | null>(null);
+  const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
+  // deckId -> serialized layout at connect time or last handed to the writer,
+  // so an unedited deck never gains a sidecar.
+  const lastQueuedLayoutsRef = useRef(new Map<string, string>());
+  const persistableDecks = useMemo(
+    () => (activeDeck.id === GLOBAL_STAGE_ID ? registeredDecks : [activeDeck]),
+    [activeDeck, registeredDecks],
+  );
+
+  /**
+   * The single write-back fan-out: every route commit hands its next route
+   * here; each deck whose sidecar projection changed goes to the debounced
+   * writer. Frames never change scene identity, so current frames are safe
+   * for every commit shape.
+   */
+  const syncDeckLayouts = useCallback(
+    (nextRouteFrameIds: string[]) => {
+      if (!isWriteBackConnected()) {
+        return;
+      }
+
+      for (const deck of persistableDecks) {
+        const layout = serializeDeckLayout({
+          deck,
+          frames,
+          routeFrameIds: nextRouteFrameIds,
+        });
+        const serialized = JSON.stringify(layout);
+
+        if (lastQueuedLayoutsRef.current.get(deck.id) === serialized) {
+          continue;
+        }
+
+        lastQueuedLayoutsRef.current.set(deck.id, serialized);
+        persistDeckLayout(deck.id, layout);
+      }
+    },
+    [frames, persistableDecks],
+  );
+
+  // Probe the dev server once at mount: served by the workbench dev server
+  // means persistence is on from the first frame; a static build stays
+  // view-only. The baseline is the loaded composition, so what is already
+  // on the canvas is not an edit and unedited decks never gain sidecars.
+  useEffect(() => {
+    let cancelled = false;
+
+    void initWriteBack().then((enabled) => {
+      if (!enabled || cancelled) {
+        return;
+      }
+
+      lastQueuedLayoutsRef.current = new Map(
+        persistableDecks.map((deck) => [
+          deck.id,
+          JSON.stringify(serializeDeckLayout({ deck, frames, routeFrameIds })),
+        ]),
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // Mount-only: the closure's frames/routeFrameIds are the loaded state,
+    // which is exactly what the baseline should capture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
     attentionPointRef.current = point;
@@ -816,13 +899,16 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       return;
     }
 
-    setRouteFrameIds((current) => {
-      const next = appendFrameToRoute(current, activeFrameId);
-      setActiveRouteIndex(next.indexOf(activeFrameId));
+    const next = appendFrameToRoute(routeFrameIds, activeFrameId);
 
-      return next;
-    });
-  }, [activeFrameId]);
+    if (next === routeFrameIds) {
+      return;
+    }
+
+    setRouteFrameIds(next);
+    setActiveRouteIndex(next.indexOf(activeFrameId));
+    syncDeckLayouts(next);
+  }, [activeFrameId, routeFrameIds, syncDeckLayouts]);
 
   /**
    * The one reorder path: permute the route, re-seat every routed scene onto
@@ -850,6 +936,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setCameraTargets(cameraTargetsForScenes(nextScenes, size));
       setFrames((current) => framesForScenes(current, nextScenesById, size));
       setRouteFrameIds(nextRouteFrameIds);
+      syncDeckLayouts(nextRouteFrameIds);
 
       const activeStopId =
         activeFrameId && nextRouteFrameIds.includes(activeFrameId)
@@ -861,7 +948,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         setActiveRouteIndex(nextActiveIndex);
       }
     },
-    [activeFrameId, activeRouteIndex, framesById, routeFrameIds, scenes],
+    [activeFrameId, activeRouteIndex, framesById, routeFrameIds, scenes, syncDeckLayouts],
   );
 
   const moveRouteStop = useCallback(
@@ -903,6 +990,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         setCameraTargets(cameraTargetsForScenes(nextScenes, size));
         setFrames((current) => framesForScenes(current, nextScenesById, size));
         setRouteFrameIds(nextRoute);
+        syncDeckLayouts(nextRoute);
 
         if (activeFrameId) {
           setActiveRouteIndex(Math.max(0, nextRoute.indexOf(activeFrameId)));
@@ -921,6 +1009,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       framesBySceneId,
       routeFrameIds,
       scenes,
+      syncDeckLayouts,
     ],
   );
 
@@ -959,37 +1048,34 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
   const removeRouteStop = useCallback(
     (frameId: string) => {
-      setRouteFrameIds((current) => {
-        const removedIndex = current.indexOf(frameId);
-        const next = removeFrameFromRoute(current, frameId);
+      const removedIndex = routeFrameIds.indexOf(frameId);
+      const next = removeFrameFromRoute(routeFrameIds, frameId);
 
-        if (next === current) {
-          return current;
+      if (next === routeFrameIds) {
+        return;
+      }
+
+      setRouteFrameIds(next);
+      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
+
+      setActiveRouteIndex(nextActive);
+
+      if (removedIndex === activeRouteIndex) {
+        // Hand the active frame to the survivor so the readout, the graph
+        // highlight, and route.append.current agree on the current frame;
+        // an emptied route leaves the scene as an unframed subject.
+        const survivingFrame = framesById.get(next[nextActive] ?? "");
+
+        setActiveFrameId(survivingFrame?.id);
+
+        if (survivingFrame) {
+          setActiveSceneId(survivingFrame.sceneId);
         }
+      }
 
-        // The nested sets below read closure values (not `current`), so
-        // StrictMode's double-invoked updater applies them idempotently.
-        const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
-
-        setActiveRouteIndex(nextActive);
-
-        if (removedIndex === activeRouteIndex) {
-          // Hand the active frame to the survivor so the readout, the graph
-          // highlight, and route.append.current agree on the current frame;
-          // an emptied route leaves the scene as an unframed subject.
-          const survivingFrame = framesById.get(next[nextActive] ?? "");
-
-          setActiveFrameId(survivingFrame?.id);
-
-          if (survivingFrame) {
-            setActiveSceneId(survivingFrame.sceneId);
-          }
-        }
-
-        return next;
-      });
+      syncDeckLayouts(next);
     },
-    [activeRouteIndex, framesById],
+    [activeRouteIndex, framesById, routeFrameIds, syncDeckLayouts],
   );
 
   /**
@@ -1033,6 +1119,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setCameraTargets(cameraTargetsForScenes(nextScenes, size));
       setFrames((current) => framesForScenes(current, nextScenesById, size));
       setRouteFrameIds(nextRoute);
+      syncDeckLayouts(nextRoute);
 
       const removedIndex = routeFrameIds.indexOf(frameId);
       const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, nextRoute.length);
@@ -1049,7 +1136,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         }
       }
     },
-    [activeRouteIndex, framesById, framesBySceneId, routeFrameIds, scenes],
+    [activeRouteIndex, framesById, framesBySceneId, routeFrameIds, scenes, syncDeckLayouts],
   );
 
   /**
@@ -1092,6 +1179,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       setCameraTargets(cameraTargetsForScenes(nextScenes, size));
       setFrames((current) => framesForScenes(current, nextScenesById, size));
       setRouteFrameIds(nextRoute);
+      syncDeckLayouts(nextRoute);
 
       const activeInNext = activeFrameId ? nextRoute.indexOf(activeFrameId) : -1;
 
@@ -1108,6 +1196,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       framesBySceneId,
       routeFrameIds,
       scenes,
+      syncDeckLayouts,
     ],
   );
 
@@ -1260,6 +1349,10 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
+      const isOrphanFrameFocused = Boolean(
+        activeFrameId && !routeFrameIds.includes(activeFrameId),
+      );
+
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1340,10 +1433,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.append.current":
           appendCurrentFrameToRoute();
           return;
+        // The three stop commands act on activeRouteIndex, which tracks the
+        // last routed focus. While an orphan frame is focused that stop is
+        // off-screen, so reordering (and persisting) it would be an invisible
+        // edit — the commands go quiet instead.
         case "route.move.earlier": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             moveRouteStop(activeStopId, -1);
           }
           return;
@@ -1351,7 +1448,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.move.later": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             moveRouteStop(activeStopId, 1);
           }
           return;
@@ -1359,7 +1456,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         case "route.remove.current": {
           const activeStopId = routeFrameIds[activeRouteIndex];
 
-          if (activeStopId) {
+          if (activeStopId && !isOrphanFrameFocused) {
             removeRouteStop(activeStopId);
           }
           return;
@@ -1398,6 +1495,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [
       actions,
       activeDeck,
+      activeFrameId,
       activeRouteIndex,
       appendCurrentFrameToRoute,
       focusRouteFrameByIndex,
@@ -1485,10 +1583,15 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     restoreAddressViewMode();
 
     if (address.deckLayoutMode) {
+      const routeSceneIds = routeFrameIds.flatMap(
+        (frameId) => framesById.get(frameId)?.sceneId ?? [],
+      );
+
       nextScenes = layoutScenesForDeckMode({
         scenes,
         mode: address.deckLayoutMode,
         leadSceneId: nextActiveSceneId,
+        orderedSceneIds: routeSceneIds,
       });
       const nextScenesById = new Map(nextScenes.map((scene) => [scene.id, scene]));
 
@@ -1599,7 +1702,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     <main
       className="app-shell"
       aria-label="Shuttle workbench"
-      data-scale-band={scaleBandForScale(viewport.scale)}
       style={
         {
           "--canvas-grid-step": `${grid.step}px`,
@@ -1646,8 +1748,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         routeIndex={activeRouteIndex}
         routeTotal={routeFrameIds.length}
         deckLayoutMode={contextualLayoutMode}
-        scaleBand={scaleBandForScale(viewport.scale)}
         viewport={viewport}
+        persistStatus={persistStatus}
       />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <GlobalSlideSearch
