@@ -2,6 +2,7 @@ export type DeckBuildOptions = {
   base: string;
   outDir: string;
   isDeckBuild: boolean;
+  deckId: string | undefined;
   assetsInlineLimit: number;
   define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string };
 };
@@ -20,6 +21,7 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     base: deck ? "./" : "/",
     outDir: deck ? `dist/decks/${deck}` : "dist",
     isDeckBuild: Boolean(deck),
+    deckId: deck,
     assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,
     define: {
       __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
