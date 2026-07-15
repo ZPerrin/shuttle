@@ -24,19 +24,19 @@ function SwapPanel() {
   );
 }
 
-// Snapshot of the original prototype deck, kept as a stable multi-scene fixture so app
+// Snapshot of the original prototype deck, kept as a stable multi-slide fixture so app
 // and stage tests do not depend on the shipped demo deck's evolving content.
 export const workbenchDeck: Deck = {
   id: "workbench",
   title: "Workbench",
-  scenes: [
+  slides: [
     {
       id: "origin",
       x: 0,
       y: 0,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      content: "Start here, then move right through the neighboring scenes.",
+      content: "Start here, then move right through the neighboring slides.",
     },
     {
       id: "annotation",
@@ -44,7 +44,7 @@ export const workbenchDeck: Deck = {
       y: 120,
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
-      content: "This placeholder scene stands in for annotation treatments.",
+      content: "This placeholder slide stands in for annotation treatments.",
     },
     {
       id: "data",

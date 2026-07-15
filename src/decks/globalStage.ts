@@ -1,6 +1,6 @@
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 import {
-  arrangeScenesAsDeckStack,
+  arrangeSlidesAsDeckStack,
   CANVAS_SLIDE_SIZE,
   DECK_STACK_STRIDE,
 } from "../workbench/canvasModel";
@@ -19,39 +19,39 @@ export function composeGlobalStage(decks: Deck[]): Deck {
     throw new Error("The global stage needs at least one registered deck");
   }
 
-  const seenSceneIds = new Set<string>();
-  const scenes = decks.flatMap((deck, deckIndex) => {
-    for (const scene of deck.scenes) {
-      if (seenSceneIds.has(scene.id)) {
+  const seenSlideIds = new Set<string>();
+  const slides = decks.flatMap((deck, deckIndex) => {
+    for (const slide of deck.slides) {
+      if (seenSlideIds.has(slide.id)) {
         throw new Error(
-          `Scene id "${scene.id}" is duplicated across registered decks; global-stage scene ids must be unique`,
+          `Slide id "${slide.id}" is duplicated across registered decks; global-stage slide ids must be unique`,
         );
       }
-      seenSceneIds.add(scene.id);
+      seenSlideIds.add(slide.id);
     }
 
-    return arrangeScenesAsDeckStack({
-      scenes: deck.scenes.map((scene) => ({ ...scene, deckId: deck.id })),
+    return arrangeSlidesAsDeckStack({
+      slides: deck.slides.map((slide) => ({ ...slide, deckId: deck.id })),
       anchor: { x: 0, y: deckIndex * GLOBAL_DECK_STRIDE },
     });
   });
-  const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
+  const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
   const route = decks.flatMap((deck) => deck.route);
 
   return {
     id: GLOBAL_STAGE_ID,
     title: "Global stage",
     description: "Every registered Shuttle deck on one tactile canvas.",
-    scenes,
-    cameraTargets: scenes.map((scene) => ({
-      id: scene.id,
-      x: scene.x + scene.width / 2,
-      y: scene.y + scene.height / 2,
+    slides,
+    cameraTargets: slides.map((slide) => ({
+      id: slide.id,
+      x: slide.x + slide.width / 2,
+      y: slide.y + slide.height / 2,
       scale: 1,
     })),
     // Route membership is deck-authored (and sidecar-merged upstream):
-    // scenes a deck leaves off its route stay orphans on the composed stage
+    // slides a deck leaves off its route stay orphans on the composed stage
     // instead of being re-appended as trailing stops.
-    route: route.filter((sceneId) => scenesById.has(sceneId)),
+    route: route.filter((slideId) => slidesById.has(slideId)),
   };
 }

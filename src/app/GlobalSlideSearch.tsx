@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent 
 import { clearSearchHighlights } from "./searchHighlights";
 
 export type GlobalSlideSearchItem = {
-  sceneId: string;
+  slideId: string;
   title: string;
   deckId: string;
   deckTitle: string;
@@ -14,9 +14,9 @@ export type GlobalSlideSearchItem = {
 type GlobalSlideSearchProps = {
   isOpen: boolean;
   slides: GlobalSlideSearchItem[];
-  activeSceneId?: string;
-  onPreview: (sceneId: string) => void;
-  onAccept: (sceneId: string) => void;
+  activeSlideId?: string;
+  onPreview: (slideId: string) => void;
+  onAccept: (slideId: string) => void;
   onQueryChange?: (query: string) => void;
 };
 
@@ -43,7 +43,7 @@ export function filterGlobalSlides(
 export function GlobalSlideSearch({
   isOpen,
   slides,
-  activeSceneId,
+  activeSlideId,
   onPreview,
   onAccept,
   onQueryChange,
@@ -61,12 +61,12 @@ export function GlobalSlideSearch({
       return;
     }
 
-    const currentIndex = slides.findIndex((slide) => slide.sceneId === activeSceneId);
+    const currentIndex = slides.findIndex((slide) => slide.slideId === activeSlideId);
 
     setQuery("");
     setHighlightIndex(currentIndex >= 0 ? currentIndex : 0);
     onQueryChange?.("");
-    // Opening is the reset boundary; previewing a result changes activeSceneId
+    // Opening is the reset boundary; previewing a result changes activeSlideId
     // and must not clear the live query or its highlights.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
@@ -84,7 +84,7 @@ export function GlobalSlideSearch({
     const normalizedIndex = ((nextIndex % candidates.length) + candidates.length) % candidates.length;
 
     setHighlightIndex(normalizedIndex);
-    onPreview(candidates[normalizedIndex].sceneId);
+    onPreview(candidates[normalizedIndex].slideId);
   }
 
   function handleFilterKeyDown(event: ReactKeyboardEvent<HTMLInputElement>) {
@@ -131,7 +131,7 @@ export function GlobalSlideSearch({
         className="global-slide-search-filter"
         aria-label="Search global slides"
         aria-controls="global-slide-search-results"
-        aria-activedescendant={matches[activeIndex] ? `global-slide-${matches[activeIndex].sceneId}` : undefined}
+        aria-activedescendant={matches[activeIndex] ? `global-slide-${matches[activeIndex].slideId}` : undefined}
         placeholder="Search slide content, title, or deck…"
         autoFocus
         value={query}
@@ -157,8 +157,8 @@ export function GlobalSlideSearch({
       >
         {matches.map((slide, index) => (
           <button
-            key={slide.sceneId}
-            id={`global-slide-${slide.sceneId}`}
+            key={slide.slideId}
+            id={`global-slide-${slide.slideId}`}
             type="button"
             role="option"
             aria-selected={index === activeIndex}
@@ -167,8 +167,8 @@ export function GlobalSlideSearch({
             }`}
             onPointerEnter={() => previewIndex(index)}
             onClick={() => {
-              onPreview(slide.sceneId);
-              onAccept(slide.sceneId);
+              onPreview(slide.slideId);
+              onAccept(slide.slideId);
             }}
           >
             <span className="global-slide-search-title">{slide.title}</span>

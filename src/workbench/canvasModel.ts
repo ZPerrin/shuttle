@@ -6,21 +6,21 @@ import {
   type Size,
   type ViewportState,
 } from "../canvas/viewport";
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
 export type CanvasViewMode = "stage";
 
 export type CameraFrame = {
   id: string;
-  sceneId: string;
+  slideId: string;
   label: string;
   target: CameraTarget;
 };
 
 export type CanvasAddress = {
   presentationId?: string;
-  sceneId?: string;
+  slideId?: string;
   frameId?: string;
   viewMode?: CanvasViewMode;
   deckLayoutMode?: DeckLayoutMode;
@@ -34,68 +34,68 @@ type ScreenPointToCanvasPointOptions = {
   point: Point;
 };
 
-type CreateSceneOptions = {
+type CreateSlideOptions = {
   viewport: ViewportState;
   attentionPoint: Point;
 };
 
 type FrameViewportOptions = {
-  scene: SceneDefinition;
+  slide: SlideDefinition;
   viewport: ViewportState;
   viewportSize: Size;
   frameNumber: number;
 };
 
-type CameraTargetForSceneFrameOptions = {
-  scene: SceneDefinition;
+type CameraTargetForSlideFrameOptions = {
+  slide: SlideDefinition;
   viewportSize: Size;
   padding?: number;
 };
 
-type ViewportForSceneAtScaleOptions = {
-  scene: SceneDefinition;
+type ViewportForSlideAtScaleOptions = {
+  slide: SlideDefinition;
   viewportSize: Size;
   scale: number;
 };
 
-type CameraTargetForScenesOptions = {
-  scenes: SceneDefinition[];
+type CameraTargetForSlidesOptions = {
+  slides: SlideDefinition[];
   viewportSize: Size;
   id: string;
   padding?: number;
 };
 
-type SceneAtScreenPointOptions = {
-  scenes: SceneDefinition[];
+type SlideAtScreenPointOptions = {
+  slides: SlideDefinition[];
   viewport: ViewportState;
   point: Point;
 };
 
-type ArrangeScenesAsDeckStackOptions = {
-  scenes: SceneDefinition[];
+type ArrangeSlidesAsDeckStackOptions = {
+  slides: SlideDefinition[];
   anchor?: Point;
   offset?: Point;
-  leadSceneId?: string;
+  leadSlideId?: string;
 };
 
-type ArrangeScenesAsDeckRowOptions = {
-  scenes: SceneDefinition[];
+type ArrangeSlidesAsDeckRowOptions = {
+  slides: SlideDefinition[];
   origin?: Point;
   gap?: number;
-  orderedSceneIds?: string[];
+  orderedSlideIds?: string[];
 };
 
 type ArrangeDeckGroupsOptions = {
-  scenes: SceneDefinition[];
+  slides: SlideDefinition[];
   origin?: Point;
-  leadSceneId?: string;
+  leadSlideId?: string;
 };
 
 type ArrangeDeckGroupOptions = {
-  scenes: SceneDefinition[];
+  slides: SlideDefinition[];
   deckId: string;
-  leadSceneId?: string;
-  orderedSceneIds?: string[];
+  leadSlideId?: string;
+  orderedSlideIds?: string[];
 };
 
 export const CANVAS_SLIDE_SIZE = {
@@ -124,11 +124,11 @@ function titleCase(input: string): string {
   return input.replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export function frameLabelForScene(
-  scene: Pick<SceneDefinition, "id">,
+export function frameLabelForSlide(
+  slide: Pick<SlideDefinition, "id">,
   frameNumber: number,
 ): string {
-  return `${titleCase(scene.id)} frame ${numberCode(frameNumber)}`;
+  return `${titleCase(slide.id)} frame ${numberCode(frameNumber)}`;
 }
 
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
@@ -138,17 +138,17 @@ export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanva
   };
 }
 
-export function createSceneAtAttention({
+export function createSlideAtAttention({
   viewport,
   attentionPoint,
-}: CreateSceneOptions): { scene: SceneDefinition; cameraTarget: CameraTarget } {
+}: CreateSlideOptions): { slide: SlideDefinition; cameraTarget: CameraTarget } {
   const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
-  // Scenes carry no human-facing name: the id only needs to be unique, and
+  // Slides carry no human-facing name: the id only needs to be unique, and
   // the content is authored later (usually by an agent) directly in code.
-  const id = `scene-${crypto.randomUUID()}`;
+  const id = `slide-${crypto.randomUUID()}`;
 
   return {
-    scene: {
+    slide: {
       id,
       x: center.x - CANVAS_SLIDE_SIZE.width / 2,
       y: center.y - CANVAS_SLIDE_SIZE.height / 2,
@@ -164,220 +164,220 @@ export function createSceneAtAttention({
   };
 }
 
-function asCanonicalSlide(scene: SceneDefinition): SceneDefinition {
+function asCanonicalSlide(slide: SlideDefinition): SlideDefinition {
   return {
-    ...scene,
+    ...slide,
     width: CANVAS_SLIDE_SIZE.width,
     height: CANVAS_SLIDE_SIZE.height,
   };
 }
 
-export function arrangeScenesAsDeckStack({
-  scenes,
+export function arrangeSlidesAsDeckStack({
+  slides,
   anchor = { x: 0, y: 0 },
   offset = DECK_STACK_OFFSET,
-  leadSceneId,
-}: ArrangeScenesAsDeckStackOptions): SceneDefinition[] {
-  const orderedSceneIds = carouselSceneIdsFromLead(scenes, leadSceneId);
-  const stackIndexBySceneId = new Map(
-    orderedSceneIds.map((sceneId, index) => [sceneId, index] satisfies [string, number]),
+  leadSlideId,
+}: ArrangeSlidesAsDeckStackOptions): SlideDefinition[] {
+  const orderedSlideIds = carouselSlideIdsFromLead(slides, leadSlideId);
+  const stackIndexBySlideId = new Map(
+    orderedSlideIds.map((slideId, index) => [slideId, index] satisfies [string, number]),
   );
 
-  return scenes.map((scene, index) => ({
-    ...asCanonicalSlide(scene),
-    x: anchor.x + offset.x * (stackIndexBySceneId.get(scene.id) ?? index),
-    y: anchor.y + offset.y * (stackIndexBySceneId.get(scene.id) ?? index),
+  return slides.map((slide, index) => ({
+    ...asCanonicalSlide(slide),
+    x: anchor.x + offset.x * (stackIndexBySlideId.get(slide.id) ?? index),
+    y: anchor.y + offset.y * (stackIndexBySlideId.get(slide.id) ?? index),
   }));
 }
 
-export function carouselSceneIdsFromLead(
-  scenes: Pick<SceneDefinition, "id">[],
-  leadSceneId?: string,
+export function carouselSlideIdsFromLead(
+  slides: Pick<SlideDefinition, "id">[],
+  leadSlideId?: string,
 ): string[] {
-  if (scenes.length === 0) {
+  if (slides.length === 0) {
     return [];
   }
 
-  const sceneIds = scenes.map((scene) => scene.id);
-  const leadIndex = leadSceneId ? sceneIds.indexOf(leadSceneId) : -1;
+  const slideIds = slides.map((slide) => slide.id);
+  const leadIndex = leadSlideId ? slideIds.indexOf(leadSlideId) : -1;
   const startIndex = leadIndex >= 0 ? leadIndex : 0;
 
-  return [...sceneIds.slice(startIndex), ...sceneIds.slice(0, startIndex)];
+  return [...slideIds.slice(startIndex), ...slideIds.slice(0, startIndex)];
 }
 
-export function carouselDepthForScene(
-  scenes: Pick<SceneDefinition, "id">[],
-  sceneId: string,
-  leadSceneId?: string,
+export function carouselDepthForSlide(
+  slides: Pick<SlideDefinition, "id">[],
+  slideId: string,
+  leadSlideId?: string,
 ): number {
-  const orderedSceneIds = carouselSceneIdsFromLead(scenes, leadSceneId);
-  const index = orderedSceneIds.indexOf(sceneId);
+  const orderedSlideIds = carouselSlideIdsFromLead(slides, leadSlideId);
+  const index = orderedSlideIds.indexOf(slideId);
 
-  return index >= 0 ? index : orderedSceneIds.length;
+  return index >= 0 ? index : orderedSlideIds.length;
 }
 
-export function arrangeScenesAsDeckRow({
-  scenes,
+export function arrangeSlidesAsDeckRow({
+  slides,
   origin = { x: 0, y: 0 },
   gap = DECK_ROW_GAP,
-  orderedSceneIds,
-}: ArrangeScenesAsDeckRowOptions): SceneDefinition[] {
-  const sceneIds = scenes.map((scene) => scene.id);
-  const idSet = new Set(sceneIds);
-  const requestedOrder = orderedSceneIds?.filter((sceneId) => idSet.has(sceneId)) ?? [];
+  orderedSlideIds,
+}: ArrangeSlidesAsDeckRowOptions): SlideDefinition[] {
+  const slideIds = slides.map((slide) => slide.id);
+  const idSet = new Set(slideIds);
+  const requestedOrder = orderedSlideIds?.filter((slideId) => idSet.has(slideId)) ?? [];
   const requestedSet = new Set(requestedOrder);
   const orderedIds = requestedOrder.length > 0
-    ? [...requestedOrder, ...sceneIds.filter((sceneId) => !requestedSet.has(sceneId))]
-    : sceneIds;
-  const rankBySceneId = new Map(
-    orderedIds.map((sceneId, index) => [sceneId, index] satisfies [string, number]),
+    ? [...requestedOrder, ...slideIds.filter((slideId) => !requestedSet.has(slideId))]
+    : slideIds;
+  const rankBySlideId = new Map(
+    orderedIds.map((slideId, index) => [slideId, index] satisfies [string, number]),
   );
 
-  return scenes.map((scene) => ({
-    ...asCanonicalSlide(scene),
-    x: origin.x + (rankBySceneId.get(scene.id) ?? 0) * (CANVAS_SLIDE_SIZE.width + gap),
+  return slides.map((slide) => ({
+    ...asCanonicalSlide(slide),
+    x: origin.x + (rankBySlideId.get(slide.id) ?? 0) * (CANVAS_SLIDE_SIZE.width + gap),
     y: origin.y,
   }));
 }
 
-function scenesGroupedByDeck(scenes: SceneDefinition[]): SceneDefinition[][] {
-  const groups = new Map<string, SceneDefinition[]>();
+function slidesGroupedByDeck(slides: SlideDefinition[]): SlideDefinition[][] {
+  const groups = new Map<string, SlideDefinition[]>();
 
-  for (const scene of scenes) {
-    const key = scene.deckId ?? "__single-deck__";
+  for (const slide of slides) {
+    const key = slide.deckId ?? "__single-deck__";
     const group = groups.get(key) ?? [];
 
-    group.push(scene);
+    group.push(slide);
     groups.set(key, group);
   }
 
   return Array.from(groups.values());
 }
 
-function frontSceneId(scenes: SceneDefinition[]): string | undefined {
-  return [...scenes]
+function frontSlideId(slides: SlideDefinition[]): string | undefined {
+  return [...slides]
     .sort((first, second) => first.x - second.x || first.y - second.y)
     .at(0)?.id;
 }
 
 /** Arrange source decks as independently collapsed stacks on one horizontal shelf. */
-export function arrangeScenesAsDeckStacks({
-  scenes,
+export function arrangeSlidesAsDeckStacks({
+  slides,
   origin = { x: 0, y: 0 },
-  leadSceneId,
-}: ArrangeDeckGroupsOptions): SceneDefinition[] {
-  const arrangedById = new Map<string, SceneDefinition>();
+  leadSlideId,
+}: ArrangeDeckGroupsOptions): SlideDefinition[] {
+  const arrangedById = new Map<string, SlideDefinition>();
 
-  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
-    const groupLead = group.some((scene) => scene.id === leadSceneId)
-      ? leadSceneId
-      : frontSceneId(group);
-    const arranged = arrangeScenesAsDeckStack({
-      scenes: group,
+  slidesGroupedByDeck(slides).forEach((group, deckIndex) => {
+    const groupLead = group.some((slide) => slide.id === leadSlideId)
+      ? leadSlideId
+      : frontSlideId(group);
+    const arranged = arrangeSlidesAsDeckStack({
+      slides: group,
       anchor: { x: origin.x, y: origin.y + deckIndex * DECK_STACK_STRIDE },
-      leadSceneId: groupLead,
+      leadSlideId: groupLead,
     });
 
-    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+    arranged.forEach((slide) => arrangedById.set(slide.id, slide));
   });
 
-  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+  return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
 }
 
-function anchorForScenes(scenes: SceneDefinition[]): Point {
+function anchorForSlides(slides: SlideDefinition[]): Point {
   return {
-    x: Math.min(...scenes.map((scene) => scene.x)),
-    y: Math.min(...scenes.map((scene) => scene.y)),
+    x: Math.min(...slides.map((slide) => slide.x)),
+    y: Math.min(...slides.map((slide) => slide.y)),
   };
 }
 
 function mergeArrangedGroup(
-  scenes: SceneDefinition[],
-  arranged: SceneDefinition[],
-): SceneDefinition[] {
-  const arrangedById = new Map(arranged.map((scene) => [scene.id, scene]));
+  slides: SlideDefinition[],
+  arranged: SlideDefinition[],
+): SlideDefinition[] {
+  const arrangedById = new Map(arranged.map((slide) => [slide.id, slide]));
 
-  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+  return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
 }
 
 /** Collapse one source deck in place while leaving every other deck untouched. */
 export function arrangeDeckGroupAsStack({
-  scenes,
+  slides,
   deckId,
-  leadSceneId,
-}: ArrangeDeckGroupOptions): SceneDefinition[] {
-  const group = scenes.filter((scene) => scene.deckId === deckId);
+  leadSlideId,
+}: ArrangeDeckGroupOptions): SlideDefinition[] {
+  const group = slides.filter((slide) => slide.deckId === deckId);
 
   if (group.length === 0) {
-    return scenes;
+    return slides;
   }
 
   return mergeArrangedGroup(
-    scenes,
-    arrangeScenesAsDeckStack({
-      scenes: group,
-      anchor: anchorForScenes(group),
-      leadSceneId,
+    slides,
+    arrangeSlidesAsDeckStack({
+      slides: group,
+      anchor: anchorForSlides(group),
+      leadSlideId,
     }),
   );
 }
 
 /** Expand one source deck in place while leaving every other deck collapsed. */
 export function arrangeDeckGroupAsRow({
-  scenes,
+  slides,
   deckId,
-  orderedSceneIds,
-}: ArrangeDeckGroupOptions): SceneDefinition[] {
-  const group = scenes.filter((scene) => scene.deckId === deckId);
+  orderedSlideIds,
+}: ArrangeDeckGroupOptions): SlideDefinition[] {
+  const group = slides.filter((slide) => slide.deckId === deckId);
 
   if (group.length === 0) {
-    return scenes;
+    return slides;
   }
 
-  const groupIds = new Set(group.map((scene) => scene.id));
-  const requestedOrder = orderedSceneIds?.filter((sceneId) => groupIds.has(sceneId)) ?? [];
+  const groupIds = new Set(group.map((slide) => slide.id));
+  const requestedOrder = orderedSlideIds?.filter((slideId) => groupIds.has(slideId)) ?? [];
   const requestedSet = new Set(requestedOrder);
   const orderedIds = requestedOrder.length > 0
-    ? [...requestedOrder, ...group.map((scene) => scene.id).filter((id) => !requestedSet.has(id))]
-    : carouselSceneIdsFromLead(group, frontSceneId(group));
-  const scenesById = new Map(group.map((scene) => [scene.id, scene]));
-  const orderedGroup = orderedIds.flatMap((sceneId) => scenesById.get(sceneId) ?? []);
+    ? [...requestedOrder, ...group.map((slide) => slide.id).filter((id) => !requestedSet.has(id))]
+    : carouselSlideIdsFromLead(group, frontSlideId(group));
+  const slidesById = new Map(group.map((slide) => [slide.id, slide]));
+  const orderedGroup = orderedIds.flatMap((slideId) => slidesById.get(slideId) ?? []);
 
   return mergeArrangedGroup(
-    scenes,
-    arrangeScenesAsDeckRow({ scenes: orderedGroup, origin: anchorForScenes(group) }),
+    slides,
+    arrangeSlidesAsDeckRow({ slides: orderedGroup, origin: anchorForSlides(group) }),
   );
 }
 
 /** Expand each source deck into its own horizontal lane for spatial editing. */
-export function arrangeScenesAsDeckRows({
-  scenes,
+export function arrangeSlidesAsDeckRows({
+  slides,
   origin = { x: 0, y: 0 },
-}: ArrangeDeckGroupsOptions): SceneDefinition[] {
-  const arrangedById = new Map<string, SceneDefinition>();
+}: ArrangeDeckGroupsOptions): SlideDefinition[] {
+  const arrangedById = new Map<string, SlideDefinition>();
 
-  scenesGroupedByDeck(scenes).forEach((group, deckIndex) => {
-    const arranged = arrangeScenesAsDeckRow({
-      scenes: group,
+  slidesGroupedByDeck(slides).forEach((group, deckIndex) => {
+    const arranged = arrangeSlidesAsDeckRow({
+      slides: group,
       origin: {
         x: origin.x,
         y: origin.y + deckIndex * (CANVAS_SLIDE_SIZE.height + DECK_ROW_GAP),
       },
     });
 
-    arranged.forEach((scene) => arrangedById.set(scene.id, scene));
+    arranged.forEach((slide) => arrangedById.set(slide.id, slide));
   });
 
-  return scenes.map((scene) => arrangedById.get(scene.id) ?? scene);
+  return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
 }
 
-export function frameViewportForScene({
-  scene,
+export function frameViewportForSlide({
+  slide,
   viewport,
   viewportSize,
   frameNumber,
 }: FrameViewportOptions): CameraFrame {
-  const id = `${scene.id}-frame-${numberCode(frameNumber)}`;
+  const id = `${slide.id}-frame-${numberCode(frameNumber)}`;
   const target = screenPointToCanvasPoint({
     viewport,
     point: {
@@ -388,8 +388,8 @@ export function frameViewportForScene({
 
   return {
     id,
-    sceneId: scene.id,
-    label: frameLabelForScene(scene, frameNumber),
+    slideId: slide.id,
+    label: frameLabelForSlide(slide, frameNumber),
     target: {
       id,
       x: target.x,
@@ -399,46 +399,46 @@ export function frameViewportForScene({
   };
 }
 
-export function cameraTargetForSceneFrame({
-  scene,
+export function cameraTargetForSlideFrame({
+  slide,
   viewportSize,
   padding = 32,
-}: CameraTargetForSceneFrameOptions): CameraTarget {
+}: CameraTargetForSlideFrameOptions): CameraTarget {
   const availableWidth = Math.max(1, viewportSize.width - padding * 2);
   const availableHeight = Math.max(1, viewportSize.height - padding * 2);
-  const scale = clampScale(Math.min(availableWidth / scene.width, availableHeight / scene.height));
+  const scale = clampScale(Math.min(availableWidth / slide.width, availableHeight / slide.height));
 
   return {
-    id: `${scene.id}-frame`,
-    x: scene.x + scene.width / 2,
-    y: scene.y + scene.height / 2,
+    id: `${slide.id}-frame`,
+    x: slide.x + slide.width / 2,
+    y: slide.y + slide.height / 2,
     scale,
   };
 }
 
-export function viewportForSceneAtScale({
-  scene,
+export function viewportForSlideAtScale({
+  slide,
   viewportSize,
   scale,
-}: ViewportForSceneAtScaleOptions): ViewportState {
+}: ViewportForSlideAtScaleOptions): ViewportState {
   return focusCameraTarget(
     {
-      id: `${scene.id}-viewport`,
-      x: scene.x + scene.width / 2,
-      y: scene.y + scene.height / 2,
+      id: `${slide.id}-viewport`,
+      x: slide.x + slide.width / 2,
+      y: slide.y + slide.height / 2,
       scale,
     },
     viewportSize,
   );
 }
 
-export function cameraTargetForScenes({
-  scenes,
+export function cameraTargetForSlides({
+  slides,
   viewportSize,
   id,
   padding = 64,
-}: CameraTargetForScenesOptions): CameraTarget {
-  if (scenes.length === 0) {
+}: CameraTargetForSlidesOptions): CameraTarget {
+  if (slides.length === 0) {
     return {
       id,
       x: 0,
@@ -447,10 +447,10 @@ export function cameraTargetForScenes({
     };
   }
 
-  const minX = Math.min(...scenes.map((scene) => scene.x));
-  const minY = Math.min(...scenes.map((scene) => scene.y));
-  const maxX = Math.max(...scenes.map((scene) => scene.x + scene.width));
-  const maxY = Math.max(...scenes.map((scene) => scene.y + scene.height));
+  const minX = Math.min(...slides.map((slide) => slide.x));
+  const minY = Math.min(...slides.map((slide) => slide.y));
+  const maxX = Math.max(...slides.map((slide) => slide.x + slide.width));
+  const maxY = Math.max(...slides.map((slide) => slide.y + slide.height));
   const boundsWidth = Math.max(1, maxX - minX);
   const boundsHeight = Math.max(1, maxY - minY);
   const availableWidth = Math.max(1, viewportSize.width - padding * 2);
@@ -464,19 +464,19 @@ export function cameraTargetForScenes({
   };
 }
 
-export function sceneAtScreenPoint({
-  scenes,
+export function slideAtScreenPoint({
+  slides,
   viewport,
   point,
-}: SceneAtScreenPointOptions): SceneDefinition | undefined {
+}: SlideAtScreenPointOptions): SlideDefinition | undefined {
   const canvasPoint = screenPointToCanvasPoint({ viewport, point });
 
-  return [...scenes].reverse().find((scene) => {
+  return [...slides].reverse().find((slide) => {
     return (
-      canvasPoint.x >= scene.x &&
-      canvasPoint.x <= scene.x + scene.width &&
-      canvasPoint.y >= scene.y &&
-      canvasPoint.y <= scene.y + scene.height
+      canvasPoint.x >= slide.x &&
+      canvasPoint.x <= slide.x + slide.width &&
+      canvasPoint.y >= slide.y &&
+      canvasPoint.y <= slide.y + slide.height
     );
   });
 }
@@ -552,82 +552,82 @@ export function routeIndexAfterRemoval(
 }
 
 export type RouteSlot = {
-  sceneId: string;
+  slideId: string;
   x: number;
   y: number;
 };
 
-type RouteSlotsForScenesOptions = {
-  scenes: SceneDefinition[];
-  routeSceneIds: string[];
+type RouteSlotsForSlidesOptions = {
+  slides: SlideDefinition[];
+  routeSlideIds: string[];
 };
 
 type PreviewDeckOrderOptions = {
   slots: RouteSlot[];
-  draggedSceneId: string;
+  draggedSlideId: string;
   dragPosition: Point;
 };
 
-type ReseatScenesForOrderOptions = {
-  scenes: SceneDefinition[];
+type ReseatSlidesForOrderOptions = {
+  slides: SlideDefinition[];
   slots: RouteSlot[];
-  orderedSceneIds: string[];
+  orderedSlideIds: string[];
 };
 
 /**
- * Slots are the deck's stable geometry: the positions of routed scenes,
- * indexed by route order. Reordering permutes which scene occupies which
+ * Slots are the deck's stable geometry: the positions of routed slides,
+ * indexed by route order. Reordering permutes which slide occupies which
  * slot; the slot set itself never moves.
  */
-export function routeSlotsForScenes({ scenes, routeSceneIds }: RouteSlotsForScenesOptions): RouteSlot[] {
-  const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
+export function routeSlotsForSlides({ slides, routeSlideIds }: RouteSlotsForSlidesOptions): RouteSlot[] {
+  const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
 
-  return routeSceneIds.flatMap((sceneId) => {
-    const scene = scenesById.get(sceneId);
+  return routeSlideIds.flatMap((slideId) => {
+    const slide = slidesById.get(slideId);
 
-    return scene ? [{ sceneId, x: scene.x, y: scene.y }] : [];
+    return slide ? [{ slideId, x: slide.x, y: slide.y }] : [];
   });
 }
 
 /**
- * Order by x (y tiebreak) with the dragged scene at its live position.
+ * Order by x (y tiebreak) with the dragged slide at its live position.
  * Deck slot constellations are x-monotonic today, so x-order equals route
  * order; revisit the projection when decks stop being row-ish.
  */
-export function previewDeckOrder({ slots, draggedSceneId, dragPosition }: PreviewDeckOrderOptions): string[] {
-  if (!slots.some((slot) => slot.sceneId === draggedSceneId)) {
-    return slots.map((slot) => slot.sceneId);
+export function previewDeckOrder({ slots, draggedSlideId, dragPosition }: PreviewDeckOrderOptions): string[] {
+  if (!slots.some((slot) => slot.slideId === draggedSlideId)) {
+    return slots.map((slot) => slot.slideId);
   }
 
   return slots
     .map((slot) =>
-      slot.sceneId === draggedSceneId
-        ? { sceneId: slot.sceneId, x: dragPosition.x, y: dragPosition.y }
+      slot.slideId === draggedSlideId
+        ? { slideId: slot.slideId, x: dragPosition.x, y: dragPosition.y }
         : slot,
     )
     .sort((first, second) => first.x - second.x || first.y - second.y)
-    .map((entry) => entry.sceneId);
+    .map((entry) => entry.slideId);
 }
 
-export function reseatScenesForOrder({ scenes, slots, orderedSceneIds }: ReseatScenesForOrderOptions): SceneDefinition[] {
-  const slotBySceneId = new Map<string, RouteSlot>();
+export function reseatSlidesForOrder({ slides, slots, orderedSlideIds }: ReseatSlidesForOrderOptions): SlideDefinition[] {
+  const slotBySlideId = new Map<string, RouteSlot>();
 
-  orderedSceneIds.forEach((sceneId, index) => {
+  orderedSlideIds.forEach((slideId, index) => {
     const slot = slots[index];
 
     if (slot) {
-      slotBySceneId.set(sceneId, slot);
+      slotBySlideId.set(slideId, slot);
     }
   });
 
-  return scenes.map((scene) => {
-    const slot = slotBySceneId.get(scene.id);
+  return slides.map((slide) => {
+    const slot = slotBySlideId.get(slide.id);
 
-    if (!slot || (scene.x === slot.x && scene.y === slot.y)) {
-      return scene;
+    if (!slot || (slide.x === slot.x && slide.y === slot.y)) {
+      return slide;
     }
 
-    return { ...scene, x: slot.x, y: slot.y };
+    return { ...slide, x: slot.x, y: slot.y };
   });
 }
 
@@ -644,7 +644,7 @@ export function parseCanvasAddress(input: string): CanvasAddress {
 
   return {
     presentationId: params.get("presentation") ?? undefined,
-    sceneId: params.get("scene") ?? undefined,
+    slideId: params.get("slide") ?? undefined,
     frameId: params.get("frame") ?? undefined,
     viewMode: viewParam === "stage" ? "stage" : undefined,
     deckLayoutMode:

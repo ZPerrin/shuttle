@@ -16,41 +16,41 @@ const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
 describe("spectra deck content", () => {
   it("ships a five-stop route in a single row", () => {
     expect(spectra.route).toEqual(EXPECTED_IDS);
-    expect(spectra.scenes.map((scene) => scene.id)).toEqual(EXPECTED_IDS);
+    expect(spectra.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     const stride = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
-    spectra.scenes.forEach((scene, index) => {
-      expect(scene.x).toBe(index * stride);
-      expect(scene.y).toBe(0);
+    spectra.slides.forEach((slide, index) => {
+      expect(slide.x).toBe(index * stride);
+      expect(slide.y).toBe(0);
     });
   });
 
-  it("keeps scene ids unique", () => {
-    expect(new Set(spectra.scenes.map((scene) => scene.id)).size).toBe(EXPECTED_IDS.length);
+  it("keeps slide ids unique", () => {
+    expect(new Set(spectra.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);
   });
 
   it("uses live custom components in canonical slide envelopes", () => {
-    for (const scene of spectra.scenes) {
-      expect(scene).not.toHaveProperty("kind");
-      expect(scene.width).toBe(CANVAS_SLIDE_SIZE.width);
-      expect(scene.height).toBe(CANVAS_SLIDE_SIZE.height);
-      expect(scene.content).toBeTruthy();
+    for (const slide of spectra.slides) {
+      expect(slide).not.toHaveProperty("kind");
+      expect(slide.width).toBe(CANVAS_SLIDE_SIZE.width);
+      expect(slide.height).toBe(CANVAS_SLIDE_SIZE.height);
+      expect(slide.content).toBeTruthy();
     }
   });
 
-  it("centers one scale-1 camera target on every scene, in route order", () => {
+  it("centers one scale-1 camera target on every slide, in route order", () => {
     expect(spectra.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
     spectra.cameraTargets.forEach((target, index) => {
-      const scene = spectra.scenes[index];
-      expect(target.x).toBe(scene.x + scene.width / 2);
-      expect(target.y).toBe(scene.y + scene.height / 2);
+      const slide = spectra.slides[index];
+      expect(target.x).toBe(slide.x + slide.width / 2);
+      expect(target.y).toBe(slide.y + slide.height / 2);
       expect(target.scale).toBe(1);
     });
   });
 
-  it("gives every scene search text free of reserved terms", () => {
-    for (const scene of spectra.scenes) {
-      expect(scene.searchText).toBeTruthy();
-      const haystack = (scene.searchText ?? "").toLowerCase();
+  it("gives every slide search text free of reserved terms", () => {
+    for (const slide of spectra.slides) {
+      expect(slide.searchText).toBeTruthy();
+      const haystack = (slide.searchText ?? "").toLowerCase();
       for (const term of RESERVED_SEARCH_TERMS) {
         expect(haystack).not.toContain(term);
       }

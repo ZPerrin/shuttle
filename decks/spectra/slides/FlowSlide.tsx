@@ -31,7 +31,7 @@ const cycle = (t: number) => 1 - Math.abs(1 - 2 * (t - Math.floor(t)));
  * current. One rAF loop, paused while hidden, torn down on unmount. Under
  * reduced motion the same field is drawn once as static streamlines.
  */
-export function FlowScene() {
+export function FlowSlide() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reduce = useReducedMotion();
@@ -298,7 +298,7 @@ export function FlowScene() {
   }, [reduce]);
 
   return (
-    <div ref={hostRef} className="spectra-scene spectra-flow">
+    <div ref={hostRef} className="spectra-slide spectra-flow">
       <canvas ref={canvasRef} className="sp-canvas" aria-hidden="true" />
       <div className="sp-grain" aria-hidden="true" />
       <p className="sp-caption sp-caption-light">

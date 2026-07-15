@@ -4,31 +4,31 @@ import { PresentationStage } from "./PresentationStage";
 import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 
 describe("PresentationStage", () => {
-  it("renders nothing without a selected scene", () => {
-    const { container } = render(<PresentationStage scene={undefined} />);
+  it("renders nothing without a selected slide", () => {
+    const { container } = render(<PresentationStage slide={undefined} />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
   it("renders only the author-supplied content, never workbench metadata", () => {
-    const scene = workbenchDeck.scenes[1];
+    const slide = workbenchDeck.slides[1];
 
-    render(<PresentationStage scene={scene} />);
+    render(<PresentationStage slide={slide} />);
 
     const stage = screen.getByRole("region", { name: "Presentation stage" });
 
     expect(stage).toHaveAttribute("data-testid", "presentation-stage");
-    expect(stage).toHaveAttribute("data-scene-id", scene.id);
-    expect(within(stage).getByText(scene.content as string)).toBeInTheDocument();
+    expect(stage).toHaveAttribute("data-slide-id", slide.id);
+    expect(within(stage).getByText(slide.content as string)).toBeInTheDocument();
 
     // The shipped page carries no canvas-card shell around the content.
-    expect(stage.querySelector(".scene")).toBeNull();
+    expect(stage.querySelector(".slide")).toBeNull();
   });
 
   it("keeps author-supplied interactive content live on the stage", () => {
-    const scene = workbenchDeck.scenes.find((candidate) => candidate.id === "data");
+    const slide = workbenchDeck.slides.find((candidate) => candidate.id === "data");
 
-    render(<PresentationStage scene={scene} />);
+    render(<PresentationStage slide={slide} />);
 
     const stage = screen.getByRole("region", { name: "Presentation stage" });
     const swap = within(stage).getByRole("button", { name: "Swap data" });

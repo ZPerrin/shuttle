@@ -109,11 +109,11 @@ function compileProgram(gl: WebGLRenderingContext): WebGLProgram | null {
 /**
  * SPECTRA 04 — a WebGL1 fragment shader (inline GLSL, no libraries): a
  * metaball-and-interference plasma cycled through a cosine palette. If the
- * context is unavailable the scene paints the same field coarsely with
+ * context is unavailable the slide paints the same field coarsely with
  * canvas 2D, so it never renders blank. Loop pauses when hidden; the GL
  * context is explicitly lost on unmount.
  */
-export function PlasmaScene() {
+export function PlasmaSlide() {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const reduce = useReducedMotion();
 
@@ -264,7 +264,7 @@ export function PlasmaScene() {
   }, [reduce]);
 
   return (
-    <div ref={hostRef} className="spectra-scene spectra-plasma">
+    <div ref={hostRef} className="spectra-slide spectra-plasma">
       <div className="sp-grain" aria-hidden="true" />
       <div className="sp-vignette" aria-hidden="true" />
       <p className="sp-caption sp-caption-light">

@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 import type { Point, ViewportState } from "./viewport";
-import { useSceneDrag } from "./useSceneDrag";
+import { useSlideDrag } from "./useSlideDrag";
 
-const scenes: SceneDefinition[] = [
+const slides: SlideDefinition[] = [
   { id: "a", x: 100, y: 100, width: 960, height: 540 },
 ];
 
@@ -15,15 +15,15 @@ function Probe({
 }: {
   viewport: ViewportState;
   isEnabled: boolean;
-  onDrop: (sceneId: string, position: Point) => void;
+  onDrop: (slideId: string, position: Point) => void;
 }) {
-  const drag = useSceneDrag({ scenes, viewport, isEnabled, onDrop });
+  const drag = useSlideDrag({ slides, viewport, isEnabled, onDrop });
 
   return (
     <div
       data-testid="surface"
       onPointerDown={(event) => {
-        drag.onScenePointerDown(event);
+        drag.onSlidePointerDown(event);
       }}
       onPointerMove={drag.onPointerMove}
       onPointerUp={drag.onPointerUp}
@@ -34,15 +34,15 @@ function Probe({
         }
       }}
     >
-      <div data-scene-id="a" data-testid="card-a" />
+      <div data-slide-id="a" data-testid="card-a" />
       <output data-testid="drag-state">
-        {drag.drag ? `${drag.drag.sceneId}@${drag.drag.position.x},${drag.drag.position.y}` : "idle"}
+        {drag.drag ? `${drag.drag.slideId}@${drag.drag.position.x},${drag.drag.position.y}` : "idle"}
       </output>
     </div>
   );
 }
 
-describe("useSceneDrag", () => {
+describe("useSlideDrag", () => {
   const viewport: ViewportState = { x: 0, y: 0, scale: 0.5 };
 
   it("stays idle under the drag threshold, then tracks in canvas coordinates", () => {
@@ -51,7 +51,7 @@ describe("useSceneDrag", () => {
     const card = screen.getByTestId("card-a");
     const state = screen.getByTestId("drag-state");
 
-    // Pointer grabs at screen (60, 60) = canvas (120, 120); scene origin is
+    // Pointer grabs at screen (60, 60) = canvas (120, 120); slide origin is
     // (100, 100), so the grab offset inside the card is (20, 20).
     fireEvent.pointerDown(card, { pointerId: 1, clientX: 60, clientY: 60 });
     fireEvent.pointerMove(card, { pointerId: 1, clientX: 62, clientY: 61 });

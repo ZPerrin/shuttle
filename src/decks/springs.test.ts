@@ -13,34 +13,34 @@ const EXPECTED_IDS = [
 describe("springs deck content", () => {
   it("ships a five-stop route in narrative order with unique ids", () => {
     expect(springs.route).toEqual(EXPECTED_IDS);
-    expect(springs.scenes.map((scene) => scene.id)).toEqual(EXPECTED_IDS);
-    expect(new Set(springs.scenes.map((scene) => scene.id)).size).toBe(EXPECTED_IDS.length);
+    expect(springs.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
+    expect(new Set(springs.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);
   });
 
   it("arranges canonical 960x540 slides in a row", () => {
     const step = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
-    springs.scenes.forEach((scene, index) => {
-      expect(scene.width).toBe(CANVAS_SLIDE_SIZE.width);
-      expect(scene.height).toBe(CANVAS_SLIDE_SIZE.height);
-      expect(scene.x).toBe(index * step);
-      expect(scene.y).toBe(0);
+    springs.slides.forEach((slide, index) => {
+      expect(slide.width).toBe(CANVAS_SLIDE_SIZE.width);
+      expect(slide.height).toBe(CANVAS_SLIDE_SIZE.height);
+      expect(slide.x).toBe(index * step);
+      expect(slide.y).toBe(0);
     });
   });
 
-  it("gives every scene live content and search text", () => {
-    for (const scene of springs.scenes) {
-      expect(scene).not.toHaveProperty("kind");
-      expect(scene.content).toBeTruthy();
-      expect(scene.searchText).toBeTruthy();
+  it("gives every slide live content and search text", () => {
+    for (const slide of springs.slides) {
+      expect(slide).not.toHaveProperty("kind");
+      expect(slide.content).toBeTruthy();
+      expect(slide.searchText).toBeTruthy();
     }
   });
 
-  it("centers one camera target per scene at scale 1", () => {
+  it("centers one camera target per slide at scale 1", () => {
     expect(springs.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
     springs.cameraTargets.forEach((target, index) => {
-      const scene = springs.scenes[index];
-      expect(target.x).toBe(scene.x + scene.width / 2);
-      expect(target.y).toBe(scene.y + scene.height / 2);
+      const slide = springs.slides[index];
+      expect(target.x).toBe(slide.x + slide.width / 2);
+      expect(target.y).toBe(slide.y + slide.height / 2);
       expect(target.scale).toBe(1);
     });
   });

@@ -41,8 +41,8 @@ export function SummonSurface({ summon, onJump, onDismiss }: SummonSurfaceProps)
 
       <form className="summon-form" onSubmit={handleSubmit}>
         <label className="summon-field">
-          <span>Canvas address or scene</span>
-          <input name="target" autoFocus placeholder="?scene=origin" data-testid="jump-target-input" />
+          <span>Canvas address or slide</span>
+          <input name="target" autoFocus placeholder="?slide=origin" data-testid="jump-target-input" />
         </label>
 
         <button type="submit" className="summon-submit">

@@ -17,7 +17,7 @@ describe("CommandPalette", () => {
 
     expect(index).toHaveTextContent("Command palette");
     expect(index).toHaveTextContent("C");
-    expect(index).toHaveTextContent("Create scene");
+    expect(index).toHaveTextContent("Create slide");
     expect(index).toHaveTextContent("N");
     expect(index).toHaveTextContent("Toggle presentation stage");
     expect(index).toHaveTextContent("F");
@@ -61,7 +61,7 @@ describe("CommandPalette", () => {
 
     expect(screen.getByRole("option", { name: /Zoom in/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Zoom out/i })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Create scene/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Create slide/i })).not.toBeInTheDocument();
   });
 
   it("runs the highlighted command on Enter", () => {

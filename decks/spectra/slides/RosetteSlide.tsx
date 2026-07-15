@@ -19,7 +19,7 @@ const DEFAULT_SEED = 0x5eedc0de;
  * depth sliders re-derive the whole engraving live. The plate spins almost
  * imperceptibly, and not at all under reduced motion.
  */
-export function RosetteScene() {
+export function RosetteSlide() {
   const [seed, setSeed] = useState(DEFAULT_SEED);
   const [ratio, setRatio] = useState(0.62);
   const [amplitude, setAmplitude] = useState(0.55);
@@ -32,7 +32,7 @@ export function RosetteScene() {
     setAmplitude(Number(event.target.value));
 
   return (
-    <div className="spectra-scene spectra-rosette">
+    <div className="spectra-slide spectra-rosette">
       <header className="sp-rosette-header">
         <span className="sp-rosette-kicker">Spectra 03 — generative svg</span>
         <strong>Guilloché</strong>

@@ -15,10 +15,10 @@ describe("WorkbenchChrome", () => {
         presentationId="self-demo"
         activeDeckId="demo"
         activeDeckTitle="The slide is a program"
-        activeDeckSceneIndex={1}
-        activeDeckSceneTotal={5}
+        activeDeckSlideIndex={1}
+        activeDeckSlideTotal={5}
         isDeckHoverContext
-        activeSceneId="origin"
+        activeSlideId="origin"
         activeFrameId="origin-frame-001"
         routeIndex={0}
         routeTotal={3}
@@ -52,7 +52,7 @@ describe("WorkbenchChrome", () => {
       <WorkbenchChrome
         isVisible={false}
         presentationId="self-demo"
-        activeSceneId="origin"
+        activeSlideId="origin"
         routeIndex={0}
         routeTotal={0}
         viewport={{ x: 0, y: 0, scale: 1 }}
@@ -67,7 +67,7 @@ describe("WorkbenchChrome", () => {
       <WorkbenchChrome
         isVisible
         presentationId="self-demo"
-        activeSceneId="origin"
+        activeSlideId="origin"
         routeIndex={0}
         routeTotal={0}
         viewport={{ x: 0, y: 0, scale: 1 }}
@@ -83,7 +83,7 @@ describe("WorkbenchChrome", () => {
       <WorkbenchChrome
         isVisible
         presentationId="self-demo"
-        activeSceneId="origin"
+        activeSlideId="origin"
         routeIndex={0}
         routeTotal={0}
         viewport={{ x: 0, y: 0, scale: 1 }}

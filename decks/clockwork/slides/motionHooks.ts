@@ -25,7 +25,7 @@ export function usePrefersReducedMotion(): boolean {
 }
 
 /**
- * The one rAF loop a scene is allowed: integrates `rate` over real time into
+ * The one rAF loop a slide is allowed: integrates `rate` over real time into
  * an accumulated value. Rate changes apply continuously (no phase jumps),
  * the loop pauses while the document is hidden or `running` is false, and it
  * cleans up on unmount.

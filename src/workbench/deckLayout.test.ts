@@ -3,40 +3,40 @@ import type { Deck } from "../decks/types";
 import type { CameraFrame } from "./canvasModel";
 import { applyDeckLayout, DECK_LAYOUT_VERSION, serializeDeckLayout } from "./deckLayout";
 
-function makeDeck(id: string, sceneIds: string[]): Deck {
+function makeDeck(id: string, slideIds: string[]): Deck {
   return {
     id,
     title: id,
-    scenes: sceneIds.map((sceneId, index) => ({
-      id: sceneId,
+    slides: slideIds.map((slideId, index) => ({
+      id: slideId,
       kind: "custom",
       x: index * 1000,
       y: 0,
       width: 960,
       height: 540,
-      title: sceneId,
+      title: slideId,
     })),
-    cameraTargets: sceneIds.map((sceneId, index) => ({
-      id: sceneId,
+    cameraTargets: slideIds.map((slideId, index) => ({
+      id: slideId,
       x: index * 1000 + 480,
       y: 270,
       scale: 1,
     })),
-    route: [...sceneIds],
+    route: [...slideIds],
   };
 }
 
-function frameFor(sceneId: string, suffix = "001"): CameraFrame {
+function frameFor(slideId: string, suffix = "001"): CameraFrame {
   return {
-    id: `${sceneId}-frame-${suffix}`,
-    sceneId,
-    label: `${sceneId} frame ${suffix}`,
-    target: { id: `${sceneId}-frame-${suffix}`, x: 0, y: 0, scale: 1 },
+    id: `${slideId}-frame-${suffix}`,
+    slideId,
+    label: `${slideId} frame ${suffix}`,
+    target: { id: `${slideId}-frame-${suffix}`, x: 0, y: 0, scale: 1 },
   };
 }
 
 describe("serializeDeckLayout", () => {
-  it("maps the frame route to scene ids in stop order", () => {
+  it("maps the frame route to slide ids in stop order", () => {
     const deck = makeDeck("demo", ["a", "b", "c"]);
     const frames = ["a", "b", "c"].map((id) => frameFor(id));
 
@@ -49,7 +49,7 @@ describe("serializeDeckLayout", () => {
     ).toEqual({ version: DECK_LAYOUT_VERSION, route: ["c", "a", "b"] });
   });
 
-  it("filters a composed route down to the deck's own scenes", () => {
+  it("filters a composed route down to the deck's own slides", () => {
     const deck = makeDeck("demo", ["a", "b"]);
     const frames = [frameFor("a"), frameFor("x"), frameFor("b")];
 
@@ -62,7 +62,7 @@ describe("serializeDeckLayout", () => {
     ).toEqual(["b", "a"]);
   });
 
-  it("collapses a scene with several route stops to its first stop", () => {
+  it("collapses a slide with several route stops to its first stop", () => {
     const deck = makeDeck("demo", ["a", "b"]);
     const frames = [frameFor("a"), frameFor("a", "002"), frameFor("b")];
 
@@ -75,7 +75,7 @@ describe("serializeDeckLayout", () => {
     ).toEqual(["a", "b"]);
   });
 
-  it("keeps framed scenes that left the route out of the sidecar route", () => {
+  it("keeps framed slides that left the route out of the sidecar route", () => {
     const deck = makeDeck("demo", ["a", "b"]);
     const frames = [frameFor("a"), frameFor("b")];
 
@@ -100,7 +100,7 @@ describe("applyDeckLayout", () => {
     expect(applyDeckLayout(deck, { version: 1, route: ["c", "a"] }).route).toEqual(["c", "a"]);
   });
 
-  it("drops stale scene ids from the sidecar route", () => {
+  it("drops stale slide ids from the sidecar route", () => {
     const deck = makeDeck("demo", ["a", "b"]);
 
     expect(applyDeckLayout(deck, { version: 1, route: ["b", "ghost", "a"] }).route).toEqual([
@@ -109,16 +109,16 @@ describe("applyDeckLayout", () => {
     ]);
   });
 
-  it("applies per-scene position overrides from hand-authored sidecars", () => {
+  it("applies per-slide position overrides from hand-authored sidecars", () => {
     const deck = makeDeck("demo", ["a", "b"]);
     const merged = applyDeckLayout(deck, {
       version: 1,
       route: ["a", "b"],
-      scenes: { b: { x: 4800, y: 320 } },
+      slides: { b: { x: 4800, y: 320 } },
     });
 
-    expect(merged.scenes.find((scene) => scene.id === "b")).toMatchObject({ x: 4800, y: 320 });
-    expect(merged.scenes.find((scene) => scene.id === "a")).toMatchObject({ x: 0, y: 0 });
+    expect(merged.slides.find((slide) => slide.id === "b")).toMatchObject({ x: 4800, y: 320 });
+    expect(merged.slides.find((slide) => slide.id === "a")).toMatchObject({ x: 0, y: 0 });
   });
 
   it("ignores malformed position overrides", () => {
@@ -126,10 +126,10 @@ describe("applyDeckLayout", () => {
     const merged = applyDeckLayout(deck, {
       version: 1,
       route: ["a"],
-      scenes: { a: { x: "left", y: 320 } },
+      slides: { a: { x: "left", y: 320 } },
     });
 
-    expect(merged.scenes[0]).toMatchObject({ x: 0, y: 0 });
+    expect(merged.slides[0]).toMatchObject({ x: 0, y: 0 });
   });
 
   it("keeps the authored route when the sidecar omits one", () => {

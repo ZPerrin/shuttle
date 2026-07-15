@@ -1,33 +1,33 @@
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 import { screenPointToCanvasPoint } from "../workbench/canvasModel";
 import type { Point, ViewportState } from "./viewport";
 
 // Matches useCanvasGestures: below this a press is a click, above it a drag.
 const DRAG_START_THRESHOLD = 4;
 
-type SceneDragOptions = {
-  scenes: SceneDefinition[];
+type SlideDragOptions = {
+  slides: SlideDefinition[];
   viewport: ViewportState;
   isEnabled: boolean;
-  onDrop: (sceneId: string, position: Point) => void;
+  onDrop: (slideId: string, position: Point) => void;
 };
 
-type SceneDragState = {
-  sceneId: string;
+type SlideDragState = {
+  slideId: string;
   position: Point;
 };
 
 type DragCandidate = {
   pointerId: number;
-  sceneId: string;
+  slideId: string;
   startScreen: Point;
   grabOffset: Point;
 };
 
-export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragOptions) {
-  const [drag, setDrag] = useState<SceneDragState | null>(null);
+export function useSlideDrag({ slides, viewport, isEnabled, onDrop }: SlideDragOptions) {
+  const [drag, setDrag] = useState<SlideDragState | null>(null);
   const candidateRef = useRef<DragCandidate | null>(null);
   const suppressClickRef = useRef(false);
 
@@ -44,15 +44,15 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
   }
 
   /** Returns true when the pointer was claimed for a card gesture. */
-  function onScenePointerDown(event: ReactPointerEvent<HTMLElement>): boolean {
+  function onSlidePointerDown(event: ReactPointerEvent<HTMLElement>): boolean {
     if (!isEnabled || candidateRef.current || !(event.target instanceof Element)) {
       return false;
     }
 
-    const sceneId = event.target.closest<HTMLElement>("[data-scene-id]")?.dataset.sceneId;
-    const scene = sceneId ? scenes.find((candidate) => candidate.id === sceneId) : undefined;
+    const slideId = event.target.closest<HTMLElement>("[data-slide-id]")?.dataset.slideId;
+    const slide = slideId ? slides.find((candidate) => candidate.id === slideId) : undefined;
 
-    if (!sceneId || !scene) {
+    if (!slideId || !slide) {
       return false;
     }
 
@@ -63,9 +63,9 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
 
     candidateRef.current = {
       pointerId: event.pointerId,
-      sceneId,
+      slideId,
       startScreen: { x: event.clientX, y: event.clientY },
-      grabOffset: { x: canvasPoint.x - scene.x, y: canvasPoint.y - scene.y },
+      grabOffset: { x: canvasPoint.x - slide.x, y: canvasPoint.y - slide.y },
     };
 
     return true;
@@ -101,7 +101,7 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
       }
     }
 
-    setDrag({ sceneId: candidate.sceneId, position: positionForEvent(event, candidate) });
+    setDrag({ slideId: candidate.slideId, position: positionForEvent(event, candidate) });
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
@@ -122,7 +122,7 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
       window.setTimeout(() => {
         suppressClickRef.current = false;
       }, 0);
-      onDrop(drag.sceneId, drag.position);
+      onDrop(drag.slideId, drag.position);
       setDrag(null);
     }
   }
@@ -145,5 +145,5 @@ export function useSceneDrag({ scenes, viewport, isEnabled, onDrop }: SceneDragO
     return suppress;
   }
 
-  return { drag, onScenePointerDown, onPointerMove, onPointerUp, onPointerCancel, consumeClickSuppression };
+  return { drag, onSlidePointerDown, onPointerMove, onPointerUp, onPointerCancel, consumeClickSuppression };
 }

@@ -88,7 +88,7 @@ const decks = buildDecks(
 );
 
 export const deckCatalog: DeckMeta[] = Object.values(decks).map(
-  ({ scenes: _scenes, cameraTargets: _cameraTargets, route: _route, ...meta }) => meta,
+  ({ slides: _slides, cameraTargets: _cameraTargets, route: _route, ...meta }) => meta,
 );
 
 export function getDeck(id: string): Deck | undefined {

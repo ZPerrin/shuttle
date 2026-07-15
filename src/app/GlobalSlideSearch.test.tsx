@@ -4,7 +4,7 @@ import { filterGlobalSlides, GlobalSlideSearch, type GlobalSlideSearchItem } fro
 
 const slides: GlobalSlideSearchItem[] = [
   {
-    sceneId: "demo-thesis",
+    slideId: "demo-thesis",
     title: "The slide is a program",
     deckId: "demo",
     deckTitle: "Demo deck",
@@ -13,7 +13,7 @@ const slides: GlobalSlideSearchItem[] = [
     searchableText: "browser native",
   },
   {
-    sceneId: "instrument-tempo",
+    slideId: "instrument-tempo",
     title: "Tap the room",
     deckId: "instrument",
     deckTitle: "Instrument No. 1",
@@ -22,7 +22,7 @@ const slides: GlobalSlideSearchItem[] = [
     searchableText: "Instrument 01 time",
   },
   {
-    sceneId: "instrument-voice",
+    slideId: "instrument-voice",
     title: "Give it a voice",
     deckId: "instrument",
     deckTitle: "Instrument No. 1",
@@ -34,10 +34,10 @@ const slides: GlobalSlideSearchItem[] = [
 
 describe("GlobalSlideSearch", () => {
   it("searches only slide-visible title and authored text", () => {
-    expect(filterGlobalSlides(slides, "voice").map((slide) => slide.sceneId)).toEqual([
+    expect(filterGlobalSlides(slides, "voice").map((slide) => slide.slideId)).toEqual([
       "instrument-voice",
     ]);
-    expect(filterGlobalSlides(slides, "browser native").map((slide) => slide.sceneId)).toEqual([
+    expect(filterGlobalSlides(slides, "browser native").map((slide) => slide.slideId)).toEqual([
       "demo-thesis",
     ]);
     expect(filterGlobalSlides(slides, "Instrument No. 1")).toEqual([]);
@@ -52,7 +52,7 @@ describe("GlobalSlideSearch", () => {
       <GlobalSlideSearch
         isOpen
         slides={slides}
-        activeSceneId="demo-thesis"
+        activeSlideId="demo-thesis"
         onPreview={onPreview}
         onAccept={onAccept}
       />,

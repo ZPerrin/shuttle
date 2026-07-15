@@ -9,18 +9,18 @@ describe("composeGlobalStage", () => {
     const stage = composeGlobalStage([deepTime, instrument]);
 
     expect(stage.id).toBe(GLOBAL_STAGE_ID);
-    expect(stage.scenes).toHaveLength(deepTime.scenes.length + instrument.scenes.length);
-    expect(stage.scenes.find((scene) => scene.id === deepTime.scenes[0].id)).toMatchObject({
+    expect(stage.slides).toHaveLength(deepTime.slides.length + instrument.slides.length);
+    expect(stage.slides.find((slide) => slide.id === deepTime.slides[0].id)).toMatchObject({
       deckId: "deep-time",
       x: 0,
       y: 0,
     });
-    expect(stage.scenes.find((scene) => scene.id === deepTime.scenes[1].id)).toMatchObject({
+    expect(stage.slides.find((slide) => slide.id === deepTime.slides[1].id)).toMatchObject({
       deckId: "deep-time",
       x: 28,
       y: 22,
     });
-    expect(stage.scenes.find((scene) => scene.id === "instrument-tempo")).toMatchObject({
+    expect(stage.slides.find((slide) => slide.id === "instrument-tempo")).toMatchObject({
       deckId: "instrument",
       x: 0,
       y: GLOBAL_DECK_STRIDE,
@@ -28,20 +28,20 @@ describe("composeGlobalStage", () => {
     expect(stage.route).toEqual([...deepTime.route, ...instrument.route]);
   });
 
-  it("rejects cross-deck scene-id collisions", () => {
+  it("rejects cross-deck slide-id collisions", () => {
     const deepTime = getDeck("deep-time")!;
 
     expect(() => composeGlobalStage([deepTime, { ...deepTime, id: "copy" }])).toThrow(
-      /global-stage scene ids must be unique/,
+      /global-stage slide ids must be unique/,
     );
   });
 
-  it("keeps scenes a deck routes out as orphans instead of re-appending them", () => {
+  it("keeps slides a deck routes out as orphans instead of re-appending them", () => {
     const deepTime = getDeck("deep-time")!;
     const instrument = getDeck("instrument")!;
     const stage = composeGlobalStage([{ ...deepTime, route: deepTime.route.slice(1) }, instrument]);
 
     expect(stage.route).toEqual([...deepTime.route.slice(1), ...instrument.route]);
-    expect(stage.scenes.map((scene) => scene.id)).toContain(deepTime.route[0]);
+    expect(stage.slides.map((slide) => slide.id)).toContain(deepTime.route[0]);
   });
 });

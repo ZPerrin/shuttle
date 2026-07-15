@@ -1,7 +1,7 @@
 /**
- * Palette plumbing shared by the painted scenes: hex ramps for canvas 2D,
+ * Palette plumbing shared by the painted slides: hex ramps for canvas 2D,
  * and the cosine palette (Iñigo Quílez's) that mirrors the plasma shader
- * so the WebGL scene and its 2D fallback speak the same color language.
+ * so the WebGL slide and its 2D fallback speak the same color language.
  */
 
 export type Rgb = { r: number; g: number; b: number };
@@ -56,7 +56,7 @@ export function rgba(hex: string, alpha: number): string {
 
 /**
  * col(t) = a + b·cos(2π(c·t + d)), each channel clamped to [0, 1].
- * The plasma scene's GLSL uses the same constants; this powers its fallback.
+ * The plasma slide's GLSL uses the same constants; this powers its fallback.
  */
 export function cosPalette(
   t: number,

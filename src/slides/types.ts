@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-export type SceneDefinition = {
+export type SlideDefinition = {
   id: string;
   /** Source deck in a composed workbench. Authored deck files may omit it. */
   deckId?: string;
@@ -8,11 +8,11 @@ export type SceneDefinition = {
   y: number;
   width: number;
   height: number;
-  /** Search-only copy for content rendered inside custom scene components. */
+  /** Search-only copy for content rendered inside custom slide components. */
   searchText?: string;
   content?: ReactNode;
 };
 
-export type SceneComponentProps = {
-  scene: SceneDefinition;
+export type SlideComponentProps = {
+  slide: SlideDefinition;
 };

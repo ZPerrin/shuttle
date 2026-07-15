@@ -96,7 +96,7 @@ export function pathFromPoints(points: Point[]): string {
   return `${d}Z`;
 }
 
-/** The plate fits inside this radius; the scene sizes its viewBox from it. */
+/** The plate fits inside this radius; the slide sizes its viewBox from it. */
 export const ROSETTE_RADIUS = 250;
 
 const MESH_RINGS = 132;

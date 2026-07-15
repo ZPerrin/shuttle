@@ -1,5 +1,5 @@
 /**
- * Deterministic seeded randomness for the generative scenes. The same seed
+ * Deterministic seeded randomness for the generative slides. The same seed
  * must always reproduce the same engraving, so everything here is pure
  * integer math — no Math.random except in freshSeed().
  */

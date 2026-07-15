@@ -1,6 +1,6 @@
 /**
  * 2D value noise, fractal Brownian motion, and curl — the vector field that
- * advects the flow scene's particles. Everything is deterministic in
+ * advects the flow slide's particles. Everything is deterministic in
  * (x, y, seed) so the reduced-motion still frame is reproducible.
  */
 

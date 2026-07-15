@@ -136,7 +136,7 @@ export const gearPath = (teeth: number, module: number): string => {
 
 /**
  * Smoothed gear silhouette sampled as a closed loop of points — the target
- * figure for the epicycle scene. The logistic-of-cosine radius gives teeth
+ * figure for the epicycle slide. The logistic-of-cosine radius gives teeth
  * with soft shoulders so the Fourier series converges gracefully.
  */
 export const gearOutlinePoints = (teeth: number, module: number, samples: number): Vec2[] => {

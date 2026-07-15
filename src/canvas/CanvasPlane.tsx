@@ -5,12 +5,12 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import type { Point, ViewportState } from "./viewport";
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 import type { ViewportActions } from "./useViewportController";
 import {
   previewDeckOrder,
-  reseatScenesForOrder,
-  routeSlotsForScenes,
+  reseatSlidesForOrder,
+  routeSlotsForSlides,
   type CameraFrame,
   type DeckLayoutMode,
   type RouteSlot,
@@ -22,29 +22,29 @@ import {
   type ChainNode,
 } from "./chainGeometry";
 import { useCanvasGestures } from "./useCanvasGestures";
-import { useSceneDrag } from "./useSceneDrag";
+import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
-import { SceneRenderer } from "../renderers/SceneRenderer";
+import { SlideRenderer } from "../renderers/SlideRenderer";
 
 type CanvasPlaneProps = {
-  scenes: SceneDefinition[];
+  slides: SlideDefinition[];
   viewport: ViewportState;
   gestureActions: Pick<ViewportActions, "pan" | "zoom">;
-  activeSceneId?: string;
+  activeSlideId?: string;
   activeDeckId?: string;
-  framedSceneIds?: string[];
+  framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
-  onSceneClick?: (sceneId: string) => void;
+  onSlideClick?: (slideId: string) => void;
   onDeckHover?: (deckId: string | null) => void;
   onDeckActivate?: (deckId: string) => void;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
   frames?: CameraFrame[];
   routeFrameIds?: string[];
-  onDeckReorder?: (orderedSceneIds: string[]) => void;
-  onOrphanScene?: (sceneId: string, position: Point) => void;
-  onInsertScene?: (sceneId: string, index: number, position: Point) => void;
-  onSceneReposition?: (sceneId: string, position: Point) => void;
+  onDeckReorder?: (orderedSlideIds: string[]) => void;
+  onOrphanSlide?: (slideId: string, position: Point) => void;
+  onInsertSlide?: (slideId: string, index: number, position: Point) => void;
+  onSlideReposition?: (slideId: string, position: Point) => void;
 };
 
 type DragClassification =
@@ -53,62 +53,62 @@ type DragClassification =
   | { mode: "inserting"; index: number }
   | { mode: "free" };
 
-const INTERACTIVE_SCENE_TARGET =
+const INTERACTIVE_SLIDE_TARGET =
   'a, button, input, select, textarea, label, [contenteditable="true"], [role="button"], [role="link"], [role="slider"]';
 
 export function CanvasPlane({
-  scenes,
+  slides,
   viewport,
   gestureActions,
-  activeSceneId,
+  activeSlideId,
   activeDeckId,
-  framedSceneIds,
+  framedSlideIds,
   deckLayoutMode = "free",
   expandedDeckId,
-  onSceneClick,
+  onSlideClick,
   onDeckHover,
   onDeckActivate,
   onAttentionPointChange,
   frames = [],
   routeFrameIds = [],
   onDeckReorder,
-  onOrphanScene,
-  onInsertScene,
-  onSceneReposition,
+  onOrphanSlide,
+  onInsertSlide,
+  onSlideReposition,
 }: CanvasPlaneProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
-  const hasComposedDecks = scenes.some((scene) => scene.deckId);
-  const routedSceneIds = useMemo(() => {
+  const hasComposedDecks = slides.some((slide) => slide.deckId);
+  const routedSlideIds = useMemo(() => {
     const framesById = new Map(frames.map((frame) => [frame.id, frame]));
-    const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
-    const allRoutedSceneIds = routeFrameIds.flatMap(
-      (frameId) => framesById.get(frameId)?.sceneId ?? [],
+    const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
+    const allRoutedSlideIds = routeFrameIds.flatMap(
+      (frameId) => framesById.get(frameId)?.slideId ?? [],
     );
 
     if (!hasComposedDecks) {
-      return allRoutedSceneIds;
+      return allRoutedSlideIds;
     }
 
     if (!expandedDeckId) {
       return [];
     }
 
-    return allRoutedSceneIds.filter(
-      (sceneId) => scenesById.get(sceneId)?.deckId === expandedDeckId,
+    return allRoutedSlideIds.filter(
+      (slideId) => slidesById.get(slideId)?.deckId === expandedDeckId,
     );
-  }, [expandedDeckId, frames, hasComposedDecks, routeFrameIds, scenes]);
-  const framedSceneIdSet = useMemo(() => {
-    return new Set(frames.map((frame) => frame.sceneId));
+  }, [expandedDeckId, frames, hasComposedDecks, routeFrameIds, slides]);
+  const framedSlideIdSet = useMemo(() => {
+    return new Set(frames.map((frame) => frame.slideId));
   }, [frames]);
 
-  function layoutModeForScene(sceneId: string): DeckLayoutMode {
-    const scene = scenes.find((candidate) => candidate.id === sceneId);
+  function layoutModeForSlide(slideId: string): DeckLayoutMode {
+    const slide = slides.find((candidate) => candidate.id === slideId);
 
-    if (!scene?.deckId) {
+    if (!slide?.deckId) {
       return deckLayoutMode;
     }
 
-    return expandedDeckId === scene.deckId ? "unstacked" : "stack";
+    return expandedDeckId === slide.deckId ? "unstacked" : "stack";
   }
 
   /**
@@ -116,8 +116,8 @@ export function CanvasPlane({
    * card reorders and a framed orphan splices in; beyond it a routed card
    * breaks loose and anything else is a plain reposition.
    */
-  function classifyDrag(drag: { sceneId: string; position: Point }): DragClassification {
-    const dragged = scenes.find((scene) => scene.id === drag.sceneId);
+  function classifyDrag(drag: { slideId: string; position: Point }): DragClassification {
+    const dragged = slides.find((slide) => slide.id === drag.slideId);
 
     if (!dragged) {
       return { mode: "free" };
@@ -127,24 +127,24 @@ export function CanvasPlane({
       x: drag.position.x + dragged.width / 2,
       y: drag.position.y + dragged.height / 2,
     };
-    const isRouted = routedSceneIds.includes(drag.sceneId);
-    const scenesById = new Map(scenes.map((scene) => [scene.id, scene]));
-    const otherCenters = routedSceneIds
-      .filter((sceneId) => sceneId !== drag.sceneId)
-      .flatMap((sceneId) => {
-        const scene = scenesById.get(sceneId);
+    const isRouted = routedSlideIds.includes(drag.slideId);
+    const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
+    const otherCenters = routedSlideIds
+      .filter((slideId) => slideId !== drag.slideId)
+      .flatMap((slideId) => {
+        const slide = slidesById.get(slideId);
 
-        return scene ? [{ x: scene.x + scene.width / 2, y: scene.y + scene.height / 2 }] : [];
+        return slide ? [{ x: slide.x + slide.width / 2, y: slide.y + slide.height / 2 }] : [];
       });
     const distance = distanceToNearestCenter({ centers: otherCenters, position: draggedCenter });
     const withinTether = distance <= CHAIN_TETHER_RADIUS;
 
     if (isRouted && withinTether) {
-      const slots = routeSlotsForScenes({ scenes, routeSceneIds: routedSceneIds });
+      const slots = routeSlotsForSlides({ slides, routeSlideIds: routedSlideIds });
 
       return {
         mode: "reorder",
-        order: previewDeckOrder({ slots, draggedSceneId: drag.sceneId, dragPosition: drag.position }),
+        order: previewDeckOrder({ slots, draggedSlideId: drag.slideId, dragPosition: drag.position }),
         slots,
         tension: Math.max(0, Math.min(1, distance / CHAIN_TETHER_RADIUS)),
       };
@@ -154,7 +154,7 @@ export function CanvasPlane({
       return { mode: "orphaning", tension: 1 };
     }
 
-    if (framedSceneIdSet.has(drag.sceneId) && withinTether) {
+    if (framedSlideIdSet.has(drag.slideId) && withinTether) {
       return {
         mode: "inserting",
         index: chainInsertionIndex({ centers: otherCenters, position: draggedCenter }),
@@ -164,17 +164,17 @@ export function CanvasPlane({
     return { mode: "free" };
   }
 
-  const sceneDrag = useSceneDrag({
-    scenes,
+  const slideDrag = useSlideDrag({
+    slides,
     viewport,
     isEnabled: true,
-    onDrop: (sceneId, position) => {
-      if (layoutModeForScene(sceneId) === "stack") {
-        onSceneReposition?.(sceneId, position);
+    onDrop: (slideId, position) => {
+      if (layoutModeForSlide(slideId) === "stack") {
+        onSlideReposition?.(slideId, position);
         return;
       }
 
-      const outcome = classifyDrag({ sceneId, position });
+      const outcome = classifyDrag({ slideId, position });
 
       if (outcome.mode === "reorder") {
         onDeckReorder?.(outcome.order);
@@ -182,16 +182,16 @@ export function CanvasPlane({
       }
 
       if (outcome.mode === "orphaning") {
-        onOrphanScene?.(sceneId, position);
+        onOrphanSlide?.(slideId, position);
         return;
       }
 
       if (outcome.mode === "inserting") {
-        onInsertScene?.(sceneId, outcome.index, position);
+        onInsertSlide?.(slideId, outcome.index, position);
         return;
       }
 
-      onSceneReposition?.(sceneId, position);
+      onSlideReposition?.(slideId, position);
     },
   });
 
@@ -200,29 +200,29 @@ export function CanvasPlane({
   // chain seals when a card is pulled past the tether, forming edges preview
   // a splice. Committed state is untouched until the drop.
   const preview = useMemo(() => {
-    const drag = sceneDrag.drag;
+    const drag = slideDrag.drag;
 
     if (!drag) {
       return {
-        scenes,
-        chainSceneIds: routedSceneIds,
+        slides,
+        chainSlideIds: routedSlideIds,
         tension: 0,
         ghostSlot: null as { x: number; y: number; width: number; height: number } | null,
-        formingSceneId: undefined as string | undefined,
+        formingSlideId: undefined as string | undefined,
       };
     }
 
-    const withDragOverride = (list: SceneDefinition[]) =>
-      list.map((scene) =>
-        scene.id === drag.sceneId ? { ...scene, x: drag.position.x, y: drag.position.y } : scene,
+    const withDragOverride = (list: SlideDefinition[]) =>
+      list.map((slide) =>
+        slide.id === drag.slideId ? { ...slide, x: drag.position.x, y: drag.position.y } : slide,
       );
 
-    if (layoutModeForScene(drag.sceneId) === "stack") {
-      const draggedScene = scenes.find((scene) => scene.id === drag.sceneId);
-      const delta = draggedScene
+    if (layoutModeForSlide(drag.slideId) === "stack") {
+      const draggedSlide = slides.find((slide) => slide.id === drag.slideId);
+      const delta = draggedSlide
         ? {
-            x: drag.position.x - draggedScene.x,
-            y: drag.position.y - draggedScene.y,
+            x: drag.position.x - draggedSlide.x,
+            y: drag.position.y - draggedSlide.y,
           }
         : { x: 0, y: 0 };
 
@@ -230,75 +230,75 @@ export function CanvasPlane({
         // A collapsed deck is one draggable object. Preserve every card's
         // relative stack offset during the transient preview so coordinate-
         // based lead selection cannot promote a buried card mid-drag.
-        scenes: scenes.map((scene) =>
-          scene.deckId === draggedScene?.deckId
-            ? { ...scene, x: scene.x + delta.x, y: scene.y + delta.y }
-            : scene,
+        slides: slides.map((slide) =>
+          slide.deckId === draggedSlide?.deckId
+            ? { ...slide, x: slide.x + delta.x, y: slide.y + delta.y }
+            : slide,
         ),
-        chainSceneIds: routedSceneIds,
+        chainSlideIds: routedSlideIds,
         tension: 0,
         ghostSlot: null,
-        formingSceneId: undefined,
+        formingSlideId: undefined,
       };
     }
 
     const outcome = classifyDrag(drag);
 
     if (outcome.mode === "reorder") {
-      const seated = reseatScenesForOrder({
-        scenes,
+      const seated = reseatSlidesForOrder({
+        slides,
         slots: outcome.slots,
-        orderedSceneIds: outcome.order,
+        orderedSlideIds: outcome.order,
       });
-      const dragged = scenes.find((scene) => scene.id === drag.sceneId);
-      const ghost = outcome.slots[outcome.order.indexOf(drag.sceneId)];
+      const dragged = slides.find((slide) => slide.id === drag.slideId);
+      const ghost = outcome.slots[outcome.order.indexOf(drag.slideId)];
 
       return {
-        scenes: withDragOverride(seated),
-        chainSceneIds: outcome.order,
+        slides: withDragOverride(seated),
+        chainSlideIds: outcome.order,
         tension: outcome.tension,
         ghostSlot:
           ghost && dragged
             ? { x: ghost.x, y: ghost.y, width: dragged.width, height: dragged.height }
             : null,
-        formingSceneId: undefined,
+        formingSlideId: undefined,
       };
     }
 
     if (outcome.mode === "orphaning") {
-      const remaining = routedSceneIds.filter((sceneId) => sceneId !== drag.sceneId);
-      const slots = routeSlotsForScenes({ scenes, routeSceneIds: routedSceneIds });
-      const seated = reseatScenesForOrder({ scenes, slots, orderedSceneIds: remaining });
+      const remaining = routedSlideIds.filter((slideId) => slideId !== drag.slideId);
+      const slots = routeSlotsForSlides({ slides, routeSlideIds: routedSlideIds });
+      const seated = reseatSlidesForOrder({ slides, slots, orderedSlideIds: remaining });
 
       return {
-        scenes: withDragOverride(seated),
-        chainSceneIds: remaining,
+        slides: withDragOverride(seated),
+        chainSlideIds: remaining,
         tension: outcome.tension,
         ghostSlot: null,
-        formingSceneId: undefined,
+        formingSlideId: undefined,
       };
     }
 
     if (outcome.mode === "inserting") {
-      const chain = [...routedSceneIds];
+      const chain = [...routedSlideIds];
 
-      chain.splice(outcome.index, 0, drag.sceneId);
+      chain.splice(outcome.index, 0, drag.slideId);
 
       return {
-        scenes: withDragOverride(scenes),
-        chainSceneIds: chain,
+        slides: withDragOverride(slides),
+        chainSlideIds: chain,
         tension: 0,
         ghostSlot: null,
-        formingSceneId: drag.sceneId,
+        formingSlideId: drag.slideId,
       };
     }
 
     return {
-      scenes: withDragOverride(scenes),
-      chainSceneIds: routedSceneIds,
+      slides: withDragOverride(slides),
+      chainSlideIds: routedSlideIds,
       tension: 0,
       ghostSlot: null,
-      formingSceneId: undefined,
+      formingSlideId: undefined,
     };
     // classifyDrag reads only values already listed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -307,19 +307,19 @@ export function CanvasPlane({
     expandedDeckId,
     frames,
     routeFrameIds,
-    routedSceneIds,
-    sceneDrag.drag,
-    scenes,
+    routedSlideIds,
+    slideDrag.drag,
+    slides,
   ]);
 
   const chainNodes = useMemo(() => {
-    const scenesById = new Map(preview.scenes.map((scene) => [scene.id, scene]));
+    const slidesById = new Map(preview.slides.map((slide) => [slide.id, slide]));
 
-    return preview.chainSceneIds.flatMap((sceneId) => {
-      const scene = scenesById.get(sceneId);
+    return preview.chainSlideIds.flatMap((slideId) => {
+      const slide = slidesById.get(slideId);
 
-      return scene
-        ? [{ sceneId: scene.id, x: scene.x, y: scene.y, width: scene.width, height: scene.height }]
+      return slide
+        ? [{ slideId: slide.id, x: slide.x, y: slide.y, width: slide.width, height: slide.height }]
         : [];
     }) satisfies ChainNode[];
   }, [preview]);
@@ -342,7 +342,7 @@ export function CanvasPlane({
       }
     }
 
-    if (sceneDrag.onScenePointerDown(event)) {
+    if (slideDrag.onSlidePointerDown(event)) {
       return;
     }
 
@@ -356,26 +356,26 @@ export function CanvasPlane({
       : undefined;
 
     onDeckHover?.(deckId ?? null);
-    sceneDrag.onPointerMove(event);
+    slideDrag.onPointerMove(event);
     // Unclaimed pointers still pan: the gesture hook only tracks pointers it
     // saw go down, so forwarding is safe either way.
     gestureHandlers.onPointerMove(event);
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLElement>) {
-    sceneDrag.onPointerUp(event);
+    slideDrag.onPointerUp(event);
     gestureHandlers.onPointerUp(event);
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLElement>) {
-    sceneDrag.onPointerCancel(event);
+    slideDrag.onPointerCancel(event);
     gestureHandlers.onPointerCancel(event);
   }
 
   function handleClick(event: ReactMouseEvent<HTMLElement>) {
     noteAttentionPoint(event);
 
-    if (sceneDrag.consumeClickSuppression()) {
+    if (slideDrag.consumeClickSuppression()) {
       return;
     }
 
@@ -384,22 +384,22 @@ export function CanvasPlane({
     }
 
     // A non-interactive part of a card opens the stage at every scale band.
-    // Embedded controls keep their native behavior, while scene dragging
+    // Embedded controls keep their native behavior, while slide dragging
     // remains independently gated to the zoomed-out map above.
-    if (event.target.closest(INTERACTIVE_SCENE_TARGET)) {
+    if (event.target.closest(INTERACTIVE_SLIDE_TARGET)) {
       return;
     }
 
-    const sceneElement = event.target.closest<HTMLElement>("[data-scene-id]");
-    const sceneId = sceneElement?.dataset.sceneId;
+    const slideElement = event.target.closest<HTMLElement>("[data-slide-id]");
+    const slideId = slideElement?.dataset.slideId;
 
-    if (sceneId) {
-      const deckId = sceneElement?.dataset.deckId;
+    if (slideId) {
+      const deckId = slideElement?.dataset.deckId;
 
       if (deckId) {
         onDeckActivate?.(deckId);
       }
-      onSceneClick?.(sceneId);
+      onSlideClick?.(slideId);
     }
   }
 
@@ -429,23 +429,23 @@ export function CanvasPlane({
           <RouteGraph
             nodes={chainNodes}
             scale={viewport.scale}
-            activeSceneId={activeSceneId}
-            animateChanges={!sceneDrag.drag}
-            draggedSceneId={sceneDrag.drag?.sceneId}
+            activeSlideId={activeSlideId}
+            animateChanges={!slideDrag.drag}
+            draggedSlideId={slideDrag.drag?.slideId}
             tension={preview.tension}
-            formingSceneId={preview.formingSceneId}
+            formingSlideId={preview.formingSlideId}
             ghostSlot={preview.ghostSlot}
           />
         ) : null}
-        <SceneRenderer
-          scenes={preview.scenes}
-          activeSceneId={activeSceneId}
+        <SlideRenderer
+          slides={preview.slides}
+          activeSlideId={activeSlideId}
           activeDeckId={activeDeckId}
-          framedSceneIds={framedSceneIds}
+          framedSlideIds={framedSlideIds}
           deckLayoutMode={deckLayoutMode}
           expandedDeckId={expandedDeckId}
-          draggingSceneId={sceneDrag.drag?.sceneId}
-          routedSceneIds={routedSceneIds}
+          draggingSlideId={slideDrag.drag?.slideId}
+          routedSlideIds={routedSlideIds}
         />
       </div>
     </section>

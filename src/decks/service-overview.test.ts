@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import content from "../../decks/service-overview";
-import { ARCHITECTURE_FIT_BOUNDS, fitArchitectureWorld } from "../../decks/service-overview/scenes/ArchitectureScene";
+import { ARCHITECTURE_FIT_BOUNDS, fitArchitectureWorld } from "../../decks/service-overview/slides/ArchitectureSlide";
 import { CANVAS_SLIDE_SIZE } from "../workbench/canvasModel";
 
 describe("service-overview deck", () => {
-  it("ships one correctly-sized interactive architecture scene", () => {
-    expect(content.scenes.map((scene) => scene.id)).toEqual(["service-overview-architecture"]);
-    expect(content.scenes[0]).toMatchObject({ width: CANVAS_SLIDE_SIZE.width, height: CANVAS_SLIDE_SIZE.height });
+  it("ships one correctly-sized interactive architecture slide", () => {
+    expect(content.slides.map((slide) => slide.id)).toEqual(["service-overview-architecture"]);
+    expect(content.slides[0]).toMatchObject({ width: CANVAS_SLIDE_SIZE.width, height: CANVAS_SLIDE_SIZE.height });
     expect(content.cameraTargets).toHaveLength(1);
     expect(content.route).toEqual(["service-overview-architecture"]);
   });

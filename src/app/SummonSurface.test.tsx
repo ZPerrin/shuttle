@@ -16,13 +16,13 @@ describe("SummonSurface", () => {
 
     render(<SummonSurface summon="jump" onJump={onJump} onDismiss={() => {}} />);
 
-    fireEvent.change(screen.getByLabelText("Canvas address or scene"), {
-      target: { value: "?scene=origin&scale=0.9" },
+    fireEvent.change(screen.getByLabelText("Canvas address or slide"), {
+      target: { value: "?slide=origin&scale=0.9" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Jump" }));
 
     expect(screen.getByRole("dialog", { name: "Jump" })).toBeInTheDocument();
-    expect(onJump).toHaveBeenCalledWith("?scene=origin&scale=0.9");
+    expect(onJump).toHaveBeenCalledWith("?slide=origin&scale=0.9");
   });
 
   it("dismisses from the close button", () => {

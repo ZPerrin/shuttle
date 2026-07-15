@@ -32,7 +32,7 @@ export function resolveDeckLayoutWrite(
     !isRecord(layout) ||
     layout.version !== 1 ||
     !Array.isArray(layout.route) ||
-    !layout.route.every((sceneId) => typeof sceneId === "string")
+    !layout.route.every((slideId) => typeof slideId === "string")
   ) {
     return { error: { status: 400, reason: "invalid layout shape" } };
   }

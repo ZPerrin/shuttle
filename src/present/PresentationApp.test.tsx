@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
 import { PresentationApp } from "./PresentationApp";
 
-function stageSceneId(): string | null {
+function stageSlideId(): string | null {
   return screen
     .getByRole("region", { name: "Presentation stage" })
-    .getAttribute("data-scene-id");
+    .getAttribute("data-slide-id");
 }
 
 // The hash-resume sync effect writes "#stop-..." on every render, so any
@@ -22,7 +22,7 @@ describe("PresentationApp", () => {
 
     const stage = screen.getByRole("region", { name: "Presentation stage" });
 
-    expect(stage).toHaveAttribute("data-scene-id", "origin");
+    expect(stage).toHaveAttribute("data-slide-id", "origin");
   });
 
   it("renders no workbench surfaces", () => {
@@ -46,20 +46,20 @@ describe("PresentationApp", () => {
     expect(figure?.getAttribute("data-viz-variant")).not.toBe(before);
   });
 
-  it("filters route stops to scenes that exist", () => {
+  it("filters route stops to slides that exist", () => {
     render(<PresentationApp deck={{ ...workbenchDeck, route: ["ghost", "media"] }} />);
 
     const stage = screen.getByRole("region", { name: "Presentation stage" });
 
-    expect(stage).toHaveAttribute("data-scene-id", "media");
+    expect(stage).toHaveAttribute("data-slide-id", "media");
   });
 
-  it("falls back to authored scene order when the route is empty", () => {
+  it("falls back to authored slide order when the route is empty", () => {
     render(<PresentationApp deck={{ ...workbenchDeck, route: [] }} />);
 
     const stage = screen.getByRole("region", { name: "Presentation stage" });
 
-    expect(stage).toHaveAttribute("data-scene-id", "origin");
+    expect(stage).toHaveAttribute("data-slide-id", "origin");
   });
 
   it("titles the document after the deck", () => {
@@ -74,43 +74,43 @@ describe("PresentationApp keyboard navigation", () => {
     render(<PresentationApp deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(stageSceneId()).toBe("annotation");
+    expect(stageSlideId()).toBe("annotation");
 
     fireEvent.keyDown(window, { key: " " });
-    expect(stageSceneId()).toBe("data");
+    expect(stageSlideId()).toBe("data");
 
     fireEvent.keyDown(window, { key: "PageDown" });
-    expect(stageSceneId()).toBe("media");
+    expect(stageSlideId()).toBe("media");
   });
 
   it("rewinds with ArrowLeft, Shift+Space, and PageUp", () => {
     render(<PresentationApp deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "End" });
-    expect(stageSceneId()).toBe("custom");
+    expect(stageSlideId()).toBe("custom");
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(stageSceneId()).toBe("media");
+    expect(stageSlideId()).toBe("media");
 
     fireEvent.keyDown(window, { key: " ", shiftKey: true });
-    expect(stageSceneId()).toBe("data");
+    expect(stageSlideId()).toBe("data");
 
     fireEvent.keyDown(window, { key: "PageUp" });
-    expect(stageSceneId()).toBe("annotation");
+    expect(stageSlideId()).toBe("annotation");
 
     fireEvent.keyDown(window, { key: "Home" });
-    expect(stageSceneId()).toBe("origin");
+    expect(stageSlideId()).toBe("origin");
   });
 
   it("clamps at both ends instead of wrapping", () => {
     render(<PresentationApp deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(stageSceneId()).toBe("origin");
+    expect(stageSlideId()).toBe("origin");
 
     fireEvent.keyDown(window, { key: "End" });
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(stageSceneId()).toBe("custom");
+    expect(stageSlideId()).toBe("custom");
   });
 
   it("ignores keys originating in editable elements", () => {
@@ -121,17 +121,17 @@ describe("PresentationApp keyboard navigation", () => {
     stage.appendChild(input);
     fireEvent.keyDown(input, { key: "ArrowRight" });
 
-    expect(stageSceneId()).toBe("origin");
+    expect(stageSlideId()).toBe("origin");
     input.remove();
   });
 
-  it("yields to focused in-scene interactive controls", () => {
+  it("yields to focused in-slide interactive controls", () => {
     render(<PresentationApp deck={{ ...workbenchDeck, route: ["data", "media"] }} />);
 
     const button = screen.getByRole("button", { name: "Swap data" });
     fireEvent.keyDown(button, { key: " " });
 
-    expect(stageSceneId()).toBe("data");
+    expect(stageSlideId()).toBe("data");
   });
 
   it("keeps keyboard navigation live after using the on-screen controls", () => {
@@ -142,7 +142,7 @@ describe("PresentationApp keyboard navigation", () => {
     next.focus();
     fireEvent.keyDown(next, { key: "ArrowRight" });
 
-    expect(stageSceneId()).toBe("data");
+    expect(stageSlideId()).toBe("data");
   });
 });
 
@@ -157,11 +157,11 @@ describe("PresentationApp controls", () => {
     expect(screen.getByText("1 / 5")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next stop" }));
-    expect(stageSceneId()).toBe("annotation");
+    expect(stageSlideId()).toBe("annotation");
     expect(screen.getByText("2 / 5")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Previous stop" }));
-    expect(stageSceneId()).toBe("origin");
+    expect(stageSlideId()).toBe("origin");
   });
 
   it("disables the controls at their ends", () => {
@@ -210,7 +210,7 @@ describe("PresentationApp hash resume", () => {
 
     render(<PresentationApp deck={workbenchDeck} />);
 
-    expect(stageSceneId()).toBe("data");
+    expect(stageSlideId()).toBe("data");
     expect(screen.getByText("3 / 5")).toBeInTheDocument();
   });
 
@@ -219,7 +219,7 @@ describe("PresentationApp hash resume", () => {
 
     render(<PresentationApp deck={workbenchDeck} />);
 
-    expect(stageSceneId()).toBe("origin");
+    expect(stageSlideId()).toBe("origin");
   });
 
   it("writes the current stop into the hash as navigation happens", () => {

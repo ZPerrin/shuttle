@@ -10,7 +10,7 @@ describe("tokens", () => {
     expect(tokens.space[4]).toBe("1rem");
     expect(tokens.space[12]).toBe("3rem");
     expect(tokens.radius.panel).toBe("20px");
-    expect(tokens.radius.scene).toBe("28px");
+    expect(tokens.radius.slide).toBe("28px");
     expect(tokens.elevation.floating).toContain("rgba");
   });
 

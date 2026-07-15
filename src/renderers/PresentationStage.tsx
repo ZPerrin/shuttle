@@ -1,11 +1,11 @@
-import type { SceneDefinition } from "../scenes/types";
+import type { SlideDefinition } from "../slides/types";
 
 type PresentationStageProps = {
-  scene?: SceneDefinition;
+  slide?: SlideDefinition;
 };
 
-export function PresentationStage({ scene }: PresentationStageProps) {
-  if (!scene) {
+export function PresentationStage({ slide }: PresentationStageProps) {
+  if (!slide) {
     return null;
   }
 
@@ -15,11 +15,11 @@ export function PresentationStage({ scene }: PresentationStageProps) {
       role="region"
       aria-label="Presentation stage"
       data-testid="presentation-stage"
-      data-scene-id={scene.id}
+      data-slide-id={slide.id}
     >
       {/* The stage is the shipped page: author-supplied content only. Title,
           eyebrow, and body are workbench metadata and never render here. */}
-      <div className="presentation-stage-surface">{scene.content}</div>
+      <div className="presentation-stage-surface">{slide.content}</div>
     </section>
   );
 }

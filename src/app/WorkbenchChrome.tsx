@@ -8,10 +8,10 @@ type WorkbenchChromeProps = {
   presentationId: string;
   activeDeckId?: string;
   activeDeckTitle?: string;
-  activeDeckSceneIndex?: number;
-  activeDeckSceneTotal?: number;
+  activeDeckSlideIndex?: number;
+  activeDeckSlideTotal?: number;
   isDeckHoverContext?: boolean;
-  activeSceneId: string;
+  activeSlideId: string;
   activeFrameId?: string;
   routeIndex: number;
   routeTotal: number;
@@ -31,10 +31,10 @@ export function WorkbenchChrome({
   presentationId,
   activeDeckId,
   activeDeckTitle,
-  activeDeckSceneIndex = 0,
-  activeDeckSceneTotal = 0,
+  activeDeckSlideIndex = 0,
+  activeDeckSlideTotal = 0,
   isDeckHoverContext = false,
-  activeSceneId,
+  activeSlideId,
   activeFrameId,
   routeIndex,
   routeTotal,
@@ -82,8 +82,8 @@ export function WorkbenchChrome({
       </div>
       <dl className="workbench-stats">
         <div className="workbench-stat workbench-stat-wide">
-          <dt>Scene</dt>
-          <dd>{activeSceneId}</dd>
+          <dt>Slide</dt>
+          <dd>{activeSlideId}</dd>
         </div>
         <div className="workbench-stat workbench-stat-wide">
           <dt>Frame</dt>
@@ -97,8 +97,8 @@ export function WorkbenchChrome({
           <div className="workbench-stat">
             <dt>Slides</dt>
             <dd>
-              {activeDeckSceneTotal > 0
-                ? `${activeDeckSceneIndex + 1}/${activeDeckSceneTotal}`
+              {activeDeckSlideTotal > 0
+                ? `${activeDeckSlideIndex + 1}/${activeDeckSlideTotal}`
                 : "0/0"}
             </dd>
           </div>

@@ -21,7 +21,7 @@
   --shuttle-space-12: 3rem;
   --shuttle-radius-chip: 999px;
   --shuttle-radius-panel: 20px;
-  --shuttle-radius-scene: 28px;
+  --shuttle-radius-slide: 28px;
   --shuttle-elevation-panel: 0 20px 60px rgba(21, 23, 31, 0.12);
   --shuttle-elevation-floating: 0 24px 80px rgba(21, 23, 31, 0.18);
   --shuttle-motion-smooth: 680ms cubic-bezier(0.2, 0, 0, 1);
@@ -94,7 +94,7 @@ select {
   will-change: transform;
 }
 
-.scene-node {
+.slide-node {
   position: absolute;
   top: 0;
   left: 0;
@@ -106,19 +106,19 @@ select {
   will-change: transform, width, height;
 }
 
-.scene-node-dragging {
+.slide-node-dragging {
   transition: none;
   z-index: 40;
   cursor: grabbing;
 }
 
-.scene-node-dragging .scene {
+.slide-node-dragging .slide {
   border-color: rgba(41, 98, 255, 0.5);
   box-shadow: var(--shuttle-elevation-floating);
   transform: scale(1.02);
 }
 
-.scene-node-active .scene {
+.slide-node-active .slide {
   border-color: rgba(41, 98, 255, 0.5);
   box-shadow:
     0 0 0 1px rgba(41, 98, 255, 0.24),
@@ -183,12 +183,12 @@ select {
   fill: var(--shuttle-color-accent);
 }
 
-.scene-node-orphan .scene {
+.slide-node-orphan .slide {
   border-style: dashed;
   border-color: rgba(41, 98, 255, 0.45);
 }
 
-.scene {
+.slide {
   position: relative;
   width: 100%;
   height: 100%;
@@ -197,24 +197,24 @@ select {
   gap: var(--shuttle-space-4);
   padding: var(--shuttle-space-8);
   border: 1px solid rgba(21, 23, 31, 0.1);
-  border-radius: var(--shuttle-radius-scene);
+  border-radius: var(--shuttle-radius-slide);
   background: rgba(255, 255, 255, 0.92);
   box-shadow: var(--shuttle-elevation-panel);
 }
 
-.scene-node-deck-stack .scene {
+.slide-node-deck-stack .slide {
   isolation: isolate;
   overflow: visible;
 }
 
-.scene-node-deck-stack.scene-node-deck-active .scene {
+.slide-node-deck-stack.slide-node-deck-active .slide {
   border-color: rgba(41, 98, 255, 0.58);
   box-shadow:
     0 0 0 3px rgba(41, 98, 255, 0.13),
     var(--shuttle-elevation-panel);
 }
 
-.scene-node-deck-stack.scene-node-stack-lead:hover .scene {
+.slide-node-deck-stack.slide-node-stack-lead:hover .slide {
   border-color: rgba(255, 122, 69, 0.62);
   box-shadow:
     0 0 0 3px rgba(255, 122, 69, 0.12),
@@ -222,15 +222,15 @@ select {
 }
 
 /* A collapsed deck always reads as the same three-card object. Its real
-   buried scene nodes stay out of hit-testing and layout paint, regardless of
+   buried slide nodes stay out of hit-testing and layout paint, regardless of
    whether the source deck contains two slides or two hundred. */
-.scene-node-deck-stack:not(.scene-node-stack-lead) {
+.slide-node-deck-stack:not(.slide-node-stack-lead) {
   visibility: hidden;
   pointer-events: none;
 }
 
-.scene-node-deck-stack .scene::before,
-.scene-node-deck-stack .scene::after {
+.slide-node-deck-stack .slide::before,
+.slide-node-deck-stack .slide::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -242,26 +242,26 @@ select {
   pointer-events: none;
 }
 
-.scene-node-deck-stack .scene > * {
+.slide-node-deck-stack .slide > * {
   transition: opacity var(--shuttle-motion-smooth);
 }
 
 /* Buried cards keep their shell but hide live content, so the stack
    reads as clean card edges instead of chart and slider fragments. */
-.scene-node-deck-stack:not(.scene-node-stack-lead) .scene > * {
+.slide-node-deck-stack:not(.slide-node-stack-lead) .slide > * {
   opacity: 0;
 }
 
-.scene-node-deck-stack .scene::before {
+.slide-node-deck-stack .slide::before {
   transform: translate3d(14px, 12px, 0);
 }
 
-.scene-node-deck-stack .scene::after {
+.slide-node-deck-stack .slide::after {
   transform: translate3d(28px, 24px, 0);
   opacity: 0.72;
 }
 
-.scene > .scene-content {
+.slide > .slide-content {
   display: flex;
   align-items: center;
   min-height: 0;
@@ -274,7 +274,7 @@ select {
   color: var(--shuttle-color-ink);
 }
 
-.scene > .scene-content > * {
+.slide > .slide-content > * {
   flex: 1 1 auto;
   min-width: 0;
 }
@@ -769,7 +769,7 @@ select {
 }
 
 @media (max-width: 720px) {
-  .scene {
+  .slide {
     padding: var(--shuttle-space-6);
   }
 
