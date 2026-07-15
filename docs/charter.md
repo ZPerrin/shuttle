@@ -1,7 +1,7 @@
 ---
 kind: charter
 status: living
-updated: 2026-07-06
+updated: 2026-07-15
 ---
 # Shuttle Charter
 
@@ -9,35 +9,35 @@ updated: 2026-07-06
 
 Shuttle is a browser-native presentation lab for building live, expressive presentation software with an agent in the loop. It treats the browser as both the presentation runtime and the shared design surface: the place where humans and agents inspect, revise, and prove the artifact.
 
-The core product bet is that a presentation can be more than a sequence of static slides. Shuttle should support a tactile infinite-canvas map for arranging and understanding a presentation, while preserving a fullscreen HTML stage where each scene can use the full expressiveness of the web: semantic HTML, CSS, SVG, JavaScript, charts, simulations, media, and interactive controls.
+The core product bet is that a presentation can be more than a sequence of static slides. Shuttle keeps a tactile infinite canvas for arranging and understanding a presentation, while preserving a fullscreen presentation scene where each slide is a real web page with the full expressiveness of the platform: semantic HTML, CSS, SVG, JavaScript, charts, simulations, media, and interactive controls.
 
-The durable shape is a two-context model:
+The durable shape is a two-scene model — the viewport renders one scene at a time:
 
-- `Canvas` is the authoring and orientation space. Scenes appear as bounded, draggable, zoomable objects with representative preview envelopes.
-- `Stage` is the presentation space. A scene renders as a real responsive HTML page in the viewer's actual viewport.
-- `Camera zoom` changes how large a scene appears on the canvas. It should not change the scene's internal responsive layout.
+- The `global scene` is the authoring and orientation view: the canvas top-down, slides appearing as bounded, draggable, zoomable objects with representative preview envelopes.
+- The `presentation scene` is the presentation view: one slide rendered as a real responsive HTML page in the viewer's actual viewport.
+- `Camera zoom` changes how large a slide appears in the global scene. It never changes the slide's internal responsive layout.
 
 ## Product Principles
 
 - Build the real presentation experience first, then extract framework surfaces after repeated use proves the need.
-- Keep scenes web-native. Prefer platform primitives before libraries, and let complex scene components use code when code is the honest medium.
-- Preserve responsive fullscreen presentation. The canvas preview may be constrained, but the stage should adapt naturally to laptops, desktops, projectors, and other browser viewports.
-- Make the canvas tactile and legible. Zoomed-out scenes need stable preview bounds so authors can compare, arrange, and navigate them spatially.
+- Keep slides web-native. Prefer platform primitives before libraries, and let complex slide components use code when code is the honest medium.
+- Preserve responsive fullscreen presentation. The global-scene preview may be constrained, but the presentation scene should adapt naturally to laptops, desktops, projectors, and other browser viewports.
+- Make the canvas tactile and legible. Zoomed-out slides need stable preview bounds so authors can compare, arrange, and navigate them spatially.
 - Keep agent collaboration grounded in the live artifact. Visual work is not complete until it has been inspected in the browser surface.
 - Maintain accessibility as the product grows: semantic regions, keyboard-presenter controls, and reduced-motion respect are part of the foundation.
 
 ## Current Architectural Bet
 
-Use a responsive scene component in two render contexts:
+Use one responsive slide component in both scenes:
 
-- In canvas mode, render the scene into a controlled preview envelope, such as a desktop-like layout profile. The infinite canvas camera can scale that envelope up or down without forcing internal reflow.
-- In stage mode, render the same scene into the actual viewport. This is where responsive layout, container queries, and full HTML/JavaScript interactivity should be allowed to breathe.
+- In the global scene, render the slide into a controlled preview envelope, such as a desktop-like layout profile. The camera can scale that envelope up or down without forcing internal reflow.
+- In the presentation scene, render the same slide into the actual viewport. This is where responsive layout, container queries, and full HTML/JavaScript interactivity should be allowed to breathe.
 
-This keeps the map stable without reducing Shuttle to fixed-aspect slides. The canvas shows a dependable preview; the stage remains a live web page.
+This keeps the map stable without reducing Shuttle to fixed-aspect slides. The global scene shows a dependable preview; the presentation scene remains a live web page.
 
 ## Open Questions
 
-- What preview profiles should the canvas support first: desktop only, or desktop plus laptop/tablet?
-- Should a scene declare its preferred preview envelope, or should the presentation own a global default?
-- How much visual continuity should exist between a canvas preview and fullscreen stage entry?
-- When does a scene need a lightweight canvas proxy instead of rendering the full live component twice?
+- What preview profiles should the global scene support first: desktop only, or desktop plus laptop/tablet?
+- Should a slide declare its preferred preview envelope, or should the presentation own a global default?
+- How much visual continuity should exist between a global-scene preview and the flip into the presentation scene?
+- When does a slide need a lightweight canvas proxy instead of rendering the full live component twice?
