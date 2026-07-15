@@ -26,7 +26,7 @@ import {
   slideAtScreenPoint,
   screenPointToCanvasPoint,
   viewportForSlideAtScale,
-} from "./canvasModel";
+} from "./canvasUtils";
 
 const originSlide: SlideDefinition = {
   id: "origin",
@@ -36,7 +36,7 @@ const originSlide: SlideDefinition = {
   height: 540,
 };
 
-describe("canvasModel", () => {
+describe("canvasUtils", () => {
   it("converts a screen attention point into canvas coordinates", () => {
     expect(
       screenPointToCanvasPoint({

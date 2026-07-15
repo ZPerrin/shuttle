@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SlideDefinition } from "../slides/types";
-import { screenPointToCanvasPoint } from "../app/canvasModel";
+import { screenPointToCanvasPoint } from "../app/canvasUtils";
 import type { Point, ViewportState } from "./viewport";
 
 // Matches useCanvasGestures: below this a press is a click, above it a drag.

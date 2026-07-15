@@ -3,7 +3,7 @@ import {
   arrangeSlidesAsDeckStack,
   CANVAS_SLIDE_SIZE,
   DECK_STACK_STRIDE,
-} from "../app/canvasModel";
+} from "../app/canvasUtils";
 import type { Deck } from "./types";
 
 export const GLOBAL_SCENE_ID = "global-scene";

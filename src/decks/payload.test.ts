@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import payload from "../../decks/payload";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasModel";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasUtils";
 
 const EXPECTED_IDS = ["payload-manifest", "payload-plates", "payload-chime", "payload-ledger"];
 

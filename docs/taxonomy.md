@@ -36,7 +36,14 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
 | Cargo | `assetsInlineLimit`, `decks/payload/assets/` | binary assets (images, audio) a deck imports like modules; deck builds fold them into the artifact as data URIs |
 
-Retired terms: **stage** (was the presentation context; a scene is a way of rendering, not a place); **scene** in its old sense (the draggable card object — that is a slide, in every scene); **workbench** (ideation-era name for the authoring app — it is just the app, `src/app/`); **finder** (the search summon — it is just search, `Search`).
+Retired terms: **stage** (was the presentation context; a scene is a way of rendering, not a place); **scene** in its old sense (the draggable card object — that is a slide, in every scene); **workbench** (ideation-era name for the authoring app — it is just the app, `src/app/`); **finder** (the search summon — it is just search, `Search`); **model** (a hedge word — state says state, pure function bags say utils).
+
+### Naming doctrine
+
+- State says state. The `State` suffix is reserved for snapshot types of live, owned data (`ViewportState`), and state is always owned — by a hook (`useViewportController`) or a component — never loose in a pure module.
+- Pure-function modules are named by subject, or `<subject>Utils` for a shared bag (`canvasUtils`). "Model" is retired.
+- The camera aims; the viewport shows. Camera terms (`CameraTarget`, `CameraFrame`) are world-side and size-independent — authored intent, portable across screens. Viewport terms (`ViewportState`, the shell's size) are screen-side and size-dependent. A frame is camera intent; a viewport state is that intent resolved against one actual screen (`focusCameraTarget(target, size)`). "Viewport" unqualified keeps its web-platform meaning at the presentation seam.
+- Implementation names (`canvas-shell`, `canvas-plane`) are private vocabulary of the module realizing a concept (`Canvas`); they never appear in product discussion or cross-module code.
 
 ### Pilot actions
 

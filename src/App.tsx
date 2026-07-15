@@ -28,7 +28,7 @@ import {
   subscribeWriteBackStatus,
 } from "./persistence/deckWriteBack";
 import { serializeDeckLayout } from "./app/deckLayout";
-import { CanvasPlane } from "./canvas/CanvasPlane";
+import { Canvas } from "./canvas/Canvas";
 import { gridForViewport } from "./canvas/grid";
 import { focusCameraTarget, type Point } from "./canvas/viewport";
 import {
@@ -69,7 +69,7 @@ import {
   viewportForSlideAtScale,
   type CameraFrame,
   type DeckLayoutMode,
-} from "./app/canvasModel";
+} from "./app/canvasUtils";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
@@ -1702,7 +1702,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         } as CSSProperties
       }
     >
-      <CanvasPlane
+      <Canvas
         slides={slides}
         viewport={viewport}
         gestureActions={actions}

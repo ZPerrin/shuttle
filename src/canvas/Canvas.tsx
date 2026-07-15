@@ -14,7 +14,7 @@ import {
   type CameraFrame,
   type DeckLayoutMode,
   type RouteSlot,
-} from "../app/canvasModel";
+} from "../app/canvasUtils";
 import {
   CHAIN_TETHER_RADIUS,
   chainInsertionIndex,
@@ -26,7 +26,7 @@ import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { SlideRenderer } from "../renderers/SlideRenderer";
 
-type CanvasPlaneProps = {
+type CanvasProps = {
   slides: SlideDefinition[];
   viewport: ViewportState;
   gestureActions: Pick<ViewportActions, "pan" | "zoom">;
@@ -56,7 +56,7 @@ type DragClassification =
 const INTERACTIVE_SLIDE_TARGET =
   'a, button, input, select, textarea, label, [contenteditable="true"], [role="button"], [role="link"], [role="slider"]';
 
-export function CanvasPlane({
+export function Canvas({
   slides,
   viewport,
   gestureActions,
@@ -75,7 +75,7 @@ export function CanvasPlane({
   onOrphanSlide,
   onInsertSlide,
   onSlideReposition,
-}: CanvasPlaneProps) {
+}: CanvasProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
   const hasComposedDecks = slides.some((slide) => slide.deckId);
   const routedSlideIds = useMemo(() => {

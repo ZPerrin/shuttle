@@ -1,6 +1,6 @@
 import { Slide } from "../slides/Slide";
 import type { SlideDefinition } from "../slides/types";
-import { carouselDepthForSlide, type DeckLayoutMode } from "../app/canvasModel";
+import { carouselDepthForSlide, type DeckLayoutMode } from "../app/canvasUtils";
 
 type DomSlideRendererProps = {
   slides: SlideDefinition[];

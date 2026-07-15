@@ -1,6 +1,6 @@
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
-import type { CameraFrame } from "./canvasModel";
+import type { CameraFrame } from "./canvasUtils";
 
 export const DECK_LAYOUT_VERSION = 1;
 

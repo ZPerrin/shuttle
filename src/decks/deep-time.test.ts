@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import deepTime from "../../decks/deep-time";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasModel";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasUtils";
 
 const EXPECTED_IDS = [
   "deep-time-title",
