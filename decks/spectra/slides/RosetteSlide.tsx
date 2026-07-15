@@ -38,7 +38,7 @@ export function RosetteSlide() {
         <strong>Guilloché</strong>
       </header>
 
-      <div className="sp-rosette-stage">
+      <div className="sp-rosette-field">
         <div className="sp-rosette-plate">
           <svg className="sp-rosette-svg" viewBox={viewBox} role="img" aria-label="Guilloché rosette engraving">
             <g className="sp-rosette-spin">

@@ -52,12 +52,12 @@ describe("App canvas-native controls", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("opens every registered deck as a reviewable collapsed stack on the global stage", () => {
+  it("opens every registered deck as a reviewable collapsed stack on the global scene", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    expect(readout).toHaveTextContent("global-stage");
+    expect(readout).toHaveTextContent("global-scene");
     expect(readout).toHaveTextContent("Layoutstack");
     expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
@@ -79,7 +79,7 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute(
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
       "data-slide-id",
       "instrument-tempo",
     );
@@ -161,14 +161,14 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "C" });
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
-      "Toggle presentation stage",
+      "Toggle presentation scene",
     );
     expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
       "Set motion",
     );
   });
 
-  it("creates, stages, restores, and jumps through visible controls", () => {
+  it("creates, presents, restores, and jumps through visible controls", () => {
     render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
@@ -186,13 +186,13 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("unframed");
 
     fireEvent.keyDown(window, { key: "f" });
-    const stage = screen.getByTestId("presentation-stage");
-    expect(stage).toHaveAttribute("data-slide-id", createdId);
+    const scene = screen.getByTestId("presentation-scene");
+    expect(scene).toHaveAttribute("data-slide-id", createdId);
     expect(readout).toHaveTextContent("unframed");
     expect(readout).toHaveTextContent("0.9");
 
     fireEvent.keyDown(window, { key: "f" });
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("0.9");
 
     fireEvent.keyDown(window, { key: "j" });
@@ -204,7 +204,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin");
   });
 
-  it("stages a clicked map card while keeping route navigation aligned with the spatial camera", async () => {
+  it("presents a clicked map card while keeping route navigation aligned with the spatial camera", async () => {
     window.history.replaceState(
       null,
       "",
@@ -220,19 +220,19 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("data-frame-001");
     expect(readout).toHaveTextContent("Scale0.57");
 
-    const dataStage = screen.getByTestId("presentation-stage");
-    expect(dataStage).toHaveAttribute("data-slide-id", "data");
+    const dataScene = screen.getByTestId("presentation-scene");
+    expect(dataScene).toHaveAttribute("data-slide-id", "data");
     expect(
-      within(dataStage).getByRole("button", { name: "Swap data" }),
+      within(dataScene).getByRole("button", { name: "Swap data" }),
     ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
-    const customStage = screen.getByTestId("presentation-stage");
-    expect(customStage).toHaveAttribute("data-slide-id", "custom");
+    const customScene = screen.getByTestId("presentation-scene");
+    expect(customScene).toHaveAttribute("data-slide-id", "custom");
     expect(
-      within(customStage).getByText(
+      within(customScene).getByText(
         "This placeholder reserves space for expressive bespoke work.",
       ),
     ).toBeInTheDocument();
@@ -241,37 +241,37 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Scale0.57");
     await waitFor(() => {
       expect(window.location.search).toContain("slide=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("view=presentation");
     });
 
     fireEvent.keyDown(window, { key: "-" });
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-slide-id", "custom");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "custom");
     expect(readout).toHaveTextContent("custom");
     expect(readout).toHaveTextContent("Scale0.5");
     expect(readout).toHaveTextContent("X-1878");
     expect(readout).toHaveTextContent("Y39");
     await waitFor(() => {
       expect(window.location.search).toContain("slide=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.5");
     });
   });
 
-  it("restores a staged presentation view from the canvas address", () => {
+  it("restores a presented view from the canvas address", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&slide=media&frame=media-frame-001&view=stage&layout=free&x=-2880&y=-46&scale=0.93",
+      "/?presentation=self-demo&slide=media&frame=media-frame-001&view=presentation&layout=free&x=-2880&y=-46&scale=0.93",
     );
     render(<App deck={workbenchDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const stage = screen.getByTestId("presentation-stage");
+    const scene = screen.getByTestId("presentation-scene");
 
-    expect(stage).toHaveAttribute("data-slide-id", "media");
+    expect(scene).toHaveAttribute("data-slide-id", "media");
     expect(
-      within(stage).getByText("Use this space for embedded visuals or live media later on."),
+      within(scene).getByText("Use this space for embedded visuals or live media later on."),
     ).toBeInTheDocument();
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
@@ -353,7 +353,7 @@ describe("App canvas-native controls", () => {
     expect(canvasPlane.style.transform).toBe(stackedCameraTransform);
   });
 
-  it("stages the active stacked slide even when the pointer is over a lower card", async () => {
+  it("presents the active stacked slide even when the pointer is over a lower card", async () => {
     window.history.replaceState(
       null,
       "",
@@ -370,16 +370,16 @@ describe("App canvas-native controls", () => {
     fireEvent.mouseMove(canvas, { clientX: 1573, clientY: 1104 });
     fireEvent.keyDown(window, { key: "f" });
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-slide-id", "custom");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "custom");
     expect(readout).toHaveTextContent("custom");
     await waitFor(() => {
       expect(window.location.search).toContain("slide=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("view=presentation");
     });
 
     fireEvent.keyDown(window, { key: "f" });
 
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("custom");
     await waitFor(() => expect(window.location.search).toContain("slide=custom"));
   });
@@ -508,21 +508,21 @@ describe("App canvas-native controls", () => {
     expect(document.querySelector(".slide-node-active")).toBeNull();
   });
 
-  it("dismisses overlays with Escape in priority order, ending with the stage", () => {
+  it("dismisses overlays with Escape in priority order, ending with the presentation scene", () => {
     render(<App deck={workbenchDeck} />);
 
     fireEvent.keyDown(window, { key: "f" });
-    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "c" });
     expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
   });
 
   it("grounds the background grid to the camera", () => {
@@ -593,7 +593,7 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("clicks a map slide to stage it while preserving scale and centering its canvas return", async () => {
+  it("clicks a map slide to present it while preserving scale and centering its canvas return", async () => {
     window.history.replaceState(
       null,
       "",
@@ -611,7 +611,7 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(screen.getByTestId("slide-node-media"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-slide-id", "media");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "media");
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("Layoutunstacked");
@@ -619,7 +619,7 @@ describe("App canvas-native controls", () => {
     expect(canvasPlane.style.transform).not.toBe(beforeTransform);
     await waitFor(() => {
       expect(window.location.search).toContain("slide=media");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.44");
     });
   });
@@ -634,16 +634,16 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(swap);
 
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(figure?.getAttribute("data-viz-variant")).not.toBe(beforeVariant);
   });
 
-  it("stages a non-interactive card click at focus zoom", () => {
+  it("presents a non-interactive card click at focus zoom", () => {
     render(<App deck={workbenchDeck} />);
 
     fireEvent.click(screen.getByTestId("slide-node-media"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-slide-id", "media");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "media");
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Slidemedia");
   });
 

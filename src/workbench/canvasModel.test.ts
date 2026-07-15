@@ -295,13 +295,13 @@ describe("canvasModel", () => {
   it("parses a URL-oriented canvas address", () => {
     expect(
       parseCanvasAddress(
-        "?presentation=self-demo&slide=origin&frame=origin-frame-002&view=stage&layout=stack&x=-120&y=84&scale=0.85",
+        "?presentation=self-demo&slide=origin&frame=origin-frame-002&view=presentation&layout=stack&x=-120&y=84&scale=0.85",
       ),
     ).toEqual({
       presentationId: "self-demo",
       slideId: "origin",
       frameId: "origin-frame-002",
-      viewMode: "stage",
+      viewMode: "presentation",
       deckLayoutMode: "stack",
       x: -120,
       y: 84,

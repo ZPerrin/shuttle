@@ -383,7 +383,7 @@ export function CanvasPlane({
       return;
     }
 
-    // A non-interactive part of a card opens the stage at every scale band.
+    // A non-interactive part of a card opens the presentation scene at every scale band.
     // Embedded controls keep their native behavior, while slide dragging
     // remains independently gated to the zoomed-out map above.
     if (event.target.closest(INTERACTIVE_SLIDE_TARGET)) {

@@ -25,7 +25,7 @@ function SwapPanel() {
 }
 
 // Snapshot of the original prototype deck, kept as a stable multi-slide fixture so app
-// and stage tests do not depend on the shipped demo deck's evolving content.
+// and presentation-scene tests do not depend on the shipped demo deck's evolving content.
 export const workbenchDeck: Deck = {
   id: "workbench",
   title: "Workbench",

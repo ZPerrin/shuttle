@@ -28,11 +28,11 @@ describe("global canvas CSS", () => {
     expect(slideContentBlock).not.toContain("100vw");
   });
 
-  it("grounds the presentation stage with an entrance animation", () => {
-    const stageBlock = blockFor(".presentation-stage {");
+  it("grounds the presentation scene with an entrance animation", () => {
+    const sceneBlock = blockFor(".presentation-scene {");
 
-    expect(stageBlock).toContain("animation: stage-enter");
-    expect(css).toContain("@keyframes stage-enter");
+    expect(sceneBlock).toContain("animation: scene-enter");
+    expect(css).toContain("@keyframes scene-enter");
   });
 
   it("hides buried stacked slides' content so the stack reads as card edges", () => {

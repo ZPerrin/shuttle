@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_DECK_ID, EXPORTED_DECK_ID, getDeck } from "../decks/registry";
 import type { Deck } from "../decks/types";
-import { PresentationStage } from "../renderers/PresentationStage";
+import { PresentationScene } from "../renderers/PresentationScene";
 
 const CONTROLS_IDLE_MS = 2500;
 
@@ -17,7 +17,7 @@ export function presentationStops(deck: Deck): string[] {
 function isSlideInteractiveTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
-    target.closest(".presentation-stage") !== null &&
+    target.closest(".presentation-scene") !== null &&
     (target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
       target instanceof HTMLSelectElement ||
@@ -147,7 +147,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
       data-idle={isIdle ? "true" : "false"}
       tabIndex={-1}
     >
-      <PresentationStage slide={slide} />
+      <PresentationScene slide={slide} />
       <nav className="presentation-controls" aria-label="Presentation controls">
         <button
           type="button"

@@ -18,7 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Project the app's frame route into one deck's sidecar vocabulary: slide
  * ids in stop order, filtered to the deck's own slides so a composed
- * global-stage route persists per deck. A slide with several route stops
+ * global-scene route persists per deck. A slide with several route stops
  * collapses to its first stop (the sidecar has no frame concept).
  */
 export function serializeDeckLayout({

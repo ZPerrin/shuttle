@@ -122,7 +122,7 @@ export function GlobalSlideSearch({
     >
       <header className="global-slide-search-heading">
         <div>
-          <span>Global stage</span>
+          <span>Global scene</span>
           <strong>Search slides</strong>
         </div>
         <span className="global-slide-search-count">{matches.length} results</span>

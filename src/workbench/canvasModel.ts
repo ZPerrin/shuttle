@@ -9,7 +9,7 @@ import {
 import type { SlideDefinition } from "../slides/types";
 
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
-export type CanvasViewMode = "stage";
+export type CanvasViewMode = "presentation";
 
 export type CameraFrame = {
   id: string;
@@ -646,7 +646,7 @@ export function parseCanvasAddress(input: string): CanvasAddress {
     presentationId: params.get("presentation") ?? undefined,
     slideId: params.get("slide") ?? undefined,
     frameId: params.get("frame") ?? undefined,
-    viewMode: viewParam === "stage" ? "stage" : undefined,
+    viewMode: viewParam === "presentation" ? "presentation" : undefined,
     deckLayoutMode:
       layoutParam === "free" || layoutParam === "stack" || layoutParam === "unstacked"
         ? layoutParam

@@ -24,11 +24,11 @@ evidence carousels).
   target per slide, centered, scale 1. Ids are readable slugs, `<deck>-<slug>`, and every
   slide sets `searchText` for the finder.
 - Content renders in two containers: the padded canvas card and the full-viewport stage
-  (`.presentation-stage-surface`). Author the content root at `width/height: 100%;
+  (`.presentation-scene-surface`). Author the content root at `width/height: 100%;
   overflow: hidden` with its own background, and keep internal layout fluid (clamp, %,
   flex/grid) so both read as intentional.
 - Scope all CSS under deck-prefixed class names or `[data-slide-id^="<deck>-"]`; never
-  restyle `.slide`, `.presentation-stage`, or global tokens.
+  restyle `.slide`, `.presentation-scene`, or global tokens.
 - Treat a deck rename as one identifier retirement: search the old id first, then move
   the folder/meta id, slide ids, content-shape tests, registry expectations, and CSS
   namespace together before running the full gate.
