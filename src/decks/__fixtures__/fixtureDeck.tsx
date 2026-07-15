@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Deck } from "../types";
-import { CANVAS_SLIDE_SIZE } from "../../workbench/canvasModel";
+import { CANVAS_SLIDE_SIZE } from "../../app/canvasModel";
 
 // Author-supplied interactive content, standing in for the live components
 // shipped decks embed. The control stops pointer propagation itself, matching
@@ -26,9 +26,9 @@ function SwapPanel() {
 
 // Snapshot of the original prototype deck, kept as a stable multi-slide fixture so app
 // and presentation-scene tests do not depend on the shipped demo deck's evolving content.
-export const workbenchDeck: Deck = {
-  id: "workbench",
-  title: "Workbench",
+export const fixtureDeck: Deck = {
+  id: "fixture",
+  title: "Fixture",
   slides: [
     {
       id: "origin",

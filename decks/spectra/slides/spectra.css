@@ -1,6 +1,6 @@
 /*
  * Spectra — five ways the browser paints. Every rule is scoped to
- * spectra-/sp- prefixed classes so nothing leaks into workbench chrome or a
+ * spectra-/sp- prefixed classes so nothing leaks into the app chrome or a
  * neighboring deck. Each slide owns a deliberate palette; autonomous motion
  * lives exclusively inside prefers-reduced-motion: no-preference, so the
  * default stylesheet already IS the still frame.

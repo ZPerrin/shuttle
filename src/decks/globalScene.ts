@@ -3,14 +3,14 @@ import {
   arrangeSlidesAsDeckStack,
   CANVAS_SLIDE_SIZE,
   DECK_STACK_STRIDE,
-} from "../workbench/canvasModel";
+} from "../app/canvasModel";
 import type { Deck } from "./types";
 
 export const GLOBAL_SCENE_ID = "global-scene";
 export const GLOBAL_DECK_STRIDE = DECK_STACK_STRIDE;
 
 /**
- * Project every registered deck into one spatial workbench. Deck-authored
+ * Project every registered deck into one shared canvas. Deck-authored
  * geometry stays private to the package; the global scene owns the initial
  * arrangement and exposes each package as a collapsed stack.
  */

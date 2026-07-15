@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
+import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
 
 const writeBackMocks = vi.hoisted(() => ({
   initWriteBack: vi.fn(async (): Promise<boolean> => false),
@@ -149,7 +149,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("opens the command index from the chrome control and C hotkey", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
@@ -169,10 +169,10 @@ describe("App canvas-native controls", () => {
   });
 
   it("creates, presents, restores, and jumps through visible controls", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    expect(readout).toHaveTextContent("workbench");
+    expect(readout).toHaveTextContent("fixture");
     expect(readout).toHaveTextContent("origin");
 
     // N creates an empty slide immediately — no dialog, no text prompt.
@@ -210,7 +210,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -264,7 +264,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=media&frame=media-frame-001&view=presentation&layout=free&x=-2880&y=-46&scale=0.93",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const scene = screen.getByTestId("presentation-scene");
@@ -281,7 +281,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const originNode = screen.getByTestId("slide-node-origin");
@@ -321,7 +321,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=media&frame=media-frame-001&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -359,7 +359,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
@@ -390,7 +390,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -404,7 +404,7 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("layout=stack");
       expect(window.location.search).toContain("x=120");
       expect(window.location.search).toContain("y=-80");
-      expect(window.location.search).toContain("deck=workbench");
+      expect(window.location.search).toContain("deck=fixture");
     });
   });
 
@@ -412,7 +412,7 @@ describe("App canvas-native controls", () => {
     render(
       <App
         deck={{
-          ...workbenchDeck,
+          ...fixtureDeck,
           route: ["data", "origin", "annotation", "media", "custom"],
         }}
       />,
@@ -509,7 +509,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("dismisses overlays with Escape in priority order, ending with the presentation scene", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "f" });
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
@@ -526,9 +526,9 @@ describe("App canvas-native controls", () => {
   });
 
   it("grounds the background grid to the camera", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
-    const shell = screen.getByRole("main", { name: "Shuttle workbench" });
+    const shell = screen.getByRole("main", { name: "Shuttle app" });
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
@@ -543,7 +543,7 @@ describe("App canvas-native controls", () => {
 
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
 
     replaceState.mockClear();
@@ -570,7 +570,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -599,7 +599,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -626,7 +626,7 @@ describe("App canvas-native controls", () => {
 
   it("keeps embedded controls interactive instead of staging their map card", () => {
     window.history.replaceState(null, "", "/?slide=data&frame=data-frame-001&x=96&y=308&scale=0.44");
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const swap = screen.getByRole("button", { name: "Swap data" });
     const figure = swap.closest("figure");
@@ -639,7 +639,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("presents a non-interactive card click at focus zoom", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.click(screen.getByTestId("slide-node-media"));
 
@@ -648,7 +648,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("reorders the route with the bracket keys", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -669,7 +669,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("removes the active stop from the route via the palette without moving the camera", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -695,7 +695,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("hands the active frame to the surviving stop when the active stop is removed", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -720,7 +720,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("threads the chain as a directed graph and hides it while stacked", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const edges = [...document.querySelectorAll(".route-graph-edge")];
     expect(
@@ -771,7 +771,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -828,7 +828,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "n" });
 
@@ -861,7 +861,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const mediaNode = screen.getByTestId("slide-node-media");
@@ -892,7 +892,7 @@ describe("App canvas-native controls", () => {
       "",
       "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const mediaNode = screen.getByTestId("slide-node-media");
@@ -929,7 +929,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("re-seats card positions when the bracket keys reorder the route", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "]" });
 
@@ -944,7 +944,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -965,7 +965,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("loads slides missing from the deck route as framed orphans off the chain", () => {
-    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    render(<App deck={{ ...fixtureDeck, route: ["origin", "annotation", "data", "media"] }} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
     expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
@@ -975,18 +975,18 @@ describe("App canvas-native controls", () => {
   it("persists the deck's layout when a bracket key reorders the route while connected", () => {
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
 
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("workbench", {
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("fixture", {
       version: 1,
       route: ["annotation", "origin", "data", "media", "custom"],
     });
   });
 
   it("writes nothing when no decks folder is connected", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
@@ -1020,7 +1020,7 @@ describe("App canvas-native controls", () => {
   it("surfaces write-back status through the persist chip", () => {
     writeBackMocks.getWriteBackStatus.mockReturnValue("on");
 
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
   });
@@ -1028,7 +1028,7 @@ describe("App canvas-native controls", () => {
   it("quiets the stop commands while an orphan frame is focused", () => {
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
 
-    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    render(<App deck={{ ...fixtureDeck, route: ["origin", "annotation", "data", "media"] }} />);
     // Focus the orphan: its frame exists but sits off the route, so the
     // indexed stop the bracket keys would act on is off-screen.
     fireEvent.click(screen.getByTestId("slide-node-custom"));

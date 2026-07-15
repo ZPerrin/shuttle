@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PresentationScene } from "./PresentationScene";
-import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
+import { fixtureDeck } from "../decks/__fixtures__/fixtureDeck";
 
 describe("PresentationScene", () => {
   it("renders nothing without a selected slide", () => {
@@ -10,8 +10,8 @@ describe("PresentationScene", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("renders only the author-supplied content, never workbench metadata", () => {
-    const slide = workbenchDeck.slides[1];
+  it("renders only the author-supplied content, never app metadata", () => {
+    const slide = fixtureDeck.slides[1];
 
     render(<PresentationScene slide={slide} />);
 
@@ -26,7 +26,7 @@ describe("PresentationScene", () => {
   });
 
   it("keeps author-supplied interactive content live in the presentation scene", () => {
-    const slide = workbenchDeck.slides.find((candidate) => candidate.id === "data");
+    const slide = fixtureDeck.slides.find((candidate) => candidate.id === "data");
 
     render(<PresentationScene slide={slide} />);
 

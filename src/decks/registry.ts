@@ -1,4 +1,4 @@
-import { applyDeckLayout } from "../workbench/deckLayout";
+import { applyDeckLayout } from "../app/deckLayout";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
 const FALLBACK_DECK_ID = "deep-time";

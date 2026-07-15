@@ -22,7 +22,7 @@ evidence carousels).
 - Slides are 960×540 (`CANVAS_SLIDE_SIZE`); arrange as a row (`index * (width +
   DECK_ROW_GAP)`) or a small constellation. Route order is narrative order; one camera
   target per slide, centered, scale 1. Ids are readable slugs, `<deck>-<slug>`, and every
-  slide sets `searchText` for the finder.
+  slide sets `searchText` for search.
 - A slide renders in both scenes: as a padded card in the global scene and full-viewport
   in the presentation scene (`.presentation-scene-surface`). Author the content root at
   `width/height: 100%; overflow: hidden` with its own background, and keep internal

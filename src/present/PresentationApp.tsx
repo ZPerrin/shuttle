@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_DECK_ID, EXPORTED_DECK_ID, getDeck } from "../decks/registry";
 import type { Deck } from "../decks/types";
-import { PresentationScene } from "../renderers/PresentationScene";
+import { PresentationScene } from "../scenes/PresentationScene";
 
 const CONTROLS_IDLE_MS = 2500;
 
@@ -72,7 +72,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
     try {
       window.history.replaceState(null, "", `#stop-${encodeURIComponent(slideId)}`);
     } catch {
-      // Same guard as the workbench URL sync: skip a write if the browser's
+      // Same guard as the app URL sync: skip a write if the browser's
       // history rate limit ever trips; the next stop change resyncs.
     }
   }, [stopIndex, stops]);

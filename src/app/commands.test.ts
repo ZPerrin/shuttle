@@ -25,13 +25,13 @@ describe("commands", () => {
     ]);
   });
 
-  it("defines the labels and shortcuts used by the workbench", () => {
+  it("defines the labels and shortcuts used by the app", () => {
     expect(commandCatalog).toEqual([
       { id: "zoom.in", label: "Zoom in", shortcut: "=" },
       { id: "zoom.out", label: "Zoom out", shortcut: "-" },
       { id: "canvas.reset", label: "Reset canvas", shortcut: "0" },
       { id: "canvas.overview", label: "Fit global scene" },
-      { id: "search.toggle", label: "Search global slides", shortcut: "O" },
+      { id: "search.toggle", label: "Search slides", shortcut: "O" },
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
       { id: "palette.toggle", label: "Command palette", shortcut: "C" },
       { id: "slide.create", label: "Create slide", shortcut: "N" },

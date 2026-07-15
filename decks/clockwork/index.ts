@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { SlideDefinition } from "../../src/slides/types";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/workbench/canvasModel";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/app/canvasModel";
 import { EpicyclesPlate } from "./slides/EpicyclesPlate";
 import { EscapementPlate } from "./slides/EscapementPlate";
 import { LinkagePlate } from "./slides/LinkagePlate";

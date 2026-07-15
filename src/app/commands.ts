@@ -29,7 +29,7 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "zoom.out", label: "Zoom out", shortcut: "-" },
   { id: "canvas.reset", label: "Reset canvas", shortcut: "0" },
   { id: "canvas.overview", label: "Fit global scene" },
-  { id: "search.toggle", label: "Search global slides", shortcut: "O" },
+  { id: "search.toggle", label: "Search slides", shortcut: "O" },
   { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
   { id: "palette.toggle", label: "Command palette", shortcut: "C" },
   { id: "slide.create", label: "Create slide", shortcut: "N" },

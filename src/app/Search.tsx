@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { clearSearchHighlights } from "./searchHighlights";
 
-export type GlobalSlideSearchItem = {
+export type SearchItem = {
   slideId: string;
   title: string;
   deckId: string;
@@ -11,9 +11,9 @@ export type GlobalSlideSearchItem = {
   searchableText?: string;
 };
 
-type GlobalSlideSearchProps = {
+type SearchProps = {
   isOpen: boolean;
-  slides: GlobalSlideSearchItem[];
+  slides: SearchItem[];
   activeSlideId?: string;
   onPreview: (slideId: string) => void;
   onAccept: (slideId: string) => void;
@@ -21,9 +21,9 @@ type GlobalSlideSearchProps = {
 };
 
 export function filterGlobalSlides(
-  slides: GlobalSlideSearchItem[],
+  slides: SearchItem[],
   query: string,
-): GlobalSlideSearchItem[] {
+): SearchItem[] {
   const needles = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
   if (needles.length === 0) {
@@ -40,14 +40,14 @@ export function filterGlobalSlides(
   });
 }
 
-export function GlobalSlideSearch({
+export function Search({
   isOpen,
   slides,
   activeSlideId,
   onPreview,
   onAccept,
   onQueryChange,
-}: GlobalSlideSearchProps) {
+}: SearchProps) {
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const matches = useMemo(() => filterGlobalSlides(slides, query), [query, slides]);
@@ -114,23 +114,23 @@ export function GlobalSlideSearch({
 
   return (
     <div
-      id="global-slide-search"
-      className="global-slide-search"
+      id="slide-search"
+      className="slide-search"
       role="dialog"
       aria-label="Global slide search"
       aria-modal="false"
     >
-      <header className="global-slide-search-heading">
+      <header className="slide-search-heading">
         <div>
           <span>Global scene</span>
           <strong>Search slides</strong>
         </div>
-        <span className="global-slide-search-count">{matches.length} results</span>
+        <span className="slide-search-count">{matches.length} results</span>
       </header>
       <input
-        className="global-slide-search-filter"
+        className="slide-search-filter"
         aria-label="Search global slides"
-        aria-controls="global-slide-search-results"
+        aria-controls="slide-search-results"
         aria-activedescendant={matches[activeIndex] ? `global-slide-${matches[activeIndex].slideId}` : undefined}
         placeholder="Search slide content, title, or deck…"
         autoFocus
@@ -146,12 +146,12 @@ export function GlobalSlideSearch({
         }}
         onKeyDown={handleFilterKeyDown}
       />
-      <p className="global-slide-search-hint">
+      <p className="slide-search-hint">
         <kbd>↑</kbd><kbd>↓</kbd> preview · <kbd>Enter</kbd> next result · <kbd>Esc</kbd> close
       </p>
       <div
-        id="global-slide-search-results"
-        className="global-slide-search-results"
+        id="slide-search-results"
+        className="slide-search-results"
         role="listbox"
         aria-label="Matching slides"
       >
@@ -162,8 +162,8 @@ export function GlobalSlideSearch({
             type="button"
             role="option"
             aria-selected={index === activeIndex}
-            className={`global-slide-search-item${
-              index === activeIndex ? " global-slide-search-item-active" : ""
+            className={`slide-search-item${
+              index === activeIndex ? " slide-search-item-active" : ""
             }`}
             onPointerEnter={() => previewIndex(index)}
             onClick={() => {
@@ -171,14 +171,14 @@ export function GlobalSlideSearch({
               onAccept(slide.slideId);
             }}
           >
-            <span className="global-slide-search-title">{slide.title}</span>
-            <span className="global-slide-search-meta">
+            <span className="slide-search-title">{slide.title}</span>
+            <span className="slide-search-meta">
               {slide.deckTitle} · {slide.slideIndex + 1}/{slide.slideTotal}
             </span>
           </button>
         ))}
         {matches.length === 0 ? (
-          <p className="global-slide-search-empty">No matching slides</p>
+          <p className="slide-search-empty">No matching slides</p>
         ) : null}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import content from "../../decks/service-overview";
 import { ARCHITECTURE_FIT_BOUNDS, fitArchitectureWorld } from "../../decks/service-overview/slides/ArchitectureSlide";
-import { CANVAS_SLIDE_SIZE } from "../workbench/canvasModel";
+import { CANVAS_SLIDE_SIZE } from "../app/canvasModel";
 
 describe("service-overview deck", () => {
   it("ships one correctly-sized interactive architecture slide", () => {

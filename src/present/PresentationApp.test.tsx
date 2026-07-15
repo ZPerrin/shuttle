@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
+import { fixtureDeck } from "../decks/__fixtures__/fixtureDeck";
 import { PresentationApp } from "./PresentationApp";
 
 function presentSlideId(): string | null {
@@ -18,23 +18,23 @@ afterEach(() => {
 
 describe("PresentationApp", () => {
   it("boots into the presentation scene at the first route stop", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
     expect(scene).toHaveAttribute("data-slide-id", "origin");
   });
 
-  it("renders no workbench surfaces", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+  it("renders no app chrome", () => {
+    render(<PresentationApp deck={fixtureDeck} />);
 
     expect(document.querySelector(".app-shell")).toBeNull();
     expect(document.querySelector(".canvas-plane")).toBeNull();
-    expect(document.querySelector(".workbench-chrome")).toBeNull();
+    expect(document.querySelector(".app-chrome")).toBeNull();
   });
 
   it("keeps author-supplied interactive content live", () => {
-    render(<PresentationApp deck={{ ...workbenchDeck, route: ["data"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, route: ["data"] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
     const swap = within(scene).getByRole("button", { name: "Swap data" });
@@ -47,7 +47,7 @@ describe("PresentationApp", () => {
   });
 
   it("filters route stops to slides that exist", () => {
-    render(<PresentationApp deck={{ ...workbenchDeck, route: ["ghost", "media"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, route: ["ghost", "media"] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
@@ -55,7 +55,7 @@ describe("PresentationApp", () => {
   });
 
   it("falls back to authored slide order when the route is empty", () => {
-    render(<PresentationApp deck={{ ...workbenchDeck, route: [] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, route: [] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
@@ -63,15 +63,15 @@ describe("PresentationApp", () => {
   });
 
   it("titles the document after the deck", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
-    expect(document.title).toBe("Workbench");
+    expect(document.title).toBe("Fixture");
   });
 });
 
 describe("PresentationApp keyboard navigation", () => {
   it("advances with ArrowRight, Space, and PageDown", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(presentSlideId()).toBe("annotation");
@@ -84,7 +84,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("rewinds with ArrowLeft, Shift+Space, and PageUp", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "End" });
     expect(presentSlideId()).toBe("custom");
@@ -103,7 +103,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("clamps at both ends instead of wrapping", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(presentSlideId()).toBe("origin");
@@ -114,7 +114,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("ignores keys originating in editable elements", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
     const input = document.createElement("input");
@@ -126,7 +126,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("yields to focused in-slide interactive controls", () => {
-    render(<PresentationApp deck={{ ...workbenchDeck, route: ["data", "media"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, route: ["data", "media"] }} />);
 
     const button = screen.getByRole("button", { name: "Swap data" });
     fireEvent.keyDown(button, { key: " " });
@@ -135,7 +135,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("keeps keyboard navigation live after using the on-screen controls", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     const next = screen.getByRole("button", { name: "Next stop" });
     fireEvent.click(next);
@@ -152,7 +152,7 @@ describe("PresentationApp controls", () => {
   });
 
   it("pages with the controls and reports progress", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     expect(screen.getByText("1 / 5")).toBeInTheDocument();
 
@@ -165,7 +165,7 @@ describe("PresentationApp controls", () => {
   });
 
   it("disables the controls at their ends", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     expect(screen.getByRole("button", { name: "Previous stop" })).toBeDisabled();
 
@@ -175,7 +175,7 @@ describe("PresentationApp controls", () => {
 
   it("fades the controls after idle and wakes them on pointer movement", () => {
     vi.useFakeTimers();
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
     const shell = screen.getByRole("main");
 
     expect(shell).toHaveAttribute("data-idle", "false");
@@ -191,7 +191,7 @@ describe("PresentationApp controls", () => {
 
   it("wakes the controls on key navigation", () => {
     vi.useFakeTimers();
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
     const shell = screen.getByRole("main");
 
     act(() => {
@@ -208,7 +208,7 @@ describe("PresentationApp hash resume", () => {
   it("restores the stop named by the location hash", () => {
     window.location.hash = "#stop-data";
 
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     expect(presentSlideId()).toBe("data");
     expect(screen.getByText("3 / 5")).toBeInTheDocument();
@@ -217,13 +217,13 @@ describe("PresentationApp hash resume", () => {
   it("boots at the first stop for an unrecognized hash", () => {
     window.location.hash = "#stop-ghost";
 
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     expect(presentSlideId()).toBe("origin");
   });
 
   it("writes the current stop into the hash as navigation happens", () => {
-    render(<PresentationApp deck={workbenchDeck} />);
+    render(<PresentationApp deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
 

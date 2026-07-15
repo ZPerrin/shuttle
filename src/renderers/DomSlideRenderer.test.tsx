@@ -1,13 +1,13 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { DomSlideRenderer } from "./DomSlideRenderer";
-import { workbenchDeck } from "../decks/__fixtures__/workbenchDeck";
+import { fixtureDeck } from "../decks/__fixtures__/fixtureDeck";
 
 describe("DomSlideRenderer", () => {
   it("renders a slide as a named region with the plain slide shell", () => {
-    render(<DomSlideRenderer slides={[workbenchDeck.slides[0]]} />);
+    render(<DomSlideRenderer slides={[fixtureDeck.slides[0]]} />);
 
-    const region = screen.getByRole("region", { name: workbenchDeck.slides[0].id });
+    const region = screen.getByRole("region", { name: fixtureDeck.slides[0].id });
 
     expect(region).toBeInTheDocument();
     expect(region.className).toBe("slide");
@@ -16,7 +16,7 @@ describe("DomSlideRenderer", () => {
   it("marks the active slide and framed slides without rendering transient frame chrome", () => {
     render(
       <DomSlideRenderer
-        slides={[workbenchDeck.slides[0]]}
+        slides={[fixtureDeck.slides[0]]}
         activeSlideId="origin"
         framedSlideIds={["origin"]}
       />,
@@ -30,7 +30,7 @@ describe("DomSlideRenderer", () => {
   });
 
   it("keeps author-supplied interactive content live on the canvas", () => {
-    render(<DomSlideRenderer slides={[workbenchDeck.slides[2]]} />);
+    render(<DomSlideRenderer slides={[fixtureDeck.slides[2]]} />);
 
     const slide = screen.getByRole("region", { name: "data" });
     const swap = within(slide).getByRole("button", { name: "Swap data" });
@@ -44,10 +44,10 @@ describe("DomSlideRenderer", () => {
 
   it("mounts only the front slide from each collapsed source deck", () => {
     const slides = [
-      { ...workbenchDeck.slides[0], id: "a-back", deckId: "a", x: 28, y: 22 },
-      { ...workbenchDeck.slides[0], id: "a-front", deckId: "a", x: 0, y: 0 },
-      { ...workbenchDeck.slides[0], id: "b-front", deckId: "b", x: 1280, y: 0 },
-      { ...workbenchDeck.slides[0], id: "b-back", deckId: "b", x: 1308, y: 22 },
+      { ...fixtureDeck.slides[0], id: "a-back", deckId: "a", x: 28, y: 22 },
+      { ...fixtureDeck.slides[0], id: "a-front", deckId: "a", x: 0, y: 0 },
+      { ...fixtureDeck.slides[0], id: "b-front", deckId: "b", x: 1280, y: 0 },
+      { ...fixtureDeck.slides[0], id: "b-back", deckId: "b", x: 1308, y: 22 },
     ];
 
     render(<DomSlideRenderer slides={slides} deckLayoutMode="stack" />);
@@ -61,8 +61,8 @@ describe("DomSlideRenderer", () => {
 
   it("keeps the grabbed slide as the collapsed stack lead during an incoherent preview", () => {
     const slides = [
-      { ...workbenchDeck.slides[0], id: "a-back", deckId: "a", x: 28, y: 22 },
-      { ...workbenchDeck.slides[0], id: "a-front", deckId: "a", x: 120, y: 120 },
+      { ...fixtureDeck.slides[0], id: "a-back", deckId: "a", x: 28, y: 22 },
+      { ...fixtureDeck.slides[0], id: "a-front", deckId: "a", x: 120, y: 120 },
     ];
 
     render(

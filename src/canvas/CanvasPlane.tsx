@@ -14,7 +14,7 @@ import {
   type CameraFrame,
   type DeckLayoutMode,
   type RouteSlot,
-} from "../workbench/canvasModel";
+} from "../app/canvasModel";
 import {
   CHAIN_TETHER_RADIUS,
   chainInsertionIndex,

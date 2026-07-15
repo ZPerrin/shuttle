@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import clockwork from "../../decks/clockwork";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../workbench/canvasModel";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasModel";
 
 const EXPECTED_IDS = [
   "clockwork-title",

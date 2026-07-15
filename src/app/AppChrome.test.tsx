@@ -1,14 +1,14 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { vi } from "vitest";
-import { WorkbenchChrome } from "./WorkbenchChrome";
+import { AppChrome } from "./AppChrome";
 
-describe("WorkbenchChrome", () => {
+describe("AppChrome", () => {
   it("renders the compact canvas evidence readout", () => {
     const onCommandIndexToggle = vi.fn();
 
     render(
-      <WorkbenchChrome
+      <AppChrome
         isVisible
         isCommandIndexOpen
         onCommandIndexToggle={onCommandIndexToggle}
@@ -49,7 +49,7 @@ describe("WorkbenchChrome", () => {
 
   it("renders nothing when hidden", () => {
     const { container } = render(
-      <WorkbenchChrome
+      <AppChrome
         isVisible={false}
         presentationId="self-demo"
         activeSlideId="origin"
@@ -64,7 +64,7 @@ describe("WorkbenchChrome", () => {
 
   it("shows write-back state in the persist chip", () => {
     render(
-      <WorkbenchChrome
+      <AppChrome
         isVisible
         presentationId="self-demo"
         activeSlideId="origin"
@@ -80,7 +80,7 @@ describe("WorkbenchChrome", () => {
 
   it("defaults the persist chip to off", () => {
     render(
-      <WorkbenchChrome
+      <AppChrome
         isVisible
         presentationId="self-demo"
         activeSlideId="origin"

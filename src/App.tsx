@@ -12,12 +12,12 @@ import {
 import { CommandPalette } from "./app/CommandPalette";
 import {
   filterGlobalSlides,
-  GlobalSlideSearch,
-  type GlobalSlideSearchItem,
-} from "./app/GlobalSlideSearch";
+  Search,
+  type SearchItem,
+} from "./app/Search";
 import { commandForKeyboardEvent } from "./app/keymap";
 import { SummonSurface, type SummonKind } from "./app/SummonSurface";
-import { WorkbenchChrome } from "./app/WorkbenchChrome";
+import { AppChrome } from "./app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "./app/searchHighlights";
 import type { CommandId } from "./app/commands";
 import {
@@ -27,7 +27,7 @@ import {
   persistDeckLayout,
   subscribeWriteBackStatus,
 } from "./persistence/deckWriteBack";
-import { serializeDeckLayout } from "./workbench/deckLayout";
+import { serializeDeckLayout } from "./app/deckLayout";
 import { CanvasPlane } from "./canvas/CanvasPlane";
 import { gridForViewport } from "./canvas/grid";
 import { focusCameraTarget, type Point } from "./canvas/viewport";
@@ -37,7 +37,7 @@ import {
   type FocusOptions,
 } from "./canvas/useViewportController";
 import type { CameraTarget } from "./canvas/viewport";
-import { PresentationScene } from "./renderers/PresentationScene";
+import { PresentationScene } from "./scenes/PresentationScene";
 import {
   DEFAULT_DECK_ID,
   EXPORTED_DECK_ID,
@@ -69,10 +69,10 @@ import {
   viewportForSlideAtScale,
   type CameraFrame,
   type DeckLayoutMode,
-} from "./workbench/canvasModel";
+} from "./app/canvasModel";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
-const WORKBENCH_CHROME_SAFE_AREA = 200;
+const APP_CHROME_SAFE_AREA = 200;
 // A drag emits a viewport change per pointer tick. Writing history on each one
 // trips Safari's ~100-writes-per-10s cap, which throws and unmounts the app.
 // Coalesce the URL sync with a trailing debounce so a drag lands one write.
@@ -95,14 +95,14 @@ function viewportSize() {
 function canvasViewportSize() {
   return {
     width: window.innerWidth,
-    height: Math.max(1, window.innerHeight - WORKBENCH_CHROME_SAFE_AREA),
+    height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
   };
 }
 
 function searchPreviewViewportSize() {
   return {
     width: window.innerWidth <= 720 ? window.innerWidth : Math.max(1, window.innerWidth - 480),
-    height: Math.max(1, window.innerHeight - WORKBENCH_CHROME_SAFE_AREA),
+    height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
   };
 }
 
@@ -398,7 +398,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [frames, persistableDecks],
   );
 
-  // Probe the dev server once at mount: served by the workbench dev server
+  // Probe the dev server once at mount: served by the app dev server
   // means persistence is on from the first frame; a static build stays
   // view-only. The baseline is the loaded composition, so what is already
   // on the canvas is not an edit and unedited decks never gain sidecars.
@@ -495,7 +495,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       ? "unstacked"
       : "stack"
     : deckLayoutMode;
-  const globalSearchSlides = useMemo<GlobalSlideSearchItem[]>(() => {
+  const globalSearchSlides = useMemo<SearchItem[]>(() => {
     const sourceDecks = activeDeck.id === GLOBAL_SCENE_ID ? registeredDecks : [activeDeck];
 
     return slides.map((slide) => {
@@ -1693,7 +1693,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   return (
     <main
       className="app-shell"
-      aria-label="Shuttle workbench"
+      aria-label="Shuttle app"
       style={
         {
           "--canvas-grid-step": `${grid.step}px`,
@@ -1722,7 +1722,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         onInsertSlide={insertSlide}
         onSlideReposition={repositionSlide}
       />
-      <WorkbenchChrome
+      <AppChrome
         isVisible={isChromeVisible}
         isCommandIndexOpen={isPaletteOpen}
         onCommandIndexToggle={() => {
@@ -1744,7 +1744,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         persistStatus={persistStatus}
       />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
-      <GlobalSlideSearch
+      <Search
         isOpen={isGlobalSearchOpen}
         slides={globalSearchSlides}
         activeSlideId={activeSlideId}

@@ -11,7 +11,7 @@ Shuttle's shared vocabulary. Use these terms — and only these — in product d
 
 The **viewport** is the framed window; the **canvas** is the infinite world it looks onto; a **scene** is what the viewport renders at a given time. Exactly two scenes exist: the **global scene** (the canvas top-down, decks placed in it) and the **presentation scene** (one slide fullscreen). A **slide** is the object itself — an authored little web page — and it keeps its identity across scenes: a padded card shell in the global scene, the real full-viewport page in the presentation scene.
 
-Presentation purity is the load-bearing seam: workbench metadata (ids, search text, the card shell) exists for the global scene and never renders in the presentation scene or the exported artifact.
+Presentation purity is the load-bearing seam: app metadata (ids, search text, the card shell) exists for the global scene and never renders in the presentation scene or the exported artifact.
 
 | term | code | owns |
 |---|---|---|
@@ -19,7 +19,7 @@ Presentation purity is the load-bearing seam: workbench metadata (ids, search te
 | Viewport | `canvas-shell`, `ViewportState` | the framed window onto the canvas: pan, zoom, camera; screen coordinates |
 | Scene | — | what the viewport renders at a given time; exactly two exist |
 | Global Scene | `composeGlobalScene`, `GLOBAL_SCENE_ID` | the top-down view: every registered deck projected onto one canvas as stacks |
-| Presentation Scene | `PresentationScene` | one slide rendered fullscreen; authored content only, no workbench metadata |
+| Presentation Scene | `PresentationScene` | one slide rendered fullscreen; authored content only, no app metadata |
 | Presentation | deck (`Deck`, `decks/<id>/`) | a constellation of slides, frames, and a route |
 | Slide | `SlideDefinition`, `slide.content` | the draggable, routable, authored object: a little web page; card shell in the global scene, full page in the presentation scene |
 | Frame | `CameraFrame` | a saved camera view of a slide or region |
@@ -36,7 +36,7 @@ Presentation purity is the load-bearing seam: workbench metadata (ids, search te
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
 | Cargo | `assetsInlineLimit`, `decks/payload/assets/` | binary assets (images, audio) a deck imports like modules; deck builds fold them into the artifact as data URIs |
 
-Retired terms: **stage** (was the presentation context; a scene is a way of rendering, not a place) and **scene** in its old sense (the draggable card object — that is a slide, in every scene).
+Retired terms: **stage** (was the presentation context; a scene is a way of rendering, not a place); **scene** in its old sense (the draggable card object — that is a slide, in every scene); **workbench** (ideation-era name for the authoring app — it is just the app, `src/app/`); **finder** (the search summon — it is just search, `Search`).
 
 ### Pilot actions
 

@@ -1,7 +1,7 @@
 import type { ViewportState } from "../canvas/viewport";
-import type { DeckLayoutMode } from "../workbench/canvasModel";
+import type { DeckLayoutMode } from "../app/canvasModel";
 
-type WorkbenchChromeProps = {
+type AppChromeProps = {
   isVisible: boolean;
   isCommandIndexOpen?: boolean;
   onCommandIndexToggle?: () => void;
@@ -24,7 +24,7 @@ function roundScale(scale: number): number {
   return Math.round(scale * 100) / 100;
 }
 
-export function WorkbenchChrome({
+export function AppChrome({
   isVisible,
   isCommandIndexOpen = false,
   onCommandIndexToggle,
@@ -41,7 +41,7 @@ export function WorkbenchChrome({
   deckLayoutMode = "free",
   viewport,
   persistStatus = "off",
-}: WorkbenchChromeProps) {
+}: AppChromeProps) {
   if (!isVisible) {
     return null;
   }
@@ -50,27 +50,27 @@ export function WorkbenchChrome({
 
   return (
     <aside
-      className="workbench-chrome"
-      aria-label="Workbench chrome"
+      className="app-chrome"
+      aria-label="App chrome"
       data-testid="canvas-state-readout"
     >
-      <div className="workbench-primary">
-        <div className="workbench-chip">
-          <span className="workbench-chip-label">Presentation</span>
+      <div className="app-primary">
+        <div className="app-chip">
+          <span className="app-chip-label">Presentation</span>
           <strong>{presentationId}</strong>
         </div>
         {activeDeckId ? (
-          <div className="workbench-chip workbench-active-deck" data-hover-context={isDeckHoverContext}>
-            <span className="workbench-chip-label">
+          <div className="app-chip app-active-deck" data-hover-context={isDeckHoverContext}>
+            <span className="app-chip-label">
               {isDeckHoverContext ? "Deck under pointer" : "Active deck"}
             </span>
             <strong>{activeDeckTitle ?? activeDeckId}</strong>
-            <span className="workbench-chip-meta">{activeDeckId}</span>
+            <span className="app-chip-meta">{activeDeckId}</span>
           </div>
         ) : null}
         <button
           type="button"
-          className="workbench-command-button"
+          className="fixture-command-button"
           aria-label="Commands C"
           aria-controls="command-palette"
           aria-expanded={isCommandIndexOpen}
@@ -80,21 +80,21 @@ export function WorkbenchChrome({
           <kbd>C</kbd>
         </button>
       </div>
-      <dl className="workbench-stats">
-        <div className="workbench-stat workbench-stat-wide">
+      <dl className="app-stats">
+        <div className="app-stat app-stat-wide">
           <dt>Slide</dt>
           <dd>{activeSlideId}</dd>
         </div>
-        <div className="workbench-stat workbench-stat-wide">
+        <div className="app-stat app-stat-wide">
           <dt>Frame</dt>
           <dd>{activeFrameId ?? "unframed"}</dd>
         </div>
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>Route</dt>
           <dd>{routeLabel}</dd>
         </div>
         {activeDeckId ? (
-          <div className="workbench-stat">
+          <div className="app-stat">
             <dt>Slides</dt>
             <dd>
               {activeDeckSlideTotal > 0
@@ -103,23 +103,23 @@ export function WorkbenchChrome({
             </dd>
           </div>
         ) : null}
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>Layout</dt>
           <dd>{deckLayoutMode}</dd>
         </div>
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>X</dt>
           <dd>{Math.round(viewport.x)}</dd>
         </div>
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>Y</dt>
           <dd>{Math.round(viewport.y)}</dd>
         </div>
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>Scale</dt>
           <dd>{roundScale(viewport.scale)}</dd>
         </div>
-        <div className="workbench-stat">
+        <div className="app-stat">
           <dt>Persist</dt>
           <dd>{persistStatus}</dd>
         </div>
