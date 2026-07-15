@@ -11,7 +11,7 @@ import {
   previewDeckOrder,
   reseatSlidesForOrder,
   routeSlotsForSlides,
-  type CameraFrame,
+  type ViewportFrame,
   type DeckLayoutMode,
   type RouteSlot,
 } from "../app/canvasUtils";
@@ -39,7 +39,7 @@ type CanvasProps = {
   onDeckHover?: (deckId: string | null) => void;
   onDeckActivate?: (deckId: string) => void;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
-  frames?: CameraFrame[];
+  frames?: ViewportFrame[];
   routeFrameIds?: string[];
   onDeckReorder?: (orderedSlideIds: string[]) => void;
   onOrphanSlide?: (slideId: string, position: Point) => void;

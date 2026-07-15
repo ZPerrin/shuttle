@@ -122,7 +122,7 @@ export function Search({
     >
       <header className="slide-search-heading">
         <div>
-          <span>Global scene</span>
+          <span>Canvas scene</span>
           <strong>Search slides</strong>
         </div>
         <span className="slide-search-count">{matches.length} results</span>

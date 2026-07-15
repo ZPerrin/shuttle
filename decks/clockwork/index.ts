@@ -53,13 +53,13 @@ const slides: SlideDefinition[] = definitions.map((definition, index) => ({
 
 const content: DeckContent = {
   slides,
-  cameraTargets: slides.map((slide) => ({
+  viewportTargets: slides.map((slide) => ({
     id: slide.id,
     x: slide.x + slide.width / 2,
     y: slide.y + slide.height / 2,
     scale: 1,
   })),
-  route: slides.map((slide) => slide.id),
+  slideRoute: slides.map((slide) => slide.id),
 };
 
 export default content;

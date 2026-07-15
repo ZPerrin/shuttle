@@ -6,7 +6,7 @@ const EXPECTED_IDS = ["instrument-tempo", "instrument-voice", "instrument-life"]
 
 describe("instrument deck content", () => {
   it("ships a three-stop playable route on a two-dimensional canvas", () => {
-    expect(instrument.route).toEqual(EXPECTED_IDS);
+    expect(instrument.slideRoute).toEqual(EXPECTED_IDS);
     expect(instrument.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     expect(instrument.slides.map(({ x, y }) => ({ x, y }))).toEqual([
       { x: 0, y: 0 },
@@ -22,6 +22,6 @@ describe("instrument deck content", () => {
       expect(slide.height).toBe(CANVAS_SLIDE_SIZE.height);
       expect(slide.content).toBeTruthy();
     }
-    expect(instrument.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    expect(instrument.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { gridForViewport } from "./grid";
 
 describe("gridForViewport", () => {
-  it("tracks the camera offset so the grid pans with the canvas", () => {
+  it("tracks the viewport offset so the grid pans with the canvas", () => {
     const grid = gridForViewport({ x: 130, y: -70, scale: 1 });
 
     expect(grid.step).toBe(48);

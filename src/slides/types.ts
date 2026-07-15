@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 export type SlideDefinition = {
   id: string;
-  /** Source deck in the composed global scene. Authored deck files may omit it. */
+  /** Source deck in the composed canvas scene. Authored deck files may omit it. */
   deckId?: string;
   x: number;
   y: number;

@@ -34,7 +34,7 @@ describe("PresentationApp", () => {
   });
 
   it("keeps author-supplied interactive content live", () => {
-    render(<PresentationApp deck={{ ...fixtureDeck, route: ["data"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, slideRoute: ["data"] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
     const swap = within(scene).getByRole("button", { name: "Swap data" });
@@ -47,7 +47,7 @@ describe("PresentationApp", () => {
   });
 
   it("filters route stops to slides that exist", () => {
-    render(<PresentationApp deck={{ ...fixtureDeck, route: ["ghost", "media"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, slideRoute: ["ghost", "media"] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
@@ -55,7 +55,7 @@ describe("PresentationApp", () => {
   });
 
   it("falls back to authored slide order when the route is empty", () => {
-    render(<PresentationApp deck={{ ...fixtureDeck, route: [] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, slideRoute: [] }} />);
 
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
@@ -126,7 +126,7 @@ describe("PresentationApp keyboard navigation", () => {
   });
 
   it("yields to focused in-slide interactive controls", () => {
-    render(<PresentationApp deck={{ ...fixtureDeck, route: ["data", "media"] }} />);
+    render(<PresentationApp deck={{ ...fixtureDeck, slideRoute: ["data", "media"] }} />);
 
     const button = screen.getByRole("button", { name: "Swap data" });
     fireEvent.keyDown(button, { key: " " });

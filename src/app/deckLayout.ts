@@ -1,12 +1,12 @@
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
-import type { CameraFrame } from "./canvasUtils";
+import type { ViewportFrame } from "./canvasUtils";
 
 export const DECK_LAYOUT_VERSION = 1;
 
 export type DeckLayoutSidecar = {
   version: typeof DECK_LAYOUT_VERSION;
-  route: string[];
+  slideRoute: string[];
   /** Reserved for a future deck-local authoring view; read-side only in v1. */
   slides?: Record<string, { x: number; y: number }>;
 };
@@ -18,7 +18,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 /**
  * Project the app's frame route into one deck's sidecar vocabulary: slide
  * ids in stop order, filtered to the deck's own slides so a composed
- * global-scene route persists per deck. A slide with several route stops
+ * canvas-scene route persists per deck. A slide with several route stops
  * collapses to its first stop (the sidecar has no frame concept).
  */
 export function serializeDeckLayout({
@@ -27,22 +27,22 @@ export function serializeDeckLayout({
   routeFrameIds,
 }: {
   deck: Deck;
-  frames: CameraFrame[];
+  frames: ViewportFrame[];
   routeFrameIds: string[];
 }): DeckLayoutSidecar {
   const slideIdByFrameId = new Map(frames.map((frame) => [frame.id, frame.slideId]));
   const deckSlideIds = new Set(deck.slides.map((slide) => slide.id));
-  const route: string[] = [];
+  const slideRoute: string[] = [];
 
   for (const frameId of routeFrameIds) {
     const slideId = slideIdByFrameId.get(frameId);
 
-    if (slideId && deckSlideIds.has(slideId) && !route.includes(slideId)) {
-      route.push(slideId);
+    if (slideId && deckSlideIds.has(slideId) && !slideRoute.includes(slideId)) {
+      slideRoute.push(slideId);
     }
   }
 
-  return { version: DECK_LAYOUT_VERSION, route };
+  return { version: DECK_LAYOUT_VERSION, slideRoute };
 }
 
 /**
@@ -59,11 +59,11 @@ export function applyDeckLayout(deck: Deck, sidecar: unknown): Deck {
   }
 
   const slideIds = new Set(deck.slides.map((slide) => slide.id));
-  const route = Array.isArray(sidecar.route)
-    ? sidecar.route.filter(
+  const route = Array.isArray(sidecar.slideRoute)
+    ? sidecar.slideRoute.filter(
         (slideId): slideId is string => typeof slideId === "string" && slideIds.has(slideId),
       )
-    : deck.route;
+    : deck.slideRoute;
   const overrides = isRecord(sidecar.slides) ? sidecar.slides : {};
   const slides = deck.slides.map((slide): SlideDefinition => {
     const override = overrides[slide.id];
@@ -73,5 +73,5 @@ export function applyDeckLayout(deck: Deck, sidecar: unknown): Deck {
       : slide;
   });
 
-  return { ...deck, route, slides };
+  return { ...deck, slideRoute: route, slides };
 }

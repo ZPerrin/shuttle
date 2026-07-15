@@ -1,7 +1,7 @@
 import {
   clampScale,
-  focusCameraTarget,
-  type CameraTarget,
+  focusViewportTarget,
+  type ViewportTarget,
   type Point,
   type Size,
   type ViewportState,
@@ -11,11 +11,11 @@ import type { SlideDefinition } from "../slides/types";
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
 export type CanvasViewMode = "presentation";
 
-export type CameraFrame = {
+export type ViewportFrame = {
   id: string;
   slideId: string;
   label: string;
-  target: CameraTarget;
+  target: ViewportTarget;
 };
 
 export type CanvasAddress = {
@@ -46,7 +46,7 @@ type FrameViewportOptions = {
   frameNumber: number;
 };
 
-type CameraTargetForSlideFrameOptions = {
+type ViewportTargetForSlideFrameOptions = {
   slide: SlideDefinition;
   viewportSize: Size;
   padding?: number;
@@ -58,7 +58,7 @@ type ViewportForSlideAtScaleOptions = {
   scale: number;
 };
 
-type CameraTargetForSlidesOptions = {
+type ViewportTargetForSlidesOptions = {
   slides: SlideDefinition[];
   viewportSize: Size;
   id: string;
@@ -141,7 +141,7 @@ export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanva
 export function createSlideAtAttention({
   viewport,
   attentionPoint,
-}: CreateSlideOptions): { slide: SlideDefinition; cameraTarget: CameraTarget } {
+}: CreateSlideOptions): { slide: SlideDefinition; viewportTarget: ViewportTarget } {
   const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
   // Slides carry no human-facing name: the id only needs to be unique, and
   // the content is authored later (usually by an agent) directly in code.
@@ -155,7 +155,7 @@ export function createSlideAtAttention({
       width: CANVAS_SLIDE_SIZE.width,
       height: CANVAS_SLIDE_SIZE.height,
     },
-    cameraTarget: {
+    viewportTarget: {
       id,
       x: center.x,
       y: center.y,
@@ -376,7 +376,7 @@ export function frameViewportForSlide({
   viewport,
   viewportSize,
   frameNumber,
-}: FrameViewportOptions): CameraFrame {
+}: FrameViewportOptions): ViewportFrame {
   const id = `${slide.id}-frame-${numberCode(frameNumber)}`;
   const target = screenPointToCanvasPoint({
     viewport,
@@ -399,11 +399,11 @@ export function frameViewportForSlide({
   };
 }
 
-export function cameraTargetForSlideFrame({
+export function viewportTargetForSlideFrame({
   slide,
   viewportSize,
   padding = 32,
-}: CameraTargetForSlideFrameOptions): CameraTarget {
+}: ViewportTargetForSlideFrameOptions): ViewportTarget {
   const availableWidth = Math.max(1, viewportSize.width - padding * 2);
   const availableHeight = Math.max(1, viewportSize.height - padding * 2);
   const scale = clampScale(Math.min(availableWidth / slide.width, availableHeight / slide.height));
@@ -421,7 +421,7 @@ export function viewportForSlideAtScale({
   viewportSize,
   scale,
 }: ViewportForSlideAtScaleOptions): ViewportState {
-  return focusCameraTarget(
+  return focusViewportTarget(
     {
       id: `${slide.id}-viewport`,
       x: slide.x + slide.width / 2,
@@ -432,12 +432,12 @@ export function viewportForSlideAtScale({
   );
 }
 
-export function cameraTargetForSlides({
+export function viewportTargetForSlides({
   slides,
   viewportSize,
   id,
   padding = 64,
-}: CameraTargetForSlidesOptions): CameraTarget {
+}: ViewportTargetForSlidesOptions): ViewportTarget {
   if (slides.length === 0) {
     return {
       id,

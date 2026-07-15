@@ -29,11 +29,11 @@ describe("clockwork deck content", () => {
     }
   });
 
-  it("has one centred camera target and one route entry per slide, ids unique", () => {
-    expect(clockwork.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
-    expect(clockwork.route).toEqual(EXPECTED_IDS);
+  it("has one centred viewport target and one route entry per slide, ids unique", () => {
+    expect(clockwork.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    expect(clockwork.slideRoute).toEqual(EXPECTED_IDS);
     expect(new Set(clockwork.slides.map((slide) => slide.id)).size).toBe(clockwork.slides.length);
-    clockwork.cameraTargets.forEach((target, index) => {
+    clockwork.viewportTargets.forEach((target, index) => {
       const slide = clockwork.slides[index];
       expect(target.x).toBe(slide.x + slide.width / 2);
       expect(target.y).toBe(slide.y + slide.height / 2);

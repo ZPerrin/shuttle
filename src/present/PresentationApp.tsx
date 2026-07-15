@@ -9,7 +9,7 @@ const CONTROLS_IDLE_MS = 2500;
  * authored order so a shared deck never renders blank. */
 export function presentationStops(deck: Deck): string[] {
   const slideIds = new Set(deck.slides.map((slide) => slide.id));
-  const routed = deck.route.filter((slideId) => slideIds.has(slideId));
+  const routed = deck.slideRoute.filter((slideId) => slideIds.has(slideId));
 
   return routed.length > 0 ? routed : deck.slides.map((slide) => slide.id);
 }

@@ -30,13 +30,13 @@ import {
 import { serializeDeckLayout } from "./app/deckLayout";
 import { Canvas } from "./canvas/Canvas";
 import { gridForViewport } from "./canvas/grid";
-import { focusCameraTarget, type Point } from "./canvas/viewport";
+import { focusViewportTarget, type Point } from "./canvas/viewport";
 import {
   computeZoomScale,
   useViewportController,
   type FocusOptions,
 } from "./canvas/useViewportController";
-import type { CameraTarget } from "./canvas/viewport";
+import type { ViewportTarget } from "./canvas/viewport";
 import { PresentationScene } from "./scenes/PresentationScene";
 import {
   DEFAULT_DECK_ID,
@@ -44,7 +44,7 @@ import {
   getDeck,
   getRegisteredDecks,
 } from "./decks/registry";
-import { composeGlobalScene, GLOBAL_SCENE_ID } from "./decks/globalScene";
+import { composeCanvasScene, CANVAS_SCENE_ID } from "./decks/canvasScene";
 import type { Deck } from "./decks/types";
 import type { SlideDefinition } from "./slides/types";
 import {
@@ -54,8 +54,8 @@ import {
   arrangeSlidesAsDeckRow,
   arrangeSlidesAsDeckStack,
   arrangeSlidesAsDeckStacks,
-  cameraTargetForSlideFrame,
-  cameraTargetForSlides,
+  viewportTargetForSlideFrame,
+  viewportTargetForSlides,
   createSlideAtAttention,
   frameLabelForSlide,
   insertFrameInRoute,
@@ -67,7 +67,7 @@ import {
   routeSlotsForSlides,
   slideAtScreenPoint,
   viewportForSlideAtScale,
-  type CameraFrame,
+  type ViewportFrame,
   type DeckLayoutMode,
 } from "./app/canvasUtils";
 
@@ -167,13 +167,13 @@ function layoutSlidesForDeckMode({
   leadSlideId?: string;
   orderedSlideIds?: string[];
 }) {
-  const isGlobalScene = slides.some((slide) => slide.deckId);
+  const isCanvasScene = slides.some((slide) => slide.deckId);
   const targetDeckId = leadSlideId
     ? slides.find((slide) => slide.id === leadSlideId)?.deckId
     : undefined;
 
   if (mode === "stack") {
-    if (isGlobalScene) {
+    if (isCanvasScene) {
       return targetDeckId
         ? arrangeDeckGroupAsStack({ slides, deckId: targetDeckId, leadSlideId })
         : arrangeSlidesAsDeckStacks({ slides, leadSlideId });
@@ -183,7 +183,7 @@ function layoutSlidesForDeckMode({
   }
 
   if (mode === "unstacked") {
-    return isGlobalScene && targetDeckId
+    return isCanvasScene && targetDeckId
       ? arrangeDeckGroupAsRow({ slides, deckId: targetDeckId, orderedSlideIds })
       : arrangeSlidesAsDeckRow({ slides, orderedSlideIds });
   }
@@ -191,9 +191,9 @@ function layoutSlidesForDeckMode({
   return slides;
 }
 
-function cameraTargetsForSlides(slides: SlideDefinition[], size: { width: number; height: number }) {
+function viewportTargetsForSlides(slides: SlideDefinition[], size: { width: number; height: number }) {
   return slides.map((slide) => {
-    const target = cameraTargetForSlideFrame({
+    const target = viewportTargetForSlideFrame({
       slide,
       viewportSize: size,
       padding: 64,
@@ -207,7 +207,7 @@ function cameraTargetsForSlides(slides: SlideDefinition[], size: { width: number
 }
 
 function framesForSlides(
-  frames: CameraFrame[],
+  frames: ViewportFrame[],
   slidesById: Map<string, SlideDefinition>,
   size: { width: number; height: number },
 ) {
@@ -218,7 +218,7 @@ function framesForSlides(
       return frame;
     }
 
-    const target = cameraTargetForSlideFrame({
+    const target = viewportTargetForSlideFrame({
       slide,
       viewportSize: size,
       padding: 64,
@@ -234,12 +234,12 @@ function framesForSlides(
   });
 }
 
-function framesForDeck(deck: Deck): CameraFrame[] {
-  const targetsById = new Map(deck.cameraTargets.map((target) => [target.id, target]));
+function framesForDeck(deck: Deck): ViewportFrame[] {
+  const targetsById = new Map(deck.viewportTargets.map((target) => [target.id, target]));
   // The deck's declared route drives frame order; targets it does not
   // mention keep their own order at the end.
-  const routedIds = deck.route.filter((slideId) => targetsById.has(slideId));
-  const unroutedIds = deck.cameraTargets
+  const routedIds = deck.slideRoute.filter((slideId) => targetsById.has(slideId));
+  const unroutedIds = deck.viewportTargets
     .map((target) => target.id)
     .filter((slideId) => !routedIds.includes(slideId));
 
@@ -305,23 +305,23 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         return getDeck(EXPORTED_DECK_ID) ?? getDeck(DEFAULT_DECK_ID)!;
       }
 
-      return composeGlobalScene(registeredDecks);
+      return composeCanvasScene(registeredDecks);
     },
     [injectedDeck, registeredDecks],
   );
-  const initialLayoutMode: DeckLayoutMode = activeDeck.id === GLOBAL_SCENE_ID ? "stack" : "free";
+  const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
   const initialViewport = useMemo(() => {
-    if (activeDeck.id !== GLOBAL_SCENE_ID) {
+    if (activeDeck.id !== CANVAS_SCENE_ID) {
       return undefined;
     }
 
     const size = canvasViewportSize();
 
-    return focusCameraTarget(
-      cameraTargetForSlides({
+    return focusViewportTarget(
+      viewportTargetForSlides({
         slides: activeDeck.slides,
         viewportSize: size,
-        id: "global-scene-overview",
+        id: "canvas-scene-overview",
         padding: 96,
       }),
       size,
@@ -330,10 +330,10 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const { viewport, actions, setViewportImmediately } = useViewportController(initialViewport);
   const initialFrames = useMemo(() => framesForDeck(activeDeck), [activeDeck]);
   const [slides, setSlides] = useState(activeDeck.slides);
-  const [cameraTargets, setCameraTargets] = useState(activeDeck.cameraTargets);
+  const [viewportTargets, setViewportTargets] = useState(activeDeck.viewportTargets);
   const [frames, setFrames] = useState(initialFrames);
   const [routeFrameIds, setRouteFrameIds] = useState(() => {
-    const routedSlideIds = new Set(activeDeck.route);
+    const routedSlideIds = new Set(activeDeck.slideRoute);
 
     return initialFrames
       .filter((frame) => routedSlideIds.has(frame.slideId))
@@ -363,7 +363,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   // so an unedited deck never gains a sidecar.
   const lastQueuedLayoutsRef = useRef(new Map<string, string>());
   const persistableDecks = useMemo(
-    () => (activeDeck.id === GLOBAL_SCENE_ID ? registeredDecks : [activeDeck]),
+    () => (activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck]),
     [activeDeck, registeredDecks],
   );
 
@@ -430,12 +430,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     attentionPointRef.current = point;
   }, []);
 
-  const cameraTargetsById = useMemo(() => {
-    return new Map(cameraTargets.map((target) => [target.id, target] satisfies [string, CameraTarget]));
-  }, [cameraTargets]);
+  const viewportTargetsById = useMemo(() => {
+    return new Map(viewportTargets.map((target) => [target.id, target] satisfies [string, ViewportTarget]));
+  }, [viewportTargets]);
 
   const framesById = useMemo(() => {
-    return new Map(frames.map((frame) => [frame.id, frame] satisfies [string, CameraFrame]));
+    return new Map(frames.map((frame) => [frame.id, frame] satisfies [string, ViewportFrame]));
   }, [frames]);
 
   const routedSlideIdsByDeck = useMemo(() => {
@@ -458,7 +458,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, [frames]);
 
   const framesBySlideId = useMemo(() => {
-    return new Map(frames.map((frame) => [frame.slideId, frame] satisfies [string, CameraFrame]));
+    return new Map(frames.map((frame) => [frame.slideId, frame] satisfies [string, ViewportFrame]));
   }, [frames]);
 
   const presentedSlide = useMemo(() => {
@@ -490,13 +490,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     0,
     contextualSlides.findIndex((slide) => slide.id === activeSlideId),
   );
-  const contextualLayoutMode: DeckLayoutMode = activeDeck.id === GLOBAL_SCENE_ID
+  const contextualLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID
     ? expandedDeckId === contextualDeckId
       ? "unstacked"
       : "stack"
     : deckLayoutMode;
   const globalSearchSlides = useMemo<SearchItem[]>(() => {
-    const sourceDecks = activeDeck.id === GLOBAL_SCENE_ID ? registeredDecks : [activeDeck];
+    const sourceDecks = activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck];
 
     return slides.map((slide) => {
       const sourceDeck = sourceDecks.find((deck) => deck.id === (slide.deckId ?? activeDeck.id));
@@ -530,7 +530,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     (slideId: string): DeckLayoutMode => {
       const slide = slides.find((candidate) => candidate.id === slideId);
 
-      if (!slide?.deckId || activeDeck.id !== GLOBAL_SCENE_ID) {
+      if (!slide?.deckId || activeDeck.id !== CANVAS_SCENE_ID) {
         return deckLayoutMode;
       }
 
@@ -551,7 +551,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const modelSize = viewportSize();
       let nextSlides = slides;
 
-      if (activeDeck.id === GLOBAL_SCENE_ID && slide.deckId) {
+      if (activeDeck.id === CANVAS_SCENE_ID && slide.deckId) {
         if (expandedDeckId && expandedDeckId !== slide.deckId) {
           const priorLeadId = slides.find(
             (candidate) => candidate.id === activeSlideId && candidate.deckId === expandedDeckId,
@@ -582,7 +582,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
       if (nextSlides !== slides) {
         setSlides(nextSlides);
-        setCameraTargets(cameraTargetsForSlides(nextSlides, modelSize));
+        setViewportTargets(viewportTargetsForSlides(nextSlides, modelSize));
         setFrames((current) => framesForSlides(current, nextSlidesById, modelSize));
       }
 
@@ -596,7 +596,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       }
 
       actions.focus(
-        cameraTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
+        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
         size,
       );
     },
@@ -621,9 +621,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, []);
 
   /**
-   * Re-arrange the deck stack around a lead slide and sync slides, camera
+   * Re-arrange the deck stack around a lead slide and sync slides, viewport
    * targets, and frames to the new arrangement. Returns the rearranged lead
-   * slide so callers can reframe the camera on it.
+   * slide so callers can reframe the viewport on it.
    */
   const restackAroundSlide = useCallback(
     (leadSlideId: string) => {
@@ -632,7 +632,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
 
       return { slide: nextSlidesById.get(leadSlideId), size };
@@ -665,7 +665,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         return;
       }
 
-      // Keep the map scale the user chose, but center the camera behind the
+      // Keep the map scale the user chose, but center the viewport behind the
       // presentation scene so dismissing it returns to this card in context.
       setViewportImmediately(
         viewportForSlideAtScale({
@@ -740,7 +740,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
   const focusSlideById = useCallback(
     (slideId: string, scale?: number, focusOptions?: FocusOptions) => {
-      const target = cameraTargetsById.get(slideId);
+      const target = viewportTargetsById.get(slideId);
 
       if (!target) {
         return;
@@ -774,7 +774,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     },
     [
       actions,
-      cameraTargetsById,
+      viewportTargetsById,
       layoutModeForSlide,
       restackAroundSlide,
       slides,
@@ -841,19 +841,19 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   );
 
   const createSlide = useCallback(() => {
-    const { slide, cameraTarget } = createSlideAtAttention({
+    const { slide, viewportTarget } = createSlideAtAttention({
       viewport,
       attentionPoint: attentionPointRef.current,
     });
 
     setSlides((current) => [...current, slide]);
-    setCameraTargets((current) => [...current, cameraTarget]);
+    setViewportTargets((current) => [...current, viewportTarget]);
     setPresentedSlideId(null);
     setActiveSlideId(slide.id);
     setActiveFrameId(undefined);
     setDeckLayoutMode("free");
     setSummon(null);
-    actions.focus(cameraTarget, viewportSize());
+    actions.focus(viewportTarget, viewportSize());
   }, [actions, viewport]);
 
   const toggleFrameFocus = useCallback(() => {
@@ -905,7 +905,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   /**
    * The one reorder path: permute the route, re-seat every routed slide onto
    * the slot matching its new index, recompute targets and frames, and keep
-   * the active frame's identity. The camera never moves on a reorder.
+   * the active frame's identity. the viewport never moves on a reorder.
    */
   const applyRouteFrameOrder = useCallback(
     (nextRouteFrameIds: string[]) => {
@@ -925,7 +925,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRouteFrameIds);
       syncDeckLayouts(nextRouteFrameIds);
@@ -979,7 +979,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         const size = viewportSize();
 
         setSlides(nextSlides);
-        setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+        setViewportTargets(viewportTargetsForSlides(nextSlides, size));
         setFrames((current) => framesForSlides(current, nextSlidesById, size));
         setRouteFrameIds(nextRoute);
         syncDeckLayouts(nextRoute);
@@ -1029,7 +1029,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       if (movedSlide.deckId) {
         setActiveSourceDeckId(movedSlide.deckId);
@@ -1073,7 +1073,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   /**
    * Break a card out of the chain: it leaves the route and stays where it
    * was dropped while the remaining chain closes ranks onto the leading
-   * slots. The camera never moves.
+   * slots. the viewport never moves.
    */
   const orphanSlide = useCallback(
     (slideId: string, position: Point) => {
@@ -1108,7 +1108,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
@@ -1168,7 +1168,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
@@ -1196,7 +1196,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     () => {
       const size = viewportSize();
 
-      if (activeDeck.id === GLOBAL_SCENE_ID) {
+      if (activeDeck.id === CANVAS_SCENE_ID) {
         const targetDeckId = contextualDeckId;
         let nextSlides = slides;
 
@@ -1224,7 +1224,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
         setSlides(nextSlides);
-        setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+        setViewportTargets(viewportTargetsForSlides(nextSlides, size));
         setFrames((current) => framesForSlides(current, nextSlidesById, size));
         setExpandedDeckId(nextExpandedDeckId);
         setPresentedSlideId(null);
@@ -1244,19 +1244,19 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
             setActiveRouteIndex(targetRouteIndex);
           }
         }
-        const cameraSize = canvasViewportSize();
-        const cameraSlides = nextExpandedDeckId
+        const aimSize = canvasViewportSize();
+        const aimSlides = nextExpandedDeckId
           ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
           : nextSlides;
 
         actions.focus(
-          cameraTargetForSlides({
-            slides: cameraSlides,
-            viewportSize: cameraSize,
-            id: nextExpandedDeckId ? `${nextExpandedDeckId}-expanded` : "global-scene-overview",
+          viewportTargetForSlides({
+            slides: aimSlides,
+            viewportSize: aimSize,
+            id: nextExpandedDeckId ? `${nextExpandedDeckId}-expanded` : "canvas-scene-overview",
             padding: 96,
           }),
-          cameraSize,
+          aimSize,
         );
         return;
       }
@@ -1273,7 +1273,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const afterSlide = nextSlidesById.get(activeSlideId);
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setDeckLayoutMode(nextMode);
       setPresentedSlideId(null);
@@ -1362,14 +1362,14 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           actions.flyToScale(computeZoomScale(viewport.scale, "out"), viewportCenter());
           return;
         case "canvas.reset": {
-          const size = activeDeck.id === GLOBAL_SCENE_ID ? canvasViewportSize() : viewportSize();
+          const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
 
           actions.focus(
-            activeDeck.id === GLOBAL_SCENE_ID
-              ? cameraTargetForSlides({
+            activeDeck.id === CANVAS_SCENE_ID
+              ? viewportTargetForSlides({
                   slides,
                   viewportSize: size,
-                  id: "global-scene-overview",
+                  id: "canvas-scene-overview",
                   padding: 96,
                 })
               : { id: "canvas-origin", x: size.width / 2, y: size.height / 2, scale: 1 },
@@ -1382,11 +1382,11 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           return;
         }
         case "canvas.overview": {
-          const size = activeDeck.id === GLOBAL_SCENE_ID ? canvasViewportSize() : viewportSize();
+          const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
 
           setPresentedSlideId(null);
           actions.focus(
-            cameraTargetForSlides({
+            viewportTargetForSlides({
               slides,
               viewportSize: size,
               id: "deck-overview",
@@ -1588,9 +1588,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
       setSlides(nextSlides);
-      setCameraTargets(cameraTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
-      if (activeDeck.id === GLOBAL_SCENE_ID) {
+      if (activeDeck.id === CANVAS_SCENE_ID) {
         const addressedDeckId = nextActiveSlideId
           ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
           : undefined;

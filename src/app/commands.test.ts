@@ -30,7 +30,7 @@ describe("commands", () => {
       { id: "zoom.in", label: "Zoom in", shortcut: "=" },
       { id: "zoom.out", label: "Zoom out", shortcut: "-" },
       { id: "canvas.reset", label: "Reset canvas", shortcut: "0" },
-      { id: "canvas.overview", label: "Fit global scene" },
+      { id: "canvas.overview", label: "Fit canvas scene" },
       { id: "search.toggle", label: "Search slides", shortcut: "O" },
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
       { id: "palette.toggle", label: "Command palette", shortcut: "C" },

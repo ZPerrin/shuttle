@@ -66,7 +66,7 @@ select {
     linear-gradient(var(--shuttle-color-grid) 1px, transparent 1px),
     linear-gradient(90deg, var(--shuttle-color-grid) 1px, transparent 1px),
     var(--shuttle-color-canvas);
-  /* The grid is world-anchored: App feeds the camera offset and zoomed step
+  /* The grid is world-anchored: App feeds the viewport offset and zoomed step
      through these variables so the backdrop moves with the canvas plane. */
   background-position:
     var(--canvas-grid-x, 0px) var(--canvas-grid-y, 0px),

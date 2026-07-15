@@ -21,7 +21,7 @@ afterAll(() => {
   rmSync(decksRoot, { recursive: true, force: true });
 });
 
-const validLayout = { version: 1, route: ["intro", "outro"] };
+const validLayout = { version: 1, slideRoute: ["intro", "outro"] };
 
 describe("resolveDeckLayoutWrite", () => {
   it("rejects a traversal id", () => {
@@ -44,13 +44,13 @@ describe("resolveDeckLayoutWrite", () => {
   });
 
   it("rejects a layout with wrong version", () => {
-    const result = resolveDeckLayoutWrite(decksRoot, "demo", { version: 2, route: [] });
+    const result = resolveDeckLayoutWrite(decksRoot, "demo", { version: 2, slideRoute: [] });
 
     expect(result).toEqual({ error: { status: 400, reason: "invalid layout shape" } });
   });
 
   it("rejects a layout with non-string route entries", () => {
-    const result = resolveDeckLayoutWrite(decksRoot, "demo", { version: 1, route: [1] });
+    const result = resolveDeckLayoutWrite(decksRoot, "demo", { version: 1, slideRoute: [1] });
 
     expect(result).toEqual({ error: { status: 400, reason: "invalid layout shape" } });
   });

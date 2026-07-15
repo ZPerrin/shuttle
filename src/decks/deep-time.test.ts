@@ -13,7 +13,7 @@ const EXPECTED_IDS = [
 describe("deep-time deck content", () => {
   it("has the five narrative slides in order", () => {
     expect(deepTime.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
-    expect(deepTime.route).toEqual(EXPECTED_IDS);
+    expect(deepTime.slideRoute).toEqual(EXPECTED_IDS);
   });
 
   it("lays slides out in a row of slide-sized cards with live content", () => {
@@ -29,9 +29,9 @@ describe("deep-time deck content", () => {
     });
   });
 
-  it("has one camera target and one route entry per slide, ids unique", () => {
-    expect(deepTime.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
-    deepTime.cameraTargets.forEach((target, index) => {
+  it("has one viewport target and one route entry per slide, ids unique", () => {
+    expect(deepTime.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    deepTime.viewportTargets.forEach((target, index) => {
       const slide = deepTime.slides[index];
       expect(target.x).toBe(slide.x + slide.width / 2);
       expect(target.y).toBe(slide.y + slide.height / 2);

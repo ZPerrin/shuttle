@@ -7,8 +7,8 @@ describe("service-overview deck", () => {
   it("ships one correctly-sized interactive architecture slide", () => {
     expect(content.slides.map((slide) => slide.id)).toEqual(["service-overview-architecture"]);
     expect(content.slides[0]).toMatchObject({ width: CANVAS_SLIDE_SIZE.width, height: CANVAS_SLIDE_SIZE.height });
-    expect(content.cameraTargets).toHaveLength(1);
-    expect(content.route).toEqual(["service-overview-architecture"]);
+    expect(content.viewportTargets).toHaveLength(1);
+    expect(content.slideRoute).toEqual(["service-overview-architecture"]);
   });
 
   it.each([[1920, 1080], [1366, 768], [768, 1024]])("fits the authored diagram envelope inside a %ix%i export", (width, height) => {

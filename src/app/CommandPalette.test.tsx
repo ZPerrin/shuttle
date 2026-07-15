@@ -25,7 +25,7 @@ describe("CommandPalette", () => {
     expect(index).toHaveTextContent("R");
     expect(index).toHaveTextContent("Stack/unstack deck");
     expect(index).toHaveTextContent("S");
-    expect(index).toHaveTextContent("Fit global scene");
+    expect(index).toHaveTextContent("Fit canvas scene");
     expect(index).toHaveTextContent("Search slides");
     expect(index).not.toHaveTextContent("Expand deck");
     expect(index).not.toHaveTextContent("Set motion");
@@ -70,7 +70,7 @@ describe("CommandPalette", () => {
     render(<CommandPalette isOpen onCommand={onCommand} />);
     const filter = screen.getByLabelText("Filter commands");
 
-    fireEvent.change(filter, { target: { value: "fit global" } });
+    fireEvent.change(filter, { target: { value: "fit canvas" } });
     fireEvent.keyDown(filter, { key: "Enter" });
 
     expect(onCommand).toHaveBeenCalledWith("canvas.overview");

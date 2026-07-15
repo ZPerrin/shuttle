@@ -1,4 +1,4 @@
-import type { CameraTarget } from "../canvas/viewport";
+import type { ViewportTarget } from "../canvas/viewport";
 import type { SlideDefinition } from "../slides/types";
 
 export type DeckMeta = {
@@ -10,8 +10,8 @@ export type DeckMeta = {
 
 export type DeckContent = {
   slides: SlideDefinition[];
-  cameraTargets: CameraTarget[];
-  route: string[];
+  viewportTargets: ViewportTarget[];
+  slideRoute: string[];
 };
 
 export type Deck = DeckMeta & DeckContent;

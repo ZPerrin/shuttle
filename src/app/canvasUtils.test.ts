@@ -8,8 +8,8 @@ import {
   arrangeSlidesAsDeckStacks,
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
-  cameraTargetForSlideFrame,
-  cameraTargetForSlides,
+  viewportTargetForSlideFrame,
+  viewportTargetForSlides,
   CANVAS_SLIDE_SIZE,
   carouselSlideIdsFromLead,
   createSlideAtAttention,
@@ -61,7 +61,7 @@ describe("canvasUtils", () => {
       height: CANVAS_SLIDE_SIZE.height,
     });
     expect(result.slide.content).toBeUndefined();
-    expect(result.cameraTarget).toEqual({
+    expect(result.viewportTarget).toEqual({
       id: result.slide.id,
       x: 300,
       y: 125,
@@ -97,9 +97,9 @@ describe("canvasUtils", () => {
     });
   });
 
-  it("creates a camera target that fits a slide inside the viewport", () => {
+  it("creates a viewport target that fits a slide inside the viewport", () => {
     expect(
-      cameraTargetForSlideFrame({
+      viewportTargetForSlideFrame({
         slide: originSlide,
         viewportSize: { width: 1200, height: 800 },
         padding: 32,
@@ -273,9 +273,9 @@ describe("canvasUtils", () => {
     ]);
   });
 
-  it("creates an overview camera target for a laid out slide collection", () => {
+  it("creates an overview viewport target for a laid out slide collection", () => {
     expect(
-      cameraTargetForSlides({
+      viewportTargetForSlides({
         slides: [
           { ...originSlide, x: 0, y: 0 },
           { ...originSlide, id: "data", x: 1056, y: 0 },

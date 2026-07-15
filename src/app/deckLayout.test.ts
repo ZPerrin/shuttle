@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Deck } from "../decks/types";
-import type { CameraFrame } from "./canvasUtils";
+import type { ViewportFrame } from "./canvasUtils";
 import { applyDeckLayout, DECK_LAYOUT_VERSION, serializeDeckLayout } from "./deckLayout";
 
 function makeDeck(id: string, slideIds: string[]): Deck {
@@ -16,17 +16,17 @@ function makeDeck(id: string, slideIds: string[]): Deck {
       height: 540,
       title: slideId,
     })),
-    cameraTargets: slideIds.map((slideId, index) => ({
+    viewportTargets: slideIds.map((slideId, index) => ({
       id: slideId,
       x: index * 1000 + 480,
       y: 270,
       scale: 1,
     })),
-    route: [...slideIds],
+    slideRoute: [...slideIds],
   };
 }
 
-function frameFor(slideId: string, suffix = "001"): CameraFrame {
+function frameFor(slideId: string, suffix = "001"): ViewportFrame {
   return {
     id: `${slideId}-frame-${suffix}`,
     slideId,
@@ -46,7 +46,7 @@ describe("serializeDeckLayout", () => {
         frames,
         routeFrameIds: ["c-frame-001", "a-frame-001", "b-frame-001"],
       }),
-    ).toEqual({ version: DECK_LAYOUT_VERSION, route: ["c", "a", "b"] });
+    ).toEqual({ version: DECK_LAYOUT_VERSION, slideRoute: ["c", "a", "b"] });
   });
 
   it("filters a composed route down to the deck's own slides", () => {
@@ -58,7 +58,7 @@ describe("serializeDeckLayout", () => {
         deck,
         frames,
         routeFrameIds: ["x-frame-001", "b-frame-001", "a-frame-001"],
-      }).route,
+      }).slideRoute,
     ).toEqual(["b", "a"]);
   });
 
@@ -71,7 +71,7 @@ describe("serializeDeckLayout", () => {
         deck,
         frames,
         routeFrameIds: ["a-frame-001", "b-frame-001", "a-frame-002"],
-      }).route,
+      }).slideRoute,
     ).toEqual(["a", "b"]);
   });
 
@@ -80,7 +80,7 @@ describe("serializeDeckLayout", () => {
     const frames = [frameFor("a"), frameFor("b")];
 
     expect(
-      serializeDeckLayout({ deck, frames, routeFrameIds: ["b-frame-001"] }).route,
+      serializeDeckLayout({ deck, frames, routeFrameIds: ["b-frame-001"] }).slideRoute,
     ).toEqual(["b"]);
   });
 
@@ -89,7 +89,7 @@ describe("serializeDeckLayout", () => {
 
     expect(
       serializeDeckLayout({ deck, frames: [frameFor("a")], routeFrameIds: [] }),
-    ).toEqual({ version: DECK_LAYOUT_VERSION, route: [] });
+    ).toEqual({ version: DECK_LAYOUT_VERSION, slideRoute: [] });
   });
 });
 
@@ -97,13 +97,13 @@ describe("applyDeckLayout", () => {
   it("replaces the authored route", () => {
     const deck = makeDeck("demo", ["a", "b", "c"]);
 
-    expect(applyDeckLayout(deck, { version: 1, route: ["c", "a"] }).route).toEqual(["c", "a"]);
+    expect(applyDeckLayout(deck, { version: 1, slideRoute: ["c", "a"] }).slideRoute).toEqual(["c", "a"]);
   });
 
   it("drops stale slide ids from the sidecar route", () => {
     const deck = makeDeck("demo", ["a", "b"]);
 
-    expect(applyDeckLayout(deck, { version: 1, route: ["b", "ghost", "a"] }).route).toEqual([
+    expect(applyDeckLayout(deck, { version: 1, slideRoute: ["b", "ghost", "a"] }).slideRoute).toEqual([
       "b",
       "a",
     ]);
@@ -113,7 +113,7 @@ describe("applyDeckLayout", () => {
     const deck = makeDeck("demo", ["a", "b"]);
     const merged = applyDeckLayout(deck, {
       version: 1,
-      route: ["a", "b"],
+      slideRoute: ["a", "b"],
       slides: { b: { x: 4800, y: 320 } },
     });
 
@@ -125,7 +125,7 @@ describe("applyDeckLayout", () => {
     const deck = makeDeck("demo", ["a"]);
     const merged = applyDeckLayout(deck, {
       version: 1,
-      route: ["a"],
+      slideRoute: ["a"],
       slides: { a: { x: "left", y: 320 } },
     });
 
@@ -135,14 +135,14 @@ describe("applyDeckLayout", () => {
   it("keeps the authored route when the sidecar omits one", () => {
     const deck = makeDeck("demo", ["a", "b"]);
 
-    expect(applyDeckLayout(deck, { version: 1 }).route).toEqual(["a", "b"]);
+    expect(applyDeckLayout(deck, { version: 1 }).slideRoute).toEqual(["a", "b"]);
   });
 
   it("warns and loads as authored for an unknown version", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const deck = makeDeck("demo", ["a", "b"]);
 
-    expect(applyDeckLayout(deck, { version: 2, route: ["b"] })).toEqual(deck);
+    expect(applyDeckLayout(deck, { version: 2, slideRoute: ["b"] })).toEqual(deck);
     expect(warn).toHaveBeenCalledOnce();
     warn.mockRestore();
   });

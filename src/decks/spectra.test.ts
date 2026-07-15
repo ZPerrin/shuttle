@@ -15,7 +15,7 @@ const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
 
 describe("spectra deck content", () => {
   it("ships a five-stop route in a single row", () => {
-    expect(spectra.route).toEqual(EXPECTED_IDS);
+    expect(spectra.slideRoute).toEqual(EXPECTED_IDS);
     expect(spectra.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     const stride = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
     spectra.slides.forEach((slide, index) => {
@@ -37,9 +37,9 @@ describe("spectra deck content", () => {
     }
   });
 
-  it("centers one scale-1 camera target on every slide, in route order", () => {
-    expect(spectra.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
-    spectra.cameraTargets.forEach((target, index) => {
+  it("centers one scale-1 viewport target on every slide, in route order", () => {
+    expect(spectra.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    spectra.viewportTargets.forEach((target, index) => {
       const slide = spectra.slides[index];
       expect(target.x).toBe(slide.x + slide.width / 2);
       expect(target.y).toBe(slide.y + slide.height / 2);

@@ -71,14 +71,14 @@ export const fixtureDeck: Deck = {
       content: "This placeholder reserves space for expressive bespoke work.",
     },
   ],
-  cameraTargets: [
+  viewportTargets: [
     { id: "origin", x: 480, y: 270, scale: 1 },
     { id: "annotation", x: 1680, y: 390, scale: 0.85 },
     { id: "data", x: 2680, y: 590, scale: 0.8 },
     { id: "media", x: 3660, y: 430, scale: 0.78 },
     { id: "custom", x: 4780, y: 690, scale: 0.74 },
   ],
-  route: [
+  slideRoute: [
     "origin",
     "annotation",
     "data",

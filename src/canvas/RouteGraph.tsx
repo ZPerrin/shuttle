@@ -23,7 +23,7 @@ type RouteGraphProps = {
   ghostSlot?: GhostSlot | null;
 };
 
-// Ink counter-scales against the camera, as the ribbon's did.
+// Ink counter-scales against the viewport, as the ribbon's did.
 const STROKE_SCREEN_PX = 2.5;
 const STROKE_MAX_CANVAS_PX = 12;
 const GRAPH_MARGIN = 160;

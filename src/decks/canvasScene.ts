@@ -6,17 +6,17 @@ import {
 } from "../app/canvasUtils";
 import type { Deck } from "./types";
 
-export const GLOBAL_SCENE_ID = "global-scene";
+export const CANVAS_SCENE_ID = "canvas-scene";
 export const GLOBAL_DECK_STRIDE = DECK_STACK_STRIDE;
 
 /**
  * Project every registered deck into one shared canvas. Deck-authored
- * geometry stays private to the package; the global scene owns the initial
+ * geometry stays private to the package; the canvas scene owns the initial
  * arrangement and exposes each package as a collapsed stack.
  */
-export function composeGlobalScene(decks: Deck[]): Deck {
+export function composeCanvasScene(decks: Deck[]): Deck {
   if (decks.length === 0) {
-    throw new Error("The global scene needs at least one registered deck");
+    throw new Error("The canvas scene needs at least one registered deck");
   }
 
   const seenSlideIds = new Set<string>();
@@ -24,7 +24,7 @@ export function composeGlobalScene(decks: Deck[]): Deck {
     for (const slide of deck.slides) {
       if (seenSlideIds.has(slide.id)) {
         throw new Error(
-          `Slide id "${slide.id}" is duplicated across registered decks; global-scene slide ids must be unique`,
+          `Slide id "${slide.id}" is duplicated across registered decks; canvas-scene slide ids must be unique`,
         );
       }
       seenSlideIds.add(slide.id);
@@ -36,22 +36,22 @@ export function composeGlobalScene(decks: Deck[]): Deck {
     });
   });
   const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
-  const route = decks.flatMap((deck) => deck.route);
+  const route = decks.flatMap((deck) => deck.slideRoute);
 
   return {
-    id: GLOBAL_SCENE_ID,
-    title: "Global scene",
+    id: CANVAS_SCENE_ID,
+    title: "Canvas scene",
     description: "Every registered Shuttle deck on one tactile canvas.",
     slides,
-    cameraTargets: slides.map((slide) => ({
+    viewportTargets: slides.map((slide) => ({
       id: slide.id,
       x: slide.x + slide.width / 2,
       y: slide.y + slide.height / 2,
       scale: 1,
     })),
     // Route membership is deck-authored (and sidecar-merged upstream):
-    // slides a deck leaves off its route stay orphans on the composed global scene
+    // slides a deck leaves off its route stay orphans on the composed canvas scene
     // instead of being re-appended as trailing stops.
-    route: route.filter((slideId) => slidesById.has(slideId)),
+    slideRoute: route.filter((slideId) => slidesById.has(slideId)),
   };
 }

@@ -9,7 +9,7 @@ const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
 
 describe("payload deck content", () => {
   it("ships a four-stop route in manifest order with unique ids", () => {
-    expect(payload.route).toEqual(EXPECTED_IDS);
+    expect(payload.slideRoute).toEqual(EXPECTED_IDS);
     expect(payload.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     expect(new Set(payload.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);
   });
@@ -26,9 +26,9 @@ describe("payload deck content", () => {
     });
   });
 
-  it("centers one scale-1 camera target on every slide, in route order", () => {
-    expect(payload.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
-    payload.cameraTargets.forEach((target, index) => {
+  it("centers one scale-1 viewport target on every slide, in route order", () => {
+    expect(payload.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    payload.viewportTargets.forEach((target, index) => {
       const slide = payload.slides[index];
       expect(target.x).toBe(slide.x + slide.width / 2);
       expect(target.y).toBe(slide.y + slide.height / 2);

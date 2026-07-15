@@ -28,7 +28,7 @@ function readTransformDelta(before: string, after: string) {
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
-    // Run the suite under reduced motion so camera flights land in one step
+    // Run the suite under reduced motion so viewport flights land in one step
     // and canvas positions can be asserted synchronously.
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query: string) =>
@@ -52,12 +52,12 @@ describe("App canvas-native controls", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("opens every registered deck as a reviewable collapsed stack on the global scene", () => {
+  it("opens every registered deck as a reviewable collapsed stack on the canvas scene", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    expect(readout).toHaveTextContent("global-scene");
+    expect(readout).toHaveTextContent("canvas-scene");
     expect(readout).toHaveTextContent("Layoutstack");
     expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
@@ -204,7 +204,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin");
   });
 
-  it("presents a clicked map card while keeping route navigation aligned with the spatial camera", async () => {
+  it("presents a clicked map card while keeping route navigation aligned with the spatial viewport", async () => {
     window.history.replaceState(
       null,
       "",
@@ -340,7 +340,7 @@ describe("App canvas-native controls", () => {
       zIndex: "5",
     });
 
-    const stackedCameraTransform = canvasPlane.style.transform;
+    const stackedViewportTransform = canvasPlane.style.transform;
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
@@ -350,7 +350,7 @@ describe("App canvas-native controls", () => {
       transform: "translate3d(0px, 0px, 0)",
       zIndex: "5",
     });
-    expect(canvasPlane.style.transform).toBe(stackedCameraTransform);
+    expect(canvasPlane.style.transform).toBe(stackedViewportTransform);
   });
 
   it("presents the active stacked slide even when the pointer is over a lower card", async () => {
@@ -384,7 +384,7 @@ describe("App canvas-native controls", () => {
     await waitFor(() => expect(window.location.search).toContain("slide=custom"));
   });
 
-  it("maps deck layout and camera position through the URL", async () => {
+  it("maps deck layout and viewport position through the URL", async () => {
     window.history.replaceState(
       null,
       "",
@@ -413,7 +413,7 @@ describe("App canvas-native controls", () => {
       <App
         deck={{
           ...fixtureDeck,
-          route: ["data", "origin", "annotation", "media", "custom"],
+          slideRoute: ["data", "origin", "annotation", "media", "custom"],
         }}
       />,
     );
@@ -468,7 +468,7 @@ describe("App canvas-native controls", () => {
       "data-deck-layout",
       "unstacked",
     );
-    const tempoCameraTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
+    const tempoViewportTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
@@ -478,7 +478,7 @@ describe("App canvas-native controls", () => {
     );
     expect(readout).toHaveTextContent("Slideinstrument-voice");
     expect(document.querySelector<HTMLElement>(".canvas-plane")?.style.transform).not.toBe(
-      tempoCameraTransform,
+      tempoViewportTransform,
     );
 
     fireEvent.keyDown(input, { key: "Enter" });
@@ -525,7 +525,7 @@ describe("App canvas-native controls", () => {
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
   });
 
-  it("grounds the background grid to the camera", () => {
+  it("grounds the background grid to the viewport", () => {
     render(<App deck={fixtureDeck} />);
 
     const shell = screen.getByRole("main", { name: "Shuttle app" });
@@ -668,7 +668,7 @@ describe("App canvas-native controls", () => {
     ).not.toBeNull();
   });
 
-  it("removes the active stop from the route via the palette without moving the camera", () => {
+  it("removes the active stop from the route via the palette without moving the viewport", () => {
     render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
@@ -684,7 +684,7 @@ describe("App canvas-native controls", () => {
     });
     fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
 
-    // The index clamps to the next surviving stop; the camera stays put.
+    // The index clamps to the next surviving stop; the viewport stays put.
     expect(readout).toHaveTextContent("Route2/4");
     expect(canvasPlane.style.transform).toBe(beforeTransform);
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
@@ -776,7 +776,7 @@ describe("App canvas-native controls", () => {
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
     const mediaNode = screen.getByTestId("slide-node-media");
-    const beforeCamera = canvasPlane.style.transform;
+    const beforeViewport = canvasPlane.style.transform;
 
     // Grab media at screen (1600, 90) = canvas (3200, 180): grab offset (20, 20).
     fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
@@ -813,8 +813,8 @@ describe("App canvas-native controls", () => {
       document.querySelector('[data-edge-from="origin"][data-edge-to="media"]'),
     ).not.toBeNull();
     expect(readout).toHaveTextContent("Route1/5");
-    // The camera never moves on a reorder.
-    expect(canvasPlane.style.transform).toBe(beforeCamera);
+    // the viewport never moves on a reorder.
+    expect(canvasPlane.style.transform).toBe(beforeViewport);
 
     // The click that follows the drop must not trigger click-fit.
     fireEvent.click(mediaNode);
@@ -832,7 +832,7 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "n" });
 
-    // Creation focused the camera; zoom back out for stable drag coordinates.
+    // Creation focused the viewport; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
@@ -965,7 +965,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("loads slides missing from the deck route as framed orphans off the chain", () => {
-    render(<App deck={{ ...fixtureDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    render(<App deck={{ ...fixtureDeck, slideRoute: ["origin", "annotation", "data", "media"] }} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
     expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
@@ -981,7 +981,7 @@ describe("App canvas-native controls", () => {
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("fixture", {
       version: 1,
-      route: ["annotation", "origin", "data", "media", "custom"],
+      slideRoute: ["annotation", "origin", "data", "media", "custom"],
     });
   });
 
@@ -1007,7 +1007,7 @@ describe("App canvas-native controls", () => {
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("clockwork", {
       version: 1,
-      route: [
+      slideRoute: [
         "clockwork-train",
         "clockwork-title",
         "clockwork-linkage",
@@ -1028,7 +1028,7 @@ describe("App canvas-native controls", () => {
   it("quiets the stop commands while an orphan frame is focused", () => {
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
 
-    render(<App deck={{ ...fixtureDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    render(<App deck={{ ...fixtureDeck, slideRoute: ["origin", "annotation", "data", "media"] }} />);
     // Focus the orphan: its frame exists but sits off the route, so the
     // indexed stop the bracket keys would act on is off-screen.
     fireEvent.click(screen.getByTestId("slide-node-custom"));

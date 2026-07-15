@@ -23,7 +23,7 @@ npm install
 npm run dev
 ```
 
-The app opens on the global scene with every registered deck collapsed. Drag to pan, scroll to zoom; `C` or `Cmd/Ctrl+K` opens the command palette, which indexes every shortcut.
+The app opens on the canvas scene with every registered deck collapsed. Drag to pan, scroll to zoom; `C` or `Cmd/Ctrl+K` opens the command palette, which indexes every shortcut.
 
 Drop a new `decks/<id>/` folder (a `deck.meta.json` plus `index.ts`) and it is discovered automatically; address a deck with the `?deck=<id>` URL param. Produce a self-contained, shareable bundle with:
 

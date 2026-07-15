@@ -12,7 +12,7 @@ const EXPECTED_IDS = [
 
 describe("springs deck content", () => {
   it("ships a five-stop route in narrative order with unique ids", () => {
-    expect(springs.route).toEqual(EXPECTED_IDS);
+    expect(springs.slideRoute).toEqual(EXPECTED_IDS);
     expect(springs.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     expect(new Set(springs.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);
   });
@@ -35,9 +35,9 @@ describe("springs deck content", () => {
     }
   });
 
-  it("centers one camera target per slide at scale 1", () => {
-    expect(springs.cameraTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
-    springs.cameraTargets.forEach((target, index) => {
+  it("centers one viewport target per slide at scale 1", () => {
+    expect(springs.viewportTargets.map((target) => target.id)).toEqual(EXPECTED_IDS);
+    springs.viewportTargets.forEach((target, index) => {
       const slide = springs.slides[index];
       expect(target.x).toBe(slide.x + slide.width / 2);
       expect(target.y).toBe(slide.y + slide.height / 2);
