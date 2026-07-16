@@ -202,7 +202,7 @@
 .freight-stamp {
   position: absolute;
   right: clamp(1.8rem, 7cqw, 4.4rem);
-  top: clamp(1.6rem, 5.4cqw, 3.2rem);
+  bottom: clamp(3.4rem, 12cqw, 6.8rem);
   z-index: 5;
   padding: 0.45em 1em;
   border: 3px double var(--fr-orange-soft);
