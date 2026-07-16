@@ -245,6 +245,23 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     attentionPointRef.current = point;
   }, []);
 
+  /**
+   * The one write path for the layout atom: slides move, and the derived
+   * per-slide viewport targets and frame targets are recomputed in the same
+   * commit so the trio can never drift. Returns the next slides-by-id index
+   * for callers that need to look up a re-seated slide.
+   */
+  const commitLayout = useCallback((nextSlides: SlideDefinition[]) => {
+    const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
+    const size = viewportSize();
+
+    setSlides(nextSlides);
+    setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
+    setFrames((current) => framesForSlides(current, nextSlidesById, size));
+
+    return nextSlidesById;
+  }, []);
+
   const viewportTargetsById = useMemo(() => {
     return new Map(viewportTargets.map((target) => [target.id, target] satisfies [string, ViewportTarget]));
   }, [viewportTargets]);
@@ -363,7 +380,6 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       }
 
       const size = searchPreviewViewportSize();
-      const modelSize = viewportSize();
       let nextSlides = slides;
 
       if (activeDeck.id === CANVAS_SCENE_ID && slide.deckId) {
@@ -390,15 +406,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       } else if (layoutModeForSlide(slideId) === "stack") {
         nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId: slideId });
       }
-      const nextSlidesById = new Map(nextSlides.map((candidate) => [candidate.id, candidate]));
-      const targetSlide = nextSlidesById.get(slideId) ?? slide;
+      const targetSlide = nextSlides.find((candidate) => candidate.id === slideId) ?? slide;
       const frame = framesBySlideId.get(slideId);
       const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
 
       if (nextSlides !== slides) {
-        setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForEachSlide(nextSlides, modelSize));
-        setFrames((current) => framesForSlides(current, nextSlidesById, modelSize));
+        commitLayout(nextSlides);
       }
 
       setPresentedSlideId(null);
@@ -419,6 +432,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       actions,
       activeDeck.id,
       activeSlideId,
+      commitLayout,
       expandedDeckId,
       framesBySlideId,
       layoutModeForSlide,
@@ -442,17 +456,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
    */
   const restackAroundSlide = useCallback(
     (leadSlideId: string) => {
-      const size = viewportSize();
       const nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId });
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
+      const nextSlidesById = commitLayout(nextSlides);
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
-
-      return { slide: nextSlidesById.get(leadSlideId), size };
+      return { slide: nextSlidesById.get(leadSlideId), size: viewportSize() };
     },
-    [slides],
+    [commitLayout, slides],
   );
 
   const presentSlide = useCallback(
@@ -736,12 +745,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlideOrder = nextRouteFrameIds.flatMap((frameId) => slideIdForFrame(frameId) ?? []);
       const slots = routeSlotsForSlides({ slides, routeSlideIds: currentSlideOrder });
       const nextSlides = reseatSlidesForOrder({ slides, slots, orderedSlideIds: nextSlideOrder });
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-      const size = viewportSize();
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
+      commitLayout(nextSlides);
       setRouteFrameIds(nextRouteFrameIds);
       syncDeckLayouts(nextRouteFrameIds);
 
@@ -755,7 +760,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         setActiveRouteIndex(nextActiveIndex);
       }
     },
-    [activeFrameId, activeRouteIndex, framesById, routeFrameIds, slides, syncDeckLayouts],
+    [activeFrameId, activeRouteIndex, commitLayout, framesById, routeFrameIds, slides, syncDeckLayouts],
   );
 
   const moveRouteStop = useCallback(
@@ -785,17 +790,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         );
         const slots = routeSlotsForSlides({ slides, routeSlideIds: currentSlideOrder });
         const nextSlides = reseatSlidesForOrder({ slides, slots, orderedSlideIds });
-        const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
         const nextRoute = replaceFrameGroupInRoute(
           routeFrameIds,
           currentGroupFrameIds,
           nextGroupFrameIds,
         );
-        const size = viewportSize();
 
-        setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-        setFrames((current) => framesForSlides(current, nextSlidesById, size));
+        commitLayout(nextSlides);
         setRouteFrameIds(nextRoute);
         syncDeckLayouts(nextRoute);
 
@@ -812,6 +813,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [
       activeFrameId,
       applyRouteFrameOrder,
+      commitLayout,
       framesById,
       framesBySlideId,
       routeFrameIds,
@@ -840,17 +842,13 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
         return slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide;
       });
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-      const size = viewportSize();
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
+      commitLayout(nextSlides);
       if (movedSlide.deckId) {
         setActiveSourceDeckId(movedSlide.deckId);
       }
     },
-    [expandedDeckId, slides],
+    [commitLayout, expandedDeckId, slides],
   );
 
   const removeRouteStop = useCallback(
@@ -919,12 +917,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlides = closed.map((slide) =>
         slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide,
       );
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-      const size = viewportSize();
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
+      commitLayout(nextSlides);
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
 
@@ -943,7 +937,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         }
       }
     },
-    [activeRouteIndex, framesById, framesBySlideId, routeFrameIds, slides, syncDeckLayouts],
+    [activeRouteIndex, commitLayout, framesById, framesBySlideId, routeFrameIds, slides, syncDeckLayouts],
   );
 
   /**
@@ -979,12 +973,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlides = slides.map((slide) =>
         slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide,
       );
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-      const size = viewportSize();
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
+      commitLayout(nextSlides);
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
 
@@ -999,6 +989,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [
       activeFrameId,
       activeRouteIndex,
+      commitLayout,
       framesById,
       framesBySlideId,
       routeFrameIds,
@@ -1036,11 +1027,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           });
         }
 
-        const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-
-        setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-        setFrames((current) => framesForSlides(current, nextSlidesById, size));
+        commitLayout(nextSlides);
         setExpandedDeckId(nextExpandedDeckId);
         setPresentedSlideId(null);
         setActiveSourceDeckId(targetDeckId);
@@ -1084,12 +1071,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         mode: nextMode,
         leadSlideId: activeSlideId,
       });
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
-      const afterSlide = nextSlidesById.get(activeSlideId);
+      const afterSlide = commitLayout(nextSlides).get(activeSlideId);
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setDeckLayoutMode(nextMode);
       setPresentedSlideId(null);
 
@@ -1116,6 +1099,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       activeDeck.id,
       activeSlideId,
       actions,
+      commitLayout,
       contextualDeckId,
       deckLayoutMode,
       expandedDeckId,
@@ -1400,11 +1384,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         leadSlideId: nextActiveSlideId,
         orderedSlideIds: routeSlideIds,
       });
-      const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
-      setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
-      setFrames((current) => framesForSlides(current, nextSlidesById, size));
+      commitLayout(nextSlides);
       if (activeDeck.id === CANVAS_SCENE_ID) {
         const addressedDeckId = nextActiveSlideId
           ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
@@ -1452,6 +1433,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     }
   }, [
     activeSlideId,
+    commitLayout,
     focusFrameById,
     focusSlideById,
     framesById,
