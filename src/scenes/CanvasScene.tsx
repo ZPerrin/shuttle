@@ -100,6 +100,16 @@ function searchPreviewViewportSize() {
 }
 
 
+/** What has focus on the canvas, and in what mode. */
+type CanvasSubject = {
+  slideId: string;
+  sourceDeckId: string;
+  frameId?: string;
+  routeIndex: number;
+  presentedSlideId: string | null;
+  hoveredDeckId: string | null;
+};
+
 /**
  * The scene's current address, reported upward on every subject, layout, or
  * viewport change. The host (App) owns turning it into a URL.
@@ -166,16 +176,37 @@ export function CanvasScene({
   const [searchQuery, setSearchQuery] = useState("");
   const [summon, setSummon] = useState<SummonKind | null>(null);
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
-  const [activeSlideId, setActiveSlideId] = useState(initialFrames[0]?.slideId ?? activeDeck.slides[0].id);
-  const initialSourceDeckId = activeDeck.slides.find(
-    (slide) => slide.id === (initialFrames[0]?.slideId ?? activeDeck.slides[0].id),
-  )?.deckId ?? activeDeck.id;
-  const [activeSourceDeckId, setActiveSourceDeckId] = useState(initialSourceDeckId);
-  const [hoveredDeckId, setHoveredDeckId] = useState<string | null>(null);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
-  const [activeFrameId, setActiveFrameId] = useState<string | undefined>(initialFrames[0]?.id);
-  const [activeRouteIndex, setActiveRouteIndex] = useState(0);
-  const [presentedSlideId, setPresentedSlideId] = useState<string | null>(null);
+  const [subject, setSubject] = useState<CanvasSubject>(() => {
+    const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
+
+    return {
+      slideId: initialSlideId,
+      sourceDeckId:
+        activeDeck.slides.find((slide) => slide.id === initialSlideId)?.deckId ?? activeDeck.id,
+      frameId: initialFrames[0]?.id,
+      routeIndex: 0,
+      presentedSlideId: null,
+      hoveredDeckId: null,
+    };
+  });
+  const {
+    slideId: activeSlideId,
+    sourceDeckId: activeSourceDeckId,
+    frameId: activeFrameId,
+    routeIndex: activeRouteIndex,
+    presentedSlideId,
+    hoveredDeckId,
+  } = subject;
+
+  /**
+   * The one write path for the subject atom: what has focus, in what mode.
+   * A patch lands atomically, so a compound focus move cannot leave the
+   * slide, frame, route index, and presentation mode disagreeing.
+   */
+  const patchSubject = useCallback((patch: Partial<CanvasSubject>) => {
+    setSubject((current) => ({ ...current, ...patch }));
+  }, []);
   const attentionPointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
   const previousOverviewScaleRef = useRef<number | null>(null);
@@ -250,6 +281,16 @@ export function CanvasScene({
   const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
     attentionPointRef.current = point;
   }, []);
+
+  const hoverDeck = useCallback(
+    (deckId: string | null) => patchSubject({ hoveredDeckId: deckId }),
+    [patchSubject],
+  );
+
+  const activateDeck = useCallback(
+    (deckId: string) => patchSubject({ sourceDeckId: deckId }),
+    [patchSubject],
+  );
 
   /**
    * The one write path for the layout atom: slides move, and the derived
@@ -420,14 +461,14 @@ export function CanvasScene({
         commitLayout(nextSlides);
       }
 
-      setPresentedSlideId(null);
-      setHoveredDeckId(null);
-      setActiveSlideId(slideId);
-      setActiveSourceDeckId(slide.deckId ?? activeDeck.id);
-      setActiveFrameId(frame?.id);
-      if (routeIndex >= 0) {
-        setActiveRouteIndex(routeIndex);
-      }
+      patchSubject({
+        presentedSlideId: null,
+        hoveredDeckId: null,
+        slideId,
+        sourceDeckId: slide.deckId ?? activeDeck.id,
+        frameId: frame?.id,
+        ...(routeIndex >= 0 ? { routeIndex } : {}),
+      });
 
       actions.focus(
         viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
@@ -442,6 +483,7 @@ export function CanvasScene({
       expandedDeckId,
       framesBySlideId,
       layoutModeForSlide,
+      patchSubject,
       routeFrameIds,
       routedSlideIdsByDeck,
       slides,
@@ -475,16 +517,15 @@ export function CanvasScene({
       const frame = frames.find((candidate) => candidate.slideId === slide.id);
       const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
 
-      setActiveSlideId(slide.id);
-      setActiveSourceDeckId(slide.deckId ?? activeDeck.id);
-      setActiveFrameId(frame?.id);
-      setPresentedSlideId(slide.id);
-
-      if (routeIndex >= 0) {
-        setActiveRouteIndex(routeIndex);
-      }
+      patchSubject({
+        slideId: slide.id,
+        sourceDeckId: slide.deckId ?? activeDeck.id,
+        frameId: frame?.id,
+        presentedSlideId: slide.id,
+        ...(routeIndex >= 0 ? { routeIndex } : {}),
+      });
     },
-    [activeDeck.id, frames, routeFrameIds],
+    [activeDeck.id, frames, patchSubject, routeFrameIds],
   );
 
   const presentSlideFromCanvas = useCallback(
@@ -525,18 +566,15 @@ export function CanvasScene({
         return;
       }
 
-      setActiveRouteIndex(normalizedIndex);
-      setActiveFrameId(frame.id);
-      setActiveSlideId(frame.slideId);
       const frameDeckId = slides.find((slide) => slide.id === frame.slideId)?.deckId;
 
-      if (frameDeckId) {
-        setActiveSourceDeckId(frameDeckId);
-      }
-
-      if (presentedSlideId) {
-        setPresentedSlideId(frame.slideId);
-      }
+      patchSubject({
+        routeIndex: normalizedIndex,
+        frameId: frame.id,
+        slideId: frame.slideId,
+        ...(frameDeckId ? { sourceDeckId: frameDeckId } : {}),
+        ...(presentedSlideId ? { presentedSlideId: frame.slideId } : {}),
+      });
 
       if (layoutModeForSlide(frame.slideId) === "stack") {
         const { slide, size } = restackAroundSlide(frame.slideId);
@@ -559,6 +597,7 @@ export function CanvasScene({
       actions,
       framesById,
       layoutModeForSlide,
+      patchSubject,
       restackAroundSlide,
       routeFrameIds,
       slides,
@@ -576,14 +615,14 @@ export function CanvasScene({
         return;
       }
 
-      setPresentedSlideId(null);
-      setActiveSlideId(slideId);
       const sourceDeckId = slides.find((slide) => slide.id === slideId)?.deckId;
 
-      if (sourceDeckId) {
-        setActiveSourceDeckId(sourceDeckId);
-      }
-      setActiveFrameId(undefined);
+      patchSubject({
+        presentedSlideId: null,
+        slideId,
+        ...(sourceDeckId ? { sourceDeckId } : {}),
+        frameId: undefined,
+      });
 
       if (layoutModeForSlide(slideId) === "stack") {
         const { slide, size } = restackAroundSlide(slideId);
@@ -606,6 +645,7 @@ export function CanvasScene({
       actions,
       viewportTargetsById,
       layoutModeForSlide,
+      patchSubject,
       restackAroundSlide,
       slides,
       setViewportImmediately,
@@ -623,15 +663,15 @@ export function CanvasScene({
 
       const routeIndex = routeFrameIds.indexOf(frameId);
 
-      setPresentedSlideId(null);
-      setActiveSlideId(frame.slideId);
       const sourceDeckId = slides.find((slide) => slide.id === frame.slideId)?.deckId;
 
-      if (sourceDeckId) {
-        setActiveSourceDeckId(sourceDeckId);
-      }
-      setActiveFrameId(frame.id);
-      setActiveRouteIndex(routeIndex >= 0 ? routeIndex : activeRouteIndex);
+      patchSubject({
+        presentedSlideId: null,
+        slideId: frame.slideId,
+        ...(sourceDeckId ? { sourceDeckId } : {}),
+        frameId: frame.id,
+        ...(routeIndex >= 0 ? { routeIndex } : {}),
+      });
 
       if (layoutModeForSlide(frame.slideId) === "stack") {
         const { slide, size } = restackAroundSlide(frame.slideId);
@@ -659,9 +699,9 @@ export function CanvasScene({
     },
     [
       actions,
-      activeRouteIndex,
       framesById,
       layoutModeForSlide,
+      patchSubject,
       restackAroundSlide,
       routeFrameIds,
       slides,
@@ -678,17 +718,19 @@ export function CanvasScene({
 
     setSlides((current) => [...current, slide]);
     setViewportTargets((current) => [...current, viewportTarget]);
-    setPresentedSlideId(null);
-    setActiveSlideId(slide.id);
-    setActiveFrameId(undefined);
+    patchSubject({
+      presentedSlideId: null,
+      slideId: slide.id,
+      frameId: undefined,
+    });
     setDeckLayoutMode("free");
     setSummon(null);
     actions.focus(viewportTarget, viewportSize());
-  }, [actions, viewport]);
+  }, [actions, patchSubject, viewport]);
 
   const toggleFrameFocus = useCallback(() => {
     if (presentedSlideId) {
-      setPresentedSlideId(null);
+      patchSubject({ presentedSlideId: null });
       return;
     }
 
@@ -710,6 +752,7 @@ export function CanvasScene({
   }, [
     activeSlideId,
     layoutModeForSlide,
+    patchSubject,
     slides,
     presentSlide,
     presentedSlideId,
@@ -728,9 +771,9 @@ export function CanvasScene({
     }
 
     setRouteFrameIds(next);
-    setActiveRouteIndex(next.indexOf(activeFrameId));
+    patchSubject({ routeIndex: next.indexOf(activeFrameId) });
     syncDeckLayouts(next);
-  }, [activeFrameId, routeFrameIds, syncDeckLayouts]);
+  }, [activeFrameId, patchSubject, routeFrameIds, syncDeckLayouts]);
 
   /**
    * The one reorder path: permute the route, re-seat every routed slide onto
@@ -763,10 +806,10 @@ export function CanvasScene({
       const nextActiveIndex = activeStopId ? nextRouteFrameIds.indexOf(activeStopId) : -1;
 
       if (nextActiveIndex >= 0) {
-        setActiveRouteIndex(nextActiveIndex);
+        patchSubject({ routeIndex: nextActiveIndex });
       }
     },
-    [activeFrameId, activeRouteIndex, commitLayout, framesById, routeFrameIds, slides, syncDeckLayouts],
+    [activeFrameId, activeRouteIndex, commitLayout, framesById, patchSubject, routeFrameIds, slides, syncDeckLayouts],
   );
 
   const moveRouteStop = useCallback(
@@ -807,7 +850,7 @@ export function CanvasScene({
         syncDeckLayouts(nextRoute);
 
         if (activeFrameId) {
-          setActiveRouteIndex(Math.max(0, nextRoute.indexOf(activeFrameId)));
+          patchSubject({ routeIndex: Math.max(0, nextRoute.indexOf(activeFrameId)) });
         }
         return;
       }
@@ -851,10 +894,35 @@ export function CanvasScene({
 
       commitLayout(nextSlides);
       if (movedSlide.deckId) {
-        setActiveSourceDeckId(movedSlide.deckId);
+        patchSubject({ sourceDeckId: movedSlide.deckId });
       }
     },
-    [commitLayout, expandedDeckId, slides],
+    [commitLayout, expandedDeckId, patchSubject, slides],
+  );
+
+  /**
+   * The subject patch for a route losing a stop. When the removed stop was
+   * the active one, hand the active frame to the survivor so the readout,
+   * the graph highlight, and route.append.current agree on the current
+   * frame; an emptied route leaves the slide as an unframed subject.
+   */
+  const subjectAfterRouteRemoval = useCallback(
+    (nextRoute: string[], removedIndex: number): Partial<CanvasSubject> => {
+      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, nextRoute.length);
+
+      if (removedIndex !== activeRouteIndex) {
+        return { routeIndex: nextActive };
+      }
+
+      const survivingFrame = framesById.get(nextRoute[nextActive] ?? "");
+
+      return {
+        routeIndex: nextActive,
+        frameId: survivingFrame?.id,
+        ...(survivingFrame ? { slideId: survivingFrame.slideId } : {}),
+      };
+    },
+    [activeRouteIndex, framesById],
   );
 
   const removeRouteStop = useCallback(
@@ -867,26 +935,10 @@ export function CanvasScene({
       }
 
       setRouteFrameIds(next);
-      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
-
-      setActiveRouteIndex(nextActive);
-
-      if (removedIndex === activeRouteIndex) {
-        // Hand the active frame to the survivor so the readout, the graph
-        // highlight, and route.append.current agree on the current frame;
-        // an emptied route leaves the slide as an unframed subject.
-        const survivingFrame = framesById.get(next[nextActive] ?? "");
-
-        setActiveFrameId(survivingFrame?.id);
-
-        if (survivingFrame) {
-          setActiveSlideId(survivingFrame.slideId);
-        }
-      }
-
+      patchSubject(subjectAfterRouteRemoval(next, removedIndex));
       syncDeckLayouts(next);
     },
-    [activeRouteIndex, framesById, routeFrameIds, syncDeckLayouts],
+    [patchSubject, routeFrameIds, subjectAfterRouteRemoval, syncDeckLayouts],
   );
 
   /**
@@ -927,23 +979,9 @@ export function CanvasScene({
       commitLayout(nextSlides);
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
-
-      const removedIndex = routeFrameIds.indexOf(frameId);
-      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, nextRoute.length);
-
-      setActiveRouteIndex(nextActive);
-
-      if (removedIndex === activeRouteIndex) {
-        const survivingFrame = framesById.get(nextRoute[nextActive] ?? "");
-
-        setActiveFrameId(survivingFrame?.id);
-
-        if (survivingFrame) {
-          setActiveSlideId(survivingFrame.slideId);
-        }
-      }
+      patchSubject(subjectAfterRouteRemoval(nextRoute, routeFrameIds.indexOf(frameId)));
     },
-    [activeRouteIndex, commitLayout, framesById, framesBySlideId, routeFrameIds, slides, syncDeckLayouts],
+    [commitLayout, framesById, framesBySlideId, patchSubject, routeFrameIds, slides, subjectAfterRouteRemoval, syncDeckLayouts],
   );
 
   /**
@@ -987,9 +1025,9 @@ export function CanvasScene({
       const activeInNext = activeFrameId ? nextRoute.indexOf(activeFrameId) : -1;
 
       if (activeInNext >= 0) {
-        setActiveRouteIndex(activeInNext);
+        patchSubject({ routeIndex: activeInNext });
       } else if (index <= activeRouteIndex) {
-        setActiveRouteIndex(activeRouteIndex + 1);
+        patchSubject({ routeIndex: activeRouteIndex + 1 });
       }
     },
     [
@@ -998,6 +1036,7 @@ export function CanvasScene({
       commitLayout,
       framesById,
       framesBySlideId,
+      patchSubject,
       routeFrameIds,
       slides,
       syncDeckLayouts,
@@ -1035,23 +1074,21 @@ export function CanvasScene({
 
         commitLayout(nextSlides);
         setExpandedDeckId(nextExpandedDeckId);
-        setPresentedSlideId(null);
-        setActiveSourceDeckId(targetDeckId);
-        setHoveredDeckId(null);
         const targetFrontSlide = nextSlides
           .filter((slide) => slide.deckId === targetDeckId)
           .sort((first, second) => first.x - second.x || first.y - second.y)[0];
+        const targetFrame = targetFrontSlide
+          ? framesBySlideId.get(targetFrontSlide.id)
+          : undefined;
+        const targetRouteIndex = targetFrame ? routeFrameIds.indexOf(targetFrame.id) : -1;
 
-        if (targetFrontSlide) {
-          const targetFrame = framesBySlideId.get(targetFrontSlide.id);
-          const targetRouteIndex = targetFrame ? routeFrameIds.indexOf(targetFrame.id) : -1;
-
-          setActiveSlideId(targetFrontSlide.id);
-          setActiveFrameId(targetFrame?.id);
-          if (targetRouteIndex >= 0) {
-            setActiveRouteIndex(targetRouteIndex);
-          }
-        }
+        patchSubject({
+          presentedSlideId: null,
+          sourceDeckId: targetDeckId,
+          hoveredDeckId: null,
+          ...(targetFrontSlide ? { slideId: targetFrontSlide.id, frameId: targetFrame?.id } : {}),
+          ...(targetRouteIndex >= 0 ? { routeIndex: targetRouteIndex } : {}),
+        });
         const aimSize = canvasViewportSize();
         const aimSlides = nextExpandedDeckId
           ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
@@ -1080,7 +1117,7 @@ export function CanvasScene({
       const afterSlide = commitLayout(nextSlides).get(activeSlideId);
 
       setDeckLayoutMode(nextMode);
-      setPresentedSlideId(null);
+      patchSubject({ presentedSlideId: null });
 
       if (nextMode === "stack" && afterSlide) {
         setViewportImmediately(
@@ -1110,6 +1147,7 @@ export function CanvasScene({
       deckLayoutMode,
       expandedDeckId,
       framesBySlideId,
+      patchSubject,
       routeFrameIds,
       routedSlideIdsByDeck,
       slides,
@@ -1180,16 +1218,18 @@ export function CanvasScene({
               : { id: "canvas-origin", x: size.width / 2, y: size.height / 2, scale: 1 },
             size,
           );
-          setPresentedSlideId(null);
-          setActiveRouteIndex(0);
-          setActiveFrameId(initialFrames[0]?.id);
-          setActiveSlideId(initialFrames[0]?.slideId ?? activeDeck.slides[0].id);
+          patchSubject({
+            presentedSlideId: null,
+            routeIndex: 0,
+            frameId: initialFrames[0]?.id,
+            slideId: initialFrames[0]?.slideId ?? activeDeck.slides[0].id,
+          });
           return;
         }
         case "canvas.overview": {
           const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
 
-          setPresentedSlideId(null);
+          patchSubject({ presentedSlideId: null });
           actions.focus(
             viewportTargetForSlides({
               slides,
@@ -1218,7 +1258,7 @@ export function CanvasScene({
           setSearchOpen(true);
           setPaletteOpen(false);
           setSummon(null);
-          setPresentedSlideId(null);
+          patchSubject({ presentedSlideId: null });
           return;
         case "slide.create":
           setSearchOpen(false);
@@ -1279,7 +1319,7 @@ export function CanvasScene({
             setPaletteOpen(false);
             return;
           }
-          setPresentedSlideId(null);
+          patchSubject({ presentedSlideId: null });
           return;
         case "slide.focus.next":
           focusRouteFrameByIndex(activeRouteIndex + 1);
@@ -1300,6 +1340,7 @@ export function CanvasScene({
       isSearchOpen,
       isPaletteOpen,
       moveRouteStop,
+      patchSubject,
       removeRouteStop,
       routeFrameIds,
       slides,
@@ -1354,28 +1395,22 @@ export function CanvasScene({
     const size = viewportSize();
     let nextSlides = slides;
 
+    const addressedSlideDeckId = nextActiveSlideId
+      ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
+      : undefined;
+
     function restoreAddressViewMode() {
       if (nextPresentedSlideId) {
-        setPresentedSlideId(nextPresentedSlideId);
+        patchSubject({ presentedSlideId: nextPresentedSlideId });
       }
     }
 
-    if (nextActiveSlideId) {
-      setActiveSlideId(nextActiveSlideId);
-      const sourceDeckId = slides.find((slide) => slide.id === nextActiveSlideId)?.deckId;
-
-      if (sourceDeckId) {
-        setActiveSourceDeckId(sourceDeckId);
-      }
-    }
-
-    if (addressedFrame) {
-      setActiveFrameId(addressedFrame.id);
-    }
-
-    if (nextRouteIndex >= 0) {
-      setActiveRouteIndex(nextRouteIndex);
-    }
+    patchSubject({
+      ...(nextActiveSlideId ? { slideId: nextActiveSlideId } : {}),
+      ...(addressedSlideDeckId ? { sourceDeckId: addressedSlideDeckId } : {}),
+      ...(addressedFrame ? { frameId: addressedFrame.id } : {}),
+      ...(nextRouteIndex >= 0 ? { routeIndex: nextRouteIndex } : {}),
+    });
 
     restoreAddressViewMode();
 
@@ -1393,11 +1428,9 @@ export function CanvasScene({
 
       commitLayout(nextSlides);
       if (activeDeck.id === CANVAS_SCENE_ID) {
-        const addressedDeckId = nextActiveSlideId
-          ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
-          : undefined;
-
-        setExpandedDeckId(address.deckLayoutMode === "unstacked" ? addressedDeckId ?? null : null);
+        setExpandedDeckId(
+          address.deckLayoutMode === "unstacked" ? addressedSlideDeckId ?? null : null,
+        );
       } else {
         setDeckLayoutMode(address.deckLayoutMode);
       }
@@ -1444,6 +1477,7 @@ export function CanvasScene({
     focusSlideById,
     framesById,
     initialAddress,
+    patchSubject,
     routeFrameIds,
     slides,
     setViewportImmediately,
@@ -1498,8 +1532,8 @@ export function CanvasScene({
         framedSlideIds={framedSlideIds}
         deckLayoutMode={deckLayoutMode}
         expandedDeckId={expandedDeckId}
-        onDeckHover={setHoveredDeckId}
-        onDeckActivate={setActiveSourceDeckId}
+        onDeckHover={hoverDeck}
+        onDeckActivate={activateDeck}
         onSlideClick={presentSlideFromCanvas}
         onAttentionPointChange={setAttentionPoint}
         frames={frames}
