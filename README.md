@@ -5,7 +5,7 @@ updated: 2026-07-15
 ---
 # Shuttle
 
-Shuttle is a browser-native presentation lab: a tactile infinite-canvas map for authoring and a responsive fullscreen presentation scene for presenting, shaped so humans and agents can inspect, revise, and prove the artifact in the live browser.
+Shuttle is a browser-native presentation lab: a tactile infinite-canvas map for authoring and a responsive fullscreen presentation scene for presenting, shaped so humans and agents can collaborate.
 
 ## Module Map
 
