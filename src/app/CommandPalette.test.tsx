@@ -17,16 +17,16 @@ describe("CommandPalette", () => {
 
     expect(index).toHaveTextContent("Command palette");
     expect(index).toHaveTextContent("C");
-    expect(index).toHaveTextContent("Create scene");
+    expect(index).toHaveTextContent("Create slide");
     expect(index).toHaveTextContent("N");
-    expect(index).toHaveTextContent("Toggle presentation stage");
+    expect(index).toHaveTextContent("Toggle presentation scene");
     expect(index).toHaveTextContent("F");
     expect(index).toHaveTextContent("Add frame to route");
     expect(index).toHaveTextContent("R");
     expect(index).toHaveTextContent("Stack/unstack deck");
     expect(index).toHaveTextContent("S");
-    expect(index).toHaveTextContent("Fit global stage");
-    expect(index).toHaveTextContent("Search global slides");
+    expect(index).toHaveTextContent("Fit canvas scene");
+    expect(index).toHaveTextContent("Search slides");
     expect(index).not.toHaveTextContent("Expand deck");
     expect(index).not.toHaveTextContent("Set motion");
   });
@@ -61,7 +61,7 @@ describe("CommandPalette", () => {
 
     expect(screen.getByRole("option", { name: /Zoom in/i })).toBeInTheDocument();
     expect(screen.getByRole("option", { name: /Zoom out/i })).toBeInTheDocument();
-    expect(screen.queryByRole("option", { name: /Create scene/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /Create slide/i })).not.toBeInTheDocument();
   });
 
   it("runs the highlighted command on Enter", () => {
@@ -70,7 +70,7 @@ describe("CommandPalette", () => {
     render(<CommandPalette isOpen onCommand={onCommand} />);
     const filter = screen.getByLabelText("Filter commands");
 
-    fireEvent.change(filter, { target: { value: "fit global" } });
+    fireEvent.change(filter, { target: { value: "fit canvas" } });
     fireEvent.keyDown(filter, { key: "Enter" });
 
     expect(onCommand).toHaveBeenCalledWith("canvas.overview");

@@ -86,7 +86,7 @@ describe("deckWriteBack", () => {
     const { fetchMock } = createFetchMock();
     vi.stubGlobal("fetch", fetchMock);
 
-    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(fetchMock).not.toHaveBeenCalledWith(
@@ -147,13 +147,13 @@ describe("deckWriteBack", () => {
     vi.stubGlobal("fetch", fetchMock);
     await initWriteBack();
 
-    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a", "b"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS / 2);
-    persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["b", "a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(posts).toHaveLength(1);
-    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, route: ["b", "a"] } });
+    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, slideRoute: ["b", "a"] } });
   });
 
   it("marks a network failure as an error and retries on the next commit", async () => {
@@ -163,14 +163,14 @@ describe("deckWriteBack", () => {
     await initWriteBack();
 
     failNextPost();
-    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(getWriteBackStatus()).toBe("error");
     expect(posts).toHaveLength(0);
     expect(warn).toHaveBeenCalled();
 
-    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(posts).toHaveLength(1);
@@ -184,18 +184,18 @@ describe("deckWriteBack", () => {
     vi.stubGlobal("fetch", fetchMock);
     await initWriteBack();
 
-    persistDeckLayout("ghost", { version: 1, route: [] });
+    persistDeckLayout("ghost", { version: 1, slideRoute: [] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(posts).toHaveLength(0);
     expect(getWriteBackStatus()).toBe("on");
     expect(warn).toHaveBeenCalled();
 
-    persistDeckLayout("demo", { version: 1, route: ["a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a"] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(posts).toHaveLength(1);
-    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, route: ["a"] } });
+    expect(posts[0]).toEqual({ deckId: "demo", layout: { version: 1, slideRoute: ["a"] } });
   });
 
   it("keeps a layout queued during an in-flight write and flushes it after", async () => {
@@ -203,16 +203,16 @@ describe("deckWriteBack", () => {
     vi.stubGlobal("fetch", fetchMock);
     await initWriteBack();
 
-    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a", "b"] });
     const release = holdNextPost();
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS);
     // The first POST is parked mid-flight; a newer commit lands now.
-    persistDeckLayout("demo", { version: 1, route: ["b", "a"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["b", "a"] });
     release();
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(posts).toHaveLength(2);
-    expect(posts[1]).toEqual({ deckId: "demo", layout: { version: 1, route: ["b", "a"] } });
+    expect(posts[1]).toEqual({ deckId: "demo", layout: { version: 1, slideRoute: ["b", "a"] } });
   });
 
   it("notifies status subscribers on transitions", async () => {
@@ -223,7 +223,7 @@ describe("deckWriteBack", () => {
 
     await initWriteBack();
     failNextPost();
-    persistDeckLayout("demo", { version: 1, route: [] });
+    persistDeckLayout("demo", { version: 1, slideRoute: [] });
     await vi.advanceTimersByTimeAsync(DECK_WRITE_DEBOUNCE_MS * 2);
 
     expect(seen).toEqual(["on", "error"]);
@@ -248,7 +248,7 @@ describe("pagehide flush", () => {
     vi.stubGlobal("fetch", fetchMock);
     await initWriteBack();
 
-    persistDeckLayout("demo", { version: 1, route: ["a", "b"] });
+    persistDeckLayout("demo", { version: 1, slideRoute: ["a", "b"] });
     // Still inside the debounce window: no timer has fired yet.
 
     window.dispatchEvent(new Event("pagehide"));
@@ -264,7 +264,7 @@ describe("pagehide flush", () => {
     expect(init.keepalive).toBe(true);
     expect(JSON.parse(String(init.body))).toEqual({
       deckId: "demo",
-      layout: { version: 1, route: ["a", "b"] },
+      layout: { version: 1, slideRoute: ["a", "b"] },
     });
 
     // The debounce timer was cancelled, so letting it "fire" must not POST again.

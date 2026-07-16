@@ -1,4 +1,4 @@
-import { applyDeckLayout } from "../workbench/deckLayout";
+import { applyDeckLayout } from "../app/deckLayout";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
 const FALLBACK_DECK_ID = "deep-time";
@@ -88,7 +88,7 @@ const decks = buildDecks(
 );
 
 export const deckCatalog: DeckMeta[] = Object.values(decks).map(
-  ({ scenes: _scenes, cameraTargets: _cameraTargets, route: _route, ...meta }) => meta,
+  ({ slides: _slides, viewportTargets: _viewportTargets, slideRoute: _route, ...meta }) => meta,
 );
 
 export function getDeck(id: string): Deck | undefined {

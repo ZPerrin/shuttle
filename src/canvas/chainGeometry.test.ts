@@ -9,8 +9,8 @@ import {
   type ChainNode,
 } from "./chainGeometry";
 
-function node(sceneId: string, x: number, y: number): ChainNode {
-  return { sceneId, x, y, width: 960, height: 540 };
+function node(slideId: string, x: number, y: number): ChainNode {
+  return { slideId, x, y, width: 960, height: 540 };
 }
 
 describe("rectBoundaryPoint", () => {
@@ -32,7 +32,7 @@ describe("chainEdges", () => {
     const edges = chainEdges({ nodes: [node("a", 0, 0), node("b", 1200, 120)] });
 
     expect(edges).toHaveLength(1);
-    expect(edges[0]).toMatchObject({ fromSceneId: "a", toSceneId: "b" });
+    expect(edges[0]).toMatchObject({ fromSlideId: "a", toSlideId: "b" });
     // Centers (480,270)->(1680,390): dx 1200, dy 120; a exits its right edge.
     expect(edges[0].x1).toBe(960);
     expect(edges[0].y1).toBe(318);
@@ -50,7 +50,7 @@ describe("chainEdges", () => {
   it("builds one edge per consecutive pair, in order", () => {
     const edges = chainEdges({ nodes: [node("a", 0, 0), node("b", 1200, 0), node("c", 2400, 0)] });
 
-    expect(edges.map((edge) => `${edge.fromSceneId}->${edge.toSceneId}`)).toEqual([
+    expect(edges.map((edge) => `${edge.fromSlideId}->${edge.toSlideId}`)).toEqual([
       "a->b",
       "b->c",
     ]);

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   clampScale,
-  focusCameraTarget,
+  focusViewportTarget,
   panViewport,
   resetViewport,
   zoomAtPoint,
-  type CameraTarget,
+  type ViewportTarget,
   type Point,
   type Size,
   type ViewportState,
@@ -35,7 +35,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export type FocusOptions = {
-  /** Land in one step, skipping the camera flight (used for address restores). */
+  /** Land in one step, skipping the viewport flight (used for address restores). */
   immediate?: boolean;
 };
 
@@ -46,7 +46,7 @@ export type ViewportActions = {
   /** Animated zoom that keeps the given screen point anchored while scaling. */
   flyToScale: (nextScale: number, point: Point) => void;
   reset: () => void;
-  focus: (target: CameraTarget, size: Size, options?: FocusOptions) => void;
+  focus: (target: ViewportTarget, size: Size, options?: FocusOptions) => void;
 };
 
 export function useViewportController(initialViewport: ViewportState = resetViewport()) {
@@ -69,7 +69,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
   useEffect(() => cancelFlight, [cancelFlight]);
 
   /**
-   * Run an eased camera flight, asking `viewportAt` for the frame at eased
+   * Run an eased viewport flight, asking `viewportAt` for the frame at eased
    * progress t in [0, 1]. Gestures and immediate sets cancel the flight.
    */
   const startFlight = useCallback(
@@ -139,7 +139,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
         applyViewport(resetViewport());
       },
       focus(target, size, options) {
-        const destination = focusCameraTarget(target, size);
+        const destination = focusViewportTarget(target, size);
 
         if (options?.immediate) {
           setViewportImmediately(destination);
@@ -156,7 +156,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
         startFlight((t) =>
           t >= 1
             ? destination
-            : focusCameraTarget(
+            : focusViewportTarget(
                 {
                   id: target.id,
                   x: startCenter.x + (target.x - startCenter.x) * t,

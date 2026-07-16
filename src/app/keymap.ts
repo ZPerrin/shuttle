@@ -49,10 +49,10 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "palette.toggle";
     case "n":
     case "N":
-      return "scene.create";
+      return "slide.create";
     case "f":
     case "F":
-      return "scene.frame.current";
+      return "slide.frame.current";
     case "r":
     case "R":
       return "route.append.current";
@@ -70,9 +70,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "O":
       return "search.toggle";
     case "ArrowRight":
-      return "scene.focus.next";
+      return "slide.focus.next";
     case "ArrowLeft":
-      return "scene.focus.previous";
+      return "slide.focus.previous";
     default:
       return null;
   }

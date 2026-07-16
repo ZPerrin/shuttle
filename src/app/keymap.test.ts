@@ -27,17 +27,17 @@ describe("keymap", () => {
   });
 
   it("maps canvas-native pilot action keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("scene.create");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("scene.frame.current");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("slide.create");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "j" }))).toBe("jump.summon");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("summon.dismiss");
   });
 
-  it("maps scene focus navigation keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowRight" }))).toBe("scene.focus.next");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("scene.focus.previous");
+  it("maps slide focus navigation keys", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowRight" }))).toBe("slide.focus.next");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("slide.focus.previous");
   });
 
   it("maps the global slide-search key", () => {

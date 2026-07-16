@@ -12,7 +12,7 @@ updated: 2026-07-12
 ## Agentic Guidelines
 
 - Treat the browser preview as the shared design surface: for visual work, run the app and iterate against what is actually on screen.
-- Preserve the hybrid authoring model: a declarative deck outline for flow and camera paths, code components for expressive scenes.
+- Preserve the hybrid authoring model: a declarative deck outline for flow and camera paths, code components for expressive slides.
 - When a graphical bug resists fixes, stop tooling and ask the operator for the exact repro gesture — the discriminating observation localizes faster than another round of instrumentation.
 
 ## Agentic Validation
@@ -24,6 +24,6 @@ updated: 2026-07-12
 - Test animated camera math with a controlled `requestAnimationFrame` clock; keep App-level assertions synchronous through the reduced-motion seam.
 - Use stylesheet contract tests for layout and motion invariants that jsdom cannot compute.
 - For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained. Canvas addresses parse at boot only — renavigate to change state; `pushState` does nothing.
-- Install one reusable in-page probe per session (a window-scoped function returning a single JSON readout: state readout text, scene/DOM census, stage state) and reuse it per addressed state instead of ad-hoc pokes. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
+- Install one reusable in-page probe per session (a window-scoped function returning a single JSON readout: state readout text, slide/DOM census, presentation-scene state) and reuse it per addressed state instead of ad-hoc pokes. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
 - In the hidden Browser pane, CSS animations freeze alongside rAF — run `document.getAnimations().forEach(a => a.finish())` before reading layout, and judge WebGL by `gl.isContextLost() === false`, never by context presence.
 - StrictMode double-effects exist only in dev, so effects that own resources (GL contexts, observers, listeners) must be verified on the dev surface — exported-artifact checks structurally cannot catch that class of bug.

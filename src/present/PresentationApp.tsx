@@ -1,23 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DEFAULT_DECK_ID, EXPORTED_DECK_ID, getDeck } from "../decks/registry";
 import type { Deck } from "../decks/types";
-import { PresentationStage } from "../renderers/PresentationStage";
+import { PresentationScene } from "../scenes/PresentationScene";
 
 const CONTROLS_IDLE_MS = 2500;
 
-/** Route stops that resolve to real scenes; an emptied route falls back to
+/** Route stops that resolve to real slides; an emptied route falls back to
  * authored order so a shared deck never renders blank. */
 export function presentationStops(deck: Deck): string[] {
-  const sceneIds = new Set(deck.scenes.map((scene) => scene.id));
-  const routed = deck.route.filter((sceneId) => sceneIds.has(sceneId));
+  const slideIds = new Set(deck.slides.map((slide) => slide.id));
+  const routed = deck.slideRoute.filter((slideId) => slideIds.has(slideId));
 
-  return routed.length > 0 ? routed : deck.scenes.map((scene) => scene.id);
+  return routed.length > 0 ? routed : deck.slides.map((slide) => slide.id);
 }
 
-function isSceneInteractiveTarget(target: EventTarget | null): boolean {
+function isSlideInteractiveTarget(target: EventTarget | null): boolean {
   return (
     target instanceof HTMLElement &&
-    target.closest(".presentation-stage") !== null &&
+    target.closest(".presentation-scene") !== null &&
     (target instanceof HTMLInputElement ||
       target instanceof HTMLTextAreaElement ||
       target instanceof HTMLSelectElement ||
@@ -41,8 +41,8 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [injectedDeck],
   );
   const stops = useMemo(() => presentationStops(deck), [deck]);
-  const scenesById = useMemo(
-    () => new Map(deck.scenes.map((scene) => [scene.id, scene])),
+  const slidesById = useMemo(
+    () => new Map(deck.slides.map((slide) => [slide.id, slide])),
     [deck],
   );
   const [stopIndex, setStopIndex] = useState(() => stopIndexFromHash(window.location.hash, stops));
@@ -63,23 +63,23 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, []);
 
   useEffect(() => {
-    const sceneId = stops[stopIndex];
+    const slideId = stops[stopIndex];
 
-    if (!sceneId) {
+    if (!slideId) {
       return;
     }
 
     try {
-      window.history.replaceState(null, "", `#stop-${encodeURIComponent(sceneId)}`);
+      window.history.replaceState(null, "", `#stop-${encodeURIComponent(slideId)}`);
     } catch {
-      // Same guard as the workbench URL sync: skip a write if the browser's
+      // Same guard as the app URL sync: skip a write if the browser's
       // history rate limit ever trips; the next stop change resyncs.
     }
   }, [stopIndex, stops]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
-      if (isSceneInteractiveTarget(event.target)) {
+      if (isSlideInteractiveTarget(event.target)) {
         return;
       }
 
@@ -137,7 +137,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
     };
   }, []);
 
-  const scene = scenesById.get(stops[stopIndex]);
+  const slide = slidesById.get(stops[stopIndex]);
 
   return (
     <main
@@ -147,7 +147,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
       data-idle={isIdle ? "true" : "false"}
       tabIndex={-1}
     >
-      <PresentationStage scene={scene} />
+      <PresentationScene slide={slide} />
       <nav className="presentation-controls" aria-label="Presentation controls">
         <button
           type="button"

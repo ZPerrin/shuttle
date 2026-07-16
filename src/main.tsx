@@ -5,8 +5,8 @@ import { PresentationApp } from "./present/PresentationApp";
 import "./styles/global.css";
 
 // __SHUTTLE_DECK__ is a build-time literal, so this branch constant-folds:
-// a deck artifact ships only the presentation shell, the workbench build
-// only the workbench.
+// a deck artifact ships only the presentation shell, the app build
+// only the app.
 const isDeckArtifact = typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__.length > 0;
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

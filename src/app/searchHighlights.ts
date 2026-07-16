@@ -32,7 +32,7 @@ export function clearSearchHighlights(): void {
   highlightRegistry()?.delete(HIGHLIGHT_NAME);
 }
 
-export function syncSearchHighlights(sceneId: string | undefined, query: string): void {
+export function syncSearchHighlights(slideId: string | undefined, query: string): void {
   const api = highlightApi();
 
   if (!api) {
@@ -42,18 +42,18 @@ export function syncSearchHighlights(sceneId: string | undefined, query: string)
   clearSearchHighlights();
   const needles = searchNeedles(query);
 
-  if (!sceneId || needles.length === 0) {
+  if (!slideId || needles.length === 0) {
     return;
   }
 
-  const sceneNode = Array.from(document.querySelectorAll<HTMLElement>("[data-scene-id]"))
-    .find((node) => node.dataset.sceneId === sceneId);
+  const slideNode = Array.from(document.querySelectorAll<HTMLElement>("[data-slide-id]"))
+    .find((node) => node.dataset.slideId === slideId);
 
-  if (!sceneNode) {
+  if (!slideNode) {
     return;
   }
 
-  const walker = document.createTreeWalker(sceneNode, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(slideNode, NodeFilter.SHOW_TEXT);
   const ranges: Range[] = [];
   let textNode = walker.nextNode();
 

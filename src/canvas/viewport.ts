@@ -14,7 +14,7 @@ export type Size = {
   height: number;
 };
 
-export type CameraTarget = {
+export type ViewportTarget = {
   id: string;
   x: number;
   y: number;
@@ -69,7 +69,7 @@ export function zoomAtPoint(
   };
 }
 
-export function focusCameraTarget(target: CameraTarget, size: Size): ViewportState {
+export function focusViewportTarget(target: ViewportTarget, size: Size): ViewportState {
   const scale = clampScale(target.scale);
 
   return {

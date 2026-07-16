@@ -33,7 +33,7 @@ export const tokens = {
   radius: {
     chip: "999px",
     panel: "20px",
-    scene: "28px",
+    slide: "28px",
   },
   elevation: {
     panel: "0 20px 60px rgba(21, 23, 31, 0.12)",

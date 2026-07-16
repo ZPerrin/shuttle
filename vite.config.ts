@@ -2,14 +2,19 @@ import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
+import { deckScopePlugin } from "./src/build/deckScopePlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
 
-const { base, define, outDir, isDeckBuild, assetsInlineLimit } = deckBuildOptions(
+const { base, define, outDir, isDeckBuild, deckId, assetsInlineLimit } = deckBuildOptions(
   process.env.SHUTTLE_DECK,
 );
 
 export default defineConfig({
-  plugins: [react(), deckLayoutDevPlugin(), ...(isDeckBuild ? [viteSingleFile()] : [])],
+  plugins: [
+    react(),
+    deckLayoutDevPlugin(),
+    ...(isDeckBuild && deckId ? [deckScopePlugin(deckId), viteSingleFile()] : []),
+  ],
   base,
   define,
   build: { outDir, assetsInlineLimit },

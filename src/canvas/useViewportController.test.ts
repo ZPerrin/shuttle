@@ -102,7 +102,7 @@ describe("useViewportController", () => {
     expect(result.current.viewport).toEqual({ x: 10, y: 12, scale: 1.5 });
   });
 
-  it("flies focus targets over an eased camera path and lands exactly", () => {
+  it("flies focus targets over an eased viewport path and lands exactly", () => {
     const clock = fakeRafClock();
     const { result } = renderHook(() => useViewportController());
     const destination = { x: 250, y: 225, scale: 0.5 };
@@ -178,7 +178,7 @@ describe("useViewportController", () => {
     expect(raf).not.toHaveBeenCalled();
   });
 
-  it("cancels an in-flight camera move when a gesture takes over", () => {
+  it("cancels an in-flight viewport move when a gesture takes over", () => {
     const clock = fakeRafClock();
     const { result } = renderHook(() => useViewportController());
 

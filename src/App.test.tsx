@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
-import { workbenchDeck } from "./decks/__fixtures__/workbenchDeck";
+import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
 
 const writeBackMocks = vi.hoisted(() => ({
   initWriteBack: vi.fn(async (): Promise<boolean> => false),
@@ -28,7 +28,7 @@ function readTransformDelta(before: string, after: string) {
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
-    // Run the suite under reduced motion so camera flights land in one step
+    // Run the suite under reduced motion so viewport flights land in one step
     // and canvas positions can be asserted synchronously.
     vi.spyOn(window, "matchMedia").mockImplementation(
       (query: string) =>
@@ -52,23 +52,23 @@ describe("App canvas-native controls", () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  it("opens every registered deck as a reviewable collapsed stack on the global stage", () => {
+  it("opens every registered deck as a reviewable collapsed stack on the canvas scene", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    expect(readout).toHaveTextContent("global-stage");
+    expect(readout).toHaveTextContent("canvas-scene");
     expect(readout).toHaveTextContent("Layoutstack");
     expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
-    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-deep-time-title")).toHaveStyle({
       transform: "translate3d(0px, 1500px, 0)",
     });
-    expect(screen.getByTestId("scene-node-instrument-tempo")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveStyle({
       transform: "translate3d(0px, 3000px, 0)",
     });
-    expect(screen.getByTestId("scene-node-clockwork-title")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
       "true",
     );
@@ -77,10 +77,10 @@ describe("App canvas-native controls", () => {
     expect(screen.queryByRole("region", { name: "deep-time-strata" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Registered decks" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("scene-node-instrument-tempo"));
+    fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute(
-      "data-scene-id",
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
       "instrument-tempo",
     );
   });
@@ -89,7 +89,7 @@ describe("App canvas-native controls", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const instrument = screen.getByTestId("scene-node-instrument-tempo");
+    const instrument = screen.getByTestId("slide-node-instrument-tempo");
 
     fireEvent.pointerMove(instrument, { pointerId: 1, clientX: 200, clientY: 600 });
 
@@ -98,12 +98,12 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "s" });
 
-    expect(screen.getByTestId("scene-node-deep-time-title")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-deep-time-title")).toHaveAttribute(
       "data-deck-layout",
       "stack",
     );
     expect(instrument).toHaveAttribute("data-deck-layout", "unstacked");
-    expect(screen.getByTestId("scene-node-instrument-voice")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-instrument-voice")).toHaveStyle({
       transform: "translate3d(1280px, 3000px, 0)",
     });
     expect(
@@ -119,9 +119,9 @@ describe("App canvas-native controls", () => {
   it("drags a collapsed deck as one object", () => {
     render(<App />);
 
-    const tempo = screen.getByTestId("scene-node-instrument-tempo");
-    const voice = screen.getByTestId("scene-node-instrument-voice");
-    const bystander = screen.getByTestId("scene-node-deep-time-title");
+    const tempo = screen.getByTestId("slide-node-instrument-tempo");
+    const voice = screen.getByTestId("slide-node-instrument-voice");
+    const bystander = screen.getByTestId("slide-node-deep-time-title");
     const beforeTempo = tempo.style.transform;
     const beforeVoice = voice.style.transform;
     const beforeBystander = bystander.style.transform;
@@ -149,11 +149,11 @@ describe("App canvas-native controls", () => {
   });
 
   it("opens the command index from the chrome control and C hotkey", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
-      "Create scene",
+      "Create slide",
     );
 
     fireEvent.keyDown(window, { key: "c" });
@@ -161,42 +161,42 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "C" });
     expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
-      "Toggle presentation stage",
+      "Toggle presentation scene",
     );
     expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
       "Set motion",
     );
   });
 
-  it("creates, stages, restores, and jumps through visible controls", () => {
-    render(<App deck={workbenchDeck} />);
+  it("creates, presents, restores, and jumps through visible controls", () => {
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    expect(readout).toHaveTextContent("workbench");
+    expect(readout).toHaveTextContent("fixture");
     expect(readout).toHaveTextContent("origin");
 
-    // N creates an empty scene immediately — no dialog, no text prompt.
+    // N creates an empty slide immediately — no dialog, no text prompt.
     fireEvent.keyDown(window, { key: "n" });
 
-    const createdNode = document.querySelector<HTMLElement>('[data-testid^="scene-node-scene-"]');
-    const createdId = createdNode?.getAttribute("data-scene-id") ?? "";
+    const createdNode = document.querySelector<HTMLElement>('[data-testid^="slide-node-slide-"]');
+    const createdId = createdNode?.getAttribute("data-slide-id") ?? "";
 
-    expect(createdId).toMatch(/^scene-[0-9a-f]{8}-/);
+    expect(createdId).toMatch(/^slide-[0-9a-f]{8}-/);
     expect(readout).toHaveTextContent(createdId);
     expect(readout).toHaveTextContent("unframed");
 
     fireEvent.keyDown(window, { key: "f" });
-    const stage = screen.getByTestId("presentation-stage");
-    expect(stage).toHaveAttribute("data-scene-id", createdId);
+    const scene = screen.getByTestId("presentation-scene");
+    expect(scene).toHaveAttribute("data-slide-id", createdId);
     expect(readout).toHaveTextContent("unframed");
     expect(readout).toHaveTextContent("0.9");
 
     fireEvent.keyDown(window, { key: "f" });
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("0.9");
 
     fireEvent.keyDown(window, { key: "j" });
-    fireEvent.change(screen.getByLabelText("Canvas address or scene"), {
+    fireEvent.change(screen.getByLabelText("Canvas address or slide"), {
       target: { value: "origin" },
     });
     fireEvent.click(within(screen.getByRole("dialog", { name: "Jump" })).getByRole("button", { name: "Jump" }));
@@ -204,35 +204,35 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin");
   });
 
-  it("stages a clicked map card while keeping route navigation aligned with the spatial camera", async () => {
+  it("presents a clicked map card while keeping route navigation aligned with the spatial viewport", async () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
+      "/?presentation=self-demo&slide=annotation&frame=annotation-frame-001&layout=free&x=-446&y=162&scale=0.57",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    fireEvent.click(screen.getByTestId("scene-node-data"), { clientX: 512, clientY: 384 });
+    fireEvent.click(screen.getByTestId("slide-node-data"), { clientX: 512, clientY: 384 });
 
     expect(readout).toHaveTextContent("data");
     expect(readout).toHaveTextContent("data-frame-001");
     expect(readout).toHaveTextContent("Scale0.57");
 
-    const dataStage = screen.getByTestId("presentation-stage");
-    expect(dataStage).toHaveAttribute("data-scene-id", "data");
+    const dataScene = screen.getByTestId("presentation-scene");
+    expect(dataScene).toHaveAttribute("data-slide-id", "data");
     expect(
-      within(dataStage).getByRole("button", { name: "Swap data" }),
+      within(dataScene).getByRole("button", { name: "Swap data" }),
     ).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
-    const customStage = screen.getByTestId("presentation-stage");
-    expect(customStage).toHaveAttribute("data-scene-id", "custom");
+    const customScene = screen.getByTestId("presentation-scene");
+    expect(customScene).toHaveAttribute("data-slide-id", "custom");
     expect(
-      within(customStage).getByText(
+      within(customScene).getByText(
         "This placeholder reserves space for expressive bespoke work.",
       ),
     ).toBeInTheDocument();
@@ -240,38 +240,38 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("custom-frame-001");
     expect(readout).toHaveTextContent("Scale0.57");
     await waitFor(() => {
-      expect(window.location.search).toContain("scene=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("slide=custom");
+      expect(window.location.search).toContain("view=presentation");
     });
 
     fireEvent.keyDown(window, { key: "-" });
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "custom");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "custom");
     expect(readout).toHaveTextContent("custom");
     expect(readout).toHaveTextContent("Scale0.5");
     expect(readout).toHaveTextContent("X-1878");
     expect(readout).toHaveTextContent("Y39");
     await waitFor(() => {
-      expect(window.location.search).toContain("scene=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("slide=custom");
+      expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.5");
     });
   });
 
-  it("restores a staged presentation view from the canvas address", () => {
+  it("restores a presented view from the canvas address", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=media&frame=media-frame-001&view=stage&layout=free&x=-2880&y=-46&scale=0.93",
+      "/?presentation=self-demo&slide=media&frame=media-frame-001&view=presentation&layout=free&x=-2880&y=-46&scale=0.93",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const stage = screen.getByTestId("presentation-stage");
+    const scene = screen.getByTestId("presentation-scene");
 
-    expect(stage).toHaveAttribute("data-scene-id", "media");
+    expect(scene).toHaveAttribute("data-slide-id", "media");
     expect(
-      within(stage).getByText("Use this space for embedded visuals or live media later on."),
+      within(scene).getByText("Use this space for embedded visuals or live media later on."),
     ).toBeInTheDocument();
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
@@ -281,11 +281,11 @@ describe("App canvas-native controls", () => {
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const originNode = screen.getByTestId("scene-node-origin");
-    const annotationNode = screen.getByTestId("scene-node-annotation");
+    const originNode = screen.getByTestId("slide-node-origin");
+    const annotationNode = screen.getByTestId("slide-node-annotation");
 
     fireEvent.keyDown(window, { key: "s" });
 
@@ -319,14 +319,14 @@ describe("App canvas-native controls", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=media&frame=media-frame-001&scale=1.54",
+      "/?presentation=self-demo&slide=media&frame=media-frame-001&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
-    const mediaNode = screen.getByTestId("scene-node-media");
-    const customNode = screen.getByTestId("scene-node-custom");
+    const mediaNode = screen.getByTestId("slide-node-media");
+    const customNode = screen.getByTestId("slide-node-custom");
 
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("Scale1.54");
@@ -340,7 +340,7 @@ describe("App canvas-native controls", () => {
       zIndex: "5",
     });
 
-    const stackedCameraTransform = canvasPlane.style.transform;
+    const stackedViewportTransform = canvasPlane.style.transform;
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
 
@@ -350,16 +350,16 @@ describe("App canvas-native controls", () => {
       transform: "translate3d(0px, 0px, 0)",
       zIndex: "5",
     });
-    expect(canvasPlane.style.transform).toBe(stackedCameraTransform);
+    expect(canvasPlane.style.transform).toBe(stackedViewportTransform);
   });
 
-  it("stages the active stacked slide even when the pointer is over a lower card", async () => {
+  it("presents the active stacked slide even when the pointer is over a lower card", async () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
+      "/?presentation=self-demo&slide=custom&frame=custom-frame-001&layout=stack&x=64&y=242&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
@@ -370,27 +370,27 @@ describe("App canvas-native controls", () => {
     fireEvent.mouseMove(canvas, { clientX: 1573, clientY: 1104 });
     fireEvent.keyDown(window, { key: "f" });
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "custom");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "custom");
     expect(readout).toHaveTextContent("custom");
     await waitFor(() => {
-      expect(window.location.search).toContain("scene=custom");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("slide=custom");
+      expect(window.location.search).toContain("view=presentation");
     });
 
     fireEvent.keyDown(window, { key: "f" });
 
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("custom");
-    await waitFor(() => expect(window.location.search).toContain("scene=custom"));
+    await waitFor(() => expect(window.location.search).toContain("slide=custom"));
   });
 
-  it("maps deck layout and camera position through the URL", async () => {
+  it("maps deck layout and viewport position through the URL", async () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
+      "/?presentation=self-demo&slide=media&frame=media-frame-001&layout=stack&x=120&y=-80&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -404,7 +404,7 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("layout=stack");
       expect(window.location.search).toContain("x=120");
       expect(window.location.search).toContain("y=-80");
-      expect(window.location.search).toContain("deck=workbench");
+      expect(window.location.search).toContain("deck=fixture");
     });
   });
 
@@ -412,8 +412,8 @@ describe("App canvas-native controls", () => {
     render(
       <App
         deck={{
-          ...workbenchDeck,
-          route: ["data", "origin", "annotation", "media", "custom"],
+          ...fixtureDeck,
+          slideRoute: ["data", "origin", "annotation", "media", "custom"],
         }}
       />,
     );
@@ -454,7 +454,7 @@ describe("App canvas-native controls", () => {
       "aria-selected",
       "true",
     );
-    expect(readout).toHaveTextContent("Scenedeep-time-extinctions");
+    expect(readout).toHaveTextContent("Slidedeep-time-extinctions");
 
     fireEvent.change(input, { target: { value: "instrument" } });
 
@@ -463,12 +463,12 @@ describe("App canvas-native controls", () => {
       "aria-selected",
       "true",
     );
-    expect(readout).toHaveTextContent("Sceneinstrument-tempo");
-    expect(screen.getByTestId("scene-node-instrument-tempo")).toHaveAttribute(
+    expect(readout).toHaveTextContent("Slideinstrument-tempo");
+    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveAttribute(
       "data-deck-layout",
       "unstacked",
     );
-    const tempoCameraTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
+    const tempoViewportTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
@@ -476,9 +476,9 @@ describe("App canvas-native controls", () => {
       "aria-selected",
       "true",
     );
-    expect(readout).toHaveTextContent("Sceneinstrument-voice");
+    expect(readout).toHaveTextContent("Slideinstrument-voice");
     expect(document.querySelector<HTMLElement>(".canvas-plane")?.style.transform).not.toBe(
-      tempoCameraTransform,
+      tempoViewportTransform,
     );
 
     fireEvent.keyDown(input, { key: "Enter" });
@@ -488,7 +488,7 @@ describe("App canvas-native controls", () => {
       "aria-selected",
       "true",
     );
-    expect(readout).toHaveTextContent("Sceneinstrument-life");
+    expect(readout).toHaveTextContent("Slideinstrument-life");
   });
 
   it("clears the stale slide focus treatment when a refined query has no matches", () => {
@@ -499,36 +499,36 @@ describe("App canvas-native controls", () => {
 
     fireEvent.change(input, { target: { value: "ut" } });
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(document.querySelector(".scene-node-active")).not.toBeNull();
+    expect(document.querySelector(".slide-node-active")).not.toBeNull();
 
     fireEvent.change(input, { target: { value: "uts" } });
     fireEvent.keyDown(input, { key: "Enter" });
 
     expect(screen.getByText("No matching slides")).toBeInTheDocument();
-    expect(document.querySelector(".scene-node-active")).toBeNull();
+    expect(document.querySelector(".slide-node-active")).toBeNull();
   });
 
-  it("dismisses overlays with Escape in priority order, ending with the stage", () => {
-    render(<App deck={workbenchDeck} />);
+  it("dismisses overlays with Escape in priority order, ending with the presentation scene", () => {
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "f" });
-    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "c" });
     expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
-    expect(screen.getByTestId("presentation-stage")).toBeInTheDocument();
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
   });
 
-  it("grounds the background grid to the camera", () => {
-    render(<App deck={workbenchDeck} />);
+  it("grounds the background grid to the viewport", () => {
+    render(<App deck={fixtureDeck} />);
 
-    const shell = screen.getByRole("main", { name: "Shuttle workbench" });
+    const shell = screen.getByRole("main", { name: "Shuttle app" });
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
@@ -543,7 +543,7 @@ describe("App canvas-native controls", () => {
 
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {
     const replaceState = vi.spyOn(window.history, "replaceState");
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     const canvas = screen.getByRole("region", { name: "Infinite canvas" });
 
     replaceState.mockClear();
@@ -568,9 +568,9 @@ describe("App canvas-native controls", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
+      "/?presentation=self-demo&slide=media&frame=media-frame-001&layout=unstacked&x=-4823&y=242&scale=1.54",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -588,18 +588,18 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Scale1.54");
     expect(canvasPlane.style.transform).not.toBe(beforeTransform);
     await waitFor(() => {
-      expect(window.location.search).toContain("scene=custom");
+      expect(window.location.search).toContain("slide=custom");
       expect(window.location.search).toContain("scale=1.54");
     });
   });
 
-  it("clicks a map slide to stage it while preserving scale and centering its canvas return", async () => {
+  it("clicks a map slide to present it while preserving scale and centering its canvas return", async () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
+      "/?presentation=self-demo&slide=custom&frame=custom-frame-001&layout=unstacked&x=-6440&y=243&scale=0.44",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
@@ -609,24 +609,24 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Layoutunstacked");
     expect(readout).toHaveTextContent("Scale0.44");
 
-    fireEvent.click(screen.getByTestId("scene-node-media"));
+    fireEvent.click(screen.getByTestId("slide-node-media"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "media");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "media");
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("Layoutunstacked");
     expect(readout).toHaveTextContent("Scale0.44");
     expect(canvasPlane.style.transform).not.toBe(beforeTransform);
     await waitFor(() => {
-      expect(window.location.search).toContain("scene=media");
-      expect(window.location.search).toContain("view=stage");
+      expect(window.location.search).toContain("slide=media");
+      expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.44");
     });
   });
 
   it("keeps embedded controls interactive instead of staging their map card", () => {
-    window.history.replaceState(null, "", "/?scene=data&frame=data-frame-001&x=96&y=308&scale=0.44");
-    render(<App deck={workbenchDeck} />);
+    window.history.replaceState(null, "", "/?slide=data&frame=data-frame-001&x=96&y=308&scale=0.44");
+    render(<App deck={fixtureDeck} />);
 
     const swap = screen.getByRole("button", { name: "Swap data" });
     const figure = swap.closest("figure");
@@ -634,21 +634,21 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(swap);
 
-    expect(screen.queryByTestId("presentation-stage")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(figure?.getAttribute("data-viz-variant")).not.toBe(beforeVariant);
   });
 
-  it("stages a non-interactive card click at focus zoom", () => {
-    render(<App deck={workbenchDeck} />);
+  it("presents a non-interactive card click at focus zoom", () => {
+    render(<App deck={fixtureDeck} />);
 
-    fireEvent.click(screen.getByTestId("scene-node-media"));
+    fireEvent.click(screen.getByTestId("slide-node-media"));
 
-    expect(screen.getByTestId("presentation-stage")).toHaveAttribute("data-scene-id", "media");
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Scenemedia");
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute("data-slide-id", "media");
+    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Slidemedia");
   });
 
   it("reorders the route with the bracket keys", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -668,8 +668,8 @@ describe("App canvas-native controls", () => {
     ).not.toBeNull();
   });
 
-  it("removes the active stop from the route via the palette without moving the camera", () => {
-    render(<App deck={workbenchDeck} />);
+  it("removes the active stop from the route via the palette without moving the viewport", () => {
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -684,18 +684,18 @@ describe("App canvas-native controls", () => {
     });
     fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
 
-    // The index clamps to the next surviving stop; the camera stays put.
+    // The index clamps to the next surviving stop; the viewport stays put.
     expect(readout).toHaveTextContent("Route2/4");
     expect(canvasPlane.style.transform).toBe(beforeTransform);
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
     expect(document.querySelector('[data-edge-to="annotation"]')).toBeNull();
     expect(document.querySelector('[data-edge-from="annotation"]')).toBeNull();
     // The removed card reads as an orphan at rest.
-    expect(screen.getByTestId("scene-node-annotation").className).toContain("scene-node-orphan");
+    expect(screen.getByTestId("slide-node-annotation").className).toContain("slide-node-orphan");
   });
 
   it("hands the active frame to the surviving stop when the active stop is removed", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -720,7 +720,7 @@ describe("App canvas-native controls", () => {
   });
 
   it("threads the chain as a directed graph and hides it while stacked", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const edges = [...document.querySelectorAll(".route-graph-edge")];
     expect(
@@ -755,8 +755,8 @@ describe("App canvas-native controls", () => {
       "deep-time-extinctions",
       "deep-time-you",
     ];
-    const xPositions = routeOrder.map((sceneId) => {
-      const transform = screen.getByTestId(`scene-node-${sceneId}`).style.transform;
+    const xPositions = routeOrder.map((slideId) => {
+      const transform = screen.getByTestId(`slide-node-${slideId}`).style.transform;
 
       return Number.parseFloat(transform.match(/translate3d\(([-\d.]+)px/)?.[1] ?? "NaN");
     });
@@ -769,14 +769,14 @@ describe("App canvas-native controls", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+      "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
-    const mediaNode = screen.getByTestId("scene-node-media");
-    const beforeCamera = canvasPlane.style.transform;
+    const mediaNode = screen.getByTestId("slide-node-media");
+    const beforeViewport = canvasPlane.style.transform;
 
     // Grab media at screen (1600, 90) = canvas (3200, 180): grab offset (20, 20).
     fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
@@ -799,13 +799,13 @@ describe("App canvas-native controls", () => {
 
     // Media seats into slot 2 (annotation's old berth); the others shuffle up.
     expect(mediaNode).toHaveStyle({ transform: "translate3d(1200px, 120px, 0)" });
-    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-annotation")).toHaveStyle({
       transform: "translate3d(2200px, 320px, 0)",
     });
-    expect(screen.getByTestId("scene-node-data")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-data")).toHaveStyle({
       transform: "translate3d(3180px, 160px, 0)",
     });
-    expect(screen.getByTestId("scene-node-custom")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-custom")).toHaveStyle({
       transform: "translate3d(4300px, 420px, 0)",
     });
     // The route follows: origin, media, annotation, data, custom.
@@ -813,8 +813,8 @@ describe("App canvas-native controls", () => {
       document.querySelector('[data-edge-from="origin"][data-edge-to="media"]'),
     ).not.toBeNull();
     expect(readout).toHaveTextContent("Route1/5");
-    // The camera never moves on a reorder.
-    expect(canvasPlane.style.transform).toBe(beforeCamera);
+    // the viewport never moves on a reorder.
+    expect(canvasPlane.style.transform).toBe(beforeViewport);
 
     // The click that follows the drop must not trigger click-fit.
     fireEvent.click(mediaNode);
@@ -822,25 +822,25 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("origin-frame-001");
   });
 
-  it("keeps a frameless scene out of the chain even when dropped beside it", () => {
+  it("keeps a frameless slide out of the chain even when dropped beside it", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+      "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "n" });
 
-    // Creation focused the camera; zoom back out for stable drag coordinates.
+    // Creation focused the viewport; zoom back out for stable drag coordinates.
     fireEvent.keyDown(window, { key: "-" });
 
     const readout = screen.getByTestId("canvas-state-readout");
 
     const looseNode = document.querySelector<HTMLElement>(
-      '[data-testid^="scene-node-scene-"]',
+      '[data-testid^="slide-node-slide-"]',
     ) as HTMLElement;
-    const looseId = looseNode.getAttribute("data-scene-id") ?? "";
+    const looseId = looseNode.getAttribute("data-slide-id") ?? "";
     const before = looseNode.style.transform;
 
     fireEvent.pointerDown(looseNode, { pointerId: 1, clientX: 512, clientY: 384 });
@@ -848,7 +848,7 @@ describe("App canvas-native controls", () => {
     fireEvent.pointerUp(looseNode, { pointerId: 1, clientX: 700, clientY: 500 });
 
     // The drop landed within tether range of the chain, but a frameless
-    // scene cannot join — the route is a path through frames.
+    // slide cannot join — the route is a path through frames.
     expect(looseNode.style.transform).not.toBe(before);
     expect(readout).toHaveTextContent("Route1/5");
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
@@ -859,12 +859,12 @@ describe("App canvas-native controls", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+      "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const mediaNode = screen.getByTestId("scene-node-media");
+    const mediaNode = screen.getByTestId("slide-node-media");
 
     // Grab media at canvas (3200, 180) and pull it far below the chain.
     fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
@@ -878,9 +878,9 @@ describe("App canvas-native controls", () => {
 
     expect(readout).toHaveTextContent("Route1/4");
     expect(mediaNode).toHaveStyle({ transform: "translate3d(3180px, 2400px, 0)" });
-    expect(mediaNode.className).toContain("scene-node-orphan");
+    expect(mediaNode.className).toContain("slide-node-orphan");
     // custom closed ranks into media's vacated slot.
-    expect(screen.getByTestId("scene-node-custom")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-custom")).toHaveStyle({
       transform: "translate3d(3180px, 160px, 0)",
     });
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
@@ -890,12 +890,12 @@ describe("App canvas-native controls", () => {
     window.history.replaceState(
       null,
       "",
-      "/?presentation=self-demo&scene=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
+      "/?presentation=self-demo&slide=origin&frame=origin-frame-001&layout=free&x=0&y=0&scale=0.5",
     );
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
-    const mediaNode = screen.getByTestId("scene-node-media");
+    const mediaNode = screen.getByTestId("slide-node-media");
 
     // First break media loose, far below the chain.
     fireEvent.pointerDown(mediaNode, { pointerId: 1, clientX: 1600, clientY: 90 });
@@ -916,8 +916,8 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Route1/5");
     // The chain bends through the drop point: media keeps it, nobody re-seats.
     expect(mediaNode).toHaveStyle({ transform: "translate3d(620px, 160px, 0)" });
-    expect(mediaNode.className).not.toContain("scene-node-orphan");
-    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+    expect(mediaNode.className).not.toContain("slide-node-orphan");
+    expect(screen.getByTestId("slide-node-annotation")).toHaveStyle({
       transform: "translate3d(1200px, 120px, 0)",
     });
     expect(
@@ -929,22 +929,22 @@ describe("App canvas-native controls", () => {
   });
 
   it("re-seats card positions when the bracket keys reorder the route", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "]" });
 
     // origin and annotation swap slots as well as route indices.
-    expect(screen.getByTestId("scene-node-origin")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-origin")).toHaveStyle({
       transform: "translate3d(1200px, 120px, 0)",
     });
-    expect(screen.getByTestId("scene-node-annotation")).toHaveStyle({
+    expect(screen.getByTestId("slide-node-annotation")).toHaveStyle({
       transform: "translate3d(0px, 0px, 0)",
     });
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route2/5");
   });
 
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
@@ -964,8 +964,8 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Scale0.5");
   });
 
-  it("loads scenes missing from the deck route as framed orphans off the chain", () => {
-    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+  it("loads slides missing from the deck route as framed orphans off the chain", () => {
+    render(<App deck={{ ...fixtureDeck, slideRoute: ["origin", "annotation", "data", "media"] }} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
     expect(document.querySelector('[data-edge-from="custom"]')).toBeNull();
@@ -975,18 +975,18 @@ describe("App canvas-native controls", () => {
   it("persists the deck's layout when a bracket key reorders the route while connected", () => {
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
 
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("workbench", {
+    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("fixture", {
       version: 1,
-      route: ["annotation", "origin", "data", "media", "custom"],
+      slideRoute: ["annotation", "origin", "data", "media", "custom"],
     });
   });
 
   it("writes nothing when no decks folder is connected", () => {
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
@@ -1007,7 +1007,7 @@ describe("App canvas-native controls", () => {
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
     expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("clockwork", {
       version: 1,
-      route: [
+      slideRoute: [
         "clockwork-train",
         "clockwork-title",
         "clockwork-linkage",
@@ -1020,7 +1020,7 @@ describe("App canvas-native controls", () => {
   it("surfaces write-back status through the persist chip", () => {
     writeBackMocks.getWriteBackStatus.mockReturnValue("on");
 
-    render(<App deck={workbenchDeck} />);
+    render(<App deck={fixtureDeck} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
   });
@@ -1028,10 +1028,10 @@ describe("App canvas-native controls", () => {
   it("quiets the stop commands while an orphan frame is focused", () => {
     writeBackMocks.isWriteBackConnected.mockReturnValue(true);
 
-    render(<App deck={{ ...workbenchDeck, route: ["origin", "annotation", "data", "media"] }} />);
+    render(<App deck={{ ...fixtureDeck, slideRoute: ["origin", "annotation", "data", "media"] }} />);
     // Focus the orphan: its frame exists but sits off the route, so the
     // indexed stop the bracket keys would act on is off-screen.
-    fireEvent.click(screen.getByTestId("scene-node-custom"));
+    fireEvent.click(screen.getByTestId("slide-node-custom"));
     fireEvent.keyDown(window, { key: "]" });
 
     expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();

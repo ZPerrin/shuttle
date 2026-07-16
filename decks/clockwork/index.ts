@@ -1,12 +1,12 @@
 import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
-import type { SceneDefinition } from "../../src/scenes/types";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/workbench/canvasModel";
-import { EpicyclesPlate } from "./scenes/EpicyclesPlate";
-import { EscapementPlate } from "./scenes/EscapementPlate";
-import { LinkagePlate } from "./scenes/LinkagePlate";
-import { TitlePlate } from "./scenes/TitlePlate";
-import { TrainPlate } from "./scenes/TrainPlate";
+import type { SlideDefinition } from "../../src/slides/types";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/app/canvasUtils";
+import { EpicyclesPlate } from "./slides/EpicyclesPlate";
+import { EscapementPlate } from "./slides/EscapementPlate";
+import { LinkagePlate } from "./slides/LinkagePlate";
+import { TitlePlate } from "./slides/TitlePlate";
+import { TrainPlate } from "./slides/TrainPlate";
 
 const STEP = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
 
@@ -43,7 +43,7 @@ const definitions = [
   },
 ];
 
-const scenes: SceneDefinition[] = definitions.map((definition, index) => ({
+const slides: SlideDefinition[] = definitions.map((definition, index) => ({
   ...definition,
   x: index * STEP,
   y: 0,
@@ -52,14 +52,14 @@ const scenes: SceneDefinition[] = definitions.map((definition, index) => ({
 }));
 
 const content: DeckContent = {
-  scenes,
-  cameraTargets: scenes.map((scene) => ({
-    id: scene.id,
-    x: scene.x + scene.width / 2,
-    y: scene.y + scene.height / 2,
+  slides,
+  viewportTargets: slides.map((slide) => ({
+    id: slide.id,
+    x: slide.x + slide.width / 2,
+    y: slide.y + slide.height / 2,
     scale: 1,
   })),
-  route: scenes.map((scene) => scene.id),
+  slideRoute: slides.map((slide) => slide.id),
 };
 
 export default content;

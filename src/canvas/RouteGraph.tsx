@@ -15,19 +15,19 @@ type GhostSlot = {
 type RouteGraphProps = {
   nodes: ChainNode[];
   scale: number;
-  activeSceneId?: string;
+  activeSlideId?: string;
   animateChanges?: boolean;
-  draggedSceneId?: string;
+  draggedSlideId?: string;
   tension?: number;
-  formingSceneId?: string;
+  formingSlideId?: string;
   ghostSlot?: GhostSlot | null;
 };
 
-// Ink counter-scales against the camera, as the ribbon's did.
+// Ink counter-scales against the viewport, as the ribbon's did.
 const STROKE_SCREEN_PX = 2.5;
 const STROKE_MAX_CANVAS_PX = 12;
 const GRAPH_MARGIN = 160;
-// Matches the scene cards' --shuttle-motion-smooth glide.
+// Matches the slide cards' --shuttle-motion-smooth glide.
 const TWEEN_MS = 680;
 const BURST_MS = 350;
 const BURST_DOTS = 8;
@@ -44,14 +44,14 @@ function prefersReducedMotion(): boolean {
     : false;
 }
 
-function sameSceneIds(first: ChainNode[], second: ChainNode[]): boolean {
+function sameSlideIds(first: ChainNode[], second: ChainNode[]): boolean {
   if (first.length !== second.length) {
     return false;
   }
 
-  const ids = new Set(first.map((node) => node.sceneId));
+  const ids = new Set(first.map((node) => node.slideId));
 
-  return second.every((node) => ids.has(node.sceneId));
+  return second.every((node) => ids.has(node.slideId));
 }
 
 /** Field-style deterministic jitter so burst layouts are stable and testable. */
@@ -74,11 +74,11 @@ type Burst = {
 export function RouteGraph({
   nodes,
   scale,
-  activeSceneId,
+  activeSlideId,
   animateChanges = true,
-  draggedSceneId,
+  draggedSlideId,
   tension = 0,
-  formingSceneId,
+  formingSlideId,
   ghostSlot = null,
 }: RouteGraphProps) {
   const [displayNodes, setDisplayNodes] = useState(nodes);
@@ -95,19 +95,19 @@ export function RouteGraph({
     }
 
     const previous = displayRef.current;
-    const from = new Map(previous.map((node) => [node.sceneId, node]));
+    const from = new Map(previous.map((node) => [node.slideId, node]));
     const reduced = prefersReducedMotion();
 
-    if (!sameSceneIds(previous, nodes)) {
+    if (!sameSlideIds(previous, nodes)) {
       // A cut or a join: links change instantly, marked by a burst at the
       // changed card's center (severance and rejoining both read as events).
       setDisplayNodes(nodes);
 
       if (!reduced && previous.length > 0) {
-        const previousIds = new Set(previous.map((node) => node.sceneId));
-        const nextIds = new Set(nodes.map((node) => node.sceneId));
-        const joined = nodes.find((node) => !previousIds.has(node.sceneId));
-        const cut = previous.find((node) => !nextIds.has(node.sceneId));
+        const previousIds = new Set(previous.map((node) => node.slideId));
+        const nextIds = new Set(nodes.map((node) => node.slideId));
+        const joined = nodes.find((node) => !previousIds.has(node.slideId));
+        const cut = previous.find((node) => !nextIds.has(node.slideId));
         const at = joined ?? cut;
 
         if (at) {
@@ -118,7 +118,7 @@ export function RouteGraph({
     }
 
     const coordinatesChanged = nodes.some((node) => {
-      const origin = from.get(node.sceneId);
+      const origin = from.get(node.slideId);
 
       return !origin || origin.x !== node.x || origin.y !== node.y;
     });
@@ -136,7 +136,7 @@ export function RouteGraph({
 
       setDisplayNodes(
         nodes.map((node) => {
-          const origin = from.get(node.sceneId) ?? node;
+          const origin = from.get(node.slideId) ?? node;
 
           return {
             ...node,
@@ -214,14 +214,14 @@ export function RouteGraph({
   }
 
   const strokeWidth = Math.min(STROKE_SCREEN_PX / scale, STROKE_MAX_CANVAS_PX);
-  const displayNodesById = new Map(displayNodes.map((node) => [node.sceneId, node]));
+  const displayNodesById = new Map(displayNodes.map((node) => [node.slideId, node]));
   // Pairing follows the authoritative route order; only coordinates may lag
   // behind through the tween, so a stalled frame can never redraw old links.
   const edges = chainEdges({
-    nodes: nodes.map((node) => displayNodesById.get(node.sceneId) ?? node),
+    nodes: nodes.map((node) => displayNodesById.get(node.slideId) ?? node),
   });
-  const activeIndex = activeSceneId
-    ? nodes.findIndex((node) => node.sceneId === activeSceneId)
+  const activeIndex = activeSlideId
+    ? nodes.findIndex((node) => node.slideId === activeSlideId)
     : -1;
   const burstRadius = Math.min(BURST_RADIUS_SCREEN_PX / scale, 320);
   const burstDotRadius = Math.min(BURST_DOT_SCREEN_PX / scale, 18);
@@ -257,19 +257,19 @@ export function RouteGraph({
       ) : null}
       {edges.map((edge, index) => {
         const touchesDragged =
-          draggedSceneId !== undefined &&
-          (edge.fromSceneId === draggedSceneId || edge.toSceneId === draggedSceneId);
+          draggedSlideId !== undefined &&
+          (edge.fromSlideId === draggedSlideId || edge.toSlideId === draggedSlideId);
         const strain = touchesDragged ? Math.max(0, Math.min(1, tension)) : 0;
         const forming =
-          formingSceneId !== undefined &&
-          (edge.fromSceneId === formingSceneId || edge.toSceneId === formingSceneId);
+          formingSlideId !== undefined &&
+          (edge.fromSlideId === formingSlideId || edge.toSlideId === formingSlideId);
 
         return (
           <path
-            key={`${edge.fromSceneId}->${edge.toSceneId}`}
+            key={`${edge.fromSlideId}->${edge.toSlideId}`}
             className="route-graph-edge"
-            data-edge-from={edge.fromSceneId}
-            data-edge-to={edge.toSceneId}
+            data-edge-from={edge.fromSlideId}
+            data-edge-to={edge.toSlideId}
             data-edge-status={edgeStatus(index)}
             data-edge-forming={forming ? "true" : undefined}
             d={`M ${edge.x1 - bounds.x} ${edge.y1 - bounds.y} L ${edge.x2 - bounds.x} ${edge.y2 - bounds.y}`}

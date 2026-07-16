@@ -19,12 +19,12 @@ describe("searchNeedles", () => {
 
     vi.stubGlobal("CSS", { highlights });
     vi.stubGlobal("Highlight", TestHighlight);
-    document.body.innerHTML = '<article data-scene-id="scene-a">A visible program</article>';
+    document.body.innerHTML = '<article data-slide-id="slide-a">A visible program</article>';
 
-    syncSearchHighlights("scene-a", "program");
+    syncSearchHighlights("slide-a", "program");
     expect(highlights.has("shuttle-search-match")).toBe(true);
 
-    syncSearchHighlights("scene-a", "missing");
+    syncSearchHighlights("slide-a", "missing");
     expect(highlights.has("shuttle-search-match")).toBe(false);
   });
 

@@ -1,7 +1,7 @@
 import type { Point } from "./viewport";
 
 export type ChainNode = {
-  sceneId: string;
+  slideId: string;
   x: number;
   y: number;
   width: number;
@@ -9,8 +9,8 @@ export type ChainNode = {
 };
 
 export type ChainEdge = {
-  fromSceneId: string;
-  toSceneId: string;
+  fromSlideId: string;
+  toSlideId: string;
   x1: number;
   y1: number;
   x2: number;
@@ -79,8 +79,8 @@ export function chainEdges({ nodes }: { nodes: ChainNode[] }): ChainEdge[] {
     const overlapping = (dx === 0 && dy === 0) || fromFraction + toFraction >= 1;
 
     edges.push({
-      fromSceneId: from.sceneId,
-      toSceneId: to.sceneId,
+      fromSlideId: from.slideId,
+      toSlideId: to.slideId,
       x1: round(overlapping ? fromCenter.x : fromCenter.x + dx * fromFraction),
       y1: round(overlapping ? fromCenter.y : fromCenter.y + dy * fromFraction),
       x2: round(overlapping ? toCenter.x : toCenter.x - dx * toFraction),

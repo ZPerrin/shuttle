@@ -3,8 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RouteGraph } from "./RouteGraph";
 import type { ChainNode } from "./chainGeometry";
 
-function node(sceneId: string, x: number, y: number): ChainNode {
-  return { sceneId, x, y, width: 960, height: 540 };
+function node(slideId: string, x: number, y: number): ChainNode {
+  return { slideId, x, y, width: 960, height: 540 };
 }
 
 const chain = [node("a", 0, 0), node("b", 1200, 120), node("c", 2400, 0)];
@@ -21,7 +21,7 @@ describe("RouteGraph", () => {
   });
 
   it("draws a directed, statused edge per consecutive pair", () => {
-    render(<RouteGraph nodes={chain} activeSceneId="b" scale={1} />);
+    render(<RouteGraph nodes={chain} activeSlideId="b" scale={1} />);
 
     const ab = document.querySelector(edgeSelector("a", "b"));
     const bc = document.querySelector(edgeSelector("b", "c"));
@@ -35,7 +35,7 @@ describe("RouteGraph", () => {
   });
 
   it("strains the dragged card's edges as tension rises", () => {
-    render(<RouteGraph nodes={chain} scale={1} draggedSceneId="b" tension={0.5} />);
+    render(<RouteGraph nodes={chain} scale={1} draggedSlideId="b" tension={0.5} />);
 
     const strained = document.querySelector(edgeSelector("a", "b"));
 
@@ -47,7 +47,7 @@ describe("RouteGraph", () => {
       <RouteGraph
         nodes={chain}
         scale={1}
-        formingSceneId="b"
+        formingSlideId="b"
         ghostSlot={{ x: 1200, y: 120, width: 960, height: 540 }}
       />,
     );

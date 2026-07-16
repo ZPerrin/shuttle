@@ -10,5 +10,10 @@
     "outDir": "./node_modules/.tmp/tsconfig-node",
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo"
   },
-  "include": ["vite.config.ts", "src/build/exportConfig.ts", "src/build/deckLayoutDevPlugin.ts"]
+  "include": [
+    "vite.config.ts",
+    "src/build/exportConfig.ts",
+    "src/build/deckLayoutDevPlugin.ts",
+    "src/build/deckScopePlugin.ts"
+  ]
 }

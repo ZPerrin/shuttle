@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clampScale,
   DEFAULT_VIEWPORT,
-  focusCameraTarget,
+  focusViewportTarget,
   MAX_SCALE,
   MIN_SCALE,
   panViewport,
@@ -51,9 +51,9 @@ describe("viewport", () => {
     ).toEqual({ x: -400, y: -300, scale: 2 });
   });
 
-  it("focuses a camera target in the viewport center at its scale", () => {
+  it("focuses a viewport target in the viewport center at its scale", () => {
     expect(
-      focusCameraTarget(
+      focusViewportTarget(
         { id: "intro", x: 800, y: 400, scale: 0.8 },
         { width: 1200, height: 800 },
       ),

@@ -14,7 +14,7 @@ export type CanvasGrid = {
 
 /**
  * Screen-space grid that stays anchored to world coordinates: it pans and
- * zooms with the camera, and re-quantizes its world step in powers of two so
+ * zooms with the viewport, and re-quantizes its world step in powers of two so
  * cells stay readable at any zoom.
  */
 export function gridForViewport(viewport: ViewportState): CanvasGrid {

@@ -1,0 +1,589 @@
+/*
+ * Spectra — five ways the browser paints. Every rule is scoped to
+ * spectra-/sp- prefixed classes so nothing leaks into the app chrome or a
+ * neighboring deck. Each slide owns a deliberate palette; autonomous motion
+ * lives exclusively inside prefers-reduced-motion: no-preference, so the
+ * default stylesheet already IS the still frame.
+ */
+
+/* ====================================================================== */
+/* SHARED                                                                  */
+/* ====================================================================== */
+
+.spectra-slide {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+  background: #05060d;
+  color: #eef1f7;
+  font-family: var(--shuttle-type-mono-family, ui-monospace, SFMono-Regular, Menlo, monospace);
+  container-type: inline-size;
+}
+
+.sp-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Film grain: an inline feTurbulence tile, no external assets. */
+.sp-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.sp-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: radial-gradient(120% 96% at 50% 46%, transparent 52%, rgba(2, 2, 9, 0.55) 100%);
+}
+
+.sp-caption {
+  position: absolute;
+  bottom: clamp(0.9rem, 2.6cqw, 1.7rem);
+  left: clamp(1rem, 3cqw, 2.2rem);
+  z-index: 8;
+  display: flex;
+  gap: 0.9em;
+  align-items: baseline;
+  margin: 0;
+  color: rgba(233, 238, 248, 0.6);
+  font-size: clamp(0.55rem, 1.3cqw, 0.72rem);
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.sp-caption strong {
+  color: rgba(240, 244, 252, 0.88);
+  font-weight: 600;
+}
+
+.sp-caption-light {
+  color: rgba(233, 238, 248, 0.55);
+}
+
+/* ====================================================================== */
+/* 1 · AURORA — pure CSS gradients                                         */
+/* ====================================================================== */
+
+.spectra-aurora {
+  --sp-tilt-x: 0;
+  --sp-tilt-y: 0;
+  --sp-warm: 0;
+  background: linear-gradient(180deg, #010208 0%, #030b21 46%, #06182e 76%, #0a2438 100%);
+}
+
+.sp-aurora-field {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform: translate3d(calc(var(--sp-tilt-x) * 14px), calc(var(--sp-tilt-y) * 10px), 0);
+  filter: hue-rotate(calc(var(--sp-warm) * 1deg));
+  transition:
+    transform 900ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 900ms ease;
+  will-change: transform, filter;
+  pointer-events: none;
+}
+
+.sp-aurora-layer {
+  position: absolute;
+  inset: -20%;
+  mix-blend-mode: screen;
+}
+
+/* The main green veil, arcing across the upper sky. */
+.sp-aurora-veil {
+  background:
+    radial-gradient(46% 34% at 30% 32%, rgba(61, 255, 180, 0.52), transparent 72%),
+    radial-gradient(52% 30% at 66% 24%, rgba(24, 224, 199, 0.4), transparent 74%),
+    radial-gradient(30% 22% at 48% 40%, rgba(126, 255, 205, 0.22), transparent 78%);
+  filter: blur(42px) saturate(1.3);
+}
+
+/* A colder violet band sweeping overhead. */
+.sp-aurora-band {
+  background: conic-gradient(
+    from 232deg at 58% -6%,
+    transparent 0deg,
+    rgba(122, 92, 255, 0.26) 42deg,
+    rgba(56, 189, 214, 0.22) 84deg,
+    rgba(61, 255, 180, 0.14) 120deg,
+    transparent 168deg
+  );
+  filter: blur(30px) saturate(1.2);
+}
+
+/* Vertical light curtains: striped gradient, masked to the mid-sky. */
+.sp-aurora-curtain {
+  background: repeating-linear-gradient(
+    93deg,
+    transparent 0px,
+    transparent 20px,
+    rgba(126, 255, 205, 0.16) 27px,
+    rgba(97, 232, 225, 0.05) 33px,
+    transparent 41px,
+    transparent 60px
+  );
+  transform: skewX(-10deg);
+  filter: blur(11px);
+  -webkit-mask-image: linear-gradient(
+    180deg,
+    transparent 6%,
+    rgba(0, 0, 0, 0.9) 24%,
+    rgba(0, 0, 0, 0.5) 54%,
+    transparent 78%
+  );
+  mask-image: linear-gradient(
+    180deg,
+    transparent 6%,
+    rgba(0, 0, 0, 0.9) 24%,
+    rgba(0, 0, 0, 0.5) 54%,
+    transparent 78%
+  );
+}
+
+/* Warm horizon glow bleeding up from behind the ridge. */
+.sp-aurora-horizon {
+  background:
+    radial-gradient(64% 34% at 50% 102%, rgba(122, 92, 255, 0.5), transparent 72%),
+    radial-gradient(38% 22% at 32% 100%, rgba(255, 92, 168, 0.28), transparent 74%);
+  filter: blur(34px) saturate(1.15);
+}
+
+.sp-aurora-ridge {
+  position: absolute;
+  right: -2%;
+  bottom: -1px;
+  left: -2%;
+  z-index: 2;
+  height: 30%;
+  background: linear-gradient(180deg, #0a1526 0%, #02040a 36%, #010206 100%);
+  clip-path: polygon(
+    0 100%, 0 58%, 7% 64%, 14% 44%, 22% 60%, 30% 38%, 37% 56%, 46% 32%,
+    55% 54%, 63% 42%, 72% 62%, 80% 46%, 88% 66%, 94% 54%, 100% 62%, 100% 100%
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-aurora-veil {
+    animation: sp-aurora-veil 52s ease-in-out infinite alternate;
+  }
+
+  .sp-aurora-band {
+    animation: sp-aurora-band 64s ease-in-out infinite alternate;
+  }
+
+  .sp-aurora-curtain {
+    animation: sp-aurora-curtain 38s ease-in-out infinite alternate;
+  }
+
+  .sp-aurora-horizon {
+    animation: sp-aurora-horizon 46s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes sp-aurora-veil {
+  from {
+    transform: translate3d(-2.5%, -1%, 0) scale(1);
+  }
+
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.12);
+  }
+}
+
+@keyframes sp-aurora-band {
+  from {
+    transform: rotate(-3deg) scale(1.04);
+  }
+
+  to {
+    transform: rotate(4deg) scale(1.14);
+  }
+}
+
+@keyframes sp-aurora-curtain {
+  from {
+    transform: skewX(-10deg) translateX(-3.5%);
+    opacity: 0.75;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  to {
+    transform: skewX(-7deg) translateX(3.5%);
+    opacity: 0.8;
+  }
+}
+
+@keyframes sp-aurora-horizon {
+  from {
+    transform: translateY(0.5%) scale(1);
+    opacity: 0.85;
+  }
+
+  to {
+    transform: translateY(-1.5%) scale(1.08);
+    opacity: 1;
+  }
+}
+
+/* ====================================================================== */
+/* 2 · FLOW — canvas curl-noise field                                      */
+/* ====================================================================== */
+
+.spectra-flow {
+  background: #04070f;
+}
+
+/* ====================================================================== */
+/* 3 · ROSETTE — guilloché engraving on cream                              */
+/* ====================================================================== */
+
+.spectra-rosette {
+  --sp-ink: #23425f;
+  --sp-oxide: #a33b2e;
+  --sp-paper: #f4edda;
+
+  background:
+    radial-gradient(130% 100% at 50% -4%, #faf4e6 0%, var(--sp-paper) 52%, #e7dcc0 100%);
+  color: var(--sp-ink);
+}
+
+.sp-rosette-header {
+  position: absolute;
+  top: clamp(1rem, 3.4cqw, 2.2rem);
+  left: clamp(1.1rem, 3.6cqw, 2.4rem);
+  z-index: 4;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.sp-rosette-kicker {
+  color: var(--sp-oxide);
+  font-size: clamp(0.55rem, 1.3cqw, 0.72rem);
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+}
+
+.sp-rosette-header strong {
+  font-family: var(--shuttle-type-display-family, Georgia, "Times New Roman", serif);
+  font-size: clamp(1.2rem, 3.2cqw, 2.2rem);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.sp-rosette-field {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: clamp(2.6rem, 9cqw, 4.6rem);
+}
+
+.sp-rosette-plate {
+  position: relative;
+  height: min(72%, 46cqw);
+  aspect-ratio: 1;
+}
+
+/* A double plate-rule around the engraving, like a die-stamped border. */
+.sp-rosette-plate::before {
+  content: "";
+  position: absolute;
+  inset: -4.5%;
+  border: 1px solid rgba(35, 66, 95, 0.28);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px rgba(35, 66, 95, 0.05),
+    inset 0 0 54px rgba(35, 66, 95, 0.09);
+  pointer-events: none;
+}
+
+.sp-rosette-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.sp-rosette-spin {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+}
+
+.sp-rosette-plateno {
+  position: absolute;
+  bottom: -9%;
+  left: 0;
+  width: 100%;
+  color: rgba(35, 66, 95, 0.55);
+  font-size: clamp(0.52rem, 1.2cqw, 0.68rem);
+  letter-spacing: 0.3em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.sp-rosette-controls {
+  position: absolute;
+  bottom: clamp(0.9rem, 2.8cqw, 1.8rem);
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: clamp(0.7rem, 2cqw, 1.3rem);
+  align-items: center;
+  padding: 0.5rem clamp(0.7rem, 2cqw, 1.1rem);
+  border: 1px solid rgba(35, 66, 95, 0.3);
+  border-radius: 999px;
+  background: rgba(248, 242, 227, 0.82);
+  backdrop-filter: blur(6px);
+  transform: translateX(-50%);
+  font-size: clamp(0.56rem, 1.3cqw, 0.7rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sp-rosette-btn {
+  padding: 0.42rem 1rem;
+  border: 1px solid var(--sp-ink);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--sp-ink);
+  font: inherit;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
+}
+
+.sp-rosette-btn:hover {
+  background: var(--sp-ink);
+  color: var(--sp-paper);
+}
+
+.sp-rosette-slider {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: rgba(35, 66, 95, 0.78);
+}
+
+.sp-rosette-slider input[type="range"] {
+  width: clamp(64px, 11cqw, 130px);
+  accent-color: var(--sp-oxide);
+  cursor: pointer;
+}
+
+.spectra-rosette .sp-grain {
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-rosette-spin {
+    animation: sp-rosette-spin 300s linear infinite;
+  }
+}
+
+@keyframes sp-rosette-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ====================================================================== */
+/* 4 · PLASMA — WebGL fragment shader                                      */
+/* ====================================================================== */
+
+.spectra-plasma {
+  background: #140b22;
+}
+
+.spectra-plasma .sp-vignette {
+  background: radial-gradient(115% 92% at 50% 48%, transparent 56%, rgba(6, 2, 14, 0.5) 100%);
+}
+
+/* ====================================================================== */
+/* 5 · TYPE — CSS-only 3D glass                                            */
+/* ====================================================================== */
+
+.spectra-type {
+  --sp-px: 0;
+  --sp-py: 0;
+
+  perspective: 1100px;
+  background: #0b0716;
+}
+
+.sp-type-backdrop {
+  position: absolute;
+  inset: -12%;
+  z-index: 0;
+  background:
+    radial-gradient(52% 66% at 22% 78%, rgba(255, 122, 61, 0.44), transparent 68%),
+    radial-gradient(48% 60% at 80% 22%, rgba(64, 208, 255, 0.4), transparent 70%),
+    radial-gradient(60% 70% at 64% 82%, rgba(255, 61, 148, 0.3), transparent 72%),
+    conic-gradient(from 240deg at 50% 42%, #140b26, #2a1052, #12204a, #341047, #140b26);
+  filter: blur(26px) saturate(1.25);
+  pointer-events: none;
+}
+
+.sp-type-space {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(var(--sp-py) * -5deg)) rotateY(calc(var(--sp-px) * 7deg));
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.sp-type-headline {
+  max-width: 84%;
+  margin: 0;
+  background: linear-gradient(118deg, #fff 8%, #ffd9a0 36%, #9fdcff 70%, #f7c1ff 96%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  font-family: var(--shuttle-type-display-family, "Avenir Next", "Segoe UI", system-ui, sans-serif);
+  font-size: clamp(2rem, 7.4cqw, 4.6rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  text-align: center;
+  text-wrap: balance;
+  transform: translateZ(34px);
+  filter: drop-shadow(0 14px 44px rgba(120, 80, 255, 0.35));
+}
+
+.sp-type-pane {
+  position: absolute;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: clamp(10px, 2cqw, 20px);
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.15),
+    rgba(255, 255, 255, 0.03) 55%,
+    rgba(255, 255, 255, 0.1)
+  );
+  backdrop-filter: blur(13px) saturate(1.6);
+  -webkit-backdrop-filter: blur(13px) saturate(1.6);
+  box-shadow:
+    0 26px 60px rgba(4, 2, 14, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  pointer-events: none;
+}
+
+.sp-type-pane-a {
+  top: 11%;
+  left: 8%;
+  aspect-ratio: 3 / 4;
+  width: 23%;
+  transform: translateZ(-130px) rotateZ(-7deg) rotateY(10deg);
+}
+
+.sp-type-pane-b {
+  top: 7%;
+  right: 9%;
+  aspect-ratio: 3 / 4.2;
+  width: 16%;
+  transform: translateZ(-70px) rotateZ(6deg) rotateY(-8deg);
+}
+
+.sp-type-pane-c {
+  bottom: 11%;
+  left: 19%;
+  aspect-ratio: 1;
+  width: 13%;
+  transform: translateZ(-170px) rotateZ(11deg);
+}
+
+.sp-type-pane-d {
+  right: 13%;
+  bottom: 9%;
+  aspect-ratio: 4 / 3;
+  width: 20%;
+  transform: translateZ(88px) rotateZ(-5deg) rotateY(-6deg);
+}
+
+.sp-type-pane-e {
+  top: 15%;
+  left: 35%;
+  aspect-ratio: 1;
+  width: 9%;
+  transform: translateZ(140px) rotateZ(14deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sp-type-backdrop {
+    animation: sp-type-backdrop 40s ease-in-out infinite alternate;
+  }
+
+  .sp-type-pane {
+    animation: sp-type-float 9s ease-in-out infinite alternate;
+  }
+
+  .sp-type-pane-b {
+    animation-duration: 11s;
+    animation-delay: -3s;
+  }
+
+  .sp-type-pane-c {
+    animation-duration: 13s;
+    animation-delay: -6s;
+  }
+
+  .sp-type-pane-d {
+    animation-duration: 10s;
+    animation-delay: -2s;
+  }
+
+  .sp-type-pane-e {
+    animation-duration: 8s;
+    animation-delay: -5s;
+  }
+}
+
+/* Floats animate the independent `translate` property so each pane's 3D
+   transform stays untouched. */
+@keyframes sp-type-float {
+  from {
+    translate: 0 6px;
+  }
+
+  to {
+    translate: 0 -10px;
+  }
+}
+
+@keyframes sp-type-backdrop {
+  from {
+    filter: blur(26px) saturate(1.25) hue-rotate(0deg);
+  }
+
+  to {
+    filter: blur(26px) saturate(1.35) hue-rotate(28deg);
+  }
+}

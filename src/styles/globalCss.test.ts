@@ -20,36 +20,36 @@ describe("global canvas CSS", () => {
     expect(canvasPlaneBlock).not.toContain("transition: transform");
   });
 
-  it("sizes scene content panels from the slide, not the browser viewport", () => {
-    const sceneContentBlock = blockFor(".scene > .scene-content {");
+  it("sizes slide content panels from the slide, not the browser viewport", () => {
+    const slideContentBlock = blockFor(".slide > .slide-content {");
 
-    expect(sceneContentBlock).toContain("width: 100%;");
-    expect(sceneContentBlock).toContain("max-width: none;");
-    expect(sceneContentBlock).not.toContain("100vw");
+    expect(slideContentBlock).toContain("width: 100%;");
+    expect(slideContentBlock).toContain("max-width: none;");
+    expect(slideContentBlock).not.toContain("100vw");
   });
 
-  it("grounds the presentation stage with an entrance animation", () => {
-    const stageBlock = blockFor(".presentation-stage {");
+  it("grounds the presentation scene with an entrance animation", () => {
+    const sceneBlock = blockFor(".presentation-scene {");
 
-    expect(stageBlock).toContain("animation: stage-enter");
-    expect(css).toContain("@keyframes stage-enter");
+    expect(sceneBlock).toContain("animation: scene-enter");
+    expect(css).toContain("@keyframes scene-enter");
   });
 
-  it("hides buried stacked scenes' content so the stack reads as card edges", () => {
+  it("hides buried stacked slides' content so the stack reads as card edges", () => {
     const buriedBlock = blockFor(
-      ".scene-node-deck-stack:not(.scene-node-stack-lead) .scene > * {",
+      ".slide-node-deck-stack:not(.slide-node-stack-lead) .slide > * {",
     );
 
     expect(buriedBlock).toContain("opacity: 0;");
     const buriedNodeBlock = blockFor(
-      ".scene-node-deck-stack:not(.scene-node-stack-lead) {",
+      ".slide-node-deck-stack:not(.slide-node-stack-lead) {",
     );
 
     expect(buriedNodeBlock).toContain("visibility: hidden;");
     expect(buriedNodeBlock).toContain("pointer-events: none;");
-    expect(css).toContain(".scene-node-deck-stack .scene::before,");
-    expect(css).toContain(".scene-node-deck-stack .scene::after");
-    expect(blockFor(".scene-node-deck-stack .scene {")).toContain("isolation: isolate;");
+    expect(css).toContain(".slide-node-deck-stack .slide::before,");
+    expect(css).toContain(".slide-node-deck-stack .slide::after");
+    expect(blockFor(".slide-node-deck-stack .slide {")).toContain("isolation: isolate;");
   });
 
   it("keeps the route graph pointer-transparent", () => {
@@ -67,31 +67,31 @@ describe("global canvas CSS", () => {
   });
 
   it("marks orphaned cards with a dashed shell", () => {
-    const orphanBlock = blockFor(".scene-node-orphan .scene {");
+    const orphanBlock = blockFor(".slide-node-orphan .slide {");
 
     expect(orphanBlock).toContain("border-style: dashed;");
   });
 
   it("lets the dragged card track the pointer without easing", () => {
-    const draggingBlock = blockFor(".scene-node-dragging {");
+    const draggingBlock = blockFor(".slide-node-dragging {");
 
     expect(draggingBlock).toContain("transition: none;");
     expect(draggingBlock).toContain("z-index:");
   });
 
 
-  it("keeps scene panel styles anchored to the root scene shell", () => {
-    expect(css).toContain(".scene > .scene-content {");
-    expect(css).not.toContain(".scene-content,\n.scene-media {");
-    expect(css).not.toContain(".scene-content,\n.scene-accent,\n.scene-media {");
+  it("keeps slide panel styles anchored to the root slide shell", () => {
+    expect(css).toContain(".slide > .slide-content {");
+    expect(css).not.toContain(".slide-content,\n.slide-media {");
+    expect(css).not.toContain(".slide-content,\n.slide-accent,\n.slide-media {");
   });
 
-  it("carries no scene-kind styles after the prune", () => {
+  it("carries no slide-kind styles after the prune", () => {
     for (const stale of [
-      ".scene-media",
-      ".scene-data",
-      ".scene-custom",
-      ".scene-annotation",
+      ".slide-media",
+      ".slide-data",
+      ".slide-custom",
+      ".slide-annotation",
       ".data-viz",
       ".annotation-",
       ".video-embed",
