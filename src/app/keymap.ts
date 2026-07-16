@@ -63,9 +63,6 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "s":
     case "S":
       return "deck.stack.toggle";
-    case "j":
-    case "J":
-      return "palette.jump";
     case "o":
     case "O":
       return "palette.search";

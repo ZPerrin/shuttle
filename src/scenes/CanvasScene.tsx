@@ -15,7 +15,6 @@ import {
   type SearchItem,
 } from "../app/SearchPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
-import { JumpPalette } from "../app/JumpPalette";
 import { AppChrome } from "../app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import type { CommandId } from "../app/commands";
@@ -72,7 +71,7 @@ import {
   routeSlotsForSlides,
 } from "../canvas/slideRoute";
 
-type PaletteKind = "command" | "search" | "jump";
+type PaletteKind = "command" | "search";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
@@ -1161,32 +1160,6 @@ export function CanvasScene({
     ],
   );
 
-  const jumpToTarget = useCallback(
-    (target: string) => {
-      const trimmedTarget = target.trim();
-
-      if (!trimmedTarget) {
-        return;
-      }
-
-      const address =
-        trimmedTarget.startsWith("?") || trimmedTarget.includes("=")
-          ? parseCanvasAddress(trimmedTarget)
-          : parseCanvasAddress(`slide=${trimmedTarget}`);
-
-      if (address.frameId) {
-        focusFrameById(address.frameId, address.scale);
-      } else if (framesById.has(trimmedTarget)) {
-        focusFrameById(trimmedTarget, address.scale);
-      } else if (address.slideId) {
-        focusSlideById(address.slideId, address.scale);
-      }
-
-      setActivePalette(null);
-    },
-    [focusFrameById, focusSlideById, framesById],
-  );
-
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
       const isOrphanFrameFocused = Boolean(
@@ -1302,9 +1275,6 @@ export function CanvasScene({
         }
         case "deck.stack.toggle":
           toggleDeckStack();
-          return;
-        case "palette.jump":
-          setActivePalette("jump");
           return;
         case "palette.dismiss":
           // Peel one layer per press: the open palette, then the presentation scene.
@@ -1562,11 +1532,6 @@ export function CanvasScene({
         onPreview={previewSearchSlide}
         onAccept={() => setActivePalette(null)}
         onQueryChange={updateSearchQuery}
-      />
-      <JumpPalette
-        isOpen={activePalette === "jump"}
-        onJump={jumpToTarget}
-        onDismiss={() => setActivePalette(null)}
       />
       <PresentationScene slide={presentedSlide} />
     </main>

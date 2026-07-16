@@ -13,7 +13,6 @@ export type CommandId =
   | "route.move.later"
   | "route.remove.current"
   | "deck.stack.toggle"
-  | "palette.jump"
   | "palette.dismiss"
   | "slide.focus.next"
   | "slide.focus.previous";
@@ -39,7 +38,6 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "route.move.later", label: "Move route stop later", shortcut: "]" },
   { id: "route.remove.current", label: "Remove stop from route", shortcut: "—" },
   { id: "deck.stack.toggle", label: "Stack/unstack deck", shortcut: "S" },
-  { id: "palette.jump", label: "Jump", shortcut: "J" },
   { id: "palette.dismiss", label: "Dismiss palette", shortcut: "Esc" },
   { id: "slide.focus.next", label: "Focus next slide", shortcut: "Right" },
   { id: "slide.focus.previous", label: "Focus previous slide", shortcut: "Left" },

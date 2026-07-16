@@ -31,7 +31,6 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "j" }))).toBe("palette.jump");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("palette.dismiss");
   });
 
