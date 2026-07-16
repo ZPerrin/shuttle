@@ -1,4 +1,4 @@
-import { applyDeckLayout } from "../app/deckLayout";
+import { applyDeckLayout } from "../persistence/layoutSidecar";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
 const FALLBACK_DECK_ID = "deep-time";

@@ -1,5 +1,5 @@
 import type { SlideDefinition } from "../slides/types";
-import type { DeckLayoutMode } from "../app/canvasUtils";
+import type { DeckLayoutMode } from "../canvas/deckLayout";
 import { DomSlideRenderer } from "./DomSlideRenderer";
 
 type SlideRendererProps = {

@@ -1,4 +1,4 @@
-import type { DeckLayoutSidecar } from "../app/deckLayout";
+import type { DeckLayoutSidecar } from "./layoutSidecar";
 
 export type WriteBackStatus = "off" | "on" | "error";
 

@@ -26,7 +26,7 @@ import {
   persistDeckLayout,
   subscribeWriteBackStatus,
 } from "../persistence/deckWriteBack";
-import { serializeDeckLayout } from "../app/deckLayout";
+import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
 import { focusViewportTarget, type Point } from "../canvas/viewport";
@@ -41,32 +41,36 @@ import { CANVAS_SCENE_ID } from "../decks/canvasScene";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
-  appendFrameToRoute,
+  parseCanvasAddress,
+  type CanvasAddress,
+  type CanvasViewMode,
+} from "../app/canvasAddress";
+import {
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
   createSlideAtAttention,
-  framesForDeck,
-  framesForSlides,
-  insertFrameInRoute,
   layoutSlidesForDeckMode,
-  moveFrameInRoute,
-  parseCanvasAddress,
-  removeFrameFromRoute,
-  replaceFrameGroupInRoute,
-  reseatSlidesForOrder,
-  routeIndexAfterRemoval,
-  routeSlotsForSlides,
+  type DeckLayoutMode,
+} from "../canvas/deckLayout";
+import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
+import {
   slideAtScreenPoint,
   viewportForSlideAtScale,
   viewportPreservingSlidePosition,
   viewportTargetForSlideFrame,
   viewportTargetForSlides,
   viewportTargetsForEachSlide,
-  type CanvasAddress,
-  type CanvasViewMode,
-  type ViewportFrame,
-  type DeckLayoutMode,
-} from "../app/canvasUtils";
+} from "../canvas/projection";
+import {
+  appendFrameToRoute,
+  insertFrameInRoute,
+  moveFrameInRoute,
+  removeFrameFromRoute,
+  replaceFrameGroupInRoute,
+  reseatSlidesForOrder,
+  routeIndexAfterRemoval,
+  routeSlotsForSlides,
+} from "../canvas/slideRoute";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;

@@ -1,6 +1,6 @@
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
-import type { ViewportFrame } from "./canvasUtils";
+import type { ViewportFrame } from "../canvas/frames";
 
 export const DECK_LAYOUT_VERSION = 1;
 

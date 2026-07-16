@@ -1,5 +1,5 @@
 import type { ViewportState } from "../canvas/viewport";
-import type { DeckLayoutMode } from "../app/canvasUtils";
+import type { DeckLayoutMode } from "../canvas/deckLayout";
 
 type AppChromeProps = {
   isVisible: boolean;

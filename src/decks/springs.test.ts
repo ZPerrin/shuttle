@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import springs from "../../decks/springs";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../app/canvasUtils";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../canvas/deckLayout";
 
 const EXPECTED_IDS = [
   "springs-title",

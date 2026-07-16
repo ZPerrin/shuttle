@@ -7,14 +7,14 @@ import type {
 import type { Point, ViewportState } from "./viewport";
 import type { SlideDefinition } from "../slides/types";
 import type { ViewportActions } from "./useViewportController";
+import type { DeckLayoutMode } from "./deckLayout";
+import type { ViewportFrame } from "./frames";
 import {
   previewDeckOrder,
   reseatSlidesForOrder,
   routeSlotsForSlides,
-  type ViewportFrame,
-  type DeckLayoutMode,
   type RouteSlot,
-} from "../app/canvasUtils";
+} from "./slideRoute";
 import {
   CHAIN_TETHER_RADIUS,
   chainInsertionIndex,
