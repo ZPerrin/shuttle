@@ -8,9 +8,9 @@ describe("commands", () => {
       "zoom.out",
       "canvas.reset",
       "canvas.overview",
-      "search.toggle",
+      "palette.search",
       "chrome.toggle",
-      "palette.toggle",
+      "palette.command",
       "slide.create",
       "slide.frame.current",
       "route.append.current",
@@ -18,8 +18,8 @@ describe("commands", () => {
       "route.move.later",
       "route.remove.current",
       "deck.stack.toggle",
-      "jump.summon",
-      "summon.dismiss",
+      "palette.jump",
+      "palette.dismiss",
       "slide.focus.next",
       "slide.focus.previous",
     ]);
@@ -31,9 +31,9 @@ describe("commands", () => {
       { id: "zoom.out", label: "Zoom out", shortcut: "-" },
       { id: "canvas.reset", label: "Reset canvas", shortcut: "0" },
       { id: "canvas.overview", label: "Fit canvas scene" },
-      { id: "search.toggle", label: "Search slides", shortcut: "O" },
+      { id: "palette.search", label: "Search slides", shortcut: "O" },
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\" },
-      { id: "palette.toggle", label: "Command palette", shortcut: "C" },
+      { id: "palette.command", label: "Command palette", shortcut: "C" },
       { id: "slide.create", label: "Create slide", shortcut: "N" },
       { id: "slide.frame.current", label: "Toggle presentation scene", shortcut: "F" },
       { id: "route.append.current", label: "Add frame to route", shortcut: "R" },
@@ -41,16 +41,16 @@ describe("commands", () => {
       { id: "route.move.later", label: "Move route stop later", shortcut: "]" },
       { id: "route.remove.current", label: "Remove stop from route", shortcut: "—" },
       { id: "deck.stack.toggle", label: "Stack/unstack deck", shortcut: "S" },
-      { id: "jump.summon", label: "Jump", shortcut: "J" },
-      { id: "summon.dismiss", label: "Dismiss overlay", shortcut: "Esc" },
+      { id: "palette.jump", label: "Jump", shortcut: "J" },
+      { id: "palette.dismiss", label: "Dismiss palette", shortcut: "Esc" },
       { id: "slide.focus.next", label: "Focus next slide", shortcut: "Right" },
       { id: "slide.focus.previous", label: "Focus previous slide", shortcut: "Left" },
     ]);
   });
 
   it("returns a command by id when it exists", () => {
-    expect(getCommandById("palette.toggle")).toEqual({
-      id: "palette.toggle",
+    expect(getCommandById("palette.command")).toEqual({
+      id: "palette.command",
       label: "Command palette",
       shortcut: "C",
     });

@@ -11,11 +11,11 @@ import { CommandPalette } from "../app/CommandPalette";
 import {
   extractSearchableText,
   filterGlobalSlides,
-  Search,
+  SearchPalette,
   type SearchItem,
-} from "../app/Search";
+} from "../app/SearchPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
-import { SummonSurface, type SummonKind } from "../app/SummonSurface";
+import { JumpPalette } from "../app/JumpPalette";
 import { AppChrome } from "../app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import type { CommandId } from "../app/commands";
@@ -71,6 +71,8 @@ import {
   routeIndexAfterRemoval,
   routeSlotsForSlides,
 } from "../canvas/slideRoute";
+
+type PaletteKind = "command" | "search" | "jump";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
@@ -175,11 +177,11 @@ export function CanvasScene({
       .map((frame) => frame.id);
   });
   const [isChromeVisible, setChromeVisible] = useState(true);
-  const [isPaletteOpen, setPaletteOpen] = useState(false);
-  const [isSearchOpen, setSearchOpen] = useState(false);
+  const [activePalette, setActivePalette] = useState<PaletteKind | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [summon, setSummon] = useState<SummonKind | null>(null);
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
+  const isCommandPaletteOpen = activePalette === "command";
+  const isSearchOpen = activePalette === "search";
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   const [subject, setSubject] = useState<CanvasSubject>(() => {
     const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
@@ -728,7 +730,6 @@ export function CanvasScene({
       frameId: undefined,
     });
     setDeckLayoutMode("free");
-    setSummon(null);
     actions.focus(viewportTarget, viewportSize());
   }, [actions, patchSubject, viewport]);
 
@@ -1181,7 +1182,7 @@ export function CanvasScene({
         focusSlideById(address.slideId, address.scale);
       }
 
-      setSummon(null);
+      setActivePalette(null);
     },
     [focusFrameById, focusSlideById, framesById],
   );
@@ -1248,24 +1249,21 @@ export function CanvasScene({
         case "chrome.toggle":
           setChromeVisible((current) => !current);
           return;
-        case "palette.toggle":
-          setSearchOpen(false);
-          setPaletteOpen((current) => !current);
+        case "palette.command":
+          setActivePalette((current) => (current === "command" ? null : "command"));
           return;
-        case "search.toggle":
-          if (isSearchOpen) {
-            setSearchOpen(false);
+        case "palette.search":
+          if (activePalette === "search") {
+            setActivePalette(null);
             return;
           }
 
           previousOverviewScaleRef.current = viewport.scale;
-          setSearchOpen(true);
-          setPaletteOpen(false);
-          setSummon(null);
+          setActivePalette("search");
           patchSubject({ presentedSlideId: null });
           return;
         case "slide.create":
-          setSearchOpen(false);
+          setActivePalette(null);
           createSlide();
           return;
         case "slide.frame.current":
@@ -1305,22 +1303,13 @@ export function CanvasScene({
         case "deck.stack.toggle":
           toggleDeckStack();
           return;
-        case "jump.summon":
-          setSearchOpen(false);
-          setSummon("jump");
+        case "palette.jump":
+          setActivePalette("jump");
           return;
-        case "summon.dismiss":
-          // Peel overlays one layer per press: summon, then palette, then presentation scene.
-          if (summon) {
-            setSummon(null);
-            return;
-          }
-          if (isSearchOpen) {
-            setSearchOpen(false);
-            return;
-          }
-          if (isPaletteOpen) {
-            setPaletteOpen(false);
+        case "palette.dismiss":
+          // Peel one layer per press: the open palette, then the presentation scene.
+          if (activePalette) {
+            setActivePalette(null);
             return;
           }
           patchSubject({ presentedSlideId: null });
@@ -1341,14 +1330,12 @@ export function CanvasScene({
       appendCurrentFrameToRoute,
       focusRouteFrameByIndex,
       initialFrames,
-      isSearchOpen,
-      isPaletteOpen,
+      activePalette,
       moveRouteStop,
       patchSubject,
       removeRouteStop,
       routeFrameIds,
       slides,
-      summon,
       toggleDeckStack,
       toggleFrameFocus,
       viewport.scale,
@@ -1377,7 +1364,7 @@ export function CanvasScene({
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
       dispatchCommand(commandId);
-      setPaletteOpen(false);
+      setActivePalette((current) => (current === "command" ? null : current));
     },
     [dispatchCommand],
   );
@@ -1549,10 +1536,9 @@ export function CanvasScene({
       />
       <AppChrome
         isVisible={isChromeVisible}
-        isCommandIndexOpen={isPaletteOpen}
-        onCommandIndexToggle={() => {
-          setSearchOpen(false);
-          setPaletteOpen((current) => !current);
+        isCommandPaletteOpen={isCommandPaletteOpen}
+        onCommandPaletteToggle={() => {
+          setActivePalette((current) => (current === "command" ? null : "command"));
         }}
         presentationId={activeDeck.id}
         activeDeckId={contextualDeckId}
@@ -1568,19 +1554,19 @@ export function CanvasScene({
         viewport={viewport}
         persistStatus={persistStatus}
       />
-      <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
-      <Search
+      <CommandPalette isOpen={isCommandPaletteOpen} onCommand={handlePaletteCommand} />
+      <SearchPalette
         isOpen={isSearchOpen}
         slides={searchSlides}
         activeSlideId={activeSlideId}
         onPreview={previewSearchSlide}
-        onAccept={() => setSearchOpen(false)}
+        onAccept={() => setActivePalette(null)}
         onQueryChange={updateSearchQuery}
       />
-      <SummonSurface
-        summon={summon}
+      <JumpPalette
+        isOpen={activePalette === "jump"}
         onJump={jumpToTarget}
-        onDismiss={() => setSummon(null)}
+        onDismiss={() => setActivePalette(null)}
       />
       <PresentationScene slide={presentedSlide} />
     </main>

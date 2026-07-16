@@ -32,7 +32,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Layout Commit | `commitLayout` | the one write path for the layout trio: slides move, per-slide targets and frame targets recompute in the same commit |
 | Subject | `CanvasSubject`, `patchSubject` | what has focus on the canvas and in what mode: slide, source deck, frame, route index, presented slide, hovered deck — patched atomically, never by setter barrage |
 | Canvas Address | `CanvasAddress` (parsed), `CanvasSceneAddress` (the scene's outward report) | URL-addressable orientation: slide/frame, layout, view (`view=presentation` marks the presentation scene), viewport x/y/scale; App owns the URL round-trip — parsed at boot only, so browser checks renavigate rather than pushState |
-| Summon | `SummonSurface` | a temporary UI surface opened by hotkey or command |
+| Palette | `CommandPalette`, `SearchPalette`, `JumpPalette`; `PaletteKind` | a transient surface summoned by hotkey or command, dismissed by Esc; one palette open at a time — command, search, and jump flavors ("summon" survives as the verb) |
 | Pilot Action | commands (`CommandId`) | a named action any human, agent, or script performs via visible UI |
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
 | Cargo | `assetsInlineLimit`, `decks/payload/assets/` | binary assets (images, audio) a deck imports like modules; deck builds fold them into the artifact as data URIs |
@@ -47,7 +47,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Reorder Deck | drag / `[` `]` | seat a slide between two others; slide route, slides, and graph move together |
 | Break a Slide Loose | drag past tether | edges snap; the chain closes ranks behind it |
 | Splice a Slide In | drop orphan near chain | forming edges preview the splice through the drop point |
-| Remove Route Stop | palette | edges cut; the slide reads as an orphan |
+| Remove Route Stop | command palette | edges cut; the slide reads as an orphan |
 | Stack/Unstack Deck | `S` | toggle stack vs. row, preserving active slide and zoom |
 | Jump | `J` | orient to a slide, frame, or canvas address |
 

@@ -1,9 +1,7 @@
 import type { FormEvent } from "react";
 
-export type SummonKind = "jump";
-
-type SummonSurfaceProps = {
-  summon: SummonKind | null;
+type JumpPaletteProps = {
+  isOpen: boolean;
   onJump: (target: string) => void;
   onDismiss: () => void;
 };
@@ -14,8 +12,8 @@ function readFormValue(form: HTMLFormElement, name: string): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
-export function SummonSurface({ summon, onJump, onDismiss }: SummonSurfaceProps) {
-  if (!summon) {
+export function JumpPalette({ isOpen, onJump, onDismiss }: JumpPaletteProps) {
+  if (!isOpen) {
     return null;
   }
 
@@ -26,26 +24,25 @@ export function SummonSurface({ summon, onJump, onDismiss }: SummonSurfaceProps)
 
   return (
     <section
-      className="summon-surface"
+      className="jump-palette"
       role="dialog"
       aria-label="Jump"
-      data-testid="summon-surface"
-      data-summon={summon}
+      data-testid="jump-palette"
     >
-      <div className="summon-heading">
+      <div className="jump-palette-heading">
         <strong>Jump</strong>
-        <button type="button" className="summon-dismiss" onClick={onDismiss}>
-          Dismiss summon
+        <button type="button" className="jump-palette-dismiss" onClick={onDismiss}>
+          Dismiss palette
         </button>
       </div>
 
-      <form className="summon-form" onSubmit={handleSubmit}>
-        <label className="summon-field">
+      <form className="jump-palette-form" onSubmit={handleSubmit}>
+        <label className="jump-palette-field">
           <span>Canvas address or slide</span>
           <input name="target" autoFocus placeholder="?slide=origin" data-testid="jump-target-input" />
         </label>
 
-        <button type="submit" className="summon-submit">
+        <button type="submit" className="jump-palette-submit">
           Jump
         </button>
       </form>
