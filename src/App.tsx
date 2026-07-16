@@ -341,8 +341,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   });
   const [isChromeVisible, setChromeVisible] = useState(true);
   const [isPaletteOpen, setPaletteOpen] = useState(false);
-  const [isGlobalSearchOpen, setGlobalSearchOpen] = useState(false);
-  const [globalSearchQuery, setGlobalSearchQuery] = useState("");
+  const [isSearchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
   const [summon, setSummon] = useState<SummonKind | null>(null);
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const [activeSlideId, setActiveSlideId] = useState(initialFrames[0]?.slideId ?? activeDeck.slides[0].id);
@@ -468,15 +468,15 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, [slides, presentedSlideId]);
 
   useEffect(() => {
-    if (!isGlobalSearchOpen) {
+    if (!isSearchOpen) {
       clearSearchHighlights();
       return;
     }
 
-    syncSearchHighlights(activeSlideId, globalSearchQuery);
+    syncSearchHighlights(activeSlideId, searchQuery);
 
     return clearSearchHighlights;
-  }, [activeSlideId, globalSearchQuery, isGlobalSearchOpen, slides]);
+  }, [activeSlideId, searchQuery, isSearchOpen, slides]);
   const contextualDeckId = hoveredDeckId ?? activeSourceDeckId;
   const contextualDeck = useMemo(
     () => registeredDecks.find((deck) => deck.id === contextualDeckId),
@@ -495,7 +495,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       ? "unstacked"
       : "stack"
     : deckLayoutMode;
-  const globalSearchSlides = useMemo<SearchItem[]>(() => {
+  const searchSlides = useMemo<SearchItem[]>(() => {
     const sourceDecks = activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck];
 
     return slides.map((slide) => {
@@ -517,12 +517,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       };
     });
   }, [activeDeck, registeredDecks, slides]);
-  const globalSearchHasMatches = useMemo(
-    () => filterGlobalSlides(globalSearchSlides, globalSearchQuery).length > 0,
-    [globalSearchQuery, globalSearchSlides],
+  const searchHasMatches = useMemo(
+    () => filterGlobalSlides(searchSlides, searchQuery).length > 0,
+    [searchQuery, searchSlides],
   );
   const canvasActiveSlideId =
-    isGlobalSearchOpen && globalSearchQuery.trim() && !globalSearchHasMatches
+    isSearchOpen && searchQuery.trim() && !searchHasMatches
       ? undefined
       : activeSlideId;
 
@@ -539,7 +539,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     [activeDeck.id, deckLayoutMode, expandedDeckId, slides],
   );
 
-  const previewGlobalSearchSlide = useCallback(
+  const previewSearchSlide = useCallback(
     (slideId: string) => {
       const slide = slides.find((candidate) => candidate.id === slideId);
 
@@ -613,11 +613,11 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
     ],
   );
 
-  const updateGlobalSearchQuery = useCallback((query: string) => {
+  const updateSearchQuery = useCallback((query: string) => {
     // Clear synchronously so a zero-result edit cannot leave the previous
     // browser highlight painted until another slide preview occurs.
     clearSearchHighlights();
-    setGlobalSearchQuery(query);
+    setSearchQuery(query);
   }, []);
 
   /**
@@ -1400,23 +1400,23 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           setChromeVisible((current) => !current);
           return;
         case "palette.toggle":
-          setGlobalSearchOpen(false);
+          setSearchOpen(false);
           setPaletteOpen((current) => !current);
           return;
         case "search.toggle":
-          if (isGlobalSearchOpen) {
-            setGlobalSearchOpen(false);
+          if (isSearchOpen) {
+            setSearchOpen(false);
             return;
           }
 
           previousOverviewScaleRef.current = viewport.scale;
-          setGlobalSearchOpen(true);
+          setSearchOpen(true);
           setPaletteOpen(false);
           setSummon(null);
           setPresentedSlideId(null);
           return;
         case "slide.create":
-          setGlobalSearchOpen(false);
+          setSearchOpen(false);
           createSlide();
           return;
         case "slide.frame.current":
@@ -1457,7 +1457,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
           toggleDeckStack();
           return;
         case "jump.summon":
-          setGlobalSearchOpen(false);
+          setSearchOpen(false);
           setSummon("jump");
           return;
         case "summon.dismiss":
@@ -1466,8 +1466,8 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
             setSummon(null);
             return;
           }
-          if (isGlobalSearchOpen) {
-            setGlobalSearchOpen(false);
+          if (isSearchOpen) {
+            setSearchOpen(false);
             return;
           }
           if (isPaletteOpen) {
@@ -1492,7 +1492,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       appendCurrentFrameToRoute,
       focusRouteFrameByIndex,
       initialFrames,
-      isGlobalSearchOpen,
+      isSearchOpen,
       isPaletteOpen,
       moveRouteStop,
       removeRouteStop,
@@ -1726,7 +1726,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         isVisible={isChromeVisible}
         isCommandIndexOpen={isPaletteOpen}
         onCommandIndexToggle={() => {
-          setGlobalSearchOpen(false);
+          setSearchOpen(false);
           setPaletteOpen((current) => !current);
         }}
         presentationId={activeDeck.id}
@@ -1745,12 +1745,12 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       />
       <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
       <Search
-        isOpen={isGlobalSearchOpen}
-        slides={globalSearchSlides}
+        isOpen={isSearchOpen}
+        slides={searchSlides}
         activeSlideId={activeSlideId}
-        onPreview={previewGlobalSearchSlide}
-        onAccept={() => setGlobalSearchOpen(false)}
-        onQueryChange={updateGlobalSearchQuery}
+        onPreview={previewSearchSlide}
+        onAccept={() => setSearchOpen(false)}
+        onQueryChange={updateSearchQuery}
       />
       <SummonSurface
         summon={summon}

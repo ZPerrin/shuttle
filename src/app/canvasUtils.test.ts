@@ -363,7 +363,7 @@ describe("route order operations", () => {
   });
 });
 
-describe("slot model", () => {
+describe("slot geometry", () => {
   function slotSlide(id: string, x: number, y: number): SlideDefinition {
     return { id, x, y, width: 960, height: 540 };
   }
