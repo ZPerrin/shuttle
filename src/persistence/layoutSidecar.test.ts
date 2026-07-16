@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Deck } from "../decks/types";
-import type { ViewportFrame } from "./canvasUtils";
-import { applyDeckLayout, DECK_LAYOUT_VERSION, serializeDeckLayout } from "./deckLayout";
+import type { ViewportFrame } from "../canvas/frames";
+import { applyDeckLayout, DECK_LAYOUT_VERSION, serializeDeckLayout } from "./layoutSidecar";
 
 function makeDeck(id: string, slideIds: string[]): Deck {
   return {

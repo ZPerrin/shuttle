@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import instrument from "../../decks/instrument";
-import { CANVAS_SLIDE_SIZE } from "../app/canvasUtils";
+import { CANVAS_SLIDE_SIZE } from "../canvas/deckLayout";
 
 const EXPECTED_IDS = ["instrument-tempo", "instrument-voice", "instrument-life"];
 

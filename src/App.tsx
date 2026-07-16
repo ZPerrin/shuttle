@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { parseCanvasAddress } from "./app/canvasUtils";
+import { parseCanvasAddress } from "./app/canvasAddress";
 import { composeCanvasScene } from "./decks/canvasScene";
 import {
   DEFAULT_DECK_ID,

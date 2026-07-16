@@ -20,10 +20,10 @@ describe("keymap", () => {
 
   it("maps chrome and palette toggles", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "\\" }))).toBe("chrome.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "c" }))).toBe("palette.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "C" }))).toBe("palette.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true }))).toBe("palette.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "K", ctrlKey: true }))).toBe("palette.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "c" }))).toBe("palette.command");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "C" }))).toBe("palette.command");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true }))).toBe("palette.command");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "K", ctrlKey: true }))).toBe("palette.command");
   });
 
   it("maps canvas-native pilot action keys", () => {
@@ -31,8 +31,7 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "j" }))).toBe("jump.summon");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("summon.dismiss");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("palette.dismiss");
   });
 
   it("maps slide focus navigation keys", () => {
@@ -41,8 +40,8 @@ describe("keymap", () => {
   });
 
   it("maps the global slide-search key", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("search.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("search.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("palette.search");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("palette.search");
   });
 
   it("maps the bracket keys to route reordering", () => {
@@ -61,11 +60,11 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "n", target: input }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "f", target: textarea }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape", target: input }))).toBe(
-      "summon.dismiss",
+      "palette.dismiss",
     );
     expect(
       commandForKeyboardEvent(keyboardEvent({ key: "k", metaKey: true, target: input })),
-    ).toBe("palette.toggle");
+    ).toBe("palette.command");
   });
 
   it("leaves browser shortcuts alone when a modifier is held", () => {

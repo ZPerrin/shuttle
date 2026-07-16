@@ -168,7 +168,7 @@ describe("App canvas-native controls", () => {
     );
   });
 
-  it("creates, presents, restores, and jumps through visible controls", () => {
+  it("creates, presents, restores, and searches back through visible controls", () => {
     render(<App deck={fixtureDeck} />);
 
     const readout = screen.getByTestId("canvas-state-readout");
@@ -195,11 +195,15 @@ describe("App canvas-native controls", () => {
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("0.9");
 
-    fireEvent.keyDown(window, { key: "j" });
-    fireEvent.change(screen.getByLabelText("Canvas address or slide"), {
+    fireEvent.keyDown(window, { key: "o" });
+    fireEvent.change(screen.getByLabelText("Search global slides"), {
       target: { value: "origin" },
     });
-    fireEvent.click(within(screen.getByRole("dialog", { name: "Jump" })).getByRole("button", { name: "Jump" }));
+    fireEvent.click(
+      within(screen.getByRole("dialog", { name: "Global slide search" })).getByRole("option", {
+        name: /origin/i,
+      }),
+    );
 
     expect(readout).toHaveTextContent("origin");
   });

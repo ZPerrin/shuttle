@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { SlideDefinition } from "../../src/slides/types";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/app/canvasUtils";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/canvas/deckLayout";
 import { AuroraSlide } from "./slides/AuroraSlide";
 import { FlowSlide } from "./slides/FlowSlide";
 import { PlasmaSlide } from "./slides/PlasmaSlide";

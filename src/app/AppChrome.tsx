@@ -1,10 +1,10 @@
 import type { ViewportState } from "../canvas/viewport";
-import type { DeckLayoutMode } from "../app/canvasUtils";
+import type { DeckLayoutMode } from "../canvas/deckLayout";
 
 type AppChromeProps = {
   isVisible: boolean;
-  isCommandIndexOpen?: boolean;
-  onCommandIndexToggle?: () => void;
+  isCommandPaletteOpen?: boolean;
+  onCommandPaletteToggle?: () => void;
   presentationId: string;
   activeDeckId?: string;
   activeDeckTitle?: string;
@@ -26,8 +26,8 @@ function roundScale(scale: number): number {
 
 export function AppChrome({
   isVisible,
-  isCommandIndexOpen = false,
-  onCommandIndexToggle,
+  isCommandPaletteOpen = false,
+  onCommandPaletteToggle,
   presentationId,
   activeDeckId,
   activeDeckTitle,
@@ -70,11 +70,11 @@ export function AppChrome({
         ) : null}
         <button
           type="button"
-          className="fixture-command-button"
+          className="command-palette-button"
           aria-label="Commands C"
           aria-controls="command-palette"
-          aria-expanded={isCommandIndexOpen}
-          onClick={onCommandIndexToggle}
+          aria-expanded={isCommandPaletteOpen}
+          onClick={onCommandPaletteToggle}
         >
           <span>Commands</span>
           <kbd>C</kbd>

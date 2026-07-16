@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { filterGlobalSlides, Search, type SearchItem } from "./Search";
+import { filterGlobalSlides, SearchPalette, type SearchItem } from "./SearchPalette";
 
 const slides: SearchItem[] = [
   {
@@ -32,7 +32,7 @@ const slides: SearchItem[] = [
   },
 ];
 
-describe("Search", () => {
+describe("SearchPalette", () => {
   it("searches only slide-visible title and authored text", () => {
     expect(filterGlobalSlides(slides, "voice").map((slide) => slide.slideId)).toEqual([
       "instrument-voice",
@@ -49,7 +49,7 @@ describe("Search", () => {
     const onAccept = vi.fn();
 
     render(
-      <Search
+      <SearchPalette
         isOpen
         slides={slides}
         activeSlideId="demo-thesis"
@@ -85,7 +85,7 @@ describe("Search", () => {
 
   it("shows an empty state and renders nothing when closed", () => {
     const { rerender } = render(
-      <Search
+      <SearchPalette
         isOpen
         slides={slides}
         onPreview={() => {}}
@@ -101,7 +101,7 @@ describe("Search", () => {
     expect(screen.getByText("No matching slides")).toBeInTheDocument();
 
     rerender(
-      <Search
+      <SearchPalette
         isOpen={false}
         slides={slides}
         onPreview={() => {}}

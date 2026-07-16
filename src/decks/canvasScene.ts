@@ -3,7 +3,7 @@ import {
   arrangeSlidesAsDeckStack,
   CANVAS_SLIDE_SIZE,
   DECK_STACK_STRIDE,
-} from "../app/canvasUtils";
+} from "../canvas/deckLayout";
 import type { Deck } from "./types";
 
 export const CANVAS_SCENE_ID = "canvas-scene";

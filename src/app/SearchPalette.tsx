@@ -18,7 +18,7 @@ export type SearchItem = {
   searchableText?: string;
 };
 
-type SearchProps = {
+type SearchPaletteProps = {
   isOpen: boolean;
   slides: SearchItem[];
   activeSlideId?: string;
@@ -64,14 +64,14 @@ export function filterGlobalSlides(
   });
 }
 
-export function Search({
+export function SearchPalette({
   isOpen,
   slides,
   activeSlideId,
   onPreview,
   onAccept,
   onQueryChange,
-}: SearchProps) {
+}: SearchPaletteProps) {
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const matches = useMemo(() => filterGlobalSlides(slides, query), [query, slides]);
@@ -138,23 +138,23 @@ export function Search({
 
   return (
     <div
-      id="slide-search"
-      className="slide-search"
+      id="search-palette"
+      className="search-palette"
       role="dialog"
       aria-label="Global slide search"
       aria-modal="false"
     >
-      <header className="slide-search-heading">
+      <header className="search-palette-heading">
         <div>
           <span>Canvas scene</span>
           <strong>Search slides</strong>
         </div>
-        <span className="slide-search-count">{matches.length} results</span>
+        <span className="search-palette-count">{matches.length} results</span>
       </header>
       <input
-        className="slide-search-filter"
+        className="search-palette-filter"
         aria-label="Search global slides"
-        aria-controls="slide-search-results"
+        aria-controls="search-palette-results"
         aria-activedescendant={matches[activeIndex] ? `global-slide-${matches[activeIndex].slideId}` : undefined}
         placeholder="Search slide content, title, or deck…"
         autoFocus
@@ -170,12 +170,12 @@ export function Search({
         }}
         onKeyDown={handleFilterKeyDown}
       />
-      <p className="slide-search-hint">
+      <p className="search-palette-hint">
         <kbd>↑</kbd><kbd>↓</kbd> preview · <kbd>Enter</kbd> next result · <kbd>Esc</kbd> close
       </p>
       <div
-        id="slide-search-results"
-        className="slide-search-results"
+        id="search-palette-results"
+        className="search-palette-results"
         role="listbox"
         aria-label="Matching slides"
       >
@@ -186,8 +186,8 @@ export function Search({
             type="button"
             role="option"
             aria-selected={index === activeIndex}
-            className={`slide-search-item${
-              index === activeIndex ? " slide-search-item-active" : ""
+            className={`search-palette-item${
+              index === activeIndex ? " search-palette-item-active" : ""
             }`}
             onPointerEnter={() => previewIndex(index)}
             onClick={() => {
@@ -195,14 +195,14 @@ export function Search({
               onAccept(slide.slideId);
             }}
           >
-            <span className="slide-search-title">{slide.title}</span>
-            <span className="slide-search-meta">
+            <span className="search-palette-title">{slide.title}</span>
+            <span className="search-palette-meta">
               {slide.deckTitle} · {slide.slideIndex + 1}/{slide.slideTotal}
             </span>
           </button>
         ))}
         {matches.length === 0 ? (
-          <p className="slide-search-empty">No matching slides</p>
+          <p className="search-palette-empty">No matching slides</p>
         ) : null}
       </div>
     </div>

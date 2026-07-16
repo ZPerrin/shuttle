@@ -5,13 +5,13 @@ import { AppChrome } from "./AppChrome";
 
 describe("AppChrome", () => {
   it("renders the compact canvas evidence readout", () => {
-    const onCommandIndexToggle = vi.fn();
+    const onCommandPaletteToggle = vi.fn();
 
     render(
       <AppChrome
         isVisible
-        isCommandIndexOpen
-        onCommandIndexToggle={onCommandIndexToggle}
+        isCommandPaletteOpen
+        onCommandPaletteToggle={onCommandPaletteToggle}
         presentationId="self-demo"
         activeDeckId="demo"
         activeDeckTitle="The slide is a program"
@@ -44,7 +44,7 @@ describe("AppChrome", () => {
     expect(screen.getByText("0.85")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Commands C" }));
-    expect(onCommandIndexToggle).toHaveBeenCalledOnce();
+    expect(onCommandPaletteToggle).toHaveBeenCalledOnce();
   });
 
   it("renders nothing when hidden", () => {

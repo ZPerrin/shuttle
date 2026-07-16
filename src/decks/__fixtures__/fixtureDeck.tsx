@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Deck } from "../types";
-import { CANVAS_SLIDE_SIZE } from "../../app/canvasUtils";
+import { CANVAS_SLIDE_SIZE } from "../../canvas/deckLayout";
 
 // Author-supplied interactive content, standing in for the live components
 // shipped decks embed. The control stops pointer propagation itself, matching
