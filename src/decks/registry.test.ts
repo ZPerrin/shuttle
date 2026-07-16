@@ -18,6 +18,7 @@ describe("deck registry", () => {
     expect(ids).toEqual([
       "clockwork",
       "deep-time",
+      "freight",
       "instrument",
       "payload",
       "service-overview",

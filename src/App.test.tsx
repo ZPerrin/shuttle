@@ -66,7 +66,7 @@ describe("App canvas-native controls", () => {
       transform: "translate3d(0px, 1500px, 0)",
     });
     expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveStyle({
-      transform: "translate3d(0px, 3000px, 0)",
+      transform: "translate3d(0px, 4500px, 0)",
     });
     expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
@@ -104,7 +104,7 @@ describe("App canvas-native controls", () => {
     );
     expect(instrument).toHaveAttribute("data-deck-layout", "unstacked");
     expect(screen.getByTestId("slide-node-instrument-voice")).toHaveStyle({
-      transform: "translate3d(1280px, 3000px, 0)",
+      transform: "translate3d(1280px, 4500px, 0)",
     });
     expect(
       [...document.querySelectorAll(".route-graph-edge")].map(
@@ -445,7 +445,7 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("28 results");
+    expect(search).toHaveTextContent("31 results");
 
     fireEvent.change(input, { target: { value: "starfield" } });
     expect(search).toHaveTextContent("1 results");
