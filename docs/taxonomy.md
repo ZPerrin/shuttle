@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: living
-updated: 2026-07-15
+updated: 2026-07-16
 ---
 # Project Taxonomy
 
@@ -36,7 +36,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Palette | `CommandPalette`, `SearchPalette`; `PaletteKind` | a transient surface summoned by hotkey or command, dismissed by Esc; one palette open at a time — command and search flavors ("summon" survives as the verb) |
 | Pilot Action | commands (`CommandId`) | a named action any human, agent, or script performs via visible UI |
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
-| Cargo | `assetsInlineLimit`, `decks/payload/assets/` | binary assets (images, audio) a deck imports like modules; deck builds fold them into the artifact as data URIs |
+| Cargo | `assetsInlineLimit`, `decks/*/assets/` | binary assets (images, audio, video) a deck imports like modules; deck builds fold them into the artifact as data URIs at 4/3 weight; compressed on the bench before commit (doctrine in decks/README); the wire is `http:` in dev, `data:` in the artifact — code treats the URL as opaque |
 
 ### Pilot actions
 

@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-15
+updated: 2026-07-16
 ---
 # warp - how we open work here
 
@@ -19,6 +19,6 @@ At session open, read `## Experiments` below and pick one or more that plausibly
 
 ## Experiments
 
-- When fanning out parallel deck (or module) authors, pre-scaffold every unit's registration surface first — a valid `deck.meta.json` plus a minimal `index.ts` — so the registry's eager glob never sees a half-written folder; this session a mid-flight deck transiently broke every registry-dependent suite.
 - Redundancy verdicts by readout diff: when a UI surface is suspected redundant, drive the rival path (URL address, sibling palette) and byte-compare the canvas state readouts before deciding — the jump palette retired on that evidence in minutes. Try it on the next winnow candidate; the chrome/command-palette rework queued in the roadmap is full of them.
 - Dead-export census before moving code: `grep -rl` each export minus its home file, sorted by consumer count — surfaces both dead code (one function retired with the canvasUtils split) and the true module seams; cheap enough to run before any extraction.
+- When a deck carries media cargo, extend the session's reusable in-page probe with a media census (per-element `readyState`, `duration`, decoded-frame pixel variance via seek + `drawImage`) instead of ad-hoc pokes — the freight verification rebuilt that readout by hand three times in one session.
