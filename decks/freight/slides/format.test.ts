@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barPercent, formatBytes, formatRatio } from "./format";
+import { barPercent, formatBytes, formatRatio, wireScheme } from "./format";
 
 describe("formatBytes", () => {
   it("prints exact bytes under a kilobyte", () => {
@@ -32,6 +32,20 @@ describe("formatRatio", () => {
     expect(formatRatio(undefined, 100)).toBe("—");
     expect(formatRatio(500, undefined)).toBe("—");
     expect(formatRatio(500, 0)).toBe("—");
+  });
+});
+
+describe("wireScheme", () => {
+  it("resolves dev's root-relative bundled paths to the document's wire", () => {
+    expect(wireScheme("/decks/freight/assets/reel.mp4", "http://localhost:5193/")).toBe("http:");
+  });
+
+  it("reads data: off an inlined artifact URI", () => {
+    expect(wireScheme("data:video/mp4;base64,AAAA", "file:///deck/index.html")).toBe("data:");
+  });
+
+  it("shrugs at unresolvable input", () => {
+    expect(wireScheme("reel.mp4", "not a base")).toBe("—");
   });
 });
 

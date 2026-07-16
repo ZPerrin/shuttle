@@ -1,17 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import "./freight.css";
 import { REEL, REEL_ONLY } from "./cargo";
-import { formatBytes } from "./format";
+import { formatBytes, wireScheme } from "./format";
 import { stopFreightGesture } from "./interaction";
 import { useCargoWeights } from "./useCargoWeights";
-
-/**
- * The wire the bytes arrived on, for the evidence readout only: dev serves
- * cargo over http:, the exported artifact carries it as data:. No behavior
- * may branch on this — playback, weighing, and decoding go through the URL
- * as an opaque handle. Display is the one sanctioned use of the scheme.
- */
-const REEL_WIRE = REEL.url.slice(0, REEL.url.indexOf(":") + 1);
 
 /**
  * Slide 02 — the video-cargo proof. The reel is imported like a module,
@@ -23,6 +15,7 @@ export function ReelSlide() {
   const [playing, setPlaying] = useState(true);
   const weights = useCargoWeights(REEL_ONLY);
   const weight = weights[REEL.id];
+  const wire = wireScheme(REEL.url, window.location.href);
 
   // Autoplay is a courtesy, not a right: reduced-motion viewers get a still
   // frame and the same fenced control. Dev-only StrictMode double-runs this
@@ -91,8 +84,8 @@ export function ReelSlide() {
           )}
         </span>
         <span className="freight-wire">
-          wire: <strong>{REEL_WIRE}</strong>{" "}
-          {REEL_WIRE === "data:" ? "— the frames are in this document" : "— dev serves cargo over the network"}
+          wire: <strong>{wire}</strong>{" "}
+          {wire === "data:" ? "— the frames are in this document" : "— dev serves cargo over the network"}
         </span>
       </div>
 

@@ -37,6 +37,22 @@ export function formatRatio(masterBytes?: number, compressedBytes?: number): str
 }
 
 /**
+ * The wire a bundled URL rides, for the evidence readout only: "http:" when
+ * dev serves cargo over the network (bundled URLs are root-relative paths
+ * there, so they resolve against the document), "data:" when the exported
+ * artifact carries the bytes inline. No behavior may branch on this — the
+ * URL stays an opaque handle everywhere else; display is the one sanctioned
+ * use of the scheme.
+ */
+export function wireScheme(url: string, base: string): string {
+  try {
+    return new URL(url, base).protocol;
+  } catch {
+    return "—";
+  }
+}
+
+/**
  * Bar width for a specimen, as a percentage of its row's master weight.
  * Slivers clamp to a visible floor — the printed bytes carry the precision;
  * the bar carries the drama.
