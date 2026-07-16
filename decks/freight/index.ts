@@ -2,6 +2,9 @@ import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { SlideDefinition } from "../../src/slides/types";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/canvas/deckLayout";
+import { DoctrineSlide } from "./slides/DoctrineSlide";
+import { ReelSlide } from "./slides/ReelSlide";
+import { ScaleSlide } from "./slides/ScaleSlide";
 
 const STRIDE = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
 
@@ -10,19 +13,19 @@ const definitions = [
     id: "freight-doctrine",
     searchText:
       "Freight packing doctrine placard compression posture WebP AAC m4a H.264 MP4 authoring time base64 four thirds rule data URI budget",
-    content: createElement("div", null, "Doctrine — under authoring"),
+    content: createElement(DoctrineSlide),
   },
   {
     id: "freight-reel",
     searchText:
       "reel video cargo bundled MP4 H.264 inline playback muted loop byte weight wire format data URI proof",
-    content: createElement("div", null, "Reel — under authoring"),
+    content: createElement(ReelSlide),
   },
   {
     id: "freight-scale",
     searchText:
       "scale comparison PNG WebP WAV M4A GIF MP4 same cargo two crates measured bytes bars savings",
-    content: createElement("div", null, "Scale — under authoring"),
+    content: createElement(ScaleSlide),
   },
 ];
 
