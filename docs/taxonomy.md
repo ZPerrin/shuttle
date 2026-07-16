@@ -15,10 +15,10 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 |---|---|---|
 | Canvas | `Canvas` component; `canvas-plane` internal | the infinite world; world coordinates; decks and slides placed in it |
 | Viewport | `ViewportState`; `canvas-shell` internal | the framed window onto the canvas: pan, zoom; screen coordinates; live state |
-| Viewport Target | `ViewportTarget` | an anonymous aim — a world point plus scale, size-independent; resolved by `viewportForTarget(target, size)` |
+| Viewport Target | `ViewportTarget` | an anonymous aim — a world point plus scale, size-independent; resolved by `viewportForTarget(target, size)`; the operator says "camera target" — rename candidate for the next taxonomy sweep |
 | Frame | `ViewportFrame` | a named, routable aim: identity, label, and slide binding around a target — the entity routes and addresses reference |
 | Scene | — | what the viewport renders at a given time; exactly two exist |
-| Canvas Scene | `composeCanvasScene`, `CANVAS_SCENE_ID` | the top-down view: every registered deck projected onto one canvas as stacks |
+| Canvas Scene | `CanvasScene` (`src/scenes/`), `composeCanvasScene`, `CANVAS_SCENE_ID` | the top-down view: every registered deck projected onto one canvas as stacks; owns the viewport controller, both state atoms, command dispatch, and the chrome overlays |
 | Presentation Scene | `PresentationScene`, `src/scenes/` | one slide fullscreen; authored content only |
 | Presentation | deck (`Deck`, `decks/<id>/`) | a constellation of slides, frames, and a slide route |
 | Slide | `SlideDefinition`, `slide.content` | the draggable, routable, authored object — a little web page; card shell in the canvas scene, full page in the presentation scene |
@@ -29,7 +29,9 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Orphan | — | a framed slide outside the chain: dashed shell, free, spliceable |
 | Tether | `chainGeometry` | the break-loose radius: inside reorders or splices, beyond lets go |
 | Deck Layout | `DeckLayoutMode` | spatial arrangement: `stack` (slides overlap) or `unstacked` (row) |
-| Canvas Address | `CanvasAddress` | URL-addressable orientation: slide/frame, layout, view (`view=presentation` marks the presentation scene), viewport x/y/scale |
+| Layout Commit | `commitLayout` | the one write path for the layout trio: slides move, per-slide targets and frame targets recompute in the same commit |
+| Subject | `CanvasSubject`, `patchSubject` | what has focus on the canvas and in what mode: slide, source deck, frame, route index, presented slide, hovered deck — patched atomically, never by setter barrage |
+| Canvas Address | `CanvasAddress` (parsed), `CanvasSceneAddress` (the scene's outward report) | URL-addressable orientation: slide/frame, layout, view (`view=presentation` marks the presentation scene), viewport x/y/scale; App owns the URL round-trip — parsed at boot only, so browser checks renavigate rather than pushState |
 | Summon | `SummonSurface` | a temporary UI surface opened by hotkey or command |
 | Pilot Action | commands (`CommandId`) | a named action any human, agent, or script performs via visible UI |
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
