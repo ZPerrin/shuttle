@@ -32,6 +32,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Layout Commit | `commitLayout` | the one write path for the layout trio: slides move, per-slide targets and frame targets recompute in the same commit |
 | Subject | `CanvasSubject`, `patchSubject` | what has focus on the canvas and in what mode: slide, source deck, frame, route index, presented slide, hovered deck — patched atomically, never by setter barrage |
 | Canvas Address | `CanvasAddress` (parsed), `CanvasSceneAddress` (the scene's outward report) | URL-addressable orientation: slide/frame, layout, view (`view=presentation` marks the presentation scene), viewport x/y/scale; App owns the URL round-trip — parsed at boot only, so browser checks renavigate rather than pushState |
+| Chrome | `AppChrome`; `chrome.toggle` (`\`) | the persistent control surface around the canvas — state readout and controls; hidden chrome is the working Zen posture; a design pass is roadmapped |
 | Palette | `CommandPalette`, `SearchPalette`; `PaletteKind` | a transient surface summoned by hotkey or command, dismissed by Esc; one palette open at a time — command and search flavors ("summon" survives as the verb) |
 | Pilot Action | commands (`CommandId`) | a named action any human, agent, or script performs via visible UI |
 | Evidence | — | a screenshot or DOM readout plus state readout after a pilot action |
