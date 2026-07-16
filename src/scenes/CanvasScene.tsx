@@ -1,0 +1,1550 @@
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
+import { CommandPalette } from "../app/CommandPalette";
+import {
+  extractSearchableText,
+  filterGlobalSlides,
+  Search,
+  type SearchItem,
+} from "../app/Search";
+import { commandForKeyboardEvent } from "../app/keymap";
+import { SummonSurface, type SummonKind } from "../app/SummonSurface";
+import { AppChrome } from "../app/AppChrome";
+import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
+import type { CommandId } from "../app/commands";
+import {
+  getWriteBackStatus,
+  initWriteBack,
+  isWriteBackConnected,
+  persistDeckLayout,
+  subscribeWriteBackStatus,
+} from "../persistence/deckWriteBack";
+import { serializeDeckLayout } from "../app/deckLayout";
+import { Canvas } from "../canvas/Canvas";
+import { gridForViewport } from "../canvas/grid";
+import { focusViewportTarget, type Point } from "../canvas/viewport";
+import {
+  computeZoomScale,
+  useViewportController,
+  type FocusOptions,
+} from "../canvas/useViewportController";
+import type { ViewportTarget } from "../canvas/viewport";
+import { PresentationScene } from "./PresentationScene";
+import { CANVAS_SCENE_ID } from "../decks/canvasScene";
+import type { Deck } from "../decks/types";
+import type { SlideDefinition } from "../slides/types";
+import {
+  appendFrameToRoute,
+  arrangeDeckGroupAsRow,
+  arrangeDeckGroupAsStack,
+  createSlideAtAttention,
+  framesForDeck,
+  framesForSlides,
+  insertFrameInRoute,
+  layoutSlidesForDeckMode,
+  moveFrameInRoute,
+  parseCanvasAddress,
+  removeFrameFromRoute,
+  replaceFrameGroupInRoute,
+  reseatSlidesForOrder,
+  routeIndexAfterRemoval,
+  routeSlotsForSlides,
+  slideAtScreenPoint,
+  viewportForSlideAtScale,
+  viewportPreservingSlidePosition,
+  viewportTargetForSlideFrame,
+  viewportTargetForSlides,
+  viewportTargetsForEachSlide,
+  type CanvasAddress,
+  type CanvasViewMode,
+  type ViewportFrame,
+  type DeckLayoutMode,
+} from "../app/canvasUtils";
+
+const DEFAULT_OVERVIEW_SCALE = 0.5;
+const APP_CHROME_SAFE_AREA = 200;
+
+function viewportCenter() {
+  return {
+    x: window.innerWidth / 2,
+    y: window.innerHeight / 2,
+  };
+}
+
+function viewportSize() {
+  return {
+    width: window.innerWidth,
+    height: window.innerHeight,
+  };
+}
+
+function canvasViewportSize() {
+  return {
+    width: window.innerWidth,
+    height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
+  };
+}
+
+function searchPreviewViewportSize() {
+  return {
+    width: window.innerWidth <= 720 ? window.innerWidth : Math.max(1, window.innerWidth - 480),
+    height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
+  };
+}
+
+
+/**
+ * The scene's current address, reported upward on every subject, layout, or
+ * viewport change. The host (App) owns turning it into a URL.
+ */
+export type CanvasSceneAddress = {
+  presentationId: string;
+  deckId: string;
+  slideId: string;
+  frameId?: string;
+  viewMode?: CanvasViewMode;
+  deckLayoutMode: DeckLayoutMode;
+  x: number;
+  y: number;
+  scale: number;
+};
+
+type CanvasSceneProps = {
+  deck: Deck;
+  registeredDecks: Deck[];
+  /** Parsed once at boot by the host; the scene applies it after mount. */
+  initialAddress: CanvasAddress;
+  onAddressChange: (address: CanvasSceneAddress) => void;
+};
+
+export function CanvasScene({
+  deck: activeDeck,
+  registeredDecks,
+  initialAddress,
+  onAddressChange,
+}: CanvasSceneProps) {
+  const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
+  const initialViewport = useMemo(() => {
+    if (activeDeck.id !== CANVAS_SCENE_ID) {
+      return undefined;
+    }
+
+    const size = canvasViewportSize();
+
+    return focusViewportTarget(
+      viewportTargetForSlides({
+        slides: activeDeck.slides,
+        viewportSize: size,
+        id: "canvas-scene-overview",
+        padding: 96,
+      }),
+      size,
+    );
+  }, [activeDeck]);
+  const { viewport, actions, setViewportImmediately } = useViewportController(initialViewport);
+  const initialFrames = useMemo(() => framesForDeck(activeDeck), [activeDeck]);
+  const [slides, setSlides] = useState(activeDeck.slides);
+  const [viewportTargets, setViewportTargets] = useState(activeDeck.viewportTargets);
+  const [frames, setFrames] = useState(initialFrames);
+  const [routeFrameIds, setRouteFrameIds] = useState(() => {
+    const routedSlideIds = new Set(activeDeck.slideRoute);
+
+    return initialFrames
+      .filter((frame) => routedSlideIds.has(frame.slideId))
+      .map((frame) => frame.id);
+  });
+  const [isChromeVisible, setChromeVisible] = useState(true);
+  const [isPaletteOpen, setPaletteOpen] = useState(false);
+  const [isSearchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [summon, setSummon] = useState<SummonKind | null>(null);
+  const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
+  const [activeSlideId, setActiveSlideId] = useState(initialFrames[0]?.slideId ?? activeDeck.slides[0].id);
+  const initialSourceDeckId = activeDeck.slides.find(
+    (slide) => slide.id === (initialFrames[0]?.slideId ?? activeDeck.slides[0].id),
+  )?.deckId ?? activeDeck.id;
+  const [activeSourceDeckId, setActiveSourceDeckId] = useState(initialSourceDeckId);
+  const [hoveredDeckId, setHoveredDeckId] = useState<string | null>(null);
+  const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
+  const [activeFrameId, setActiveFrameId] = useState<string | undefined>(initialFrames[0]?.id);
+  const [activeRouteIndex, setActiveRouteIndex] = useState(0);
+  const [presentedSlideId, setPresentedSlideId] = useState<string | null>(null);
+  const attentionPointRef = useRef(viewportCenter());
+  const hasAppliedInitialAddress = useRef(false);
+  const previousOverviewScaleRef = useRef<number | null>(null);
+  const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
+  // deckId -> serialized layout at connect time or last handed to the writer,
+  // so an unedited deck never gains a sidecar.
+  const lastQueuedLayoutsRef = useRef(new Map<string, string>());
+  const persistableDecks = useMemo(
+    () => (activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck]),
+    [activeDeck, registeredDecks],
+  );
+
+  /**
+   * The single write-back fan-out: every route commit hands its next route
+   * here; each deck whose sidecar projection changed goes to the debounced
+   * writer. Frames never change slide identity, so current frames are safe
+   * for every commit shape.
+   */
+  const syncDeckLayouts = useCallback(
+    (nextRouteFrameIds: string[]) => {
+      if (!isWriteBackConnected()) {
+        return;
+      }
+
+      for (const deck of persistableDecks) {
+        const layout = serializeDeckLayout({
+          deck,
+          frames,
+          routeFrameIds: nextRouteFrameIds,
+        });
+        const serialized = JSON.stringify(layout);
+
+        if (lastQueuedLayoutsRef.current.get(deck.id) === serialized) {
+          continue;
+        }
+
+        lastQueuedLayoutsRef.current.set(deck.id, serialized);
+        persistDeckLayout(deck.id, layout);
+      }
+    },
+    [frames, persistableDecks],
+  );
+
+  // Probe the dev server once at mount: served by the app dev server
+  // means persistence is on from the first frame; a static build stays
+  // view-only. The baseline is the loaded composition, so what is already
+  // on the canvas is not an edit and unedited decks never gain sidecars.
+  useEffect(() => {
+    let cancelled = false;
+
+    void initWriteBack().then((enabled) => {
+      if (!enabled || cancelled) {
+        return;
+      }
+
+      lastQueuedLayoutsRef.current = new Map(
+        persistableDecks.map((deck) => [
+          deck.id,
+          JSON.stringify(serializeDeckLayout({ deck, frames, routeFrameIds })),
+        ]),
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+    // Mount-only: the closure's frames/routeFrameIds are the loaded state,
+    // which is exactly what the baseline should capture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
+    attentionPointRef.current = point;
+  }, []);
+
+  /**
+   * The one write path for the layout atom: slides move, and the derived
+   * per-slide viewport targets and frame targets are recomputed in the same
+   * commit so the trio can never drift. Returns the next slides-by-id index
+   * for callers that need to look up a re-seated slide.
+   */
+  const commitLayout = useCallback((nextSlides: SlideDefinition[]) => {
+    const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
+    const size = viewportSize();
+
+    setSlides(nextSlides);
+    setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
+    setFrames((current) => framesForSlides(current, nextSlidesById, size));
+
+    return nextSlidesById;
+  }, []);
+
+  const viewportTargetsById = useMemo(() => {
+    return new Map(viewportTargets.map((target) => [target.id, target] satisfies [string, ViewportTarget]));
+  }, [viewportTargets]);
+
+  const framesById = useMemo(() => {
+    return new Map(frames.map((frame) => [frame.id, frame] satisfies [string, ViewportFrame]));
+  }, [frames]);
+
+  const routedSlideIdsByDeck = useMemo(() => {
+    const ordered = new Map<string, string[]>();
+
+    for (const frameId of routeFrameIds) {
+      const slideId = framesById.get(frameId)?.slideId;
+      const deckId = slideId ? slides.find((slide) => slide.id === slideId)?.deckId : undefined;
+
+      if (slideId && deckId) {
+        ordered.set(deckId, [...(ordered.get(deckId) ?? []), slideId]);
+      }
+    }
+
+    return ordered;
+  }, [framesById, routeFrameIds, slides]);
+
+  const framedSlideIds = useMemo(() => {
+    return Array.from(new Set(frames.map((frame) => frame.slideId)));
+  }, [frames]);
+
+  const framesBySlideId = useMemo(() => {
+    return new Map(frames.map((frame) => [frame.slideId, frame] satisfies [string, ViewportFrame]));
+  }, [frames]);
+
+  const presentedSlide = useMemo(() => {
+    return presentedSlideId
+      ? slides.find((slide) => slide.id === presentedSlideId)
+      : undefined;
+  }, [slides, presentedSlideId]);
+
+  useEffect(() => {
+    if (!isSearchOpen) {
+      clearSearchHighlights();
+      return;
+    }
+
+    syncSearchHighlights(activeSlideId, searchQuery);
+
+    return clearSearchHighlights;
+  }, [activeSlideId, searchQuery, isSearchOpen, slides]);
+  const contextualDeckId = hoveredDeckId ?? activeSourceDeckId;
+  const contextualDeck = useMemo(
+    () => registeredDecks.find((deck) => deck.id === contextualDeckId),
+    [contextualDeckId, registeredDecks],
+  );
+  const contextualSlides = useMemo(
+    () => slides.filter((slide) => (slide.deckId ?? activeDeck.id) === contextualDeckId),
+    [activeDeck.id, contextualDeckId, slides],
+  );
+  const contextualSlideIndex = Math.max(
+    0,
+    contextualSlides.findIndex((slide) => slide.id === activeSlideId),
+  );
+  const contextualLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID
+    ? expandedDeckId === contextualDeckId
+      ? "unstacked"
+      : "stack"
+    : deckLayoutMode;
+  const searchSlides = useMemo<SearchItem[]>(() => {
+    const sourceDecks = activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck];
+
+    return slides.map((slide) => {
+      const sourceDeck = sourceDecks.find((deck) => deck.id === (slide.deckId ?? activeDeck.id));
+      const sourceSlides = sourceDeck?.slides ?? slides;
+      const sourceIndex = sourceSlides.findIndex((candidate) => candidate.id === slide.id);
+
+      return {
+        slideId: slide.id,
+        title: slide.id,
+        deckId: sourceDeck?.id ?? slide.deckId ?? activeDeck.id,
+        deckTitle: sourceDeck?.title ?? activeDeck.title,
+        slideIndex: sourceIndex >= 0 ? sourceIndex : 0,
+        slideTotal: sourceSlides.length,
+        searchableText: [
+          extractSearchableText(slide.content),
+          slide.searchText,
+        ].join(" "),
+      };
+    });
+  }, [activeDeck, registeredDecks, slides]);
+  const searchHasMatches = useMemo(
+    () => filterGlobalSlides(searchSlides, searchQuery).length > 0,
+    [searchQuery, searchSlides],
+  );
+  const canvasActiveSlideId =
+    isSearchOpen && searchQuery.trim() && !searchHasMatches
+      ? undefined
+      : activeSlideId;
+
+  const layoutModeForSlide = useCallback(
+    (slideId: string): DeckLayoutMode => {
+      const slide = slides.find((candidate) => candidate.id === slideId);
+
+      if (!slide?.deckId || activeDeck.id !== CANVAS_SCENE_ID) {
+        return deckLayoutMode;
+      }
+
+      return expandedDeckId === slide.deckId ? "unstacked" : "stack";
+    },
+    [activeDeck.id, deckLayoutMode, expandedDeckId, slides],
+  );
+
+  const previewSearchSlide = useCallback(
+    (slideId: string) => {
+      const slide = slides.find((candidate) => candidate.id === slideId);
+
+      if (!slide) {
+        return;
+      }
+
+      const size = searchPreviewViewportSize();
+      let nextSlides = slides;
+
+      if (activeDeck.id === CANVAS_SCENE_ID && slide.deckId) {
+        if (expandedDeckId && expandedDeckId !== slide.deckId) {
+          const priorLeadId = slides.find(
+            (candidate) => candidate.id === activeSlideId && candidate.deckId === expandedDeckId,
+          )?.id;
+          nextSlides = arrangeDeckGroupAsStack({
+            slides: nextSlides,
+            deckId: expandedDeckId,
+            leadSlideId: priorLeadId,
+          });
+        }
+
+        if (expandedDeckId !== slide.deckId) {
+          nextSlides = arrangeDeckGroupAsRow({
+            slides: nextSlides,
+            deckId: slide.deckId,
+            orderedSlideIds: routedSlideIdsByDeck.get(slide.deckId),
+          });
+        }
+
+        setExpandedDeckId(slide.deckId);
+      } else if (layoutModeForSlide(slideId) === "stack") {
+        nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId: slideId });
+      }
+      const targetSlide = nextSlides.find((candidate) => candidate.id === slideId) ?? slide;
+      const frame = framesBySlideId.get(slideId);
+      const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
+
+      if (nextSlides !== slides) {
+        commitLayout(nextSlides);
+      }
+
+      setPresentedSlideId(null);
+      setHoveredDeckId(null);
+      setActiveSlideId(slideId);
+      setActiveSourceDeckId(slide.deckId ?? activeDeck.id);
+      setActiveFrameId(frame?.id);
+      if (routeIndex >= 0) {
+        setActiveRouteIndex(routeIndex);
+      }
+
+      actions.focus(
+        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
+        size,
+      );
+    },
+    [
+      actions,
+      activeDeck.id,
+      activeSlideId,
+      commitLayout,
+      expandedDeckId,
+      framesBySlideId,
+      layoutModeForSlide,
+      routeFrameIds,
+      routedSlideIdsByDeck,
+      slides,
+    ],
+  );
+
+  const updateSearchQuery = useCallback((query: string) => {
+    // Clear synchronously so a zero-result edit cannot leave the previous
+    // browser highlight painted until another slide preview occurs.
+    clearSearchHighlights();
+    setSearchQuery(query);
+  }, []);
+
+  /**
+   * Re-arrange the deck stack around a lead slide and sync slides, viewport
+   * targets, and frames to the new arrangement. Returns the rearranged lead
+   * slide so callers can reframe the viewport on it.
+   */
+  const restackAroundSlide = useCallback(
+    (leadSlideId: string) => {
+      const nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId });
+      const nextSlidesById = commitLayout(nextSlides);
+
+      return { slide: nextSlidesById.get(leadSlideId), size: viewportSize() };
+    },
+    [commitLayout, slides],
+  );
+
+  const presentSlide = useCallback(
+    (slide: SlideDefinition) => {
+      const frame = frames.find((candidate) => candidate.slideId === slide.id);
+      const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
+
+      setActiveSlideId(slide.id);
+      setActiveSourceDeckId(slide.deckId ?? activeDeck.id);
+      setActiveFrameId(frame?.id);
+      setPresentedSlideId(slide.id);
+
+      if (routeIndex >= 0) {
+        setActiveRouteIndex(routeIndex);
+      }
+    },
+    [activeDeck.id, frames, routeFrameIds],
+  );
+
+  const presentSlideFromCanvas = useCallback(
+    (slideId: string) => {
+      const slide = slides.find((candidate) => candidate.id === slideId);
+
+      if (!slide) {
+        return;
+      }
+
+      // Keep the map scale the user chose, but center the viewport behind the
+      // presentation scene so dismissing it returns to this card in context.
+      setViewportImmediately(
+        viewportForSlideAtScale({
+          slide,
+          scale: viewport.scale,
+          viewportSize: viewportSize(),
+        }),
+      );
+      presentSlide(slide);
+    },
+    [slides, setViewportImmediately, presentSlide, viewport.scale],
+  );
+
+  const focusRouteFrameByIndex = useCallback(
+    (nextIndex: number) => {
+      const total = routeFrameIds.length;
+
+      if (total === 0) {
+        return;
+      }
+
+      const normalizedIndex = ((nextIndex % total) + total) % total;
+      const nextFrameId = routeFrameIds[normalizedIndex];
+      const frame = framesById.get(nextFrameId);
+
+      if (!frame) {
+        return;
+      }
+
+      setActiveRouteIndex(normalizedIndex);
+      setActiveFrameId(frame.id);
+      setActiveSlideId(frame.slideId);
+      const frameDeckId = slides.find((slide) => slide.id === frame.slideId)?.deckId;
+
+      if (frameDeckId) {
+        setActiveSourceDeckId(frameDeckId);
+      }
+
+      if (presentedSlideId) {
+        setPresentedSlideId(frame.slideId);
+      }
+
+      if (layoutModeForSlide(frame.slideId) === "stack") {
+        const { slide, size } = restackAroundSlide(frame.slideId);
+
+        if (presentedSlideId && slide) {
+          setViewportImmediately(
+            viewportForSlideAtScale({
+              slide,
+              scale: viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
+      actions.focus({ ...frame.target, scale: viewport.scale }, viewportSize());
+    },
+    [
+      actions,
+      framesById,
+      layoutModeForSlide,
+      restackAroundSlide,
+      routeFrameIds,
+      slides,
+      setViewportImmediately,
+      presentedSlideId,
+      viewport.scale,
+    ],
+  );
+
+  const focusSlideById = useCallback(
+    (slideId: string, scale?: number, focusOptions?: FocusOptions) => {
+      const target = viewportTargetsById.get(slideId);
+
+      if (!target) {
+        return;
+      }
+
+      setPresentedSlideId(null);
+      setActiveSlideId(slideId);
+      const sourceDeckId = slides.find((slide) => slide.id === slideId)?.deckId;
+
+      if (sourceDeckId) {
+        setActiveSourceDeckId(sourceDeckId);
+      }
+      setActiveFrameId(undefined);
+
+      if (layoutModeForSlide(slideId) === "stack") {
+        const { slide, size } = restackAroundSlide(slideId);
+
+        if (slide) {
+          setViewportImmediately(
+            viewportForSlideAtScale({
+              slide,
+              scale: scale ?? viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
+      actions.focus({ ...target, scale: scale ?? target.scale }, viewportSize(), focusOptions);
+    },
+    [
+      actions,
+      viewportTargetsById,
+      layoutModeForSlide,
+      restackAroundSlide,
+      slides,
+      setViewportImmediately,
+      viewport.scale,
+    ],
+  );
+
+  const focusFrameById = useCallback(
+    (frameId: string, scale?: number, focusOptions?: FocusOptions) => {
+      const frame = framesById.get(frameId);
+
+      if (!frame) {
+        return;
+      }
+
+      const routeIndex = routeFrameIds.indexOf(frameId);
+
+      setPresentedSlideId(null);
+      setActiveSlideId(frame.slideId);
+      const sourceDeckId = slides.find((slide) => slide.id === frame.slideId)?.deckId;
+
+      if (sourceDeckId) {
+        setActiveSourceDeckId(sourceDeckId);
+      }
+      setActiveFrameId(frame.id);
+      setActiveRouteIndex(routeIndex >= 0 ? routeIndex : activeRouteIndex);
+
+      if (layoutModeForSlide(frame.slideId) === "stack") {
+        const { slide, size } = restackAroundSlide(frame.slideId);
+
+        if (slide) {
+          setViewportImmediately(
+            viewportForSlideAtScale({
+              slide,
+              scale: scale ?? viewport.scale,
+              viewportSize: size,
+            }),
+          );
+        }
+        return;
+      }
+
+      actions.focus(
+        {
+          ...frame.target,
+          scale: scale ?? frame.target.scale,
+        },
+        viewportSize(),
+        focusOptions,
+      );
+    },
+    [
+      actions,
+      activeRouteIndex,
+      framesById,
+      layoutModeForSlide,
+      restackAroundSlide,
+      routeFrameIds,
+      slides,
+      setViewportImmediately,
+      viewport.scale,
+    ],
+  );
+
+  const createSlide = useCallback(() => {
+    const { slide, viewportTarget } = createSlideAtAttention({
+      viewport,
+      attentionPoint: attentionPointRef.current,
+    });
+
+    setSlides((current) => [...current, slide]);
+    setViewportTargets((current) => [...current, viewportTarget]);
+    setPresentedSlideId(null);
+    setActiveSlideId(slide.id);
+    setActiveFrameId(undefined);
+    setDeckLayoutMode("free");
+    setSummon(null);
+    actions.focus(viewportTarget, viewportSize());
+  }, [actions, viewport]);
+
+  const toggleFrameFocus = useCallback(() => {
+    if (presentedSlideId) {
+      setPresentedSlideId(null);
+      return;
+    }
+
+    const activeSlide = slides.find((candidate) => candidate.id === activeSlideId);
+    const slideUnderPointer = slideAtScreenPoint({
+      slides,
+      viewport,
+      point: attentionPointRef.current,
+    });
+    const slide = layoutModeForSlide(activeSlideId) === "stack"
+      ? activeSlide
+      : slideUnderPointer ?? activeSlide;
+
+    if (!slide) {
+      return;
+    }
+
+    presentSlide(slide);
+  }, [
+    activeSlideId,
+    layoutModeForSlide,
+    slides,
+    presentSlide,
+    presentedSlideId,
+    viewport,
+  ]);
+
+  const appendCurrentFrameToRoute = useCallback(() => {
+    if (!activeFrameId) {
+      return;
+    }
+
+    const next = appendFrameToRoute(routeFrameIds, activeFrameId);
+
+    if (next === routeFrameIds) {
+      return;
+    }
+
+    setRouteFrameIds(next);
+    setActiveRouteIndex(next.indexOf(activeFrameId));
+    syncDeckLayouts(next);
+  }, [activeFrameId, routeFrameIds, syncDeckLayouts]);
+
+  /**
+   * The one reorder path: permute the route, re-seat every routed slide onto
+   * the slot matching its new index, recompute targets and frames, and keep
+   * the active frame's identity. the viewport never moves on a reorder.
+   */
+  const applyRouteFrameOrder = useCallback(
+    (nextRouteFrameIds: string[]) => {
+      if (
+        nextRouteFrameIds.length === routeFrameIds.length &&
+        nextRouteFrameIds.every((frameId, index) => frameId === routeFrameIds[index])
+      ) {
+        return;
+      }
+
+      const slideIdForFrame = (frameId: string) => framesById.get(frameId)?.slideId;
+      const currentSlideOrder = routeFrameIds.flatMap((frameId) => slideIdForFrame(frameId) ?? []);
+      const nextSlideOrder = nextRouteFrameIds.flatMap((frameId) => slideIdForFrame(frameId) ?? []);
+      const slots = routeSlotsForSlides({ slides, routeSlideIds: currentSlideOrder });
+      const nextSlides = reseatSlidesForOrder({ slides, slots, orderedSlideIds: nextSlideOrder });
+
+      commitLayout(nextSlides);
+      setRouteFrameIds(nextRouteFrameIds);
+      syncDeckLayouts(nextRouteFrameIds);
+
+      const activeStopId =
+        activeFrameId && nextRouteFrameIds.includes(activeFrameId)
+          ? activeFrameId
+          : routeFrameIds[activeRouteIndex];
+      const nextActiveIndex = activeStopId ? nextRouteFrameIds.indexOf(activeStopId) : -1;
+
+      if (nextActiveIndex >= 0) {
+        setActiveRouteIndex(nextActiveIndex);
+      }
+    },
+    [activeFrameId, activeRouteIndex, commitLayout, framesById, routeFrameIds, slides, syncDeckLayouts],
+  );
+
+  const moveRouteStop = useCallback(
+    (frameId: string, direction: -1 | 1) => {
+      applyRouteFrameOrder(moveFrameInRoute(routeFrameIds, frameId, direction));
+    },
+    [applyRouteFrameOrder, routeFrameIds],
+  );
+
+  const applyDeckOrder = useCallback(
+    (orderedSlideIds: string[]) => {
+      const sourceDeckId = slides.find((slide) => slide.id === orderedSlideIds[0])?.deckId;
+
+      if (sourceDeckId) {
+        const currentSlideOrder = routeFrameIds.flatMap((frameId) => {
+          const slideId = framesById.get(frameId)?.slideId;
+
+          return slideId && slides.find((slide) => slide.id === slideId)?.deckId === sourceDeckId
+            ? [slideId]
+            : [];
+        });
+        const currentGroupFrameIds = currentSlideOrder.flatMap(
+          (slideId) => framesBySlideId.get(slideId)?.id ?? [],
+        );
+        const nextGroupFrameIds = orderedSlideIds.flatMap(
+          (slideId) => framesBySlideId.get(slideId)?.id ?? [],
+        );
+        const slots = routeSlotsForSlides({ slides, routeSlideIds: currentSlideOrder });
+        const nextSlides = reseatSlidesForOrder({ slides, slots, orderedSlideIds });
+        const nextRoute = replaceFrameGroupInRoute(
+          routeFrameIds,
+          currentGroupFrameIds,
+          nextGroupFrameIds,
+        );
+
+        commitLayout(nextSlides);
+        setRouteFrameIds(nextRoute);
+        syncDeckLayouts(nextRoute);
+
+        if (activeFrameId) {
+          setActiveRouteIndex(Math.max(0, nextRoute.indexOf(activeFrameId)));
+        }
+        return;
+      }
+
+      applyRouteFrameOrder(
+        orderedSlideIds.flatMap((slideId) => framesBySlideId.get(slideId)?.id ?? []),
+      );
+    },
+    [
+      activeFrameId,
+      applyRouteFrameOrder,
+      commitLayout,
+      framesById,
+      framesBySlideId,
+      routeFrameIds,
+      slides,
+      syncDeckLayouts,
+    ],
+  );
+
+  const repositionSlide = useCallback(
+    (slideId: string, position: Point) => {
+      const movedSlide = slides.find((slide) => slide.id === slideId);
+
+      if (!movedSlide) {
+        return;
+      }
+
+      const movesCollapsedDeck = Boolean(
+        movedSlide.deckId && expandedDeckId !== movedSlide.deckId,
+      );
+      const dx = position.x - movedSlide.x;
+      const dy = position.y - movedSlide.y;
+      const nextSlides = slides.map((slide) => {
+        if (movesCollapsedDeck && slide.deckId === movedSlide.deckId) {
+          return { ...slide, x: slide.x + dx, y: slide.y + dy };
+        }
+
+        return slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide;
+      });
+
+      commitLayout(nextSlides);
+      if (movedSlide.deckId) {
+        setActiveSourceDeckId(movedSlide.deckId);
+      }
+    },
+    [commitLayout, expandedDeckId, slides],
+  );
+
+  const removeRouteStop = useCallback(
+    (frameId: string) => {
+      const removedIndex = routeFrameIds.indexOf(frameId);
+      const next = removeFrameFromRoute(routeFrameIds, frameId);
+
+      if (next === routeFrameIds) {
+        return;
+      }
+
+      setRouteFrameIds(next);
+      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, next.length);
+
+      setActiveRouteIndex(nextActive);
+
+      if (removedIndex === activeRouteIndex) {
+        // Hand the active frame to the survivor so the readout, the graph
+        // highlight, and route.append.current agree on the current frame;
+        // an emptied route leaves the slide as an unframed subject.
+        const survivingFrame = framesById.get(next[nextActive] ?? "");
+
+        setActiveFrameId(survivingFrame?.id);
+
+        if (survivingFrame) {
+          setActiveSlideId(survivingFrame.slideId);
+        }
+      }
+
+      syncDeckLayouts(next);
+    },
+    [activeRouteIndex, framesById, routeFrameIds, syncDeckLayouts],
+  );
+
+  /**
+   * Break a card out of the chain: it leaves the route and stays where it
+   * was dropped while the remaining chain closes ranks onto the leading
+   * slots. the viewport never moves.
+   */
+  const orphanSlide = useCallback(
+    (slideId: string, position: Point) => {
+      const frameId = framesBySlideId.get(slideId)?.id;
+
+      if (!frameId) {
+        return;
+      }
+
+      const nextRoute = removeFrameFromRoute(routeFrameIds, frameId);
+
+      if (nextRoute === routeFrameIds) {
+        return;
+      }
+
+      const sourceDeckId = slides.find((slide) => slide.id === slideId)?.deckId;
+      const currentOrder = routeFrameIds.flatMap((routedId) => {
+        const routedSlideId = framesById.get(routedId)?.slideId;
+        const isSameDeck = !sourceDeckId || slides.find(
+          (slide) => slide.id === routedSlideId,
+        )?.deckId === sourceDeckId;
+
+        return routedSlideId && isSameDeck ? [routedSlideId] : [];
+      });
+      const slots = routeSlotsForSlides({ slides, routeSlideIds: currentOrder });
+      const remainingOrder = currentOrder.filter((routedId) => routedId !== slideId);
+      const closed = reseatSlidesForOrder({ slides, slots, orderedSlideIds: remainingOrder });
+      const nextSlides = closed.map((slide) =>
+        slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide,
+      );
+
+      commitLayout(nextSlides);
+      setRouteFrameIds(nextRoute);
+      syncDeckLayouts(nextRoute);
+
+      const removedIndex = routeFrameIds.indexOf(frameId);
+      const nextActive = routeIndexAfterRemoval(removedIndex, activeRouteIndex, nextRoute.length);
+
+      setActiveRouteIndex(nextActive);
+
+      if (removedIndex === activeRouteIndex) {
+        const survivingFrame = framesById.get(nextRoute[nextActive] ?? "");
+
+        setActiveFrameId(survivingFrame?.id);
+
+        if (survivingFrame) {
+          setActiveSlideId(survivingFrame.slideId);
+        }
+      }
+    },
+    [activeRouteIndex, commitLayout, framesById, framesBySlideId, routeFrameIds, slides, syncDeckLayouts],
+  );
+
+  /**
+   * Splice a framed orphan into the chain where it was dropped: the route
+   * gains its frame at the given index and the chain bends through the drop
+   * point — nobody re-seats.
+   */
+  const insertSlide = useCallback(
+    (slideId: string, index: number, position: Point) => {
+      const frameId = framesBySlideId.get(slideId)?.id;
+
+      if (!frameId) {
+        return;
+      }
+
+      const sourceDeckId = slides.find((slide) => slide.id === slideId)?.deckId;
+      const currentGroupFrameIds = sourceDeckId
+        ? routeFrameIds.filter((routedFrameId) => {
+            const routedSlideId = framesById.get(routedFrameId)?.slideId;
+
+            return slides.find((slide) => slide.id === routedSlideId)?.deckId === sourceDeckId;
+          })
+        : routeFrameIds;
+      const nextGroupFrameIds = insertFrameInRoute(currentGroupFrameIds, frameId, index);
+      const nextRoute = sourceDeckId
+        ? replaceFrameGroupInRoute(routeFrameIds, currentGroupFrameIds, nextGroupFrameIds)
+        : nextGroupFrameIds;
+
+      if (nextRoute === routeFrameIds) {
+        return;
+      }
+
+      const nextSlides = slides.map((slide) =>
+        slide.id === slideId ? { ...slide, x: position.x, y: position.y } : slide,
+      );
+
+      commitLayout(nextSlides);
+      setRouteFrameIds(nextRoute);
+      syncDeckLayouts(nextRoute);
+
+      const activeInNext = activeFrameId ? nextRoute.indexOf(activeFrameId) : -1;
+
+      if (activeInNext >= 0) {
+        setActiveRouteIndex(activeInNext);
+      } else if (index <= activeRouteIndex) {
+        setActiveRouteIndex(activeRouteIndex + 1);
+      }
+    },
+    [
+      activeFrameId,
+      activeRouteIndex,
+      commitLayout,
+      framesById,
+      framesBySlideId,
+      routeFrameIds,
+      slides,
+      syncDeckLayouts,
+    ],
+  );
+
+  const toggleDeckStack = useCallback(
+    () => {
+      const size = viewportSize();
+
+      if (activeDeck.id === CANVAS_SCENE_ID) {
+        const targetDeckId = contextualDeckId;
+        let nextSlides = slides;
+
+        if (expandedDeckId) {
+          const expandedLeadId = slides.find(
+            (slide) => slide.id === activeSlideId && slide.deckId === expandedDeckId,
+          )?.id;
+          nextSlides = arrangeDeckGroupAsStack({
+            slides: nextSlides,
+            deckId: expandedDeckId,
+            leadSlideId: expandedLeadId,
+          });
+        }
+
+        const nextExpandedDeckId = expandedDeckId === targetDeckId ? null : targetDeckId;
+
+        if (nextExpandedDeckId) {
+          nextSlides = arrangeDeckGroupAsRow({
+            slides: nextSlides,
+            deckId: nextExpandedDeckId,
+            orderedSlideIds: routedSlideIdsByDeck.get(nextExpandedDeckId),
+          });
+        }
+
+        commitLayout(nextSlides);
+        setExpandedDeckId(nextExpandedDeckId);
+        setPresentedSlideId(null);
+        setActiveSourceDeckId(targetDeckId);
+        setHoveredDeckId(null);
+        const targetFrontSlide = nextSlides
+          .filter((slide) => slide.deckId === targetDeckId)
+          .sort((first, second) => first.x - second.x || first.y - second.y)[0];
+
+        if (targetFrontSlide) {
+          const targetFrame = framesBySlideId.get(targetFrontSlide.id);
+          const targetRouteIndex = targetFrame ? routeFrameIds.indexOf(targetFrame.id) : -1;
+
+          setActiveSlideId(targetFrontSlide.id);
+          setActiveFrameId(targetFrame?.id);
+          if (targetRouteIndex >= 0) {
+            setActiveRouteIndex(targetRouteIndex);
+          }
+        }
+        const aimSize = canvasViewportSize();
+        const aimSlides = nextExpandedDeckId
+          ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
+          : nextSlides;
+
+        actions.focus(
+          viewportTargetForSlides({
+            slides: aimSlides,
+            viewportSize: aimSize,
+            id: nextExpandedDeckId ? `${nextExpandedDeckId}-expanded` : "canvas-scene-overview",
+            padding: 96,
+          }),
+          aimSize,
+        );
+        return;
+      }
+
+      const nextMode: Exclude<DeckLayoutMode, "free"> =
+        deckLayoutMode === "stack" ? "unstacked" : "stack";
+      const beforeSlide = slides.find((slide) => slide.id === activeSlideId);
+      const nextSlides = layoutSlidesForDeckMode({
+        slides,
+        mode: nextMode,
+        leadSlideId: activeSlideId,
+      });
+      const afterSlide = commitLayout(nextSlides).get(activeSlideId);
+
+      setDeckLayoutMode(nextMode);
+      setPresentedSlideId(null);
+
+      if (nextMode === "stack" && afterSlide) {
+        setViewportImmediately(
+          viewportForSlideAtScale({
+            slide: afterSlide,
+            scale: viewport.scale,
+            viewportSize: size,
+          }),
+        );
+        return;
+      }
+
+      setViewportImmediately(
+        viewportPreservingSlidePosition({
+          beforeSlide,
+          afterSlide,
+          viewport,
+        }),
+      );
+    },
+    [
+      activeDeck.id,
+      activeSlideId,
+      actions,
+      commitLayout,
+      contextualDeckId,
+      deckLayoutMode,
+      expandedDeckId,
+      framesBySlideId,
+      routeFrameIds,
+      routedSlideIdsByDeck,
+      slides,
+      setViewportImmediately,
+      viewport,
+    ],
+  );
+
+  const jumpToTarget = useCallback(
+    (target: string) => {
+      const trimmedTarget = target.trim();
+
+      if (!trimmedTarget) {
+        return;
+      }
+
+      const address =
+        trimmedTarget.startsWith("?") || trimmedTarget.includes("=")
+          ? parseCanvasAddress(trimmedTarget)
+          : parseCanvasAddress(`slide=${trimmedTarget}`);
+
+      if (address.frameId) {
+        focusFrameById(address.frameId, address.scale);
+      } else if (framesById.has(trimmedTarget)) {
+        focusFrameById(trimmedTarget, address.scale);
+      } else if (address.slideId) {
+        focusSlideById(address.slideId, address.scale);
+      }
+
+      setSummon(null);
+    },
+    [focusFrameById, focusSlideById, framesById],
+  );
+
+  const dispatchCommand = useCallback(
+    (commandId: CommandId) => {
+      const isOrphanFrameFocused = Boolean(
+        activeFrameId && !routeFrameIds.includes(activeFrameId),
+      );
+
+      switch (commandId) {
+        case "zoom.in":
+          previousOverviewScaleRef.current = viewport.scale;
+          actions.flyToScale(computeZoomScale(viewport.scale, "in"), viewportCenter());
+          return;
+        case "zoom.out":
+          if (viewport.scale > (previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE)) {
+            actions.flyToScale(
+              previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE,
+              viewportCenter(),
+            );
+            return;
+          }
+
+          actions.flyToScale(computeZoomScale(viewport.scale, "out"), viewportCenter());
+          return;
+        case "canvas.reset": {
+          const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
+
+          actions.focus(
+            activeDeck.id === CANVAS_SCENE_ID
+              ? viewportTargetForSlides({
+                  slides,
+                  viewportSize: size,
+                  id: "canvas-scene-overview",
+                  padding: 96,
+                })
+              : { id: "canvas-origin", x: size.width / 2, y: size.height / 2, scale: 1 },
+            size,
+          );
+          setPresentedSlideId(null);
+          setActiveRouteIndex(0);
+          setActiveFrameId(initialFrames[0]?.id);
+          setActiveSlideId(initialFrames[0]?.slideId ?? activeDeck.slides[0].id);
+          return;
+        }
+        case "canvas.overview": {
+          const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
+
+          setPresentedSlideId(null);
+          actions.focus(
+            viewportTargetForSlides({
+              slides,
+              viewportSize: size,
+              id: "deck-overview",
+              padding: 96,
+            }),
+            size,
+          );
+          return;
+        }
+        case "chrome.toggle":
+          setChromeVisible((current) => !current);
+          return;
+        case "palette.toggle":
+          setSearchOpen(false);
+          setPaletteOpen((current) => !current);
+          return;
+        case "search.toggle":
+          if (isSearchOpen) {
+            setSearchOpen(false);
+            return;
+          }
+
+          previousOverviewScaleRef.current = viewport.scale;
+          setSearchOpen(true);
+          setPaletteOpen(false);
+          setSummon(null);
+          setPresentedSlideId(null);
+          return;
+        case "slide.create":
+          setSearchOpen(false);
+          createSlide();
+          return;
+        case "slide.frame.current":
+          toggleFrameFocus();
+          return;
+        case "route.append.current":
+          appendCurrentFrameToRoute();
+          return;
+        // The three stop commands act on activeRouteIndex, which tracks the
+        // last routed focus. While an orphan frame is focused that stop is
+        // off-screen, so reordering (and persisting) it would be an invisible
+        // edit — the commands go quiet instead.
+        case "route.move.earlier": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId && !isOrphanFrameFocused) {
+            moveRouteStop(activeStopId, -1);
+          }
+          return;
+        }
+        case "route.move.later": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId && !isOrphanFrameFocused) {
+            moveRouteStop(activeStopId, 1);
+          }
+          return;
+        }
+        case "route.remove.current": {
+          const activeStopId = routeFrameIds[activeRouteIndex];
+
+          if (activeStopId && !isOrphanFrameFocused) {
+            removeRouteStop(activeStopId);
+          }
+          return;
+        }
+        case "deck.stack.toggle":
+          toggleDeckStack();
+          return;
+        case "jump.summon":
+          setSearchOpen(false);
+          setSummon("jump");
+          return;
+        case "summon.dismiss":
+          // Peel overlays one layer per press: summon, then palette, then presentation scene.
+          if (summon) {
+            setSummon(null);
+            return;
+          }
+          if (isSearchOpen) {
+            setSearchOpen(false);
+            return;
+          }
+          if (isPaletteOpen) {
+            setPaletteOpen(false);
+            return;
+          }
+          setPresentedSlideId(null);
+          return;
+        case "slide.focus.next":
+          focusRouteFrameByIndex(activeRouteIndex + 1);
+          return;
+        case "slide.focus.previous":
+          focusRouteFrameByIndex(activeRouteIndex - 1);
+          return;
+      }
+    },
+    [
+      actions,
+      activeDeck,
+      activeFrameId,
+      activeRouteIndex,
+      appendCurrentFrameToRoute,
+      focusRouteFrameByIndex,
+      initialFrames,
+      isSearchOpen,
+      isPaletteOpen,
+      moveRouteStop,
+      removeRouteStop,
+      routeFrameIds,
+      slides,
+      summon,
+      toggleDeckStack,
+      toggleFrameFocus,
+      viewport.scale,
+    ],
+  );
+
+  useEffect(() => {
+    function handleKeyDown(event: KeyboardEvent) {
+      const commandId = commandForKeyboardEvent(event);
+
+      if (!commandId) {
+        return;
+      }
+
+      event.preventDefault();
+      dispatchCommand(commandId);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [dispatchCommand]);
+
+  const handlePaletteCommand = useCallback(
+    (commandId: CommandId) => {
+      dispatchCommand(commandId);
+      setPaletteOpen(false);
+    },
+    [dispatchCommand],
+  );
+
+  useEffect(() => {
+    if (hasAppliedInitialAddress.current) {
+      return;
+    }
+
+    hasAppliedInitialAddress.current = true;
+    const address = initialAddress;
+    const addressedFrame = address.frameId ? framesById.get(address.frameId) : undefined;
+    const nextActiveSlideId = addressedFrame?.slideId ?? address.slideId;
+    const nextPresentedSlideId =
+      address.viewMode === "presentation"
+        ? nextActiveSlideId ?? activeSlideId
+        : undefined;
+    const nextRouteIndex = address.frameId ? routeFrameIds.indexOf(address.frameId) : -1;
+    const size = viewportSize();
+    let nextSlides = slides;
+
+    function restoreAddressViewMode() {
+      if (nextPresentedSlideId) {
+        setPresentedSlideId(nextPresentedSlideId);
+      }
+    }
+
+    if (nextActiveSlideId) {
+      setActiveSlideId(nextActiveSlideId);
+      const sourceDeckId = slides.find((slide) => slide.id === nextActiveSlideId)?.deckId;
+
+      if (sourceDeckId) {
+        setActiveSourceDeckId(sourceDeckId);
+      }
+    }
+
+    if (addressedFrame) {
+      setActiveFrameId(addressedFrame.id);
+    }
+
+    if (nextRouteIndex >= 0) {
+      setActiveRouteIndex(nextRouteIndex);
+    }
+
+    restoreAddressViewMode();
+
+    if (address.deckLayoutMode) {
+      const routeSlideIds = routeFrameIds.flatMap(
+        (frameId) => framesById.get(frameId)?.slideId ?? [],
+      );
+
+      nextSlides = layoutSlidesForDeckMode({
+        slides,
+        mode: address.deckLayoutMode,
+        leadSlideId: nextActiveSlideId,
+        orderedSlideIds: routeSlideIds,
+      });
+
+      commitLayout(nextSlides);
+      if (activeDeck.id === CANVAS_SCENE_ID) {
+        const addressedDeckId = nextActiveSlideId
+          ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
+          : undefined;
+
+        setExpandedDeckId(address.deckLayoutMode === "unstacked" ? addressedDeckId ?? null : null);
+      } else {
+        setDeckLayoutMode(address.deckLayoutMode);
+      }
+    }
+
+    if (address.x !== undefined || address.y !== undefined) {
+      setViewportImmediately({
+        x: address.x ?? viewport.x,
+        y: address.y ?? viewport.y,
+        scale: address.scale ?? viewport.scale,
+      });
+      return;
+    }
+
+    if (address.deckLayoutMode === "stack" && nextActiveSlideId) {
+      const slide = nextSlides.find((candidate) => candidate.id === nextActiveSlideId);
+
+      if (slide) {
+        setViewportImmediately(
+          viewportForSlideAtScale({
+            slide,
+            scale: address.scale ?? viewport.scale,
+            viewportSize: size,
+          }),
+        );
+        return;
+      }
+    }
+
+    if (address.frameId) {
+      focusFrameById(address.frameId, address.scale, { immediate: true });
+      restoreAddressViewMode();
+      return;
+    }
+
+    if (address.slideId) {
+      focusSlideById(address.slideId, address.scale, { immediate: true });
+      restoreAddressViewMode();
+    }
+  }, [
+    activeSlideId,
+    commitLayout,
+    focusFrameById,
+    focusSlideById,
+    framesById,
+    initialAddress,
+    routeFrameIds,
+    slides,
+    setViewportImmediately,
+    viewport,
+  ]);
+
+  useEffect(() => {
+    onAddressChange({
+      presentationId: activeDeck.id,
+      deckId: activeSourceDeckId,
+      slideId: activeSlideId,
+      frameId: activeFrameId,
+      viewMode: presentedSlideId ? "presentation" : undefined,
+      deckLayoutMode: contextualLayoutMode,
+      x: viewport.x,
+      y: viewport.y,
+      scale: viewport.scale,
+    });
+  }, [
+    activeDeck,
+    activeSourceDeckId,
+    activeFrameId,
+    activeSlideId,
+    contextualLayoutMode,
+    onAddressChange,
+    presentedSlideId,
+    viewport.scale,
+    viewport.x,
+    viewport.y,
+  ]);
+
+  const grid = gridForViewport(viewport);
+
+  return (
+    <main
+      className="app-shell"
+      aria-label="Shuttle app"
+      style={
+        {
+          "--canvas-grid-step": `${grid.step}px`,
+          "--canvas-grid-x": `${grid.x}px`,
+          "--canvas-grid-y": `${grid.y}px`,
+        } as CSSProperties
+      }
+    >
+      <Canvas
+        slides={slides}
+        viewport={viewport}
+        gestureActions={actions}
+        activeSlideId={canvasActiveSlideId}
+        activeDeckId={activeSourceDeckId}
+        framedSlideIds={framedSlideIds}
+        deckLayoutMode={deckLayoutMode}
+        expandedDeckId={expandedDeckId}
+        onDeckHover={setHoveredDeckId}
+        onDeckActivate={setActiveSourceDeckId}
+        onSlideClick={presentSlideFromCanvas}
+        onAttentionPointChange={setAttentionPoint}
+        frames={frames}
+        routeFrameIds={routeFrameIds}
+        onDeckReorder={applyDeckOrder}
+        onOrphanSlide={orphanSlide}
+        onInsertSlide={insertSlide}
+        onSlideReposition={repositionSlide}
+      />
+      <AppChrome
+        isVisible={isChromeVisible}
+        isCommandIndexOpen={isPaletteOpen}
+        onCommandIndexToggle={() => {
+          setSearchOpen(false);
+          setPaletteOpen((current) => !current);
+        }}
+        presentationId={activeDeck.id}
+        activeDeckId={contextualDeckId}
+        activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
+        activeDeckSlideIndex={contextualSlideIndex}
+        activeDeckSlideTotal={contextualSlides.length}
+        isDeckHoverContext={Boolean(hoveredDeckId)}
+        activeSlideId={activeSlideId}
+        activeFrameId={activeFrameId}
+        routeIndex={activeRouteIndex}
+        routeTotal={routeFrameIds.length}
+        deckLayoutMode={contextualLayoutMode}
+        viewport={viewport}
+        persistStatus={persistStatus}
+      />
+      <CommandPalette isOpen={isPaletteOpen} onCommand={handlePaletteCommand} />
+      <Search
+        isOpen={isSearchOpen}
+        slides={searchSlides}
+        activeSlideId={activeSlideId}
+        onPreview={previewSearchSlide}
+        onAccept={() => setSearchOpen(false)}
+        onQueryChange={updateSearchQuery}
+      />
+      <SummonSurface
+        summon={summon}
+        onJump={jumpToTarget}
+        onDismiss={() => setSummon(null)}
+      />
+      <PresentationScene slide={presentedSlide} />
+    </main>
+  );
+}
