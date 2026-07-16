@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-12
+updated: 2026-07-15
 ---
 # warp - how we open work here
 
@@ -15,5 +15,8 @@ At session open, read `## Experiments` below and pick one or more that plausibly
 
 ## Experiments
 
-- Shell-side line edits (sed) on a file invalidate the harness Edit tool's read state. Batch line-range deletions before text edits, or re-read between the two.
+- Shell-side line edits (sed) on a file invalidate the harness Edit tool's read state. Batch line-range deletions before text edits, or re-read between the two. *(Scored 2026-07-15: earned its keep across a repo-wide rename; sharpened below.)*
+- BSD sed on this machine: `\b` silently no-ops — use `[^A-Za-z0-9_]` classes; quote-anchored patterns (`s/"foo-/`) miss later members of compound classNames; character-class patterns rewrite CSS selector strings (`.route-graph` → `.slideRoute-graph`). Census the exact token set first (`grep -rioE` + `sort -u`), sweep, then run the full gate between batches — every corruption this session was caught inside one gate cycle.
+- Vocabulary migrations: sequence so two meanings of a word never coexist — vacate the word repo-wide first (scene→slide), then reintroduce it with the new meaning (stage→scene). The ambiguous middle is where drift breeds.
 - When fanning out parallel deck (or module) authors, pre-scaffold every unit's registration surface first — a valid `deck.meta.json` plus a minimal `index.ts` — so the registry's eager glob never sees a half-written folder; this session a mid-flight deck transiently broke every registry-dependent suite.
+- Worktree preview bridge: the Browser pane resolves `.claude/launch.json` from the session launch directory (main checkout), never the worktree — the worktree's own copy is a decoy. At warp, add an entry to the MAIN checkout's launch.json (`name: dev-<slug>`, `cwd: .claude/worktrees/<slug>` — `cwd` is a documented field — unique port); at weave, prune entries whose `cwd` no longer exists. The canvas-scene slice needs this on day one.
