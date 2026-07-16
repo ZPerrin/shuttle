@@ -1,5 +1,4 @@
 import {
-  isValidElement,
   useCallback,
   useEffect,
   useMemo,
@@ -7,10 +6,10 @@ import {
   useState,
   useSyncExternalStore,
   type CSSProperties,
-  type ReactNode,
 } from "react";
 import { CommandPalette } from "./app/CommandPalette";
 import {
+  extractSearchableText,
   filterGlobalSlides,
   Search,
   type SearchItem,
@@ -51,22 +50,24 @@ import {
   appendFrameToRoute,
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
-  arrangeSlidesAsDeckRow,
-  arrangeSlidesAsDeckStack,
-  arrangeSlidesAsDeckStacks,
-  viewportTargetForSlideFrame,
-  viewportTargetForSlides,
   createSlideAtAttention,
-  frameLabelForSlide,
+  framesForDeck,
+  framesForSlides,
   insertFrameInRoute,
+  layoutSlidesForDeckMode,
   moveFrameInRoute,
   parseCanvasAddress,
   removeFrameFromRoute,
+  replaceFrameGroupInRoute,
   reseatSlidesForOrder,
   routeIndexAfterRemoval,
   routeSlotsForSlides,
   slideAtScreenPoint,
   viewportForSlideAtScale,
+  viewportPreservingSlidePosition,
+  viewportTargetForSlideFrame,
+  viewportTargetForSlides,
+  viewportTargetsForEachSlide,
   type ViewportFrame,
   type DeckLayoutMode,
 } from "./app/canvasUtils";
@@ -106,192 +107,6 @@ function searchPreviewViewportSize() {
   };
 }
 
-function slideCenter(slide: SlideDefinition) {
-  return {
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
-  };
-}
-
-function searchableText(value: ReactNode): string {
-  if (typeof value === "string" || typeof value === "number") {
-    return String(value);
-  }
-
-  if (Array.isArray(value)) {
-    return value.map(searchableText).join(" ");
-  }
-
-  if (isValidElement<{ children?: ReactNode }>(value)) {
-    return searchableText(value.props.children);
-  }
-
-  return "";
-}
-
-function viewportPreservingSlidePosition({
-  beforeSlide,
-  afterSlide,
-  viewport,
-}: {
-  beforeSlide?: SlideDefinition;
-  afterSlide?: SlideDefinition;
-  viewport: { x: number; y: number; scale: number };
-}) {
-  if (!beforeSlide || !afterSlide) {
-    return viewport;
-  }
-
-  const beforeCenter = slideCenter(beforeSlide);
-  const afterCenter = slideCenter(afterSlide);
-  const screenPoint = {
-    x: viewport.x + beforeCenter.x * viewport.scale,
-    y: viewport.y + beforeCenter.y * viewport.scale,
-  };
-
-  return {
-    x: screenPoint.x - afterCenter.x * viewport.scale,
-    y: screenPoint.y - afterCenter.y * viewport.scale,
-    scale: viewport.scale,
-  };
-}
-
-function layoutSlidesForDeckMode({
-  slides,
-  mode,
-  leadSlideId,
-  orderedSlideIds,
-}: {
-  slides: SlideDefinition[];
-  mode: DeckLayoutMode;
-  leadSlideId?: string;
-  orderedSlideIds?: string[];
-}) {
-  const isCanvasScene = slides.some((slide) => slide.deckId);
-  const targetDeckId = leadSlideId
-    ? slides.find((slide) => slide.id === leadSlideId)?.deckId
-    : undefined;
-
-  if (mode === "stack") {
-    if (isCanvasScene) {
-      return targetDeckId
-        ? arrangeDeckGroupAsStack({ slides, deckId: targetDeckId, leadSlideId })
-        : arrangeSlidesAsDeckStacks({ slides, leadSlideId });
-    }
-
-    return arrangeSlidesAsDeckStack({ slides, leadSlideId });
-  }
-
-  if (mode === "unstacked") {
-    return isCanvasScene && targetDeckId
-      ? arrangeDeckGroupAsRow({ slides, deckId: targetDeckId, orderedSlideIds })
-      : arrangeSlidesAsDeckRow({ slides, orderedSlideIds });
-  }
-
-  return slides;
-}
-
-function viewportTargetsForSlides(slides: SlideDefinition[], size: { width: number; height: number }) {
-  return slides.map((slide) => {
-    const target = viewportTargetForSlideFrame({
-      slide,
-      viewportSize: size,
-      padding: 64,
-    });
-
-    return {
-      ...target,
-      id: slide.id,
-    };
-  });
-}
-
-function framesForSlides(
-  frames: ViewportFrame[],
-  slidesById: Map<string, SlideDefinition>,
-  size: { width: number; height: number },
-) {
-  return frames.map((frame) => {
-    const slide = slidesById.get(frame.slideId);
-
-    if (!slide) {
-      return frame;
-    }
-
-    const target = viewportTargetForSlideFrame({
-      slide,
-      viewportSize: size,
-      padding: 64,
-    });
-
-    return {
-      ...frame,
-      target: {
-        ...target,
-        id: frame.id,
-      },
-    };
-  });
-}
-
-function framesForDeck(deck: Deck): ViewportFrame[] {
-  const targetsById = new Map(deck.viewportTargets.map((target) => [target.id, target]));
-  // The deck's declared route drives frame order; targets it does not
-  // mention keep their own order at the end.
-  const routedIds = deck.slideRoute.filter((slideId) => targetsById.has(slideId));
-  const unroutedIds = deck.viewportTargets
-    .map((target) => target.id)
-    .filter((slideId) => !routedIds.includes(slideId));
-
-  return [...routedIds, ...unroutedIds].map((slideId) => {
-    const target = targetsById.get(slideId)!;
-    const slide = deck.slides.find((candidate) => candidate.id === slideId);
-    const frameId = `${slideId}-frame-001`;
-
-    return {
-      id: frameId,
-      slideId,
-      label: slide ? frameLabelForSlide(slide, 1) : `${slideId} frame 001`,
-      target: {
-        ...target,
-        id: frameId,
-      },
-    };
-  });
-}
-
-function replaceFrameGroupInRoute(
-  routeFrameIds: string[],
-  currentGroupFrameIds: string[],
-  nextGroupFrameIds: string[],
-): string[] {
-  if (currentGroupFrameIds.length === 0) {
-    return [...routeFrameIds, ...nextGroupFrameIds];
-  }
-
-  const currentSet = new Set(currentGroupFrameIds);
-  const lastGroupIndex = Math.max(...currentGroupFrameIds.map((frameId) => routeFrameIds.indexOf(frameId)));
-  const next: string[] = [];
-  let replacementIndex = 0;
-
-  routeFrameIds.forEach((frameId, index) => {
-    if (!currentSet.has(frameId)) {
-      next.push(frameId);
-      return;
-    }
-
-    if (replacementIndex < nextGroupFrameIds.length) {
-      next.push(nextGroupFrameIds[replacementIndex]);
-      replacementIndex += 1;
-    }
-
-    if (index === lastGroupIndex) {
-      next.push(...nextGroupFrameIds.slice(replacementIndex));
-    }
-  });
-
-  return next;
-}
 
 export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const registeredDecks = useMemo(() => getRegisteredDecks(), []);
@@ -511,7 +326,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         slideIndex: sourceIndex >= 0 ? sourceIndex : 0,
         slideTotal: sourceSlides.length,
         searchableText: [
-          searchableText(slide.content),
+          extractSearchableText(slide.content),
           slide.searchText,
         ].join(" "),
       };
@@ -582,7 +397,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
 
       if (nextSlides !== slides) {
         setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForSlides(nextSlides, modelSize));
+        setViewportTargets(viewportTargetsForEachSlide(nextSlides, modelSize));
         setFrames((current) => framesForSlides(current, nextSlidesById, modelSize));
       }
 
@@ -632,7 +447,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
 
       return { slide: nextSlidesById.get(leadSlideId), size };
@@ -925,7 +740,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRouteFrameIds);
       syncDeckLayouts(nextRouteFrameIds);
@@ -979,7 +794,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         const size = viewportSize();
 
         setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+        setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
         setFrames((current) => framesForSlides(current, nextSlidesById, size));
         setRouteFrameIds(nextRoute);
         syncDeckLayouts(nextRoute);
@@ -1029,7 +844,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       if (movedSlide.deckId) {
         setActiveSourceDeckId(movedSlide.deckId);
@@ -1108,7 +923,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
@@ -1168,7 +983,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const size = viewportSize();
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setRouteFrameIds(nextRoute);
       syncDeckLayouts(nextRoute);
@@ -1224,7 +1039,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
         setSlides(nextSlides);
-        setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+        setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
         setFrames((current) => framesForSlides(current, nextSlidesById, size));
         setExpandedDeckId(nextExpandedDeckId);
         setPresentedSlideId(null);
@@ -1273,7 +1088,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const afterSlide = nextSlidesById.get(activeSlideId);
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       setDeckLayoutMode(nextMode);
       setPresentedSlideId(null);
@@ -1588,7 +1403,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
       const nextSlidesById = new Map(nextSlides.map((slide) => [slide.id, slide]));
 
       setSlides(nextSlides);
-      setViewportTargets(viewportTargetsForSlides(nextSlides, size));
+      setViewportTargets(viewportTargetsForEachSlide(nextSlides, size));
       setFrames((current) => framesForSlides(current, nextSlidesById, size));
       if (activeDeck.id === CANVAS_SCENE_ID) {
         const addressedDeckId = nextActiveSlideId

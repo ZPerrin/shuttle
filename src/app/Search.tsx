@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  isValidElement,
+  useEffect,
+  useMemo,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { clearSearchHighlights } from "./searchHighlights";
 
 export type SearchItem = {
@@ -19,6 +26,23 @@ type SearchProps = {
   onAccept: (slideId: string) => void;
   onQueryChange?: (query: string) => void;
 };
+
+/** Flatten a slide's rendered content into the plain text search indexes over. */
+export function extractSearchableText(value: ReactNode): string {
+  if (typeof value === "string" || typeof value === "number") {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.map(extractSearchableText).join(" ");
+  }
+
+  if (isValidElement<{ children?: ReactNode }>(value)) {
+    return extractSearchableText(value.props.children);
+  }
+
+  return "";
+}
 
 export function filterGlobalSlides(
   slides: SearchItem[],

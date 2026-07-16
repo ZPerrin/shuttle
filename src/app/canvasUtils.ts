@@ -6,6 +6,7 @@ import {
   type Size,
   type ViewportState,
 } from "../canvas/viewport";
+import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
@@ -655,4 +656,192 @@ export function parseCanvasAddress(input: string): CanvasAddress {
     y: typeof y === "number" && Number.isFinite(y) ? y : undefined,
     scale: typeof scale === "number" && Number.isFinite(scale) ? scale : undefined,
   };
+}
+
+function slideCenter(slide: SlideDefinition): Point {
+  return {
+    x: slide.x + slide.width / 2,
+    y: slide.y + slide.height / 2,
+  };
+}
+
+/**
+ * Keep a slide's on-screen position fixed across a re-layout: translate the
+ * viewport so the slide's new canvas center lands on the same screen point
+ * its old center occupied. Scale never changes.
+ */
+export function viewportPreservingSlidePosition({
+  beforeSlide,
+  afterSlide,
+  viewport,
+}: {
+  beforeSlide?: SlideDefinition;
+  afterSlide?: SlideDefinition;
+  viewport: { x: number; y: number; scale: number };
+}) {
+  if (!beforeSlide || !afterSlide) {
+    return viewport;
+  }
+
+  const beforeCenter = slideCenter(beforeSlide);
+  const afterCenter = slideCenter(afterSlide);
+  const screenPoint = {
+    x: viewport.x + beforeCenter.x * viewport.scale,
+    y: viewport.y + beforeCenter.y * viewport.scale,
+  };
+
+  return {
+    x: screenPoint.x - afterCenter.x * viewport.scale,
+    y: screenPoint.y - afterCenter.y * viewport.scale,
+    scale: viewport.scale,
+  };
+}
+
+export function layoutSlidesForDeckMode({
+  slides,
+  mode,
+  leadSlideId,
+  orderedSlideIds,
+}: {
+  slides: SlideDefinition[];
+  mode: DeckLayoutMode;
+  leadSlideId?: string;
+  orderedSlideIds?: string[];
+}) {
+  const isCanvasScene = slides.some((slide) => slide.deckId);
+  const targetDeckId = leadSlideId
+    ? slides.find((slide) => slide.id === leadSlideId)?.deckId
+    : undefined;
+
+  if (mode === "stack") {
+    if (isCanvasScene) {
+      return targetDeckId
+        ? arrangeDeckGroupAsStack({ slides, deckId: targetDeckId, leadSlideId })
+        : arrangeSlidesAsDeckStacks({ slides, leadSlideId });
+    }
+
+    return arrangeSlidesAsDeckStack({ slides, leadSlideId });
+  }
+
+  if (mode === "unstacked") {
+    return isCanvasScene && targetDeckId
+      ? arrangeDeckGroupAsRow({ slides, deckId: targetDeckId, orderedSlideIds })
+      : arrangeSlidesAsDeckRow({ slides, orderedSlideIds });
+  }
+
+  return slides;
+}
+
+/**
+ * One frame-shaped viewport target per slide. Not to be confused with
+ * viewportTargetForSlides, which frames the whole set in a single target.
+ */
+export function viewportTargetsForEachSlide(
+  slides: SlideDefinition[],
+  size: Size,
+): ViewportTarget[] {
+  return slides.map((slide) => {
+    const target = viewportTargetForSlideFrame({
+      slide,
+      viewportSize: size,
+      padding: 64,
+    });
+
+    return {
+      ...target,
+      id: slide.id,
+    };
+  });
+}
+
+export function framesForSlides(
+  frames: ViewportFrame[],
+  slidesById: Map<string, SlideDefinition>,
+  size: Size,
+): ViewportFrame[] {
+  return frames.map((frame) => {
+    const slide = slidesById.get(frame.slideId);
+
+    if (!slide) {
+      return frame;
+    }
+
+    const target = viewportTargetForSlideFrame({
+      slide,
+      viewportSize: size,
+      padding: 64,
+    });
+
+    return {
+      ...frame,
+      target: {
+        ...target,
+        id: frame.id,
+      },
+    };
+  });
+}
+
+export function framesForDeck(deck: Deck): ViewportFrame[] {
+  const targetsById = new Map(deck.viewportTargets.map((target) => [target.id, target]));
+  // The deck's declared route drives frame order; targets it does not
+  // mention keep their own order at the end.
+  const routedIds = deck.slideRoute.filter((slideId) => targetsById.has(slideId));
+  const unroutedIds = deck.viewportTargets
+    .map((target) => target.id)
+    .filter((slideId) => !routedIds.includes(slideId));
+
+  return [...routedIds, ...unroutedIds].map((slideId) => {
+    const target = targetsById.get(slideId)!;
+    const slide = deck.slides.find((candidate) => candidate.id === slideId);
+    const frameId = `${slideId}-frame-001`;
+
+    return {
+      id: frameId,
+      slideId,
+      label: slide ? frameLabelForSlide(slide, 1) : `${slideId} frame 001`,
+      target: {
+        ...target,
+        id: frameId,
+      },
+    };
+  });
+}
+
+/**
+ * Swap a deck's contiguous-by-membership frame group inside the route for a
+ * reordered group, preserving every non-member stop's position. Members no
+ * longer present are dropped; extra members land after the group's last slot.
+ */
+export function replaceFrameGroupInRoute(
+  routeFrameIds: string[],
+  currentGroupFrameIds: string[],
+  nextGroupFrameIds: string[],
+): string[] {
+  if (currentGroupFrameIds.length === 0) {
+    return [...routeFrameIds, ...nextGroupFrameIds];
+  }
+
+  const currentSet = new Set(currentGroupFrameIds);
+  const lastGroupIndex = Math.max(...currentGroupFrameIds.map((frameId) => routeFrameIds.indexOf(frameId)));
+  const next: string[] = [];
+  let replacementIndex = 0;
+
+  routeFrameIds.forEach((frameId, index) => {
+    if (!currentSet.has(frameId)) {
+      next.push(frameId);
+      return;
+    }
+
+    if (replacementIndex < nextGroupFrameIds.length) {
+      next.push(nextGroupFrameIds[replacementIndex]);
+      replacementIndex += 1;
+    }
+
+    if (index === lastGroupIndex) {
+      next.push(...nextGroupFrameIds.slice(replacementIndex));
+    }
+  });
+
+  return next;
 }
