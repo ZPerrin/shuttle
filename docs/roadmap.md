@@ -33,13 +33,13 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 High-level and concise; detail lives in the options above.
 
-| # | Milestone | Scope |
-|---|---|---|
-| M0 | Cohesion | Every module taxonomy-true and sounded; stored state either derived or defended. |
-| M1 | Authoring power | Real presentations shipped routinely; drawing-as-spec input; a reusable slide/style library decks opt into (the `definitions.map(...)` sugar is the embryo). |
-| M2 | Scale posture | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites. |
-| M3 | Control surface | An operator design pass on chrome and palette (both a hodgepodge of one-shotted feature sets), then presenter controls. |
-| M4 | Reach | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them. |
+| #   | Milestone       | Scope                                                                                                                                                        |
+| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| M0  | Cohesion        | Every module taxonomy-true and sounded; stored state either derived or defended.                                                                             |
+| M1  | Authoring power | Real presentations shipped routinely; drawing-as-spec input; a reusable slide/style library decks opt into (the `definitions.map(...)` sugar is the embryo). |
+| M2  | Scale posture   | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites.                                                                       |
+| M3  | Control surface | An operator design pass on chrome and palette (both a hodgepodge of one-shotted feature sets), then presenter controls.                                      |
+| M4  | Reach           | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them.                                                     |
 
 ## Ideas
 
