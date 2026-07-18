@@ -63,9 +63,7 @@ import {
   viewportTargetsForEachSlide,
 } from "../canvas/projection";
 import {
-  appendFrameToRoute,
   insertFrameInRoute,
-  moveFrameInRoute,
   removeFrameFromRoute,
   replaceFrameGroupInRoute,
   reseatSlidesForOrder,
@@ -901,22 +899,6 @@ export function CanvasScene({
     viewport,
   ]);
 
-  const appendCurrentFrameToRoute = useCallback(() => {
-    if (!activeFrameId) {
-      return;
-    }
-
-    const next = appendFrameToRoute(routeFrameIds, activeFrameId);
-
-    if (next === routeFrameIds) {
-      return;
-    }
-
-    setRouteFrameIds(next);
-    patchSubject({ routeIndex: next.indexOf(activeFrameId) });
-    syncDeckLayouts(next);
-  }, [activeFrameId, patchSubject, routeFrameIds, syncDeckLayouts]);
-
   /**
    * The one reorder path: permute the route, re-seat every routed slide onto
    * the slot matching its new index, recompute targets and frames, and keep
@@ -952,13 +934,6 @@ export function CanvasScene({
       }
     },
     [activeFrameId, activeRouteIndex, commitLayout, framesById, patchSubject, routeFrameIds, slides, syncDeckLayouts],
-  );
-
-  const moveRouteStop = useCallback(
-    (frameId: string, direction: -1 | 1) => {
-      applyRouteFrameOrder(moveFrameInRoute(routeFrameIds, frameId, direction));
-    },
-    [applyRouteFrameOrder, routeFrameIds],
   );
 
   const applyDeckOrder = useCallback(
@@ -1044,9 +1019,9 @@ export function CanvasScene({
 
   /**
    * The subject patch for a route losing a stop. When the removed stop was
-   * the active one, hand the active frame to the survivor so the readout,
-   * the graph highlight, and route.append.current agree on the current
-   * frame; an emptied route leaves the slide as an unframed subject.
+   * the active one, hand the active frame to the survivor so the readout
+   * and the graph highlight agree on the current frame; an emptied route
+   * leaves the slide as an unframed subject.
    */
   const subjectAfterRouteRemoval = useCallback(
     (nextRoute: string[], removedIndex: number): Partial<CanvasSubject> => {
@@ -1065,22 +1040,6 @@ export function CanvasScene({
       };
     },
     [activeRouteIndex, framesById],
-  );
-
-  const removeRouteStop = useCallback(
-    (frameId: string) => {
-      const removedIndex = routeFrameIds.indexOf(frameId);
-      const next = removeFrameFromRoute(routeFrameIds, frameId);
-
-      if (next === routeFrameIds) {
-        return;
-      }
-
-      setRouteFrameIds(next);
-      patchSubject(subjectAfterRouteRemoval(next, removedIndex));
-      syncDeckLayouts(next);
-    },
-    [patchSubject, routeFrameIds, subjectAfterRouteRemoval, syncDeckLayouts],
   );
 
   /**
@@ -1246,10 +1205,6 @@ export function CanvasScene({
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
-      const isOrphanFrameFocused = Boolean(
-        activeFrameId && !routeFrameIds.includes(activeFrameId),
-      );
-
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1326,37 +1281,6 @@ export function CanvasScene({
         case "slide.frame.current":
           toggleFrameFocus();
           return;
-        case "route.append.current":
-          appendCurrentFrameToRoute();
-          return;
-        // The three stop commands act on activeRouteIndex, which tracks the
-        // last routed focus. While an orphan frame is focused that stop is
-        // off-screen, so reordering (and persisting) it would be an invisible
-        // edit — the commands go quiet instead.
-        case "route.move.earlier": {
-          const activeStopId = routeFrameIds[activeRouteIndex];
-
-          if (activeStopId && !isOrphanFrameFocused) {
-            moveRouteStop(activeStopId, -1);
-          }
-          return;
-        }
-        case "route.move.later": {
-          const activeStopId = routeFrameIds[activeRouteIndex];
-
-          if (activeStopId && !isOrphanFrameFocused) {
-            moveRouteStop(activeStopId, 1);
-          }
-          return;
-        }
-        case "route.remove.current": {
-          const activeStopId = routeFrameIds[activeRouteIndex];
-
-          if (activeStopId && !isOrphanFrameFocused) {
-            removeRouteStop(activeStopId);
-          }
-          return;
-        }
         case "deck.stack.toggle":
           toggleDeckStack();
           return;
@@ -1392,18 +1316,12 @@ export function CanvasScene({
     [
       actions,
       activeDeck,
-      activeFrameId,
-      activeRouteIndex,
-      appendCurrentFrameToRoute,
       exportAvailable,
       focusAdjacentRouteFrame,
       initialFrames,
       isExportOpen,
       activePalette,
-      moveRouteStop,
       patchSubject,
-      removeRouteStop,
-      routeFrameIds,
       slides,
       toggleDeckStack,
       toggleFrameFocus,

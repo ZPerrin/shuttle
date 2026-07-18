@@ -784,78 +784,6 @@ describe("App canvas-native controls", () => {
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Slidemedia");
   });
 
-  it("reorders the route with the bracket keys", () => {
-    render(<App deck={fixtureDeck} />);
-
-    const readout = screen.getByTestId("canvas-state-readout");
-
-    // The active stop (origin, index 0) moves later; the index follows it.
-    fireEvent.keyDown(window, { key: "]" });
-
-    expect(readout).toHaveTextContent("Route2/5");
-    expect(
-      document.querySelector('[data-edge-from="annotation"][data-edge-to="origin"]'),
-    ).not.toBeNull();
-
-    fireEvent.keyDown(window, { key: "[" });
-
-    expect(readout).toHaveTextContent("Route1/5");
-    expect(
-      document.querySelector('[data-edge-from="origin"][data-edge-to="annotation"]'),
-    ).not.toBeNull();
-  });
-
-  it("removes the active stop from the route via the palette without moving the viewport", () => {
-    render(<App deck={fixtureDeck} />);
-
-    const readout = screen.getByTestId("canvas-state-readout");
-
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("Route2/5");
-    const canvasPlane = document.querySelector(".canvas-plane") as HTMLElement;
-    const beforeTransform = canvasPlane.style.transform;
-
-    fireEvent.keyDown(window, { key: "c" });
-    fireEvent.change(screen.getByLabelText("Filter commands"), {
-      target: { value: "remove stop" },
-    });
-    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
-
-    // The index clamps to the next surviving stop; the viewport stays put.
-    expect(readout).toHaveTextContent("Route2/4");
-    expect(canvasPlane.style.transform).toBe(beforeTransform);
-    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(3);
-    expect(document.querySelector('[data-edge-to="annotation"]')).toBeNull();
-    expect(document.querySelector('[data-edge-from="annotation"]')).toBeNull();
-    // The removed card reads as an orphan at rest.
-    expect(screen.getByTestId("slide-node-annotation").className).toContain("slide-node-orphan");
-  });
-
-  it("hands the active frame to the surviving stop when the active stop is removed", () => {
-    render(<App deck={fixtureDeck} />);
-
-    const readout = screen.getByTestId("canvas-state-readout");
-
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("annotation-frame-001");
-
-    fireEvent.keyDown(window, { key: "c" });
-    fireEvent.change(screen.getByLabelText("Filter commands"), {
-      target: { value: "remove stop" },
-    });
-    fireEvent.keyDown(screen.getByLabelText("Filter commands"), { key: "Enter" });
-
-    // The readout's frame follows the surviving stop, not the removed one.
-    expect(readout).toHaveTextContent("Route2/4");
-    expect(readout).toHaveTextContent("data-frame-001");
-
-    // R appends the *current* frame; the survivor is already routed, so this
-    // must be a no-op — not a resurrection of the removed stop.
-    fireEvent.keyDown(window, { key: "r" });
-    expect(readout).toHaveTextContent("Route2/4");
-    expect(document.querySelector('[data-edge-to="annotation"]')).toBeNull();
-  });
-
   it("threads the chain as a directed graph and hides it while stacked", () => {
     render(<App deck={fixtureDeck} />);
 
@@ -1065,21 +993,6 @@ describe("App canvas-native controls", () => {
     ).not.toBeNull();
   });
 
-  it("re-seats card positions when the bracket keys reorder the route", () => {
-    render(<App deck={fixtureDeck} />);
-
-    fireEvent.keyDown(window, { key: "]" });
-
-    // origin and annotation swap slots as well as route indices.
-    expect(screen.getByTestId("slide-node-origin")).toHaveStyle({
-      transform: "translate3d(1200px, 120px, 0)",
-    });
-    expect(screen.getByTestId("slide-node-annotation")).toHaveStyle({
-      transform: "translate3d(0px, 0px, 0)",
-    });
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route2/5");
-  });
-
   it("zooms out to the previous overview scale while keeping the active slide context", () => {
     render(<App deck={fixtureDeck} />);
 
@@ -1109,69 +1022,11 @@ describe("App canvas-native controls", () => {
     expect(document.querySelector('[data-edge-to="custom"]')).toBeNull();
   });
 
-  it("persists the deck's layout when a bracket key reorders the route while connected", () => {
-    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
-
-    render(<App deck={fixtureDeck} />);
-    fireEvent.keyDown(window, { key: "]" });
-
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("fixture", {
-      version: 1,
-      slideRoute: ["annotation", "origin", "data", "media", "custom"],
-    });
-  });
-
-  it("writes nothing when no decks folder is connected", () => {
-    render(<App deck={fixtureDeck} />);
-    fireEvent.keyDown(window, { key: "]" });
-
-    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
-  });
-
-  it("auto-connects at boot and persists only the edited deck", async () => {
-    writeBackMocks.initWriteBack.mockResolvedValue(true);
-    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
-
-    render(<App />);
-
-    await waitFor(() => expect(writeBackMocks.initWriteBack).toHaveBeenCalled());
-    // Let the post-probe baseline seeding settle.
-    await act(async () => {});
-
-    fireEvent.keyDown(window, { key: "]" });
-
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledTimes(1);
-    expect(writeBackMocks.persistDeckLayout).toHaveBeenCalledWith("clockwork", {
-      version: 1,
-      slideRoute: [
-        "clockwork-train",
-        "clockwork-title",
-        "clockwork-linkage",
-        "clockwork-escapement",
-        "clockwork-epicycles",
-      ],
-    });
-  });
-
   it("surfaces write-back status through the persist chip", () => {
     writeBackMocks.getWriteBackStatus.mockReturnValue("on");
 
     render(<App deck={fixtureDeck} />);
 
     expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Persiston");
-  });
-
-  it("quiets the stop commands while an orphan frame is focused", () => {
-    writeBackMocks.isWriteBackConnected.mockReturnValue(true);
-
-    render(<App deck={{ ...fixtureDeck, slideRoute: ["origin", "annotation", "data", "media"] }} />);
-    // Focus the orphan: its frame exists but sits off the route, so the
-    // indexed stop the bracket keys would act on is off-screen.
-    fireEvent.click(screen.getByTestId("slide-node-custom"));
-    fireEvent.keyDown(window, { key: "]" });
-
-    expect(writeBackMocks.persistDeckLayout).not.toHaveBeenCalled();
-    expect(screen.getByTestId("canvas-state-readout")).toHaveTextContent("Route1/4");
   });
 });

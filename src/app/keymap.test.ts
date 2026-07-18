@@ -29,7 +29,6 @@ describe("keymap", () => {
   it("maps canvas-native pilot action keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("slide.create");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("route.append.current");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("palette.dismiss");
   });
@@ -49,9 +48,10 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "E" }))).toBe("deck.export");
   });
 
-  it("maps the bracket keys to route reordering", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("route.move.earlier");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBe("route.move.later");
+  it("returns null for the retired route keys", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBeNull();
   });
 
   it("ignores bracket keys held with a modifier", () => {

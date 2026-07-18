@@ -8,10 +8,6 @@ export type CommandId =
   | "palette.command"
   | "slide.create"
   | "slide.frame.current"
-  | "route.append.current"
-  | "route.move.earlier"
-  | "route.move.later"
-  | "route.remove.current"
   | "deck.stack.toggle"
   | "palette.dismiss"
   | "slide.focus.next"
@@ -34,10 +30,6 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "palette.command", label: "Command palette", shortcut: "C" },
   { id: "slide.create", label: "Create slide", shortcut: "N" },
   { id: "slide.frame.current", label: "Toggle presentation scene", shortcut: "F" },
-  { id: "route.append.current", label: "Add frame to route", shortcut: "R" },
-  { id: "route.move.earlier", label: "Move route stop earlier", shortcut: "[" },
-  { id: "route.move.later", label: "Move route stop later", shortcut: "]" },
-  { id: "route.remove.current", label: "Remove stop from route", shortcut: "—" },
   { id: "deck.stack.toggle", label: "Stack/unstack deck", shortcut: "S" },
   { id: "palette.dismiss", label: "Dismiss palette", shortcut: "Esc" },
   { id: "slide.focus.next", label: "Focus next slide", shortcut: "Right" },

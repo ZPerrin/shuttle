@@ -53,13 +53,6 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "f":
     case "F":
       return "slide.frame.current";
-    case "r":
-    case "R":
-      return "route.append.current";
-    case "[":
-      return "route.move.earlier";
-    case "]":
-      return "route.move.later";
     case "s":
     case "S":
       return "deck.stack.toggle";

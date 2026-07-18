@@ -21,8 +21,6 @@ describe("CommandPalette", () => {
     expect(index).toHaveTextContent("N");
     expect(index).toHaveTextContent("Toggle presentation scene");
     expect(index).toHaveTextContent("F");
-    expect(index).toHaveTextContent("Add frame to route");
-    expect(index).toHaveTextContent("R");
     expect(index).toHaveTextContent("Stack/unstack deck");
     expect(index).toHaveTextContent("S");
     expect(index).toHaveTextContent("Fit canvas scene");
