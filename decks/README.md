@@ -13,10 +13,10 @@ gitignored `deck.layout.json` written back through the dev server — never auth
 The shipped decks are the product's own argument, each from a different angle:
 `deep-time` (narrative data story, the default deck), `clockwork` (SVG kinematics drawn
 from math), `springs` (motion/react on its own body), `spectra` (pure visual play),
-`payload` (binary cargo riding the exported artifact), `instrument` (playable rooms),
-`service-overview` (a zoomable whiteboard map with light/dark themes and clickable
-evidence carousels), and `freight` (video cargo and the compression posture, weighing
-its own crates live).
+`instrument` (playable rooms), `service-overview` (a zoomable whiteboard map with
+light/dark themes and clickable evidence carousels), and `freight` (the packaging deck:
+image, audio, and video cargo riding the artifact as content, the compression doctrine
+posted, every crate weighed live off its shipped bytes).
 
 ## Authoring conventions
 
@@ -45,14 +45,17 @@ its own crates live).
   Binary cargo (images, audio, video) is imported like a module and inlined as a data URI
   by deck builds (`assetsInlineLimit`); consume asset URLs through `fetch`/element `src` so
   dev http URLs and exported data URIs behave identically. Regenerable cargo documents its
-  provenance: `decks/payload/assets/` via `scripts/generate-payload-assets.mjs`,
-  `decks/freight/assets/` via the ffmpeg/cwebp commands in its README.
-- Compress before you crate: cargo is compressed on the bench, before the commit — WebP
-  (~q80; lossless only for flat art) for images, AAC-LC `.m4a` (64–128 kbps) for sound,
-  H.264 MP4 (CRF 24–28, slide-scale frames, muted loops) for video. Raw masters stay out
-  of the repo. Base64 inlining ships every committed byte at 4/3 weight, so budget against
-  encoded size × 1.33. VP9/AV1/Opus are opt-in once a deck's audience is known to carry
-  the decoders. The `freight` deck demonstrates the doctrine by being exported.
+  provenance: `decks/freight/assets/` via the bench recipe in its README
+  (`scripts/generate-freight-assets.mjs` masters plus ffmpeg/cwebp commands).
+- Packaging never compresses: inlining is the build's only transform, and it ships every
+  committed byte as-is at 4/3 weight (base64), so budget against encoded size × 1.33.
+  Compression is a bench habit, applied by hand before the commit — WebP (~q80; lossless
+  only for flat art) for images, AAC-LC `.m4a` (64–128 kbps) for sound, H.264 MP4
+  (CRF 24–28, slide-scale frames, muted loops) for video. Raw masters stay out of the
+  repo; committed originals are legitimate only as deliberate exhibits (freight's scale
+  pairs). VP9/AV1/Opus are opt-in once a deck's audience is known to carry the decoders.
+  The `freight` deck is the packaging deck: it posts this doctrine, carries every cargo
+  kind as content, and demonstrates the posture by being exported.
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
 - Register before you author: land a valid `deck.meta.json` plus a minimal `index.ts`

@@ -275,7 +275,218 @@
   font-weight: 800;
 }
 
-/* --- 03 · scale ------------------------------------------------------------ */
+/* --- 03 · plates ----------------------------------------------------------- */
+.freight-gallery {
+  position: absolute;
+  top: 22%;
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  bottom: 15%;
+  left: clamp(1.4rem, 4.8cqw, 3rem);
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr clamp(4.5rem, 14cqw, 8rem);
+  gap: clamp(0.6rem, 2cqw, 1.2rem);
+}
+
+.freight-viewer {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--fr-ink);
+  background: var(--fr-ink);
+}
+
+.freight-viewer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 700ms ease;
+  animation: freight-kenburns 38s ease-in-out infinite alternate;
+  user-select: none;
+}
+
+.freight-viewer img.is-active {
+  opacity: 1;
+}
+
+@keyframes freight-kenburns {
+  from {
+    transform: scale(1.03) translate(0.6%, 0.4%);
+  }
+  to {
+    transform: scale(1.14) translate(-1.8%, -1.6%);
+  }
+}
+
+.freight-label {
+  position: absolute;
+  bottom: clamp(0.5rem, 1.8cqw, 1rem);
+  left: clamp(0.5rem, 1.8cqw, 1rem);
+  z-index: 2;
+  display: grid;
+  gap: 0.18rem;
+  max-width: 78%;
+  padding: 0.5em 0.85em;
+  border: 1px solid var(--fr-rule);
+  background: var(--fr-sheet);
+  box-shadow: 2px 2px 0 rgba(27, 42, 74, 0.28);
+  font-size: clamp(0.6rem, 1.6cqw, 0.82rem);
+}
+
+.freight-label strong {
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.freight-label span {
+  color: var(--fr-ink-dim);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
+}
+
+.freight-thumbs {
+  display: grid;
+  grid-template-rows: repeat(3, 1fr);
+  gap: clamp(0.5rem, 1.6cqw, 0.9rem);
+  min-height: 0;
+}
+
+.freight-thumb {
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--fr-rule);
+  background: var(--fr-paper-deep);
+  cursor: pointer;
+  transition: border-color 140ms ease;
+}
+
+.freight-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.55) contrast(0.92);
+  transition: filter 200ms ease;
+  user-select: none;
+}
+
+.freight-thumb span {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.1em 0.5em;
+  background: var(--fr-sheet);
+  border-right: 1px solid var(--fr-rule);
+  border-bottom: 1px solid var(--fr-rule);
+  font-size: clamp(0.55rem, 1.3cqw, 0.72rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.freight-thumb:hover img {
+  filter: saturate(0.9) contrast(1);
+}
+
+.freight-thumb[aria-pressed="true"] {
+  border: 2px solid var(--fr-orange);
+}
+
+.freight-thumb[aria-pressed="true"] img {
+  filter: none;
+}
+
+.freight-thumb[aria-pressed="true"] span {
+  color: var(--fr-orange);
+}
+
+.freight-plates-note {
+  text-align: left;
+}
+
+/* --- 04 · chime ------------------------------------------------------------ */
+.freight-wave-panel {
+  position: absolute;
+  top: 25%;
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  left: clamp(1.4rem, 4.8cqw, 3rem);
+  z-index: 3;
+  height: 44%;
+  overflow: hidden;
+  border: 1px solid var(--fr-ink);
+  background:
+    repeating-linear-gradient(90deg, rgba(27, 42, 74, 0.05) 0 1px, transparent 1px 48px),
+    var(--fr-sheet);
+}
+
+.freight-wave {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.freight-wave-mid {
+  stroke: var(--fr-ink-faint);
+  stroke-width: 1;
+  stroke-dasharray: 4 5;
+}
+
+.freight-wave-band {
+  fill: var(--fr-orange);
+  fill-opacity: 0.88;
+  stroke: none;
+}
+
+.freight-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--fr-ink);
+  animation: freight-sweep var(--freight-chime-s, 1.8s) linear forwards;
+}
+
+@keyframes freight-sweep {
+  from {
+    left: 0%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+.freight-wave-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: clamp(0.66rem, 1.7cqw, 0.9rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.freight-chime-controls {
+  position: absolute;
+  top: 72%;
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  left: clamp(1.4rem, 4.8cqw, 3rem);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.freight-chime-note {
+  max-width: 72ch;
+}
+
+/* --- 05 · scale ------------------------------------------------------------ */
 .freight-scale-rows {
   position: absolute;
   top: 24%;
@@ -451,5 +662,14 @@
 
   .freight-button {
     transition: none;
+  }
+
+  .freight-viewer img {
+    animation: none;
+    transition: none;
+  }
+
+  .freight-playhead {
+    display: none;
   }
 }

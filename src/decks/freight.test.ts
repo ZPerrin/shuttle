@@ -2,13 +2,19 @@ import { describe, expect, it } from "vitest";
 import freight from "../../decks/freight";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../canvas/deckLayout";
 
-const EXPECTED_IDS = ["freight-doctrine", "freight-reel", "freight-scale"];
+const EXPECTED_IDS = [
+  "freight-doctrine",
+  "freight-reel",
+  "freight-plates",
+  "freight-chime",
+  "freight-scale",
+];
 
 /** App.test.tsx asserts exact search-result counts on these; freight must stay off them. */
 const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
 
 describe("freight deck content", () => {
-  it("ships a three-stop route in doctrine order with unique ids", () => {
+  it("ships a five-stop route in doctrine order with unique ids", () => {
     expect(freight.slideRoute).toEqual(EXPECTED_IDS);
     expect(freight.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     expect(new Set(freight.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);

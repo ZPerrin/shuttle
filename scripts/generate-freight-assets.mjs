@@ -1,19 +1,15 @@
 #!/usr/bin/env node
-// Deterministic binary cargo for the payload deck: three PNG plates and a WAV
-// chime, written with zero dependencies so the repo owns its assets outright
-// (no licensing, no network). Re-running always reproduces identical bytes.
+// Deterministic masters for the freight deck's content cargo: three PNG plates
+// and a WAV chime, written with zero dependencies so the repo owns its assets
+// outright (no licensing, no network). Re-running always reproduces identical
+// bytes. Masters are bench output and stay out of the repo — the cwebp/ffmpeg
+// commands in decks/freight/assets/README.md compress them into the hold.
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import os from "node:os";
 import path from "node:path";
 
-const outDir = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "decks",
-  "payload",
-  "assets",
-);
+const outDir = process.argv[2] ?? path.join(os.tmpdir(), "freight-bench");
 mkdirSync(outDir, { recursive: true });
 
 // --- minimal PNG encoder (truecolor RGB, filter 0) -------------------------
@@ -234,4 +230,4 @@ const grainNoise = valueNoise2d(0xdeadbe02);
   writeFileSync(path.join(outDir, "chime.wav"), Buffer.concat([header, data]));
 }
 
-console.log(`Payload assets written to ${outDir}`);
+console.log(`Freight masters written to ${outDir}`);

@@ -91,7 +91,7 @@ function Specimen({ pair }: { pair: ScalePair }) {
 }
 
 /**
- * Slide 03 — the scale. Each row is one specimen packed twice from an
+ * Slide 05 — the scale. Each row is one specimen packed twice from an
  * identical master; both crates ship in this artifact and are weighed live
  * off their own bytes, so the savings claim carries its own evidence.
  */
@@ -101,7 +101,7 @@ export function ScaleSlide() {
   return (
     <div className="freight-slide freight-scale">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 03 / the scale</span>
+        <span className="freight-eyebrow">Freight · 05 / the scale</span>
         <strong>Same cargo, two crates</strong>
       </header>
 

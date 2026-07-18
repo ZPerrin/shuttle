@@ -3,8 +3,12 @@
  * the bytes. In dev these URLs resolve to plain HTTP paths; in the exported
  * single-file artifact Vite inlines them as base64 data: URIs. Nothing
  * downstream is allowed to care which form it got — weigh and decode through
- * fetch(url), never by parsing the URL (payload's rule, unchanged for video).
+ * fetch(url), never by parsing the URL.
  */
+import chimeUrl from "../assets/chime.m4a";
+import dunesUrl from "../assets/plate-dunes.webp";
+import orbUrl from "../assets/plate-orb.webp";
+import ridgelineUrl from "../assets/plate-ridgeline.webp";
 import reelUrl from "../assets/reel.mp4";
 import motionGifUrl from "../assets/scale-motion.gif";
 import motionMp4Url from "../assets/scale-motion.mp4";
@@ -32,6 +36,45 @@ export const REEL: CargoItem = {
 
 /** Stable single-item list so hooks keyed on array identity stay quiet. */
 export const REEL_ONLY: CargoItem[] = [REEL];
+
+/** Content cargo with a museum-label title for the plates gallery. */
+export type PlateItem = CargoItem & { title: string };
+
+/** The plates: image cargo carried as content, packed per the doctrine. */
+export const PLATES: PlateItem[] = [
+  {
+    id: "ridgeline",
+    file: "plate-ridgeline.webp",
+    title: "Plate I — Ridgeline",
+    spec: "WebP · q80 · 640×400",
+    url: ridgelineUrl,
+  },
+  {
+    id: "orb",
+    file: "plate-orb.webp",
+    title: "Plate II — Halftone Orb",
+    spec: "WebP · q80 · 640×400",
+    url: orbUrl,
+  },
+  {
+    id: "dunes",
+    file: "plate-dunes.webp",
+    title: "Plate III — Dunes",
+    spec: "WebP · q80 · 640×400",
+    url: dunesUrl,
+  },
+];
+
+/** The chime: sound cargo carried as content, packed per the doctrine. */
+export const CHIME: CargoItem = {
+  id: "chime",
+  file: "chime.m4a",
+  spec: "AAC · 64 kbps · mono",
+  url: chimeUrl,
+};
+
+/** Stable single-item list so hooks keyed on array identity stay quiet. */
+export const CHIME_ONLY: CargoItem[] = [CHIME];
 
 /**
  * A comparison pair on the scale: the same master encoded twice. The heavy

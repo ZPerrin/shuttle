@@ -2,7 +2,9 @@ import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { SlideDefinition } from "../../src/slides/types";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/canvas/deckLayout";
+import { ChimeSlide } from "./slides/ChimeSlide";
 import { DoctrineSlide } from "./slides/DoctrineSlide";
+import { PlatesSlide } from "./slides/PlatesSlide";
 import { ReelSlide } from "./slides/ReelSlide";
 import { ScaleSlide } from "./slides/ScaleSlide";
 
@@ -20,6 +22,18 @@ const definitions = [
     searchText:
       "reel video cargo bundled MP4 H.264 inline playback muted loop byte weight wire format data URI proof",
     content: createElement(ReelSlide),
+  },
+  {
+    id: "freight-plates",
+    searchText:
+      "plates gallery raster cargo unpacked ridgeline halftone orb dunes museum label WebP thumbnails crossfade Ken Burns bundled images zero requests",
+    content: createElement(PlatesSlide),
+  },
+  {
+    id: "freight-chime",
+    searchText:
+      "chime AAC m4a audio sound waveform decoded samples ring play button Web Audio round-trip playhead",
+    content: createElement(ChimeSlide),
   },
   {
     id: "freight-scale",

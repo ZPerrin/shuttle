@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-16
+updated: 2026-07-18
 ---
 # Freight cargo provenance
 
@@ -9,7 +9,19 @@ Every asset here is synthetic and regenerable — ffmpeg (with `aac_at`) and `cw
 the bench tools; no raw masters are committed (the posture the deck itself teaches).
 Comparison pairs are encoded from one identical master so the scale weighs honestly.
 
+The scale's deliberate exceptions: `scale-motion.gif`, `scale-plate.png`, and
+`scale-tone.wav` are heavy crates committed on purpose, as exhibits the scale slide
+weighs against their compressed twins.
+
 ```sh
+# content cargo — plates + chime masters (PNG/WAV) from the deterministic
+# zero-dependency generator, compressed here per the doctrine; masters stay
+# on the bench
+node scripts/generate-freight-assets.mjs /tmp/freight-bench
+cwebp -q 80 /tmp/freight-bench/plate-ridgeline.png -o plate-ridgeline.webp
+cwebp -q 80 /tmp/freight-bench/plate-orb.png -o plate-orb.webp
+cwebp -q 80 /tmp/freight-bench/plate-dunes.png -o plate-dunes.webp
+ffmpeg -i /tmp/freight-bench/chime.wav -c:a aac_at -b:a 64k chime.m4a
 # reel.mp4 — the video-cargo proof (blue-ink duotone mandelbrot zoom)
 ffmpeg -f lavfi -i "mandelbrot=size=720x450:rate=24" -t 5 \
   -vf "hue=s=0,curves=r='0/0.05 0.5/0.32 1/0.94':g='0/0.07 0.5/0.40 1/0.96':b='0/0.13 0.5/0.56 1/0.99'" \
