@@ -221,6 +221,58 @@ describe("App canvas-native controls", () => {
     );
   });
 
+  it("summons the Export Palette with E from the canvas scene once the service answers", async () => {
+    exportClientMocks.fetchExportStatus.mockResolvedValue({
+      available: true,
+      toolsAvailable: true,
+      settings: null,
+    });
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
+
+    // Bare E opens the Export Palette over the canvas scene once the probe's
+    // availability has settled (retry absorbs the async state flush).
+    await waitFor(() => {
+      fireEvent.keyDown(window, { key: "E" });
+      expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
+    });
+  });
+
+  it("summons the Export Palette with E while the presentation scene is active", async () => {
+    exportClientMocks.fetchExportStatus.mockResolvedValue({
+      available: true,
+      toolsAvailable: true,
+      settings: null,
+    });
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
+
+    // Enter the presentation scene, then summon the palette over it.
+    fireEvent.keyDown(window, { key: "f" });
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
+
+    await waitFor(() => {
+      fireEvent.keyDown(window, { key: "e" });
+      expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
+    });
+    // The palette overlays the presentation scene rather than replacing it.
+    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
+  });
+
+  it("ignores the E summon while the dev export service is absent", async () => {
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
+
+    fireEvent.keyDown(window, { key: "e" });
+
+    expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
+  });
+
   it("creates, presents, restores, and searches back through visible controls", () => {
     render(<App deck={fixtureDeck} />);
 

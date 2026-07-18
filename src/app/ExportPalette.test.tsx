@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ExportPanel } from "./ExportPanel";
+import { ExportPalette } from "./ExportPalette";
+import { NoticeLayer } from "./notices";
 
 const clientMocks = vi.hoisted(() => ({
   fetchExportStatus: vi.fn(),
@@ -11,7 +12,7 @@ const clientMocks = vi.hoisted(() => ({
 
 vi.mock("../persistence/exportClient", () => clientMocks);
 
-describe("ExportPanel", () => {
+describe("ExportPalette", () => {
   beforeEach(() => {
     clientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
@@ -31,7 +32,7 @@ describe("ExportPanel", () => {
     vi.useRealTimers();
   });
 
-  it("renders one row per transcoded item, weights or the error tail", async () => {
+  it("renders one row per transcoded item, weights or the error tail, with shipped totals", async () => {
     clientMocks.requestTranscode.mockResolvedValue({
       toolsAvailable: true,
       items: [
@@ -41,9 +42,9 @@ describe("ExportPanel", () => {
       ],
     });
 
-    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
 
-    const dialog = await screen.findByRole("dialog", { name: "Export deck" });
+    const dialog = await screen.findByRole("dialog", { name: "Export palette" });
 
     await waitFor(() => expect(dialog).toHaveTextContent("poster.png"));
     expect(dialog).toHaveTextContent("2.0 KB");
@@ -51,10 +52,30 @@ describe("ExportPanel", () => {
     expect(dialog).toHaveTextContent("score.mp3");
     expect(dialog).toHaveTextContent("reel.mp4");
     expect(dialog).toHaveTextContent("ffprobe failed");
-    // Gross totals across the two weighed items plus the errored master.
+    // The renamed totals: master, compressed, and the base64 shipped figure.
     expect(dialog).toHaveTextContent("master");
-    expect(dialog).toHaveTextContent("packed");
-    expect(dialog).toHaveTextContent("inlined ≈");
+    expect(dialog).toHaveTextContent("compressed");
+    expect(dialog).toHaveTextContent("shipped ≈");
+  });
+
+  it("scrolls the file list within itself beyond five rows", async () => {
+    clientMocks.requestTranscode.mockResolvedValue({
+      toolsAvailable: true,
+      items: Array.from({ length: 7 }, (_unused, index) => ({
+        file: `asset-${index}.png`,
+        kind: "image" as const,
+        masterBytes: 2048,
+        packedBytes: 1024,
+      })),
+    });
+
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+
+    await screen.findByText(/asset-0\.png/);
+    // The rows live in the fixed-height, self-scrolling container.
+    const rows = document.querySelector(".export-palette-rows");
+    expect(rows).not.toBeNull();
+    expect(rows?.querySelectorAll(".export-palette-row")).toHaveLength(7);
   });
 
   it("lists master weights and reports missing bench tools, Export disabled", async () => {
@@ -63,8 +84,6 @@ describe("ExportPanel", () => {
       toolsAvailable: false,
       settings: null,
     });
-    // A toolless bench fails each spawn, so items carry an error yet still bring
-    // master weights — the BOM must list masters, not the ENOENT noise.
     clientMocks.requestTranscode.mockResolvedValue({
       toolsAvailable: false,
       items: [
@@ -73,16 +92,14 @@ describe("ExportPanel", () => {
       ],
     });
 
-    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
 
-    const dialog = await screen.findByRole("dialog", { name: "Export deck" });
+    const dialog = await screen.findByRole("dialog", { name: "Export palette" });
     await waitFor(() => expect(dialog).toHaveTextContent("poster.png"));
-    // Master weights render alongside the unavailable line.
     expect(dialog).toHaveTextContent("2.0 KB");
     expect(dialog).toHaveTextContent("reel.mp4");
     expect(dialog).toHaveTextContent("1.4 MB");
     expect(dialog).toHaveTextContent("bench tools unavailable (ffmpeg, cwebp)");
-    // The per-file ENOENT noise is suppressed in favour of the single note.
     expect(dialog).not.toHaveTextContent("ENOENT");
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
   });
@@ -95,10 +112,9 @@ describe("ExportPanel", () => {
       settings: null,
     });
 
-    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
     await act(async () => {});
 
-    // The mount probe already fired one transcode; isolate the debounced one.
     clientMocks.requestTranscode.mockClear();
 
     fireEvent.change(screen.getByLabelText("Image quality"), { target: { value: "90" } });
@@ -126,17 +142,15 @@ describe("ExportPanel", () => {
       settings: null,
     });
 
-    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
     await act(async () => {});
 
     const quality = await screen.findByLabelText("Image quality");
 
-    // Clearing the field is a transient empty draft — no clamp-to-min write.
     fireEvent.change(quality, { target: { value: "" } });
     expect(clientMocks.saveExportSettings).not.toHaveBeenCalled();
     expect(quality).toHaveValue(null);
 
-    // A valid value commits exactly once, with that value (not the minimum).
     fireEvent.change(quality, { target: { value: "42" } });
     expect(clientMocks.saveExportSettings).toHaveBeenCalledTimes(1);
     expect(clientMocks.saveExportSettings).toHaveBeenCalledWith(
@@ -145,16 +159,75 @@ describe("ExportPanel", () => {
     );
   });
 
-  it("runs the export and shows the artifact path and weight", async () => {
-    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+  it("omits an unchecked kind from the saved settings and disables its controls", async () => {
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    await act(async () => {});
+
+    const videoToggle = screen.getByLabelText("compress video");
+    expect(videoToggle).toBeChecked();
+
+    fireEvent.click(videoToggle);
+
+    // Video drops out of the payload; image and audio remain (pass-through kind).
+    expect(clientMocks.saveExportSettings).toHaveBeenCalledWith(
+      "fixture",
+      expect.not.objectContaining({ video: expect.anything() }),
+    );
+    const payload = clientMocks.saveExportSettings.mock.calls.at(-1)?.[1];
+    expect(payload).toHaveProperty("image");
+    expect(payload).toHaveProperty("audio");
+    expect(screen.getByLabelText("Video CRF")).toBeDisabled();
+
+    // Re-checking restores the kind with its retained value.
+    fireEvent.click(videoToggle);
+    expect(clientMocks.saveExportSettings).toHaveBeenCalledWith(
+      "fixture",
+      expect.objectContaining({ video: expect.objectContaining({ codec: "h264" }) }),
+    );
+    expect(screen.getByLabelText("Video CRF")).toBeEnabled();
+  });
+
+  it("type-selects a different deck and re-probes it", async () => {
+    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    await act(async () => {});
+
+    clientMocks.fetchExportStatus.mockClear();
+    clientMocks.requestTranscode.mockClear();
+
+    const deckInput = screen.getByLabelText("Select deck");
+    fireEvent.focus(deckInput);
+    fireEvent.change(deckInput, { target: { value: "freight" } });
+
+    const listbox = screen.getByRole("listbox", { name: "Decks" });
+    // The substring filter narrows the catalog to the matching deck.
+    expect(within(listbox).getByRole("option", { name: "Freight" })).toBeInTheDocument();
+    expect(within(listbox).queryByRole("option", { name: "Clockwork" })).not.toBeInTheDocument();
+
+    fireEvent.click(within(listbox).getByRole("option", { name: "Freight" }));
+
+    // Switching decks re-probes status and transcode for the chosen deck.
+    await waitFor(() =>
+      expect(clientMocks.fetchExportStatus).toHaveBeenCalledWith("freight"),
+    );
+    await waitFor(() =>
+      expect(clientMocks.requestTranscode).toHaveBeenCalledWith("freight", expect.anything()),
+    );
+  });
+
+  it("posts an export-success notice instead of an inline result line", async () => {
+    render(
+      <>
+        <ExportPalette deckId="fixture" onDismiss={() => {}} />
+        <NoticeLayer />
+      </>,
+    );
 
     const exportButton = await screen.findByRole("button", { name: "Export" });
     await waitFor(() => expect(exportButton).toBeEnabled());
 
     fireEvent.click(exportButton);
 
-    const result = await screen.findByText(/dist\/deck\.tar/);
-    expect(result).toHaveTextContent("dist/deck.tar");
-    expect(result).toHaveTextContent("120.6 KB");
+    const notice = await screen.findByRole("status");
+    expect(notice).toHaveTextContent("Exported dist/deck.tar · 120.6 KB");
   });
 });

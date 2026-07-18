@@ -14,7 +14,7 @@ import {
   SearchPalette,
   type SearchItem,
 } from "../app/SearchPalette";
-import { ExportPanel } from "../app/ExportPanel";
+import { ExportPalette } from "../app/ExportPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { AppChrome } from "../app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
@@ -307,7 +307,7 @@ export function CanvasScene({
     };
   }, [activeDeck.id]);
 
-  // One surface at a time: opening a palette closes the export panel.
+  // One surface at a time: opening a palette closes the Export Palette.
   useEffect(() => {
     if (activePalette) {
       setExportOpen(false);
@@ -1324,7 +1324,7 @@ export function CanvasScene({
           setExportOpen(true);
           return;
         case "palette.dismiss":
-          // Peel one layer per press: the export panel, then the open palette,
+          // Peel one layer per press: the Export Palette, then the open palette,
           // then the presentation scene.
           if (isExportOpen) {
             setExportOpen(false);
@@ -1592,7 +1592,7 @@ export function CanvasScene({
         onQueryChange={updateSearchQuery}
       />
       {isExportOpen ? (
-        <ExportPanel deckId={activeSourceDeckId} onDismiss={() => setExportOpen(false)} />
+        <ExportPalette deckId={activeSourceDeckId} onDismiss={() => setExportOpen(false)} />
       ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>

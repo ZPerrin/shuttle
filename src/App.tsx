@@ -9,6 +9,7 @@ import {
 } from "./decks/registry";
 import type { Deck } from "./decks/types";
 import { CanvasScene, type CanvasSceneAddress } from "./scenes/CanvasScene";
+import { NoticeLayer } from "./app/notices";
 
 // A drag emits a viewport change per pointer tick. Writing history on each one
 // trips Safari's ~100-writes-per-10s cap, which throws and unmounts the app.
@@ -78,11 +79,16 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   }, []);
 
   return (
-    <CanvasScene
-      deck={activeDeck}
-      registeredDecks={registeredDecks}
-      initialAddress={initialAddress}
-      onAddressChange={syncAddressToUrl}
-    />
+    <>
+      <CanvasScene
+        deck={activeDeck}
+        registeredDecks={registeredDecks}
+        initialAddress={initialAddress}
+        onAddressChange={syncAddressToUrl}
+      />
+      {/* One ephemeral notice layer over both scenes; the Export Palette posts
+          its export-success line here. */}
+      <NoticeLayer />
+    </>
   );
 }
