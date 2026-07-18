@@ -43,8 +43,8 @@ export function PlatesSlide() {
   return (
     <div className="freight-slide freight-plates">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 02 / image cargo</span>
-        <strong>Three plates, packed on export</strong>
+        <span className="freight-eyebrow">Freight · 02 / images</span>
+        <strong>Embedded images</strong>
       </header>
 
       <div className="freight-gallery">
@@ -87,8 +87,8 @@ export function PlatesSlide() {
       </div>
 
       <p className="freight-note freight-plates-note">
-        The gallery shows the committed masters. Export packs them to the image settings; both
-        weights are measured from bytes.
+        While authoring you see the source PNGs from decks/freight/assets/; an exported deck
+        shows the compressed versions. Both sizes are measured from the actual bytes.
       </p>
     </div>
   );

@@ -30,21 +30,21 @@ export const PLATES: PlateItem[] = [
     id: "ridgeline",
     file: "plate-ridgeline.png",
     title: "Plate I — Ridgeline",
-    spec: "PNG master · 1280×800",
+    spec: "PNG · 1280×800",
     url: ridgelineUrl,
   },
   {
     id: "orb",
     file: "plate-orb.png",
     title: "Plate II — Halftone Orb",
-    spec: "PNG master · 1280×800",
+    spec: "PNG · 1280×800",
     url: orbUrl,
   },
   {
     id: "dunes",
     file: "plate-dunes.png",
     title: "Plate III — Dunes",
-    spec: "PNG master · 1280×800",
+    spec: "PNG · 1280×800",
     url: dunesUrl,
   },
 ];
@@ -53,7 +53,7 @@ export const PLATES: PlateItem[] = [
 export const CHIME: CargoItem = {
   id: "chime",
   file: "chime.wav",
-  spec: "WAV master · 44,100 Hz · mono",
+  spec: "WAV · 44,100 Hz · mono",
   url: chimeUrl,
 };
 
@@ -64,7 +64,7 @@ export const CHIME_ONLY: CargoItem[] = [CHIME];
 export const REEL: CargoItem = {
   id: "reel",
   file: "reel.mp4",
-  spec: "H.264 master · 960×540 · CRF 18",
+  spec: "H.264 · 960×540 · CRF 18",
   url: reelUrl,
 };
 

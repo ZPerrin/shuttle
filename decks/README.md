@@ -14,8 +14,8 @@ The shipped decks are the product's own argument, each from a different angle:
 `deep-time` (narrative data story, the default deck), `clockwork` (SVG kinematics drawn
 from math), `springs` (motion/react on its own body), `spectra` (pure visual play),
 `instrument` (playable rooms), `service-overview` (a zoomable whiteboard map with
-light/dark themes and clickable evidence carousels), and `freight` (the packaging deck:
-committed masters, export-time packing, weights measured live).
+light/dark themes and clickable evidence carousels), and `freight` (how a deck ships: embedded
+media exported as one compressed HTML file, sizes measured live).
 
 ## Authoring conventions
 

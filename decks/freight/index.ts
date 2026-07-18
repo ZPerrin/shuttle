@@ -13,25 +13,25 @@ const definitions = [
   {
     id: "freight-doctrine",
     searchText:
-      "packing list bill of materials export settings codec quality WebP AAC H.264 base64 four thirds master packed weights export button compress before you crate",
+      "export deck single HTML file compression settings codec quality WebP AAC H.264 base64 source compressed sizes export button",
     content: createElement(DoctrineSlide),
   },
   {
     id: "freight-plates",
     searchText:
-      "plates gallery image cargo PNG masters WebP packed ridgeline halftone orb dunes museum label thumbnails weights",
+      "embedded images PNG WebP compressed gallery ridgeline halftone orb dunes thumbnails sizes",
     content: createElement(PlatesSlide),
   },
   {
     id: "freight-chime",
     searchText:
-      "chime audio cargo WAV master AAC packed waveform decoded samples ring play button Web Audio",
+      "embedded audio WAV AAC compressed chime waveform decoded samples ring play button Web Audio",
     content: createElement(ChimeSlide),
   },
   {
     id: "freight-reel",
     searchText:
-      "reel video cargo H.264 master packed inline playback muted loop byte weight wire data URI",
+      "embedded video MP4 H.264 compressed reel inline playback muted loop data URI src",
     content: createElement(ReelSlide),
   },
 ];

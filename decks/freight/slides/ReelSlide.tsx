@@ -68,8 +68,8 @@ export function ReelSlide() {
   return (
     <div className="freight-slide freight-reel">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 04 / video cargo</span>
-        <strong>One reel, played from shipped bytes</strong>
+        <span className="freight-eyebrow">Freight · 04 / video</span>
+        <strong>Embedded video</strong>
       </header>
 
       <figure className="freight-projector">
@@ -102,14 +102,16 @@ export function ReelSlide() {
           {REEL.file} · {REEL.spec} · <WeightPair entry={readout[REEL.id]} />
         </span>
         <span className="freight-wire">
-          wire: <strong>{wire}</strong>{" "}
-          {wire === "data:" ? "— the frames are in this document" : "— dev serves cargo over the network"}
+          src: <strong>{wire}</strong>{" "}
+          {wire === "data:"
+            ? "— the video is embedded in this file"
+            : "— served by the dev server"}
         </span>
       </div>
 
       <p className="freight-note">
-        The reel is imported like a module and weighed at runtime. In the exported artifact the
-        wire reads data:.
+        The source file is decks/freight/assets/reel.mp4; an exported deck embeds the
+        compressed version as a data: URI and loads nothing from the network.
       </p>
     </div>
   );

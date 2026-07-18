@@ -54,7 +54,7 @@ function WeightCell({ bytes }: { bytes?: number }) {
 }
 
 const NOTE =
-  "Packing runs at export with these settings. The build inlines packed bytes as data: URIs at 4/3 weight; the authoring tool always shows masters.";
+  "You author in the web app against the full-quality files in decks/freight/assets/. Export bundles the deck into one HTML file, compressing each asset with these settings (decks/freight/deck.export.json); embedding as base64 adds about a third on top.";
 
 /**
  * Slide 01 — the packing list. The masters are the committed cargo, and packing
@@ -192,8 +192,8 @@ export function DoctrineSlide() {
   return (
     <div className="freight-slide freight-doctrine">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 01 / packing list</span>
-        <strong>Compress before you crate</strong>
+        <span className="freight-eyebrow">Freight · 01 / export</span>
+        <strong>Decks export as single, compressed HTML files</strong>
       </header>
 
       {baked ? renderArtifact() : serviceAvailable ? renderDevControls() : renderDevOffline()}
@@ -223,8 +223,8 @@ export function DoctrineSlide() {
           <thead>
             <tr>
               <th scope="col">File</th>
-              <th scope="col">Master</th>
-              <th scope="col">Packed</th>
+              <th scope="col">Source</th>
+              <th scope="col">Compressed</th>
               <th scope="col">Ratio</th>
             </tr>
           </thead>
@@ -258,12 +258,12 @@ export function DoctrineSlide() {
 
         {totals.inlined !== undefined ? (
           <p className="freight-inlined">
-            inlined ≈ {formatBytes(totals.inlined)} (packed × 4/3, base64)
+            as base64 in the HTML ≈ {formatBytes(totals.inlined)} (+33%)
           </p>
         ) : null}
 
         <div className="freight-stamp" aria-hidden="true">
-          Packed at export
+          Compressed at export
         </div>
       </div>
     );
@@ -400,8 +400,8 @@ export function DoctrineSlide() {
           <thead>
             <tr>
               <th scope="col">File</th>
-              <th scope="col">Master</th>
-              <th scope="col">Packed</th>
+              <th scope="col">Source</th>
+              <th scope="col">Compressed</th>
               <th scope="col">Ratio</th>
             </tr>
           </thead>
@@ -414,7 +414,7 @@ export function DoctrineSlide() {
                   {!toolsAvailable ? (
                     // A toolless bench fails each spawn; the global note stands in
                     // for the per-file ENOENT so the column reads cleanly.
-                    "bench unavailable"
+                    "needs ffmpeg/cwebp"
                   ) : item.error ? (
                     <span className="freight-bom-error">{item.error}</span>
                   ) : (
@@ -439,7 +439,7 @@ export function DoctrineSlide() {
                     ? totals.packed !== undefined
                       ? formatBytes(totals.packed)
                       : "—"
-                    : "bench unavailable"}
+                    : "needs ffmpeg/cwebp"}
                 </td>
                 <td className="freight-bom-ratio">{formatRatio(totals.master, totals.packed)}</td>
               </tr>
@@ -450,7 +450,7 @@ export function DoctrineSlide() {
         <div className="freight-run">
           {toolsAvailable && totals.inlined !== undefined ? (
             <span className="freight-inlined">
-              inlined ≈ {formatBytes(totals.inlined)} (packed × 4/3, base64)
+              as base64 in the HTML ≈ {formatBytes(totals.inlined)} (+33%)
             </span>
           ) : (
             <span />
@@ -494,8 +494,8 @@ export function DoctrineSlide() {
           <thead>
             <tr>
               <th scope="col">File</th>
-              <th scope="col">Master</th>
-              <th scope="col">Packed</th>
+              <th scope="col">Source</th>
+              <th scope="col">Compressed</th>
               <th scope="col">Ratio</th>
             </tr>
           </thead>
@@ -523,7 +523,7 @@ export function DoctrineSlide() {
           </tfoot>
         </table>
 
-        <p className="freight-offline">export service offline</p>
+        <p className="freight-offline">export service unavailable</p>
       </div>
     );
   }

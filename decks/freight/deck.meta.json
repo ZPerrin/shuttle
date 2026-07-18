@@ -1,6 +1,6 @@
 {
   "id": "freight",
   "title": "Freight",
-  "description": "The packaging deck: committed masters, packing at export per deck.export.json, every weight measured from shipped bytes.",
+  "description": "How a deck ships: embedded images, audio, and video exported as one compressed HTML file, with configurable compression settings and sizes measured live.",
   "tags": ["assets", "media", "compression", "export", "meta"]
 }

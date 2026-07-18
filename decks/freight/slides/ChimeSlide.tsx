@@ -126,8 +126,8 @@ export function ChimeSlide() {
   return (
     <div className="freight-slide freight-chime">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 03 / audio cargo</span>
-        <strong>One chime, decoded from shipped bytes</strong>
+        <span className="freight-eyebrow">Freight · 03 / audio</span>
+        <strong>Embedded audio</strong>
       </header>
 
       <div
@@ -180,7 +180,9 @@ export function ChimeSlide() {
       </div>
 
       <p className="freight-note freight-chime-note">
-        The waveform is plotted from samples decoded out of the shipped bytes.
+        The waveform is drawn from audio samples decoded from the embedded file — while
+        authoring that is decks/freight/assets/chime.wav; in an exported deck it is the
+        compressed version.
       </p>
 
       <audio
