@@ -15,8 +15,7 @@ The shipped decks are the product's own argument, each from a different angle:
 from math), `springs` (motion/react on its own body), `spectra` (pure visual play),
 `instrument` (playable rooms), `service-overview` (a zoomable whiteboard map with
 light/dark themes and clickable evidence carousels), and `freight` (the packaging deck:
-image, audio, and video cargo riding the artifact as content, the compression doctrine
-posted, every crate weighed live off its shipped bytes).
+committed masters, export-time packing, weights measured live).
 
 ## Authoring conventions
 
@@ -45,17 +44,16 @@ posted, every crate weighed live off its shipped bytes).
   Binary cargo (images, audio, video) is imported like a module and inlined as a data URI
   by deck builds (`assetsInlineLimit`); consume asset URLs through `fetch`/element `src` so
   dev http URLs and exported data URIs behave identically. Regenerable cargo documents its
-  provenance: `decks/freight/assets/` via the bench recipe in its README
-  (`scripts/generate-freight-assets.mjs` masters plus ffmpeg/cwebp commands).
-- Packaging never compresses: inlining is the build's only transform, and it ships every
-  committed byte as-is at 4/3 weight (base64), so budget against encoded size × 1.33.
-  Compression is a bench habit, applied by hand before the commit — WebP (~q80; lossless
-  only for flat art) for images, AAC-LC `.m4a` (64–128 kbps) for sound, H.264 MP4
-  (CRF 24–28, slide-scale frames, muted loops) for video. Raw masters stay out of the
-  repo; committed originals are legitimate only as deliberate exhibits (freight's scale
-  pairs). VP9/AV1/Opus are opt-in once a deck's audience is known to carry the decoders.
-  The `freight` deck is the packaging deck: it posts this doctrine, carries every cargo
-  kind as content, and demonstrates the posture by being exported.
+  provenance in `decks/freight/assets/README.md` (the generator script plus an ffmpeg
+  line for the reel master).
+- Masters are the authored truth: decks commit high-quality cargo (PNG, WAV, a clean
+  H.264 master) and the authoring tool always shows it. Packing happens at export,
+  governed by the committed `deck.export.json` sidecar (per-kind codec and quality —
+  see docs/specs/2026-07-18-export-packing-spec.md); the build swaps masters for
+  packed bytes before inlining and never transcodes outside a deck export. Absent
+  sidecar means the committed bytes ship unchanged. Base64 inlining still ships every
+  packed byte at 4/3 weight — budget against packed size × 1.33. Keep committed
+  masters within a few MB per deck. The `freight` deck demonstrates the pipeline.
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
 - Register before you author: land a valid `deck.meta.json` plus a minimal `index.ts`
