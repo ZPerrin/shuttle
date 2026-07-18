@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "image": { "codec": "webp", "quality": 80 },
+  "audio": { "codec": "aac", "bitrate": 64 },
+  "video": { "codec": "h264", "crf": 26, "maxHeight": 540 }
+}
