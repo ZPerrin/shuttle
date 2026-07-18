@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { parseCanvasAddress } from "./app/canvasAddress";
+import { applyTheme, loadTheme } from "./app/theme";
 import { composeCanvasScene } from "./decks/canvasScene";
 import {
   DEFAULT_DECK_ID,
@@ -76,6 +77,10 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
         window.clearTimeout(urlSyncTimerRef.current);
       }
     };
+  }, []);
+
+  useEffect(() => {
+    applyTheme(loadTheme());
   }, []);
 
   return (

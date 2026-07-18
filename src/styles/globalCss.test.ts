@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { cssVariablesFromTokens, darkTokens, tokens } from "./tokens";
 
 const css = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "global.css"), "utf8");
 
@@ -109,5 +110,38 @@ describe("global canvas CSS", () => {
     const controlsBlock = blockFor(".presentation-controls {");
 
     expect(controlsBlock).toContain("transition: opacity");
+  });
+
+  it("keeps the light :root block in sync with tokens.ts", () => {
+    const rootBlock = blockFor(":root {");
+    const declarations = cssVariablesFromTokens(tokens).split("\n");
+
+    for (const declaration of declarations) {
+      expect(rootBlock).toContain(declaration);
+    }
+  });
+
+  it("keeps the dark theme block in sync with darkTokens for the vars it overrides", () => {
+    const darkBlock = blockFor(':root[data-theme="dark"] {');
+    const darkDeclarations = cssVariablesFromTokens(darkTokens).split("\n");
+    const lightDeclarations = new Set(cssVariablesFromTokens(tokens).split("\n"));
+
+    // The dark block only redeclares the vars that actually differ from light
+    // (color + elevation) — type/space/radius stay shared, so they're absent here.
+    const overriddenDeclarations = darkDeclarations.filter(
+      (declaration) => !lightDeclarations.has(declaration),
+    );
+
+    expect(overriddenDeclarations.length).toBeGreaterThan(0);
+
+    for (const declaration of overriddenDeclarations) {
+      expect(darkBlock).toContain(declaration);
+    }
+
+    for (const declaration of darkDeclarations) {
+      if (lightDeclarations.has(declaration)) {
+        expect(darkBlock).not.toContain(declaration);
+      }
+    }
   });
 });

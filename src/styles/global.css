@@ -31,6 +31,20 @@
   font-size: var(--shuttle-type-body-size);
 }
 
+:root[data-theme="dark"] {
+  --shuttle-color-canvas: #14161d;
+  --shuttle-color-ink: #e8eaf2;
+  --shuttle-color-muted: #9aa1b5;
+  --shuttle-color-panel: #1d2029;
+  --shuttle-color-panel-alt: #232a3d;
+  --shuttle-color-accent: #5b8cff;
+  --shuttle-color-accent-warm: #ff8f61;
+  --shuttle-color-grid: rgba(232, 234, 242, 0.08);
+  --shuttle-color-shadow: rgba(0, 0, 0, 0.5);
+  --shuttle-elevation-panel: 0 20px 60px rgba(0, 0, 0, 0.45);
+  --shuttle-elevation-floating: 0 24px 80px rgba(0, 0, 0, 0.6);
+}
+
 *,
 *::before,
 *::after {
@@ -322,7 +336,7 @@ select {
   padding: 3px 5px;
   border: 1px solid rgba(21, 23, 31, 0.08);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.78);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 78%, transparent);
   backdrop-filter: blur(10px);
   box-shadow: 0 6px 18px rgba(21, 23, 31, 0.1);
   opacity: 0.72;
@@ -423,7 +437,7 @@ select {
   padding: 0 var(--shuttle-space-3);
   border: 1px solid rgba(21, 23, 31, 0.12);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.78);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 78%, transparent);
   color: var(--shuttle-color-ink);
   cursor: pointer;
 }
@@ -486,7 +500,7 @@ select {
   width: min(30rem, calc(100% - var(--shuttle-space-8)));
   border: 1px solid rgba(21, 23, 31, 0.1);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.94);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
   box-shadow: var(--shuttle-elevation-floating);
   backdrop-filter: blur(18px);
   overflow: hidden;
@@ -530,7 +544,7 @@ select {
   padding: 0 var(--shuttle-space-3);
   border: 1px solid rgba(21, 23, 31, 0.16);
   border-radius: 9px;
-  background: rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
   color: var(--shuttle-color-ink);
   font: inherit;
 }
@@ -584,7 +598,7 @@ select {
 .search-palette-item:hover,
 .search-palette-item:focus-visible,
 .search-palette-item-active {
-  background: color-mix(in srgb, var(--shuttle-color-accent) 9%, white);
+  background: color-mix(in srgb, var(--shuttle-color-accent) 9%, var(--shuttle-color-panel));
   outline: none;
 }
 
@@ -619,7 +633,7 @@ select {
   width: min(30rem, calc(100% - var(--shuttle-space-8)));
   border: 1px solid rgba(21, 23, 31, 0.1);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.94);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
   box-shadow: var(--shuttle-elevation-floating);
   backdrop-filter: blur(18px);
   overflow: hidden;
@@ -656,7 +670,7 @@ select {
   padding: 0 var(--shuttle-space-2);
   border: 1px solid rgba(21, 23, 31, 0.16);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
   color: var(--shuttle-color-ink);
   font: inherit;
 }
@@ -680,7 +694,7 @@ select {
   padding: 0.25rem;
   border: 1px solid rgba(21, 23, 31, 0.12);
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.98);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 98%, transparent);
   box-shadow: var(--shuttle-elevation-floating);
   overflow-y: auto;
 }
@@ -711,7 +725,7 @@ select {
   padding: 0.3rem 0.7rem;
   border: 1px solid rgba(21, 23, 31, 0.14);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.8);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 80%, transparent);
   color: var(--shuttle-color-ink);
   cursor: pointer;
 }
@@ -760,7 +774,7 @@ select {
   padding: 0 var(--shuttle-space-2);
   border: 1px solid rgba(21, 23, 31, 0.16);
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.82);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
   color: var(--shuttle-color-ink);
   font: inherit;
 }
@@ -877,7 +891,7 @@ select {
   padding: var(--shuttle-space-2) var(--shuttle-space-4);
   border: 1px solid rgba(21, 23, 31, 0.08);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.94);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
   box-shadow: 0 12px 36px rgba(21, 23, 31, 0.12);
   backdrop-filter: blur(12px);
   color: var(--shuttle-color-ink);

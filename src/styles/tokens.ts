@@ -3,7 +3,58 @@ type TokenGroup = {
   [key: string]: TokenValue | TokenGroup;
 };
 
-export const tokens = {
+type ColorTokens = {
+  canvas: string;
+  ink: string;
+  muted: string;
+  panel: string;
+  panelAlt: string;
+  accent: string;
+  accentWarm: string;
+  grid: string;
+  shadow: string;
+};
+
+type TypeTokens = {
+  displayFamily: string;
+  monoFamily: string;
+  displaySize: string;
+  bodySize: string;
+};
+
+type SpaceTokens = {
+  1: string;
+  2: string;
+  3: string;
+  4: string;
+  6: string;
+  8: string;
+  12: string;
+};
+
+type RadiusTokens = {
+  chip: string;
+  panel: string;
+  slide: string;
+};
+
+type ElevationTokens = {
+  panel: string;
+  floating: string;
+};
+
+// A structural shape shared by every token set (light, dark, …) so a set can
+// override just the groups that differ — e.g. darkTokens spreads tokens and
+// swaps in color/elevation — without literal-type inference fighting the spread.
+export type ShuttleTokens = {
+  color: ColorTokens;
+  type: TypeTokens;
+  space: SpaceTokens;
+  radius: RadiusTokens;
+  elevation: ElevationTokens;
+};
+
+export const tokens: ShuttleTokens = {
   color: {
     canvas: "#f6f7fb",
     ink: "#15171f",
@@ -39,9 +90,26 @@ export const tokens = {
     panel: "0 20px 60px rgba(21, 23, 31, 0.12)",
     floating: "0 24px 80px rgba(21, 23, 31, 0.18)",
   },
-} as const;
+};
 
-export type ShuttleTokens = typeof tokens;
+export const darkTokens: ShuttleTokens = {
+  ...tokens,
+  color: {
+    canvas: "#14161d",
+    ink: "#e8eaf2",
+    muted: "#9aa1b5",
+    panel: "#1d2029",
+    panelAlt: "#232a3d",
+    accent: "#5b8cff",
+    accentWarm: "#ff8f61",
+    grid: "rgba(232, 234, 242, 0.08)",
+    shadow: "rgba(0, 0, 0, 0.5)",
+  },
+  elevation: {
+    panel: "0 20px 60px rgba(0, 0, 0, 0.45)",
+    floating: "0 24px 80px rgba(0, 0, 0, 0.6)",
+  },
+};
 
 function toKebabCase(segment: string): string {
   return segment.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();

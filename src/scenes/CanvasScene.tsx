@@ -21,6 +21,7 @@ import { BottomRail } from "../app/BottomRail";
 import { RightRail } from "../app/RightRail";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
+import { toggleTheme } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
@@ -1414,6 +1415,7 @@ export function CanvasScene({
           return;
         }
         case "chrome.theme.toggle":
+          toggleTheme();
           return;
       }
     },
