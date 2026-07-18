@@ -134,15 +134,17 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("uses the hovered deck as the contextual expansion target without merging routes", () => {
+  it("expands the pointer-focused deck without merging routes", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
     const instrument = screen.getByTestId("slide-node-instrument-tempo");
 
-    fireEvent.pointerMove(instrument, { pointerId: 1, clientX: 200, clientY: 600 });
+    // Pointer activation seats the keyboard cursor on the instrument deck; E
+    // then expands the focused deck (hover alone no longer targets expansion).
+    fireEvent.pointerDown(instrument, { pointerId: 1, clientX: 200, clientY: 600 });
 
-    expect(readout).toHaveTextContent("Deck under pointerInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
     expect(readout).toHaveTextContent("Slides1/3");
 
     fireEvent.keyDown(window, { key: "e" });

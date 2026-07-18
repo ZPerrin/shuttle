@@ -1213,3 +1213,34 @@ select {
   display: flex;
   gap: var(--shuttle-space-2);
 }
+
+/*
+ * Spatial deck focus — in deck-focus mode the keyboard cursor rides a soft
+ * accent halo on the focused deck's cards; expand/collapse settles the
+ * affected deck with a one-shot scale so the transition reads as intentional.
+ */
+.slide-node[data-deck-focused="true"] .slide {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent),
+    var(--shuttle-elevation-panel);
+}
+
+.slide-node[data-deck-expanding="true"] .slide {
+  animation: deck-settle 240ms ease-out;
+}
+
+@keyframes deck-settle {
+  from {
+    transform: scale(0.985);
+  }
+
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slide-node[data-deck-expanding="true"] .slide {
+    animation: none;
+  }
+}

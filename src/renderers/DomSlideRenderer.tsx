@@ -9,6 +9,9 @@ type DomSlideRendererProps = {
   framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
+  focusedDeckId?: string | null;
+  settlingDeckId?: string | null;
+  onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
 };
@@ -20,6 +23,9 @@ export function DomSlideRenderer({
   framedSlideIds = [],
   deckLayoutMode = "free",
   expandedDeckId,
+  focusedDeckId,
+  settlingDeckId,
+  onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds = [],
 }: DomSlideRendererProps) {
@@ -52,6 +58,8 @@ export function DomSlideRenderer({
         const isDragging = slide.id === draggingSlideId;
         const deckId = slide.deckId ?? "__single-deck__";
         const isActiveDeck = slide.deckId === activeDeckId;
+        const isDeckFocused = Boolean(slide.deckId) && slide.deckId === focusedDeckId;
+        const isDeckSettling = Boolean(slide.deckId) && slide.deckId === settlingDeckId;
         const deckSlides = slidesByDeck.get(deckId) ?? [slide];
         const stackLeadId = stackLeadByDeck.get(deckId);
         const isStackLead = slide.id === stackLeadId;
@@ -89,6 +97,13 @@ export function DomSlideRenderer({
             data-stack-lead={isStackLead ? "true" : "false"}
             data-deck-layout={slideLayoutMode}
             data-stack-size={deckSlides.length}
+            data-deck-focused={isDeckFocused ? "true" : undefined}
+            data-deck-expanding={isDeckSettling ? "true" : undefined}
+            onAnimationEnd={
+              isDeckSettling && slide.deckId
+                ? () => onDeckSettleEnd?.(slide.deckId as string)
+                : undefined
+            }
             style={{
               width: slide.width,
               height: slide.height,

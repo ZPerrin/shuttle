@@ -56,6 +56,7 @@ import {
   layoutSlidesForDeckMode,
   type DeckLayoutMode,
 } from "../canvas/deckLayout";
+import { deckCentroids, neighborDeck, type Direction } from "../canvas/deckNeighbors";
 import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
 import {
   slideAtScreenPoint,
@@ -185,6 +186,19 @@ export function CanvasScene({
   const isExportOpen = surfaces.active === "export";
   const [exportAvailable, setExportAvailable] = useState(false);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
+  // The deck the keyboard is "on" in deck-focus mode (expandedDeckId === null).
+  // Seeded to the initial source deck; re-seated by pointer activation and by
+  // every setCanvasDeckExpansion, walked spatially by the arrow keys.
+  const [focusedDeckId, setFocusedDeckId] = useState<string | null>(() => {
+    const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
+
+    return (
+      activeDeck.slides.find((slide) => slide.id === initialSlideId)?.deckId ?? activeDeck.id
+    );
+  });
+  // The deck whose cards are mid settle-animation after an expand/collapse.
+  // Cleared when the animation ends (see onDeckSettleEnd).
+  const [settlingDeckId, setSettlingDeckId] = useState<string | null>(null);
   const [subject, setSubject] = useState<CanvasSubject>(() => {
     const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
 
@@ -318,13 +332,24 @@ export function CanvasScene({
     attentionPointRef.current = point;
   }, []);
 
+  const clearSettlingDeck = useCallback((deckId: string) => {
+    // Only the deck that finished settling clears the flag, so a settle for a
+    // freshly targeted deck cannot be wiped by a stale animation's end event.
+    setSettlingDeckId((current) => (current === deckId ? null : current));
+  }, []);
+
   const hoverDeck = useCallback(
     (deckId: string | null) => patchSubject({ hoveredDeckId: deckId }),
     [patchSubject],
   );
 
   const activateDeck = useCallback(
-    (deckId: string) => patchSubject({ sourceDeckId: deckId }),
+    (deckId: string) => {
+      // Pointer activation is the one pointer path that writes sourceDeckId
+      // from a deck under the cursor; the keyboard cursor rides along with it.
+      setFocusedDeckId(deckId);
+      patchSubject({ sourceDeckId: deckId });
+    },
     [patchSubject],
   );
 
@@ -573,6 +598,10 @@ export function CanvasScene({
 
       commitLayout(nextSlides);
       setExpandedDeckId(nextExpandedDeckId);
+      // The keyboard cursor lands on the deck this transition frames, and that
+      // deck's cards get a one-shot settle animation on both expand and collapse.
+      setFocusedDeckId(targetDeckId);
+      setSettlingDeckId(targetDeckId);
       const targetFrontSlide = nextSlides
         .filter((slide) => slide.deckId === targetDeckId)
         .sort((first, second) => first.x - second.x || first.y - second.y)[0];
@@ -1281,9 +1310,31 @@ export function CanvasScene({
         case "slide.frame.current":
           toggleFrameFocus();
           return;
-        case "deck.expand.toggle":
-          toggleDeckStack();
+        case "deck.expand.toggle": {
+          if (activeDeck.id !== CANVAS_SCENE_ID) {
+            toggleDeckStack();
+            return;
+          }
+
+          // Enter must not re-arrange decks behind the presentation overlay.
+          if (presentedSlideId) {
+            return;
+          }
+
+          if (expandedDeckId !== null) {
+            // Slide mode: collapse back to deck-focus mode.
+            setCanvasDeckExpansion(expandedDeckId, null);
+            return;
+          }
+
+          // Deck-focus mode: expand the deck the keyboard cursor sits on.
+          const target = focusedDeckId ?? activeSourceDeckId;
+
+          if (target) {
+            setCanvasDeckExpansion(target, target);
+          }
           return;
+        }
         case "surface.export":
           // Dev-only: absent when the export service did not answer the probe.
           if (!exportAvailable) {
@@ -1292,22 +1343,77 @@ export function CanvasScene({
           surfaces.toggle("export");
           return;
         case "surface.dismiss":
-          // Peel one layer per press: the open surface, then the presentation scene.
+          // Peel one layer per press: the open surface, then the presentation
+          // scene, then (on the canvas scene) an expanded deck back to focus mode.
           if (surfaces.active) {
             surfaces.dismiss();
             return;
           }
-          patchSubject({ presentedSlideId: null });
+          if (presentedSlideId) {
+            patchSubject({ presentedSlideId: null });
+            return;
+          }
+          if (activeDeck.id === CANVAS_SCENE_ID && expandedDeckId !== null) {
+            setCanvasDeckExpansion(expandedDeckId, null);
+          }
           return;
         case "nav.right":
-          focusAdjacentRouteFrame(1);
+        case "nav.left": {
+          const delta = commandId === "nav.right" ? 1 : -1;
+
+          // Canvas deck-focus mode: walk the keyboard cursor between decks —
+          // the cue moves, the camera and subject stay put.
+          if (
+            activeDeck.id === CANVAS_SCENE_ID &&
+            !presentedSlideId &&
+            expandedDeckId === null
+          ) {
+            const direction: Direction = delta === 1 ? "right" : "left";
+            const next = neighborDeck(
+              deckCentroids(slides),
+              focusedDeckId ?? activeSourceDeckId,
+              direction,
+            );
+
+            if (next) {
+              setFocusedDeckId(next);
+            }
+            return;
+          }
+
+          focusAdjacentRouteFrame(delta);
           return;
-        case "nav.left":
-          focusAdjacentRouteFrame(-1);
-          return;
+        }
         case "nav.up":
-        case "nav.down":
+        case "nav.down": {
+          if (activeDeck.id !== CANVAS_SCENE_ID || presentedSlideId) {
+            return;
+          }
+
+          const direction: Direction = commandId === "nav.up" ? "up" : "down";
+
+          if (expandedDeckId === null) {
+            // Deck-focus mode: move the cue vertically, camera stays.
+            const next = neighborDeck(
+              deckCentroids(slides),
+              focusedDeckId ?? activeSourceDeckId,
+              direction,
+            );
+
+            if (next) {
+              setFocusedDeckId(next);
+            }
+            return;
+          }
+
+          // Slide mode: hop to the neighbor deck and expand it in place.
+          const next = neighborDeck(deckCentroids(slides), expandedDeckId, direction);
+
+          if (next) {
+            setCanvasDeckExpansion(next, next);
+          }
           return;
+        }
         case "chrome.theme.toggle":
           return;
       }
@@ -1315,9 +1421,14 @@ export function CanvasScene({
     [
       actions,
       activeDeck,
+      activeSourceDeckId,
       exportAvailable,
+      expandedDeckId,
       focusAdjacentRouteFrame,
+      focusedDeckId,
       initialFrames,
+      presentedSlideId,
+      setCanvasDeckExpansion,
       surfaces.active,
       surfaces.dismiss,
       surfaces.toggle,
@@ -1510,6 +1621,11 @@ export function CanvasScene({
         framedSlideIds={framedSlideIds}
         deckLayoutMode={deckLayoutMode}
         expandedDeckId={expandedDeckId}
+        focusedDeckId={
+          activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null ? focusedDeckId : null
+        }
+        settlingDeckId={settlingDeckId}
+        onDeckSettleEnd={clearSettlingDeck}
         onDeckHover={hoverDeck}
         onDeckActivate={activateDeck}
         onSlideClick={presentSlideFromCanvas}

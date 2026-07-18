@@ -9,6 +9,9 @@ type SlideRendererProps = {
   framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
+  focusedDeckId?: string | null;
+  settlingDeckId?: string | null;
+  onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
 };
@@ -20,6 +23,9 @@ export function SlideRenderer({
   framedSlideIds,
   deckLayoutMode = "free",
   expandedDeckId,
+  focusedDeckId,
+  settlingDeckId,
+  onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds,
 }: SlideRendererProps) {
@@ -31,6 +37,9 @@ export function SlideRenderer({
       framedSlideIds={framedSlideIds}
       deckLayoutMode={deckLayoutMode}
       expandedDeckId={expandedDeckId}
+      focusedDeckId={focusedDeckId}
+      settlingDeckId={settlingDeckId}
+      onDeckSettleEnd={onDeckSettleEnd}
       draggingSlideId={draggingSlideId}
       routedSlideIds={routedSlideIds}
     />

@@ -35,6 +35,9 @@ type CanvasProps = {
   framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
+  focusedDeckId?: string | null;
+  settlingDeckId?: string | null;
+  onDeckSettleEnd?: (deckId: string) => void;
   onSlideClick?: (slideId: string) => void;
   onDeckHover?: (deckId: string | null) => void;
   onDeckActivate?: (deckId: string) => void;
@@ -65,6 +68,9 @@ export function Canvas({
   framedSlideIds,
   deckLayoutMode = "free",
   expandedDeckId,
+  focusedDeckId,
+  settlingDeckId,
+  onDeckSettleEnd,
   onSlideClick,
   onDeckHover,
   onDeckActivate,
@@ -444,6 +450,9 @@ export function Canvas({
           framedSlideIds={framedSlideIds}
           deckLayoutMode={deckLayoutMode}
           expandedDeckId={expandedDeckId}
+          focusedDeckId={focusedDeckId}
+          settlingDeckId={settlingDeckId}
+          onDeckSettleEnd={onDeckSettleEnd}
           draggingSlideId={slideDrag.drag?.slideId}
           routedSlideIds={routedSlideIds}
         />
