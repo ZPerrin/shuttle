@@ -44,6 +44,11 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("palette.search");
   });
 
+  it("maps the Export Palette summon key in either case", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "e" }))).toBe("deck.export");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "E" }))).toBe("deck.export");
+  });
+
   it("maps the bracket keys to route reordering", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("route.move.earlier");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBe("route.move.later");
@@ -77,6 +82,6 @@ describe("keymap", () => {
   it("returns null for unmapped keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Tab" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBeNull();
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "E" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "G" }))).toBeNull();
   });
 });

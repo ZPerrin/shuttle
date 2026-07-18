@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { barPercent, formatBytes, formatRatio, wireScheme } from "./format";
+import { formatBytes, wireScheme } from "./format";
 
 describe("formatBytes", () => {
   it("prints exact bytes under a kilobyte", () => {
@@ -22,19 +22,6 @@ describe("formatBytes", () => {
   });
 });
 
-describe("formatRatio", () => {
-  it("keeps one decimal under 10× and whole numbers above", () => {
-    expect(formatRatio(500, 100)).toBe("5.0×");
-    expect(formatRatio(938_269, 10_443)).toBe("90×");
-  });
-
-  it("reads as an em dash while either side is still measuring", () => {
-    expect(formatRatio(undefined, 100)).toBe("—");
-    expect(formatRatio(500, undefined)).toBe("—");
-    expect(formatRatio(500, 0)).toBe("—");
-  });
-});
-
 describe("wireScheme", () => {
   it("resolves dev's root-relative bundled paths to the document's wire", () => {
     expect(wireScheme("/decks/freight/assets/reel.mp4", "http://localhost:5193/")).toBe("http:");
@@ -46,21 +33,5 @@ describe("wireScheme", () => {
 
   it("shrugs at unresolvable input", () => {
     expect(wireScheme("reel.mp4", "not a base")).toBe("—");
-  });
-});
-
-describe("barPercent", () => {
-  it("scales against the master weight", () => {
-    expect(barPercent(500, 1000)).toBe(50);
-    expect(barPercent(1000, 1000)).toBe(100);
-  });
-
-  it("clamps slivers to a visible floor", () => {
-    expect(barPercent(1, 1_000_000)).toBe(0.75);
-  });
-
-  it("collapses to zero while measuring", () => {
-    expect(barPercent(undefined, 1000)).toBe(0);
-    expect(barPercent(1000, undefined)).toBe(0);
   });
 });

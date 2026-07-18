@@ -1,19 +1,17 @@
 #!/usr/bin/env node
-// Deterministic binary cargo for the payload deck: three PNG plates and a WAV
-// chime, written with zero dependencies so the repo owns its assets outright
-// (no licensing, no network). Re-running always reproduces identical bytes.
+// Deterministic masters for the freight deck's content cargo: three PNG plates
+// and a WAV chime, written with zero dependencies so the repo owns its assets
+// outright (no licensing, no network). Re-running always reproduces identical
+// bytes. These masters are the committed authored truth — they live in
+// decks/freight/assets and are what the authoring tool shows. Packing happens
+// at export, per decks/freight/deck.export.json; nothing here is pre-compressed.
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const outDir = path.join(
-  path.dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "decks",
-  "payload",
-  "assets",
-);
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const outDir = process.argv[2] ?? path.join(scriptDir, "..", "decks", "freight", "assets");
 mkdirSync(outDir, { recursive: true });
 
 // --- minimal PNG encoder (truecolor RGB, filter 0) -------------------------
@@ -125,8 +123,8 @@ function paint(width, height, shade) {
   return rgb;
 }
 
-const WIDTH = 640;
-const HEIGHT = 400;
+const WIDTH = 1280;
+const HEIGHT = 800;
 const grainNoise = valueNoise2d(0xdeadbe02);
 
 // Plate I — Ridgeline: layered fBm ridges, dusk duotone.
@@ -197,8 +195,8 @@ const grainNoise = valueNoise2d(0xdeadbe02);
 // --- WAV chime --------------------------------------------------------------
 
 {
-  const sampleRate = 22050;
-  const seconds = 1.8;
+  const sampleRate = 44100;
+  const seconds = 2.8;
   const total = Math.floor(sampleRate * seconds);
   const samples = new Int16Array(total);
   const partials = [
@@ -234,4 +232,4 @@ const grainNoise = valueNoise2d(0xdeadbe02);
   writeFileSync(path.join(outDir, "chime.wav"), Buffer.concat([header, data]));
 }
 
-console.log(`Payload assets written to ${outDir}`);
+console.log(`Freight masters written to ${outDir}`);

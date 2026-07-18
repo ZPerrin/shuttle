@@ -66,6 +66,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "o":
     case "O":
       return "palette.search";
+    case "e":
+    case "E":
+      return "deck.export";
     case "ArrowRight":
       return "slide.focus.next";
     case "ArrowLeft":

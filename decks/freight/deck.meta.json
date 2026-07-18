@@ -1,6 +1,6 @@
 {
   "id": "freight",
   "title": "Freight",
-  "description": "The packaging showcase: video rides the artifact, and the compression posture is weighed live — every pair measured from identical masters.",
-  "tags": ["assets", "video", "compression", "export", "meta"]
+  "description": "How a deck ships: embedded images, audio, and video exported as one compressed HTML file, with configurable compression settings and sizes measured live.",
+  "tags": ["assets", "media", "compression", "export", "meta"]
 }

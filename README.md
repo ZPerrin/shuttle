@@ -3,9 +3,18 @@ kind: readme
 status: living
 updated: 2026-07-18
 ---
-# Shuttle
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/shuttle-white.svg">
+    <img src="docs/assets/shuttle-ink.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
+  </picture>
+</p>
 
-Shuttle is a browser-based slide deck lab.  It provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
+<h1 align="center">Shuttle</h1>
+
+<p align="center">A browser-based slide deck lab — rich, interactive decks authored on an infinite canvas, each shipped as a single HTML file.</p>
+
+Shuttle provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
 
 Each deck is a fully functioning and customizable react app, authored an organized on an infinite canvas, and bundled as a a single html file that can be easily shared and run in any modern browser.
 

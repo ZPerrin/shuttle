@@ -14,10 +14,12 @@ import {
   SearchPalette,
   type SearchItem,
 } from "../app/SearchPalette";
+import { ExportPalette } from "../app/ExportPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { AppChrome } from "../app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
-import type { CommandId } from "../app/commands";
+import { commandCatalog, type CommandId } from "../app/commands";
+import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
   initWriteBack,
@@ -181,6 +183,8 @@ export function CanvasScene({
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const isCommandPaletteOpen = activePalette === "command";
   const isSearchOpen = activePalette === "search";
+  const [exportAvailable, setExportAvailable] = useState(false);
+  const [isExportOpen, setExportOpen] = useState(false);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   const [subject, setSubject] = useState<CanvasSubject>(() => {
     const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
@@ -282,6 +286,41 @@ export function CanvasScene({
     // which is exactly what the baseline should capture.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Probe the dev export service once: served by the app dev server means the
+  // "Export deck…" command is offered; a static build leaves it absent.
+  useEffect(() => {
+    if (typeof fetch !== "function") {
+      return;
+    }
+
+    let cancelled = false;
+
+    void fetchExportStatus(activeDeck.id).then((status) => {
+      if (!cancelled) {
+        setExportAvailable(status.available);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeDeck.id]);
+
+  // One surface at a time: opening a palette closes the Export Palette.
+  useEffect(() => {
+    if (activePalette) {
+      setExportOpen(false);
+    }
+  }, [activePalette]);
+
+  const paletteCommands = useMemo(
+    () =>
+      exportAvailable
+        ? commandCatalog
+        : commandCatalog.filter((command) => command.id !== "deck.export"),
+    [exportAvailable],
+  );
 
   const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
     attentionPointRef.current = point;
@@ -1276,8 +1315,21 @@ export function CanvasScene({
         case "deck.stack.toggle":
           toggleDeckStack();
           return;
+        case "deck.export":
+          // Dev-only: absent when the export service did not answer the probe.
+          if (!exportAvailable) {
+            return;
+          }
+          setActivePalette(null);
+          setExportOpen(true);
+          return;
         case "palette.dismiss":
-          // Peel one layer per press: the open palette, then the presentation scene.
+          // Peel one layer per press: the Export Palette, then the open palette,
+          // then the presentation scene.
+          if (isExportOpen) {
+            setExportOpen(false);
+            return;
+          }
           if (activePalette) {
             setActivePalette(null);
             return;
@@ -1298,8 +1350,10 @@ export function CanvasScene({
       activeFrameId,
       activeRouteIndex,
       appendCurrentFrameToRoute,
+      exportAvailable,
       focusRouteFrameByIndex,
       initialFrames,
+      isExportOpen,
       activePalette,
       moveRouteStop,
       patchSubject,
@@ -1524,7 +1578,11 @@ export function CanvasScene({
         viewport={viewport}
         persistStatus={persistStatus}
       />
-      <CommandPalette isOpen={isCommandPaletteOpen} onCommand={handlePaletteCommand} />
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onCommand={handlePaletteCommand}
+        commands={paletteCommands}
+      />
       <SearchPalette
         isOpen={isSearchOpen}
         slides={searchSlides}
@@ -1533,6 +1591,9 @@ export function CanvasScene({
         onAccept={() => setActivePalette(null)}
         onQueryChange={updateSearchQuery}
       />
+      {isExportOpen ? (
+        <ExportPalette deckId={activeSourceDeckId} onDismiss={() => setExportOpen(false)} />
+      ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>
   );

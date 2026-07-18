@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: living
-updated: 2026-07-16
+updated: 2026-07-18
 ---
 # Project Taxonomy
 
@@ -33,7 +33,8 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Subject            | `CanvasSubject`, `patchSubject`                                             | what has focus on the canvas and in what mode: slide, source deck, frame, route index, presented slide, hovered deck — patched atomically, never by setter barrage                                                                                                                          |
 | Canvas Address     | `CanvasAddress` (parsed), `CanvasSceneAddress` (the scene's outward report) | URL-addressable orientation: slide/frame, layout, view (`view=presentation` marks the presentation scene), viewport x/y/scale; App owns the URL round-trip — parsed at boot only, so browser checks renavigate rather than pushState                                                        |
 | Chrome             | `AppChrome`; `chrome.toggle` (`\`)                                          | the persistent control surface around the canvas — state readout and controls; hidden chrome is the working Zen posture; a design pass is roadmapped                                                                                                                                        |
-| Palette            | `CommandPalette`, `SearchPalette`; `PaletteKind`                            | a transient surface summoned by hotkey or command, dismissed by Esc; one palette open at a time — command and search flavors ("summon" survives as the verb)                                                                                                                                |
+| Palette            | `CommandPalette`, `SearchPalette`, `ExportPalette`; `PaletteKind`           | a transient surface summoned by hotkey or command, dismissed by Esc; one palette open at a time — command, search, and export flavors ("summon" survives as the verb)                                                                                                                        |
+| Notice             | `NoticeLayer`, `postNotice`                                                 | an ephemeral, non-blocking confirmation that overlays either scene: `postNotice` puts text on a module-level bus, one `NoticeLayer` at the app level renders it, it announces politely to screen readers (`aria-live`), holds a few seconds, and expires on its own                          |
 | Pilot Action       | commands (`CommandId`)                                                      | a named action any human, agent, or script performs via visible UI                                                                                                                                                                                                                          |
 | Evidence           | —                                                                           | a screenshot or DOM readout plus state readout after a pilot action                                                                                                                                                                                                                         |
 | Cargo              | `assetsInlineLimit`, `decks/*/assets/`                                      | binary assets (images, audio, video) a deck imports like modules; deck builds fold them into the artifact as data URIs at 4/3 weight; compressed on the bench before commit (doctrine in decks/README); the wire is `http:` in dev, `data:` in the artifact — code treats the URL as opaque |

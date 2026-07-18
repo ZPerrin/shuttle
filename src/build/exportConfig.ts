@@ -4,7 +4,8 @@ export type DeckBuildOptions = {
   isDeckBuild: boolean;
   deckId: string | undefined;
   assetsInlineLimit: number;
-  define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string };
+  publicDir: string | false;
+  define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string; __SHUTTLE_EXPORT_SETTINGS__: string };
 };
 
 const FALLBACK_DECK = "deep-time";
@@ -23,9 +24,15 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     isDeckBuild: Boolean(deck),
     deckId: deck,
     assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,
+    // The artifact is one file: brand/public assets ride index.html as data
+    // URIs (the favicon link), so deck builds must not copy public/ beside it.
+    publicDir: deck ? (false as const) : "public",
     define: {
       __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
       __SHUTTLE_DECK__: JSON.stringify(deck ?? null),
+      // The deck-transcode plugin overrides this with the baked settings and
+      // master weights; default null so non-deck builds define it harmlessly.
+      __SHUTTLE_EXPORT_SETTINGS__: "null",
     },
   };
 }
