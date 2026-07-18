@@ -111,6 +111,33 @@ the current deck of that register (e.g. "pause it, ship the file, play it on a p
 "Video rides inside") in favor of plain statements of mechanism and measurement.
 Headlines name the subject; notes state the fact.
 
+## Amendment — the Export Palette (operator-dictated, 2026-07-18)
+
+The export surface graduates from panel to **Export Palette**, third flavor of the
+palette family (rename component, classes, labels, tests):
+
+- **Kind toggles**: a checkbox per kind (image/audio/video); only checked kinds
+  compress. Unchecked kinds are omitted from the settings sent to save/transcode
+  (the sidecar's absent-kind = pass-through semantics); control values persist
+  locally so re-checking restores them.
+- **File list**: pinned to at most five visible rows; scrolls within itself beyond
+  that.
+- **Totals labels**: `master`, `compressed`, `shipped` — `shipped` is the base64
+  in-HTML size, no parenthetical.
+- **Deck selector**: type-to-select over the registered decks, pre-selected to the
+  deck that currently has focus.
+- **Summoning**: hotkey `E` (command shortcut updates to match), from the canvas
+  scene *and* the presentation scene. On summon: all kind toggles checked, focused
+  deck pre-selected.
+- **Notification layer**: a new abstracted ephemeral-notice layer usable from both
+  scenes (taxonomy entry required); the palette posts an export-success notice
+  (artifact path · size) through it.
+- **Freight as tutorial**: the lead slide drops its embedded controls and export
+  button; it keeps the live Source/Compressed table and instructs: press `E` to open
+  the Export Palette and export this deck. Artifact mode is unchanged (baked
+  settings, measured sizes) with copy acknowledging the deck was exported that way.
+  The slide's shipped line reads `shipped ≈ <bytes>` with no parenthetical.
+
 ## Errors
 
 - Bench tools missing: `toolsAvailable: false`; BOM shows master weights, packed column
