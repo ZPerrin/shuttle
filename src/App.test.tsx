@@ -145,7 +145,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Deck under pointerInstrument No. 1instrument");
     expect(readout).toHaveTextContent("Slides1/3");
 
-    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "e" });
 
     expect(screen.getByTestId("slide-node-deep-time-title")).toHaveAttribute(
       "data-deck-layout",
@@ -249,7 +249,7 @@ describe("App canvas-native controls", () => {
     );
   });
 
-  it("summons the Export Palette with E from the canvas scene once the service answers", async () => {
+  it("summons the Export Palette with X from the canvas scene once the service answers", async () => {
     exportClientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
       toolsAvailable: true,
@@ -260,15 +260,15 @@ describe("App canvas-native controls", () => {
 
     await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
 
-    // Bare E opens the Export Palette over the canvas scene once the probe's
+    // Bare X opens the Export Palette over the canvas scene once the probe's
     // availability has settled (retry absorbs the async state flush).
     await waitFor(() => {
-      fireEvent.keyDown(window, { key: "E" });
+      fireEvent.keyDown(window, { key: "X" });
       expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
     });
   });
 
-  it("summons the Export Palette with E while the presentation scene is active", async () => {
+  it("summons the Export Palette with X while the presentation scene is active", async () => {
     exportClientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
       toolsAvailable: true,
@@ -284,19 +284,19 @@ describe("App canvas-native controls", () => {
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     await waitFor(() => {
-      fireEvent.keyDown(window, { key: "e" });
+      fireEvent.keyDown(window, { key: "x" });
       expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
     });
     // The palette overlays the presentation scene rather than replacing it.
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
   });
 
-  it("ignores the E summon while the dev export service is absent", async () => {
+  it("ignores the X summon while the dev export service is absent", async () => {
     render(<App deck={fixtureDeck} />);
 
     await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
 
-    fireEvent.keyDown(window, { key: "e" });
+    fireEvent.keyDown(window, { key: "x" });
 
     expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
   });
@@ -328,7 +328,7 @@ describe("App canvas-native controls", () => {
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
     expect(readout).toHaveTextContent("0.9");
 
-    fireEvent.keyDown(window, { key: "o" });
+    fireEvent.keyDown(window, { key: "s" });
     fireEvent.change(screen.getByLabelText("Search global slides"), {
       target: { value: "origin" },
     });
@@ -424,7 +424,7 @@ describe("App canvas-native controls", () => {
     const originNode = screen.getByTestId("slide-node-origin");
     const annotationNode = screen.getByTestId("slide-node-annotation");
 
-    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "e" });
 
     expect(readout).toHaveTextContent("Layoutstack");
     expect(originNode).toHaveAttribute("data-deck-layout", "stack");
@@ -440,7 +440,7 @@ describe("App canvas-native controls", () => {
     });
     expect(readout).toHaveTextContent("Scale1");
 
-    fireEvent.keyDown(window, { key: "S" });
+    fireEvent.keyDown(window, { key: "E" });
 
     expect(readout).toHaveTextContent("Layoutunstacked");
     expect(readout).toHaveTextContent("Scale1");
@@ -468,7 +468,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("Scale1.54");
 
-    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "e" });
 
     expect(readout).toHaveTextContent("Layoutstack");
     expect(readout).toHaveTextContent("media");
@@ -566,12 +566,12 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Route2/5");
   });
 
-  it("live-searches global slides on O and previews each highlighted result", () => {
+  it("live-searches global slides on S and previews each highlighted result", () => {
     render(<App />);
 
     const readout = screen.getByTestId("canvas-state-readout");
 
-    fireEvent.keyDown(window, { key: "o" });
+    fireEvent.keyDown(window, { key: "s" });
 
     const search = screen.getByRole("dialog", { name: "Global slide search" });
     const input = screen.getByLabelText("Search global slides");
@@ -631,7 +631,7 @@ describe("App canvas-native controls", () => {
   it("clears the stale slide focus treatment when a refined query has no matches", () => {
     render(<App />);
 
-    fireEvent.keyDown(window, { key: "o" });
+    fireEvent.keyDown(window, { key: "s" });
     const input = screen.getByLabelText("Search global slides");
 
     fireEvent.change(input, { target: { value: "ut" } });
@@ -795,14 +795,14 @@ describe("App canvas-native controls", () => {
     ).toEqual(["origin->annotation", "annotation->data", "data->media", "media->custom"]);
     expect(edges[0]).not.toHaveAttribute("marker-end");
 
-    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "e" });
     expect(document.querySelector(".route-graph")).toBeNull();
   });
 
   it("expands a stack in route order after a middle slide becomes its lead", () => {
     render(<App />);
 
-    fireEvent.keyDown(window, { key: "o" });
+    fireEvent.keyDown(window, { key: "s" });
     const input = screen.getByLabelText("Search global slides");
     fireEvent.change(input, { target: { value: "Great Dying" } });
     fireEvent.keyDown(input, { key: "Escape" });
@@ -810,8 +810,8 @@ describe("App canvas-native controls", () => {
     // The extinctions slide is now the collapsed lead. Expansion must not
     // rotate the horizontal row around that positional accident: the ribbon
     // and row both remain in the deck's current route order.
-    fireEvent.keyDown(window, { key: "s" });
-    fireEvent.keyDown(window, { key: "s" });
+    fireEvent.keyDown(window, { key: "e" });
+    fireEvent.keyDown(window, { key: "e" });
 
     const routeOrder = [
       "deep-time-title",

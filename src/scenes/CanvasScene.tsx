@@ -1256,6 +1256,9 @@ export function CanvasScene({
         case "surface.command":
           surfaces.toggle("command");
           return;
+        case "surface.readout":
+          surfaces.toggle("readout");
+          return;
         case "surface.search":
           if (surfaces.active === "search") {
             surfaces.dismiss();
@@ -1273,7 +1276,7 @@ export function CanvasScene({
         case "slide.frame.current":
           toggleFrameFocus();
           return;
-        case "deck.stack.toggle":
+        case "deck.expand.toggle":
           toggleDeckStack();
           return;
         case "surface.export":
@@ -1291,11 +1294,16 @@ export function CanvasScene({
           }
           patchSubject({ presentedSlideId: null });
           return;
-        case "slide.focus.next":
+        case "nav.right":
           focusAdjacentRouteFrame(1);
           return;
-        case "slide.focus.previous":
+        case "nav.left":
           focusAdjacentRouteFrame(-1);
+          return;
+        case "nav.up":
+        case "nav.down":
+          return;
+        case "chrome.theme.toggle":
           return;
       }
     },

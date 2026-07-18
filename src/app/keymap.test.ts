@@ -29,29 +29,38 @@ describe("keymap", () => {
   it("maps canvas-native pilot action keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("slide.create");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("deck.stack.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("surface.search");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("surface.dismiss");
   });
 
-  it("maps slide focus navigation keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowRight" }))).toBe("slide.focus.next");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("slide.focus.previous");
+  it("maps arrow keys to spatial navigation", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowRight" }))).toBe("nav.right");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowLeft" }))).toBe("nav.left");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowUp" }))).toBe("nav.up");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowDown" }))).toBe("nav.down");
   });
 
-  it("maps the global slide-search key", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBe("surface.search");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBe("surface.search");
+  it("maps the global readout key", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("surface.readout");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "R" }))).toBe("surface.readout");
   });
 
   it("maps the Export Palette summon key in either case", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "e" }))).toBe("surface.export");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "E" }))).toBe("surface.export");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "x" }))).toBe("surface.export");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "X" }))).toBe("surface.export");
+  });
+
+  it("maps deck expand/collapse keys", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "e" }))).toBe("deck.expand.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "E" }))).toBe("deck.expand.toggle");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "Enter" }))).toBe("deck.expand.toggle");
   });
 
   it("returns null for the retired route keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBeNull();
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBeNull();
   });
 
   it("ignores bracket keys held with a modifier", () => {

@@ -15,17 +15,16 @@ describe("CommandPalette", () => {
 
     const index = screen.getByRole("dialog", { name: "Command palette" });
 
-    expect(index).toHaveTextContent("Command palette");
+    expect(index).toHaveTextContent("Command index");
     expect(index).toHaveTextContent("C");
     expect(index).toHaveTextContent("Create slide");
     expect(index).toHaveTextContent("N");
     expect(index).toHaveTextContent("Toggle presentation scene");
     expect(index).toHaveTextContent("F");
-    expect(index).toHaveTextContent("Stack/unstack deck");
-    expect(index).toHaveTextContent("S");
+    expect(index).toHaveTextContent("Expand/collapse deck");
+    expect(index).toHaveTextContent("E / ↵");
     expect(index).toHaveTextContent("Fit canvas scene");
     expect(index).toHaveTextContent("Search slides");
-    expect(index).not.toHaveTextContent("Expand deck");
     expect(index).not.toHaveTextContent("Set motion");
   });
 

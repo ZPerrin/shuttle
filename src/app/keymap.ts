@@ -47,6 +47,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "c":
     case "C":
       return "surface.command";
+    case "r":
+    case "R":
+      return "surface.readout";
     case "n":
     case "N":
       return "slide.create";
@@ -55,17 +58,22 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "slide.frame.current";
     case "s":
     case "S":
-      return "deck.stack.toggle";
-    case "o":
-    case "O":
       return "surface.search";
+    case "x":
+    case "X":
+      return "surface.export";
     case "e":
     case "E":
-      return "surface.export";
+    case "Enter":
+      return "deck.expand.toggle";
     case "ArrowRight":
-      return "slide.focus.next";
+      return "nav.right";
     case "ArrowLeft":
-      return "slide.focus.previous";
+      return "nav.left";
+    case "ArrowUp":
+      return "nav.up";
+    case "ArrowDown":
+      return "nav.down";
     default:
       return null;
   }
