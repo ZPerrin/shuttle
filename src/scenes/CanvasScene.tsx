@@ -19,6 +19,7 @@ import { commandForKeyboardEvent } from "../app/keymap";
 import { AppChrome } from "../app/AppChrome";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
+import { useSurfaces } from "../app/useSurfaces";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
@@ -70,8 +71,6 @@ import {
   routeIndexAfterRemoval,
   routeSlotsForSlides,
 } from "../canvas/slideRoute";
-
-type PaletteKind = "command" | "search";
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
@@ -176,13 +175,13 @@ export function CanvasScene({
       .map((frame) => frame.id);
   });
   const [isChromeVisible, setChromeVisible] = useState(true);
-  const [activePalette, setActivePalette] = useState<PaletteKind | null>(null);
+  const surfaces = useSurfaces();
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
-  const isCommandPaletteOpen = activePalette === "command";
-  const isSearchOpen = activePalette === "search";
+  const isCommandPaletteOpen = surfaces.active === "command";
+  const isSearchOpen = surfaces.active === "search";
+  const isExportOpen = surfaces.active === "export";
   const [exportAvailable, setExportAvailable] = useState(false);
-  const [isExportOpen, setExportOpen] = useState(false);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   const [subject, setSubject] = useState<CanvasSubject>(() => {
     const initialSlideId = initialFrames[0]?.slideId ?? activeDeck.slides[0].id;
@@ -305,18 +304,11 @@ export function CanvasScene({
     };
   }, [activeDeck.id]);
 
-  // One surface at a time: opening a palette closes the Export Palette.
-  useEffect(() => {
-    if (activePalette) {
-      setExportOpen(false);
-    }
-  }, [activePalette]);
-
   const paletteCommands = useMemo(
     () =>
       exportAvailable
         ? commandCatalog
-        : commandCatalog.filter((command) => command.id !== "deck.export"),
+        : commandCatalog.filter((command) => command.id !== "surface.export"),
     [exportAvailable],
   );
 
@@ -1261,21 +1253,21 @@ export function CanvasScene({
         case "chrome.toggle":
           setChromeVisible((current) => !current);
           return;
-        case "palette.command":
-          setActivePalette((current) => (current === "command" ? null : "command"));
+        case "surface.command":
+          surfaces.toggle("command");
           return;
-        case "palette.search":
-          if (activePalette === "search") {
-            setActivePalette(null);
+        case "surface.search":
+          if (surfaces.active === "search") {
+            surfaces.dismiss();
             return;
           }
 
           previousOverviewScaleRef.current = viewport.scale;
-          setActivePalette("search");
+          surfaces.toggle("search");
           patchSubject({ presentedSlideId: null });
           return;
         case "slide.create":
-          setActivePalette(null);
+          surfaces.dismiss();
           createSlide();
           return;
         case "slide.frame.current":
@@ -1284,23 +1276,17 @@ export function CanvasScene({
         case "deck.stack.toggle":
           toggleDeckStack();
           return;
-        case "deck.export":
+        case "surface.export":
           // Dev-only: absent when the export service did not answer the probe.
           if (!exportAvailable) {
             return;
           }
-          setActivePalette(null);
-          setExportOpen(true);
+          surfaces.toggle("export");
           return;
-        case "palette.dismiss":
-          // Peel one layer per press: the Export Palette, then the open palette,
-          // then the presentation scene.
-          if (isExportOpen) {
-            setExportOpen(false);
-            return;
-          }
-          if (activePalette) {
-            setActivePalette(null);
+        case "surface.dismiss":
+          // Peel one layer per press: the open surface, then the presentation scene.
+          if (surfaces.active) {
+            surfaces.dismiss();
             return;
           }
           patchSubject({ presentedSlideId: null });
@@ -1319,8 +1305,9 @@ export function CanvasScene({
       exportAvailable,
       focusAdjacentRouteFrame,
       initialFrames,
-      isExportOpen,
-      activePalette,
+      surfaces.active,
+      surfaces.dismiss,
+      surfaces.toggle,
       patchSubject,
       slides,
       toggleDeckStack,
@@ -1351,9 +1338,9 @@ export function CanvasScene({
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
       dispatchCommand(commandId);
-      setActivePalette((current) => (current === "command" ? null : current));
+      surfaces.close("command");
     },
-    [dispatchCommand],
+    [dispatchCommand, surfaces.close],
   );
 
   useEffect(() => {
@@ -1525,7 +1512,7 @@ export function CanvasScene({
         isVisible={isChromeVisible}
         isCommandPaletteOpen={isCommandPaletteOpen}
         onCommandPaletteToggle={() => {
-          setActivePalette((current) => (current === "command" ? null : "command"));
+          surfaces.toggle("command");
         }}
         presentationId={activeDeck.id}
         activeDeckId={contextualDeckId}
@@ -1551,11 +1538,14 @@ export function CanvasScene({
         slides={searchSlides}
         activeSlideId={activeSlideId}
         onPreview={previewSearchSlide}
-        onAccept={() => setActivePalette(null)}
+        onAccept={() => surfaces.close("search")}
         onQueryChange={updateSearchQuery}
       />
       {isExportOpen ? (
-        <ExportPalette deckId={activeSourceDeckId} onDismiss={() => setExportOpen(false)} />
+        <ExportPalette
+          deckId={activeSourceDeckId}
+          onDismiss={() => surfaces.close("export")}
+        />
       ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>
