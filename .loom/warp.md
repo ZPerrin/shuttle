@@ -21,8 +21,8 @@ updated: 2026-07-18
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-16: Redundancy verdicts by readout diff — when a UI surface is suspected redundant, drive the rival path (URL address, sibling palette) and byte-compare the canvas state readouts before deciding; the jump palette retired on that evidence in minutes. The chrome/command-palette rework is full of candidates.
-
-- 2026-07-16: Dead-export census before moving code — `grep -rl` each export minus its home file, sorted by consumer count; surfaces both dead code and the true module seams, cheap enough to run before any extraction.
+- 2026-07-16: Redundancy verdicts by readout diff — when a UI surface is suspected redundant, drive the rival path (URL address, sibling palette) and byte-compare the canvas state readouts before deciding; the jump palette retired on that evidence in minutes. The chrome/palette polish turn is full of candidates.
 
 - 2026-07-16 (revised 2026-07-18): Task chips as loom side-quests. First run-through: the chip opened its own session and did the work, but then idled un-woven — the spawned prompt carried no warp/weave instructions, so nothing landed. Next trial: the chip prompt must itself instruct the session to warp into its own worktree, do the task, and weave autonomously back into the *spawning session's branch* (never master, never waiting for operator input); the parent session then folds it in at its own weave. Reserve chips for tasks small enough to delegate with confidence.
+
+- 2026-07-18: Browser-pane ownership during evidence loops — operator and agent drove the same pane concurrently this session (doubled keystrokes, phantom input in a type-to-select). Next loop, announce evidence-loop start/end in chat and treat the pane as agent-owned between, or read the surface back before writing to it.

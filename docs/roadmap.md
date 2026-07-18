@@ -7,11 +7,11 @@ updated: 2026-07-18
 
 ## Last Turn
 
-Freight docked: video joined images and audio as proven cargo, the compression posture settled (WebP / AAC / H.264 on the bench, the ×4/3 base64 surcharge), and the exported artifact weighs its own crates live — the doctrine lives in [decks/README](../decks/README.md).
+Export packing landed end to end: payload folded into freight, decks now commit full-quality sources and compress at export per `deck.export.json`, and the Export Palette (E, both scenes, kind toggles, type-to-select decks) drives it over a new notice layer — freight is a working tutorial for the flow, in plain copy. The shuttle mark landed as brand: inline favicon in app and artifacts, README hero, chrome glyph.
 
 ## Next Turn
 
-Suggested: **O1 — sound `src/canvas` internals**. It finishes the active cohesion thread, and the dead-export census experiment is purpose-built for it. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **O5 — polish pass on chrome and palette visuals and ergonomics** (operator-named). The surface family grew to three palettes plus a notice layer this slice; M3's design pass turns near-term. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -28,6 +28,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 - **O4 (M2) — Scatter persistence posture.**
   The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
+
+- **O5 (M3) — Chrome & palette polish.**
+  An operator design pass on visuals and ergonomics across the app chrome and the palette family (command, search, export) plus the notice layer — one coherent treatment for surfaces that accreted feature by feature.
 
 ## Milestones
 
