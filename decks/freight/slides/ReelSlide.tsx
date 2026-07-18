@@ -3,18 +3,41 @@ import "./freight.css";
 import { REEL, REEL_ONLY } from "./cargo";
 import { formatBytes, wireScheme } from "./format";
 import { stopFreightGesture } from "./interaction";
-import { useCargoWeights } from "./useCargoWeights";
+import { usePackedReadout, type PackedEntry } from "./usePackedReadout";
+
+/** master → packed for the reel, em dash for a missing side, pulse while pending. */
+function WeightPair({ entry }: { entry: PackedEntry | undefined }) {
+  const master = entry?.masterBytes;
+  const packed = entry?.packedBytes;
+  return (
+    <>
+      {master !== undefined ? (
+        formatBytes(master)
+      ) : (
+        <span className="freight-measuring">measuring…</span>
+      )}{" "}
+      →{" "}
+      {packed !== undefined ? (
+        formatBytes(packed)
+      ) : master !== undefined ? (
+        "—"
+      ) : (
+        <span className="freight-measuring">measuring…</span>
+      )}
+    </>
+  );
+}
 
 /**
- * Slide 02 — the video-cargo proof. The reel is imported like a module,
- * plays inline from the bundled bytes, and asks the network for nothing:
- * pause it, ship the file, play it on a plane.
+ * Slide 04 — the video master. The reel is imported like a module, plays inline
+ * from the bundled bytes, and asks the network for nothing. It is weighed at
+ * runtime as master → packed, and the wire readout shows the scheme the bytes
+ * actually rode in on.
  */
 export function ReelSlide() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(true);
-  const weights = useCargoWeights(REEL_ONLY);
-  const weight = weights[REEL.id];
+  const readout = usePackedReadout(REEL_ONLY);
   const wire = wireScheme(REEL.url, window.location.href);
 
   // Autoplay is a courtesy, not a right: reduced-motion viewers get a still
@@ -45,8 +68,8 @@ export function ReelSlide() {
   return (
     <div className="freight-slide freight-reel">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 02 / the reel</span>
-        <strong>Video rides inside</strong>
+        <span className="freight-eyebrow">Freight · 04 / video cargo</span>
+        <strong>One reel, played from shipped bytes</strong>
       </header>
 
       <figure className="freight-projector">
@@ -76,12 +99,7 @@ export function ReelSlide() {
           {playing ? "Pause reel" : "Roll reel"}
         </button>
         <span className="freight-readout">
-          {REEL.file} · {REEL.spec} ·{" "}
-          {weight !== undefined ? (
-            formatBytes(weight)
-          ) : (
-            <span className="freight-measuring">measuring…</span>
-          )}
+          {REEL.file} · {REEL.spec} · <WeightPair entry={readout[REEL.id]} />
         </span>
         <span className="freight-wire">
           wire: <strong>{wire}</strong>{" "}
@@ -90,9 +108,8 @@ export function ReelSlide() {
       </div>
 
       <p className="freight-note">
-        The reel is imported like any module and weighed off the shipped bytes at runtime.
-        In the exported artifact the wire reads data: — the player holds the whole film with
-        zero requests in flight.
+        The reel is imported like a module and weighed at runtime. In the exported artifact the
+        wire reads data:.
       </p>
     </div>
   );

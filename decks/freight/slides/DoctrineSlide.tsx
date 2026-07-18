@@ -1,69 +1,495 @@
+import { useEffect, useRef, useState } from "react";
 import "./freight.css";
+import { CARGO } from "./cargo";
+import { bomTotals, formatRatio, type BomRow } from "./bom";
+import { formatBytes } from "./format";
+import { stopFreightGesture } from "./interaction";
+import { useCargoWeights } from "./useCargoWeights";
+import {
+  bakedExport,
+  fetchExportStatus,
+  requestTranscode,
+  runExport,
+  saveExportSettings,
+  type ExportRunResult,
+  type ExportServiceStatus,
+  type TranscodeReport,
+} from "./exportService";
+import {
+  DEFAULT_EXPORT_SETTINGS,
+  type AudioPacking,
+  type ExportSettings,
+  type ImagePacking,
+  type VideoPacking,
+} from "../../../src/persistence/exportSidecar";
 
-const DOCTRINE = [
-  {
-    kind: "image",
-    format: "WebP · ~q80",
-    rule: "lossless only for flat art — PNG masters stay ashore",
-  },
-  {
-    kind: "sound",
-    format: "AAC-LC · .m4a",
-    rule: "64–128 kbps; a WAV is a master, not cargo",
-  },
-  {
-    kind: "video",
-    format: "H.264 · MP4",
-    rule: "CRF 24–28 · slide-scale frames · muted loops",
-  },
-];
+const DECK_ID = "freight";
+const TRANSCODE_DEBOUNCE_MS = 400;
+
+const IMAGE_CODEC: Record<ImagePacking["codec"], string> = { webp: "WebP", avif: "AVIF" };
+const AUDIO_CODEC: Record<AudioPacking["codec"], string> = { aac: "AAC", opus: "Opus" };
+const VIDEO_CODEC: Record<VideoPacking["codec"], string> = { h264: "H.264", vp9: "VP9" };
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+function imageSummary(image?: ImagePacking): string {
+  return image ? `${IMAGE_CODEC[image.codec]} q${image.quality}` : "pass-through";
+}
+function audioSummary(audio?: AudioPacking): string {
+  return audio ? `${AUDIO_CODEC[audio.codec]} ${audio.bitrate} kbps` : "pass-through";
+}
+function videoSummary(video?: VideoPacking): string {
+  return video ? `${VIDEO_CODEC[video.codec]} CRF ${video.crf} ≤${video.maxHeight}p` : "pass-through";
+}
+
+/** A weight cell: the bytes, or a pulsing "measuring…" while it lands. */
+function WeightCell({ bytes }: { bytes?: number }) {
+  return bytes !== undefined ? (
+    <>{formatBytes(bytes)}</>
+  ) : (
+    <span className="freight-measuring">measuring…</span>
+  );
+}
+
+const NOTE =
+  "Packing runs at export with these settings. The build inlines packed bytes as data: URIs at 4/3 weight; the authoring tool always shows masters.";
 
 /**
- * Slide 01 — the packing doctrine, posted like a placard at the customs
- * house. Compression happens at authoring time, on the bench: the export
- * inlines whatever gets committed and will not save a heavy master.
+ * Slide 01 — the packing list. The masters are the committed cargo, and packing
+ * happens at export per deck.export.json. In an exported artifact this reads as
+ * a settled bill of materials (master → packed, weighed from the shipped
+ * bytes). In the authoring tool it is a live control panel over the same
+ * settings, wired to the dev export service.
  */
 export function DoctrineSlide() {
+  const baked = bakedExport();
+  const measured = useCargoWeights(CARGO);
+
+  const [status, setStatus] = useState<ExportServiceStatus | null>(null);
+  const [settings, setSettings] = useState<ExportSettings>(DEFAULT_EXPORT_SETTINGS);
+  const [report, setReport] = useState<TranscodeReport | null>(null);
+  const [runResult, setRunResult] = useState<ExportRunResult | null>(null);
+  const [isRunning, setIsRunning] = useState(false);
+  const debounceRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (baked || typeof fetch !== "function") {
+      return;
+    }
+    let cancelled = false;
+    void fetchExportStatus(DECK_ID).then((next) => {
+      if (cancelled) {
+        return;
+      }
+      setStatus(next);
+      const initial = next.settings ?? DEFAULT_EXPORT_SETTINGS;
+      setSettings(initial);
+      if (next.available && next.toolsAvailable) {
+        void requestTranscode(DECK_ID, initial).then((nextReport) => {
+          if (!cancelled) {
+            setReport(nextReport);
+          }
+        });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [baked]);
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current !== null) {
+        window.clearTimeout(debounceRef.current);
+      }
+    };
+  }, []);
+
+  function applySettings(next: ExportSettings) {
+    setSettings(next);
+    void saveExportSettings(DECK_ID, next);
+    if (debounceRef.current !== null) {
+      window.clearTimeout(debounceRef.current);
+    }
+    debounceRef.current = window.setTimeout(() => {
+      void requestTranscode(DECK_ID, next).then(setReport);
+    }, TRANSCODE_DEBOUNCE_MS);
+  }
+
+  function updateImage(patch: Partial<ImagePacking>) {
+    if (settings.image) {
+      applySettings({ ...settings, image: { ...settings.image, ...patch } });
+    }
+  }
+  function updateAudio(patch: Partial<AudioPacking>) {
+    if (settings.audio) {
+      applySettings({ ...settings, audio: { ...settings.audio, ...patch } });
+    }
+  }
+  function updateVideo(patch: Partial<VideoPacking>) {
+    if (settings.video) {
+      applySettings({ ...settings, video: { ...settings.video, ...patch } });
+    }
+  }
+
+  async function handleExport() {
+    setIsRunning(true);
+    const result = await runExport(DECK_ID);
+    setRunResult(result);
+    setIsRunning(false);
+  }
+
+  const toolsAvailable = report?.toolsAvailable ?? status?.toolsAvailable ?? false;
+  const serviceAvailable = status?.available ?? false;
+
   return (
     <div className="freight-slide freight-doctrine">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 01 / packing doctrine</span>
+        <span className="freight-eyebrow">Freight · 01 / packing list</span>
         <strong>Compress before you crate</strong>
       </header>
 
-      <table className="freight-doctrine-table">
-        <thead>
-          <tr>
-            <th scope="col">Kind</th>
-            <th scope="col">Travels as</th>
-            <th scope="col">Bench rule</th>
-          </tr>
-        </thead>
-        <tbody>
-          {DOCTRINE.map((row) => (
-            <tr key={row.kind}>
-              <td className="freight-doctrine-kind">{row.kind}</td>
-              <td className="freight-doctrine-format">{row.format}</td>
-              <td className="freight-doctrine-rule">{row.rule}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {baked ? renderArtifact() : serviceAvailable ? renderDevControls() : renderDevOffline()}
 
-      <div className="freight-surcharge">
-        <strong>Base64 surcharge —</strong> the artifact folds cargo in as data: URIs, so
-        every committed byte ships at 4/3 weight. Budget against encoded size × 1.33.
-      </div>
-
-      <p className="freight-note">
-        The doctrine is a bench habit, not a build step: ffmpeg and cwebp before the commit,
-        nothing raw in the hold. VP9, AV1, and Opus are opt-in upgrades once a deck&apos;s
-        audience is known to carry the decoders.
-      </p>
-
-      <div className="freight-stamp" aria-hidden="true">
-        Approved for export
-      </div>
+      <p className="freight-note">{NOTE}</p>
     </div>
   );
+
+  function renderArtifact() {
+    const settingsView = baked!.settings;
+    const rows: BomRow[] = CARGO.map((item) => ({
+      file: item.file,
+      masterBytes: baked!.masterBytes[item.file],
+      packedBytes: measured[item.id],
+    }));
+    const totals = bomTotals(rows);
+
+    return (
+      <div className="freight-packing">
+        <div className="freight-settings">
+          <span className="freight-setting">image — {imageSummary(settingsView.image)}</span>
+          <span className="freight-setting">audio — {audioSummary(settingsView.audio)}</span>
+          <span className="freight-setting">video — {videoSummary(settingsView.video)}</span>
+        </div>
+
+        <table className="freight-bom">
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Master</th>
+              <th scope="col">Packed</th>
+              <th scope="col">Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.file}>
+                <td className="freight-bom-file">{row.file}</td>
+                <td className="freight-bom-num">
+                  <WeightCell bytes={row.masterBytes} />
+                </td>
+                <td className="freight-bom-num freight-bom-packed">
+                  <WeightCell bytes={row.packedBytes} />
+                </td>
+                <td className="freight-bom-ratio">{formatRatio(row.masterBytes, row.packedBytes)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">total</th>
+              <td className="freight-bom-num">
+                {totals.master !== undefined ? formatBytes(totals.master) : "—"}
+              </td>
+              <td className="freight-bom-num freight-bom-packed">
+                {totals.packed !== undefined ? formatBytes(totals.packed) : "—"}
+              </td>
+              <td className="freight-bom-ratio">{formatRatio(totals.master, totals.packed)}</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        {totals.inlined !== undefined ? (
+          <p className="freight-inlined">
+            inlined ≈ {formatBytes(totals.inlined)} (packed × 4/3, base64)
+          </p>
+        ) : null}
+
+        <div className="freight-stamp" aria-hidden="true">
+          Packed at export
+        </div>
+      </div>
+    );
+  }
+
+  function renderDevControls() {
+    const items = report?.items ?? [];
+    const rows: BomRow[] = items.map((item) => ({
+      file: item.file,
+      masterBytes: item.masterBytes,
+      packedBytes: item.packedBytes,
+    }));
+    const totals = bomTotals(rows);
+
+    return (
+      <div className="freight-packing">
+        <div className="freight-controls-panel">
+          {settings.image ? (
+            <div className="freight-control-group">
+              <span className="freight-control-kind">image</span>
+              <select
+                aria-label="Image codec"
+                value={settings.image.codec}
+                onPointerDown={stopFreightGesture}
+                onChange={(event) => {
+                  event.stopPropagation();
+                  updateImage({ codec: event.currentTarget.value as ImagePacking["codec"] });
+                }}
+              >
+                <option value="webp">webp</option>
+                <option value="avif">avif</option>
+              </select>
+              <label className="freight-control-field">
+                <span>quality</span>
+                <input
+                  type="number"
+                  aria-label="Image quality"
+                  min={1}
+                  max={100}
+                  value={settings.image.quality}
+                  onPointerDown={stopFreightGesture}
+                  onChange={(event) => {
+                    event.stopPropagation();
+                    const value = Number(event.currentTarget.value);
+                    if (Number.isFinite(value)) {
+                      updateImage({ quality: clamp(Math.round(value), 1, 100) });
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {settings.audio ? (
+            <div className="freight-control-group">
+              <span className="freight-control-kind">audio</span>
+              <select
+                aria-label="Audio codec"
+                value={settings.audio.codec}
+                onPointerDown={stopFreightGesture}
+                onChange={(event) => {
+                  event.stopPropagation();
+                  updateAudio({ codec: event.currentTarget.value as AudioPacking["codec"] });
+                }}
+              >
+                <option value="aac">aac</option>
+                <option value="opus">opus</option>
+              </select>
+              <label className="freight-control-field">
+                <span>kbps</span>
+                <input
+                  type="number"
+                  aria-label="Audio bitrate"
+                  min={32}
+                  max={320}
+                  value={settings.audio.bitrate}
+                  onPointerDown={stopFreightGesture}
+                  onChange={(event) => {
+                    event.stopPropagation();
+                    const value = Number(event.currentTarget.value);
+                    if (Number.isFinite(value)) {
+                      updateAudio({ bitrate: clamp(Math.round(value), 32, 320) });
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          ) : null}
+
+          {settings.video ? (
+            <div className="freight-control-group">
+              <span className="freight-control-kind">video</span>
+              <select
+                aria-label="Video codec"
+                value={settings.video.codec}
+                onPointerDown={stopFreightGesture}
+                onChange={(event) => {
+                  event.stopPropagation();
+                  updateVideo({ codec: event.currentTarget.value as VideoPacking["codec"] });
+                }}
+              >
+                <option value="h264">h264</option>
+                <option value="vp9">vp9</option>
+              </select>
+              <label className="freight-control-field">
+                <span>crf</span>
+                <input
+                  type="number"
+                  aria-label="Video CRF"
+                  min={0}
+                  max={51}
+                  value={settings.video.crf}
+                  onPointerDown={stopFreightGesture}
+                  onChange={(event) => {
+                    event.stopPropagation();
+                    const value = Number(event.currentTarget.value);
+                    if (Number.isFinite(value)) {
+                      updateVideo({ crf: clamp(Math.round(value), 0, 51) });
+                    }
+                  }}
+                />
+              </label>
+              <label className="freight-control-field">
+                <span>≤ px</span>
+                <input
+                  type="number"
+                  aria-label="Video max height"
+                  min={144}
+                  max={2160}
+                  value={settings.video.maxHeight}
+                  onPointerDown={stopFreightGesture}
+                  onChange={(event) => {
+                    event.stopPropagation();
+                    const value = Number(event.currentTarget.value);
+                    if (Number.isFinite(value)) {
+                      updateVideo({ maxHeight: clamp(Math.round(value), 144, 2160) });
+                    }
+                  }}
+                />
+              </label>
+            </div>
+          ) : null}
+        </div>
+
+        <table className="freight-bom">
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Master</th>
+              <th scope="col">Packed</th>
+              <th scope="col">Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((item) => (
+              <tr key={item.file}>
+                <td className="freight-bom-file">{item.file}</td>
+                <td className="freight-bom-num">{formatBytes(item.masterBytes)}</td>
+                <td className="freight-bom-num freight-bom-packed">
+                  {item.error ? (
+                    <span className="freight-bom-error">{item.error}</span>
+                  ) : !toolsAvailable ? (
+                    "bench unavailable"
+                  ) : (
+                    <WeightCell bytes={item.packedBytes} />
+                  )}
+                </td>
+                <td className="freight-bom-ratio">
+                  {formatRatio(item.masterBytes, item.packedBytes)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          {items.length > 0 ? (
+            <tfoot>
+              <tr>
+                <th scope="row">total</th>
+                <td className="freight-bom-num">
+                  {totals.master !== undefined ? formatBytes(totals.master) : "—"}
+                </td>
+                <td className="freight-bom-num freight-bom-packed">
+                  {toolsAvailable
+                    ? totals.packed !== undefined
+                      ? formatBytes(totals.packed)
+                      : "—"
+                    : "bench unavailable"}
+                </td>
+                <td className="freight-bom-ratio">{formatRatio(totals.master, totals.packed)}</td>
+              </tr>
+            </tfoot>
+          ) : null}
+        </table>
+
+        <div className="freight-run">
+          {toolsAvailable && totals.inlined !== undefined ? (
+            <span className="freight-inlined">
+              inlined ≈ {formatBytes(totals.inlined)} (packed × 4/3, base64)
+            </span>
+          ) : (
+            <span />
+          )}
+          <button
+            type="button"
+            className="freight-button freight-export-button"
+            disabled={!toolsAvailable || isRunning}
+            onPointerDown={stopFreightGesture}
+            onClick={(event) => {
+              event.stopPropagation();
+              void handleExport();
+            }}
+          >
+            {isRunning ? "Exporting…" : "Export"}
+          </button>
+          {runResult ? (
+            "error" in runResult ? (
+              <span className="freight-run-result freight-run-error">{runResult.error}</span>
+            ) : (
+              <span className="freight-run-result">
+                {runResult.artifactPath} · {formatBytes(runResult.artifactBytes)}
+              </span>
+            )
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  function renderDevOffline() {
+    const rows: BomRow[] = CARGO.map((item) => ({
+      file: item.file,
+      masterBytes: measured[item.id],
+    }));
+    const totals = bomTotals(rows);
+
+    return (
+      <div className="freight-packing">
+        <table className="freight-bom">
+          <thead>
+            <tr>
+              <th scope="col">File</th>
+              <th scope="col">Master</th>
+              <th scope="col">Packed</th>
+              <th scope="col">Ratio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.file}>
+                <td className="freight-bom-file">{row.file}</td>
+                <td className="freight-bom-num">
+                  <WeightCell bytes={row.masterBytes} />
+                </td>
+                <td className="freight-bom-num freight-bom-packed">—</td>
+                <td className="freight-bom-ratio">—</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">total</th>
+              <td className="freight-bom-num">
+                {totals.master !== undefined ? formatBytes(totals.master) : "—"}
+              </td>
+              <td className="freight-bom-num freight-bom-packed">—</td>
+              <td className="freight-bom-ratio">—</td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <p className="freight-offline">export service offline</p>
+      </div>
+    );
+  }
 }

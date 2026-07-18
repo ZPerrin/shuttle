@@ -3,7 +3,7 @@ import "./freight.css";
 import { CHIME, CHIME_ONLY } from "./cargo";
 import { formatBytes } from "./format";
 import { stopFreightGesture } from "./interaction";
-import { useCargoWeights } from "./useCargoWeights";
+import { usePackedReadout, type PackedEntry } from "./usePackedReadout";
 import { downsamplePeaks, peaksToPath, type WavePeak } from "./waveform";
 
 const WAVE_WIDTH = 720;
@@ -19,16 +19,39 @@ type DecodedChime = {
   sampleCount: number;
 };
 
+/** master → packed for the chime, em dash for a missing side, pulse while pending. */
+function WeightPair({ entry }: { entry: PackedEntry | undefined }) {
+  const master = entry?.masterBytes;
+  const packed = entry?.packedBytes;
+  return (
+    <>
+      {master !== undefined ? (
+        formatBytes(master)
+      ) : (
+        <span className="freight-measuring">measuring…</span>
+      )}{" "}
+      →{" "}
+      {packed !== undefined ? (
+        formatBytes(packed)
+      ) : master !== undefined ? (
+        "—"
+      ) : (
+        <span className="freight-measuring">measuring…</span>
+      )}
+    </>
+  );
+}
+
 /**
- * Slide 04 — the bundled AAC chime. The centerpiece is the waveform, drawn as
- * SVG from the samples actually decoded out of the shipped bytes (fetch →
+ * Slide 03 — the audio master. The centerpiece is the waveform, drawn as SVG
+ * from the samples actually decoded out of the shipped bytes (fetch →
  * arrayBuffer → decodeAudioData), which is the proof the asset round-trips as
  * data and not merely as a src attribute.
  *
- * Decoding happens on mount through an OfflineAudioContext, which is not
- * gated by autoplay policy — no AudioContext has to exist before the first
- * user gesture. Playback itself goes through a plain <audio> element whose
- * play() is only ever called from a click, satisfying autoplay policies.
+ * Decoding happens on mount through an OfflineAudioContext, which is not gated
+ * by autoplay policy — no AudioContext has to exist before the first user
+ * gesture. Playback itself goes through a plain <audio> element whose play() is
+ * only ever called from a click, satisfying autoplay policies.
  */
 export function ChimeSlide() {
   const [decoded, setDecoded] = useState<DecodedChime | null>(null);
@@ -36,7 +59,7 @@ export function ChimeSlide() {
   const [playing, setPlaying] = useState(false);
   const [sweep, setSweep] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const weights = useCargoWeights(CHIME_ONLY);
+  const readout = usePackedReadout(CHIME_ONLY);
 
   useEffect(() => {
     // jsdom and very old browsers: no fetch or Web Audio — the plot simply
@@ -94,8 +117,6 @@ export function ChimeSlide() {
     void audio.play().catch(() => setPlaying(false));
   };
 
-  const weightLabel =
-    weights[CHIME.id] !== undefined ? formatBytes(weights[CHIME.id]) : "measuring…";
   const decodeLabel = decoded
     ? `${COUNT.format(decoded.sampleCount)} samples · ${COUNT.format(decoded.sampleRate)} Hz · ${decoded.duration.toFixed(2)} s`
     : decodeFailed
@@ -105,8 +126,8 @@ export function ChimeSlide() {
   return (
     <div className="freight-slide freight-chime">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 04 / the chime</span>
-        <strong>Sound rides inside too</strong>
+        <span className="freight-eyebrow">Freight · 03 / audio cargo</span>
+        <strong>One chime, decoded from shipped bytes</strong>
       </header>
 
       <div
@@ -119,7 +140,7 @@ export function ChimeSlide() {
           viewBox={`0 0 ${WAVE_WIDTH} ${WAVE_HEIGHT}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label="Waveform of the bundled chime, drawn from its decoded samples"
+          aria-label="Waveform of the chime, drawn from its decoded samples"
         >
           <line
             className="freight-wave-mid"
@@ -153,14 +174,13 @@ export function ChimeSlide() {
           {playing ? "Ring again" : "Ring the chime"}
         </button>
         <span className="freight-readout">
-          {CHIME.file} · {weightLabel}
+          {CHIME.file} · <WeightPair entry={readout[CHIME.id]} />
           {decoded ? ` · ${decodeLabel}` : ""}
         </span>
       </div>
 
       <p className="freight-note freight-chime-note">
-        The band above is not an illustration — it is plotted from the samples decoded out of
-        the same bytes the button plays.
+        The waveform is plotted from samples decoded out of the shipped bytes.
       </p>
 
       <audio

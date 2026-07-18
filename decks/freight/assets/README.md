@@ -3,44 +3,24 @@ kind: readme
 status: living
 updated: 2026-07-18
 ---
-# Freight cargo provenance
+# Freight cargo masters
 
-Every asset here is synthetic and regenerable — ffmpeg (with `aac_at`) and `cwebp` are
-the bench tools; no raw masters are committed (the posture the deck itself teaches).
-Comparison pairs are encoded from one identical master so the scale weighs honestly.
+Every asset here is a committed, regenerable master — the authored truth the
+deck ships. The authoring tool shows these masters directly; nothing here is
+pre-compressed. Packing happens at export, per `decks/freight/deck.export.json`
+(WebP q80 for images, AAC 64 kbps for audio, H.264 CRF 26 ≤540p for video), and
+the packed bytes are inlined into the exported artifact. No packed files live in
+this directory.
 
-The scale's deliberate exceptions: `scale-motion.gif`, `scale-plate.png`, and
-`scale-tone.wav` are heavy crates committed on purpose, as exhibits the scale slide
-weighs against their compressed twins.
+The plates and the chime come from a deterministic, zero-dependency generator
+that writes straight into this folder; the reel is a synthetic ffmpeg master.
 
 ```sh
-# content cargo — plates + chime masters (PNG/WAV) from the deterministic
-# zero-dependency generator, compressed here per the doctrine; masters stay
-# on the bench
-node scripts/generate-freight-assets.mjs /tmp/freight-bench
-cwebp -q 80 /tmp/freight-bench/plate-ridgeline.png -o plate-ridgeline.webp
-cwebp -q 80 /tmp/freight-bench/plate-orb.png -o plate-orb.webp
-cwebp -q 80 /tmp/freight-bench/plate-dunes.png -o plate-dunes.webp
-ffmpeg -i /tmp/freight-bench/chime.wav -c:a aac_at -b:a 64k chime.m4a
-# reel.mp4 — the video-cargo proof (blue-ink duotone mandelbrot zoom)
-ffmpeg -f lavfi -i "mandelbrot=size=720x450:rate=24" -t 5 \
+# plates (PNG · 1280×800) + chime (WAV · 44,100 Hz · mono) masters
+node scripts/generate-freight-assets.mjs
+
+# reel.mp4 — the video-cargo master (blue-ink duotone mandelbrot zoom)
+ffmpeg -y -f lavfi -i "mandelbrot=size=960x540:rate=24" -t 5 \
   -vf "hue=s=0,curves=r='0/0.05 0.5/0.32 1/0.94':g='0/0.07 0.5/0.40 1/0.96':b='0/0.13 0.5/0.56 1/0.99'" \
-  -c:v libx264 -crf 28 -preset slow -pix_fmt yuv420p reel.mp4
-
-# scale-motion pair — same lossless master, two containers
-ffmpeg -f lavfi -i "gradients=size=400x250:rate=10:speed=0.04:nb_colors=3:c0=0x1B2A4A:c1=0x8FA3C8:c2=0xC9A86A" \
-  -t 3 -c:v libx264 -qp 0 -pix_fmt yuv444p motion-master.mkv
-ffmpeg -i motion-master.mkv \
-  -vf "split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=bayer:bayer_scale=3" scale-motion.gif
-ffmpeg -i motion-master.mkv -c:v libx264 -crf 26 -preset slow -pix_fmt yuv420p scale-motion.mp4
-
-# scale-plate pair — one frame of the same duotone set, PNG master vs WebP q80
-ffmpeg -f lavfi -i "mandelbrot=size=640x400:rate=30" -ss 4 -frames:v 1 \
-  -vf "hue=s=0,curves=r='0/0.05 0.5/0.32 1/0.94':g='0/0.07 0.5/0.40 1/0.96':b='0/0.13 0.5/0.56 1/0.99'" scale-plate.png
-cwebp -q 80 scale-plate.png -o scale-plate.webp
-
-# scale-tone pair — one synthesized E-major bell, PCM vs AAC
-ffmpeg -f lavfi -i "aevalsrc=exprs='0.32*exp(-2.2*t)*(sin(2*PI*329.63*t)+0.7*sin(2*PI*415.3*t)+0.6*sin(2*PI*493.88*t)+0.35*sin(2*PI*659.26*t))':s=22050:c=mono" \
-  -t 2.8 -c:a pcm_s16le scale-tone.wav
-ffmpeg -i scale-tone.wav -c:a aac_at -b:a 64k scale-tone.m4a
+  -c:v libx264 -crf 18 -preset slow -pix_fmt yuv420p decks/freight/assets/reel.mp4
 ```

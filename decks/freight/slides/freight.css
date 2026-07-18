@@ -129,72 +129,196 @@
   letter-spacing: 0.05em;
 }
 
-/* --- 01 · doctrine ------------------------------------------------------- */
-.freight-doctrine-table {
+/* --- 01 · packing list --------------------------------------------------- */
+.freight-packing {
   position: absolute;
-  top: 27%;
-  left: 50%;
+  top: clamp(4.6rem, 16.5cqw, 6.6rem);
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  bottom: clamp(3.4rem, 11cqw, 5.4rem);
+  left: clamp(1.4rem, 4.8cqw, 3rem);
   z-index: 3;
-  width: min(86%, 54rem);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.4cqw, 0.85rem);
+  min-height: 0;
+}
+
+.freight-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.5rem, 2cqw, 1.3rem);
+  font-size: clamp(0.58rem, 1.5cqw, 0.8rem);
+  letter-spacing: 0.05em;
+}
+
+.freight-setting {
+  color: var(--fr-ink-dim);
+}
+
+.freight-bom {
+  width: 100%;
   border-collapse: collapse;
-  transform: translateX(-50%);
-  font-size: clamp(0.66rem, 1.8cqw, 0.95rem);
+  font-size: clamp(0.56rem, 1.5cqw, 0.82rem);
+  font-variant-numeric: tabular-nums;
 }
 
-.freight-doctrine-table th,
-.freight-doctrine-table td {
-  padding: clamp(0.34rem, 1.3cqw, 0.62rem) clamp(0.4rem, 1.4cqw, 0.9rem);
-  text-align: left;
-  vertical-align: baseline;
-}
-
-.freight-doctrine-table thead th {
+.freight-bom thead th {
+  padding: clamp(0.18rem, 0.7cqw, 0.38rem) clamp(0.3rem, 1cqw, 0.6rem);
   border-bottom: 2px solid var(--fr-ink);
   color: var(--fr-ink-dim);
-  font-size: 0.72em;
+  font-size: 0.82em;
   font-weight: 700;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.16em;
+  text-align: left;
   text-transform: uppercase;
 }
 
-.freight-doctrine-table tbody td {
-  border-bottom: 1px dashed var(--fr-rule);
+.freight-bom thead th:nth-child(n + 2) {
+  text-align: right;
 }
 
-.freight-doctrine-kind {
+.freight-bom tbody td {
+  padding: clamp(0.16rem, 0.65cqw, 0.34rem) clamp(0.3rem, 1cqw, 0.6rem);
+  border-bottom: 1px dashed var(--fr-rule);
+  vertical-align: baseline;
+}
+
+.freight-bom-file {
+  letter-spacing: 0.04em;
+}
+
+.freight-bom-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.freight-bom-packed {
+  color: var(--fr-orange);
+  font-weight: 700;
+}
+
+.freight-bom-ratio {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--fr-ink-dim);
+}
+
+.freight-bom-error {
+  color: var(--fr-orange);
+  font-style: italic;
+}
+
+.freight-bom tfoot th,
+.freight-bom tfoot td {
+  padding: clamp(0.18rem, 0.7cqw, 0.38rem) clamp(0.3rem, 1cqw, 0.6rem);
+  border-top: 2px solid var(--fr-ink);
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
-.freight-doctrine-format {
-  color: var(--fr-orange);
-  font-weight: 700;
-  white-space: nowrap;
+.freight-bom tfoot th {
+  text-align: left;
 }
 
-.freight-doctrine-rule {
+.freight-inlined {
+  margin: 0;
   color: var(--fr-ink-dim);
+  font-size: clamp(0.56rem, 1.5cqw, 0.8rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.06em;
 }
 
-.freight-surcharge {
-  position: absolute;
-  top: 58%;
-  left: 50%;
-  z-index: 3;
-  width: min(86%, 54rem);
-  padding: clamp(0.5rem, 1.6cqw, 0.9rem) clamp(0.7rem, 2cqw, 1.2rem);
-  border: 1px solid var(--fr-ink);
+/* Dev control panel: the same settings as the app panel, in drafting-paper trim. */
+.freight-controls-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.45rem, 1.6cqw, 1rem);
+}
+
+.freight-control-group {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--fr-rule);
   background: var(--fr-sheet);
-  box-shadow: 3px 3px 0 rgba(27, 42, 74, 0.22);
-  transform: translateX(-50%);
-  font-size: clamp(0.62rem, 1.65cqw, 0.88rem);
-  line-height: 1.5;
 }
 
-.freight-surcharge strong {
-  color: var(--fr-orange);
+.freight-control-kind {
+  color: var(--fr-ink);
+  font-size: clamp(0.54rem, 1.3cqw, 0.72rem);
   font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.freight-control-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--fr-ink-dim);
+  font-size: clamp(0.52rem, 1.25cqw, 0.68rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.freight-control-group select,
+.freight-control-field input {
+  padding: 0.1em 0.35em;
+  border: 1px solid var(--fr-rule);
+  border-radius: 2px;
+  background: var(--fr-paper);
+  color: var(--fr-ink);
+  font: inherit;
+  font-size: clamp(0.56rem, 1.4cqw, 0.76rem);
+}
+
+.freight-control-field input {
+  width: 3.6em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.freight-run {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: clamp(0.5rem, 1.8cqw, 1rem);
+}
+
+.freight-export-button {
+  min-height: 2rem;
+  padding: 0 1rem;
+}
+
+.freight-export-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.freight-export-button:disabled:hover {
+  border-color: var(--fr-ink);
+  background: transparent;
+  color: var(--fr-ink);
+}
+
+.freight-run-result {
+  color: var(--fr-ink-dim);
+  font-size: clamp(0.56rem, 1.4cqw, 0.78rem);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.freight-run-error {
+  color: var(--fr-orange);
+}
+
+.freight-offline {
+  margin: 0;
+  color: var(--fr-orange);
+  font-size: clamp(0.58rem, 1.5cqw, 0.8rem);
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -226,56 +350,7 @@
   opacity: 0.65;
 }
 
-/* --- 02 · reel ------------------------------------------------------------ */
-.freight-projector {
-  position: absolute;
-  top: 22%;
-  bottom: 24%;
-  left: 50%;
-  z-index: 3;
-  aspect-ratio: 16 / 10;
-  overflow: hidden;
-  margin: 0;
-  border: 1px solid var(--fr-ink);
-  background: var(--fr-ink);
-  transform: translateX(-50%);
-  box-shadow: 4px 4px 0 rgba(27, 42, 74, 0.22);
-}
-
-.freight-projector video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.freight-reel .freight-controls {
-  position: absolute;
-  top: 78.5%;
-  right: clamp(1.4rem, 4.8cqw, 3rem);
-  left: clamp(1.4rem, 4.8cqw, 3rem);
-  z-index: 4;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.freight-wire {
-  padding: 0.3em 0.7em;
-  border: 1px dashed var(--fr-rule);
-  color: var(--fr-ink-dim);
-  font-size: clamp(0.58rem, 1.5cqw, 0.78rem);
-  letter-spacing: 0.1em;
-}
-
-.freight-wire strong {
-  color: var(--fr-orange);
-  font-weight: 800;
-}
-
-/* --- 03 · plates ----------------------------------------------------------- */
+/* --- 02 · plates --------------------------------------------------------- */
 .freight-gallery {
   position: absolute;
   top: 22%;
@@ -409,7 +484,7 @@
   text-align: left;
 }
 
-/* --- 04 · chime ------------------------------------------------------------ */
+/* --- 03 · chime ---------------------------------------------------------- */
 .freight-wave-panel {
   position: absolute;
   top: 25%;
@@ -486,178 +561,59 @@
   max-width: 72ch;
 }
 
-/* --- 05 · scale ------------------------------------------------------------ */
-.freight-scale-rows {
+/* --- 04 · reel ----------------------------------------------------------- */
+.freight-projector {
   position: absolute;
-  top: 24%;
-  right: clamp(1.4rem, 4.8cqw, 3rem);
-  bottom: 17%;
-  left: clamp(1.4rem, 4.8cqw, 3rem);
+  top: 22%;
+  bottom: 24%;
+  left: 50%;
   z-index: 3;
-  display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  gap: clamp(0.55rem, 1.8cqw, 1rem);
-}
-
-.freight-pair {
-  display: grid;
-  grid-template-columns: clamp(7rem, 21cqw, 11.5rem) 1fr;
-  align-items: stretch;
-  gap: clamp(0.7rem, 2.2cqw, 1.3rem);
-  min-height: 0;
-}
-
-.freight-specimen {
-  position: relative;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  display: grid;
-  place-items: center;
-  align-self: center;
-  width: 100%;
-  aspect-ratio: 8 / 5;
-  max-height: 100%;
   margin: 0;
-  border: 1px solid var(--fr-rule);
-  background: var(--fr-sheet);
+  border: 1px solid var(--fr-ink);
+  background: var(--fr-ink);
+  transform: translateX(-50%);
+  box-shadow: 4px 4px 0 rgba(27, 42, 74, 0.22);
 }
 
-.freight-specimen img,
-.freight-specimen video {
-  position: absolute;
-  inset: 0;
+.freight-projector video {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  user-select: none;
 }
 
-.freight-specimen-kind {
+.freight-reel .freight-controls {
   position: absolute;
-  top: 0;
-  left: 0;
-  z-index: 2;
-  padding: 0.1em 0.5em;
-  background: var(--fr-sheet);
-  border-right: 1px solid var(--fr-rule);
-  border-bottom: 1px solid var(--fr-rule);
-  font-size: clamp(0.55rem, 1.3cqw, 0.72rem);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.freight-sound-button {
-  z-index: 1;
-  min-height: 0;
-  height: clamp(1.7rem, 4.6cqw, 2.4rem);
-  padding: 0 0.8em;
-  font-size: clamp(0.56rem, 1.4cqw, 0.74rem);
-  letter-spacing: 0.08em;
-}
-
-.freight-pair-body {
-  display: grid;
-  grid-template-rows: auto 1fr;
-  align-content: center;
-  gap: clamp(0.25rem, 0.9cqw, 0.5rem);
-  min-height: 0;
-}
-
-.freight-pair-bars {
-  display: grid;
-  grid-template-rows: 1fr 1fr;
-  align-content: center;
-  gap: clamp(0.3rem, 1cqw, 0.55rem);
-  min-height: 0;
-}
-
-.freight-bar-row {
-  display: grid;
-  grid-template-columns: clamp(8.4rem, 26cqw, 13rem) 1fr clamp(4.6rem, 13cqw, 6.6rem);
+  top: 78.5%;
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  left: clamp(1.4rem, 4.8cqw, 3rem);
+  z-index: 4;
+  display: flex;
   align-items: center;
-  gap: clamp(0.5rem, 1.6cqw, 1rem);
-  font-size: clamp(0.6rem, 1.6cqw, 0.84rem);
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
-.freight-bar-label {
-  overflow: hidden;
-  letter-spacing: 0.05em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.freight-bar-track {
-  display: block;
-  height: clamp(0.8rem, 2.3cqw, 1.25rem);
-  border: 1px solid var(--fr-rule);
-  background: var(--fr-sheet);
-}
-
-.freight-bar {
-  display: block;
-  height: 100%;
-  background: var(--fr-ink);
-  transition: width 700ms ease;
-}
-
-.freight-bar[data-pending="true"] {
-  background: repeating-linear-gradient(
-    -45deg,
-    var(--fr-ink-faint) 0 4px,
-    transparent 4px 8px
-  );
-}
-
-.freight-bar-row[data-crate="compressed"] .freight-bar {
-  background: var(--fr-orange);
-}
-
-.freight-bar-row[data-crate="compressed"] .freight-bar-label {
-  color: var(--fr-orange);
-  font-weight: 700;
-}
-
-.freight-bar-bytes {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.freight-ratio {
-  justify-self: end;
-  align-self: start;
-  padding: 0.14em 0.55em;
-  border: 2px solid var(--fr-orange);
-  border-radius: 3px;
-  color: var(--fr-orange);
-  font-size: clamp(0.62rem, 1.7cqw, 0.9rem);
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.08em;
-}
-
-.freight-pair-meta {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  gap: 0.6rem;
-}
-
-.freight-pair-title {
+.freight-wire {
+  padding: 0.3em 0.7em;
+  border: 1px dashed var(--fr-rule);
   color: var(--fr-ink-dim);
-  font-size: clamp(0.56rem, 1.45cqw, 0.74rem);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: clamp(0.58rem, 1.5cqw, 0.78rem);
+  letter-spacing: 0.1em;
+}
+
+.freight-wire strong {
+  color: var(--fr-orange);
+  font-weight: 800;
 }
 
 /* --- reduced motion ------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
   .freight-measuring {
     animation: none;
-  }
-
-  .freight-bar {
-    transition: none;
   }
 
   .freight-button {

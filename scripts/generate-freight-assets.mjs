@@ -2,14 +2,16 @@
 // Deterministic masters for the freight deck's content cargo: three PNG plates
 // and a WAV chime, written with zero dependencies so the repo owns its assets
 // outright (no licensing, no network). Re-running always reproduces identical
-// bytes. Masters are bench output and stay out of the repo — the cwebp/ffmpeg
-// commands in decks/freight/assets/README.md compress them into the hold.
+// bytes. These masters are the committed authored truth — they live in
+// decks/freight/assets and are what the authoring tool shows. Packing happens
+// at export, per decks/freight/deck.export.json; nothing here is pre-compressed.
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const outDir = process.argv[2] ?? path.join(os.tmpdir(), "freight-bench");
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const outDir = process.argv[2] ?? path.join(scriptDir, "..", "decks", "freight", "assets");
 mkdirSync(outDir, { recursive: true });
 
 // --- minimal PNG encoder (truecolor RGB, filter 0) -------------------------
@@ -121,8 +123,8 @@ function paint(width, height, shade) {
   return rgb;
 }
 
-const WIDTH = 640;
-const HEIGHT = 400;
+const WIDTH = 1280;
+const HEIGHT = 800;
 const grainNoise = valueNoise2d(0xdeadbe02);
 
 // Plate I — Ridgeline: layered fBm ridges, dusk duotone.
@@ -193,8 +195,8 @@ const grainNoise = valueNoise2d(0xdeadbe02);
 // --- WAV chime --------------------------------------------------------------
 
 {
-  const sampleRate = 22050;
-  const seconds = 1.8;
+  const sampleRate = 44100;
+  const seconds = 2.8;
   const total = Math.floor(sampleRate * seconds);
   const samples = new Int16Array(total);
   const partials = [

@@ -6,7 +6,6 @@ import { ChimeSlide } from "./slides/ChimeSlide";
 import { DoctrineSlide } from "./slides/DoctrineSlide";
 import { PlatesSlide } from "./slides/PlatesSlide";
 import { ReelSlide } from "./slides/ReelSlide";
-import { ScaleSlide } from "./slides/ScaleSlide";
 
 const STRIDE = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
 
@@ -14,32 +13,26 @@ const definitions = [
   {
     id: "freight-doctrine",
     searchText:
-      "Freight packing doctrine placard compression posture WebP AAC m4a H.264 MP4 authoring time base64 four thirds rule data URI budget",
+      "packing list bill of materials export settings codec quality WebP AAC H.264 base64 four thirds master packed weights export button compress before you crate",
     content: createElement(DoctrineSlide),
-  },
-  {
-    id: "freight-reel",
-    searchText:
-      "reel video cargo bundled MP4 H.264 inline playback muted loop byte weight wire format data URI proof",
-    content: createElement(ReelSlide),
   },
   {
     id: "freight-plates",
     searchText:
-      "plates gallery raster cargo unpacked ridgeline halftone orb dunes museum label WebP thumbnails crossfade Ken Burns bundled images zero requests",
+      "plates gallery image cargo PNG masters WebP packed ridgeline halftone orb dunes museum label thumbnails weights",
     content: createElement(PlatesSlide),
   },
   {
     id: "freight-chime",
     searchText:
-      "chime AAC m4a audio sound waveform decoded samples ring play button Web Audio round-trip playhead",
+      "chime audio cargo WAV master AAC packed waveform decoded samples ring play button Web Audio",
     content: createElement(ChimeSlide),
   },
   {
-    id: "freight-scale",
+    id: "freight-reel",
     searchText:
-      "scale comparison PNG WebP WAV M4A GIF MP4 same cargo two crates measured bytes bars savings",
-    content: createElement(ScaleSlide),
+      "reel video cargo H.264 master packed inline playback muted loop byte weight wire data URI",
+    content: createElement(ReelSlide),
   },
 ];
 

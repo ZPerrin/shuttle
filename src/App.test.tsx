@@ -498,7 +498,7 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("29 results");
+    expect(search).toHaveTextContent("28 results");
 
     fireEvent.change(input, { target: { value: "starfield" } });
     expect(search).toHaveTextContent("1 results");
