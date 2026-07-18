@@ -54,19 +54,6 @@ export async function fetchExportStatus(deckId: string): Promise<ExportServiceSt
   }
 }
 
-export async function saveExportSettings(deckId: string, settings: ExportSettings): Promise<boolean> {
-  try {
-    const response = await fetch("/__shuttle/export-settings", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ deckId, settings }),
-    });
-    return response.ok;
-  } catch {
-    return false;
-  }
-}
-
 export type TranscodeReport = { toolsAvailable: boolean; items: TranscodeItem[] };
 
 export async function requestTranscode(
@@ -85,23 +72,5 @@ export async function requestTranscode(
     return (await response.json()) as TranscodeReport;
   } catch {
     return null;
-  }
-}
-
-export type ExportRunResult = { artifactPath: string; artifactBytes: number } | { error: string };
-
-export async function runExport(deckId: string): Promise<ExportRunResult> {
-  try {
-    const response = await fetch("/__shuttle/export-run", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ deckId }),
-    });
-    if (!response.ok) {
-      return { error: await response.text() };
-    }
-    return (await response.json()) as { artifactPath: string; artifactBytes: number };
-  } catch (error) {
-    return { error: String(error) };
   }
 }

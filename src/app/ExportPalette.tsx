@@ -527,7 +527,11 @@ export function ExportPalette({ deckId, onDismiss }: ExportPaletteProps) {
             </div>
           ))}
         </div>
-      ) : null}
+      ) : (
+        <p className="export-palette-empty">
+          no compressible assets in decks/{selectedDeckId}/assets
+        </p>
+      )}
       {!toolsAvailable ? (
         <p className="export-palette-unavailable">bench tools unavailable (ffmpeg, cwebp)</p>
       ) : null}
