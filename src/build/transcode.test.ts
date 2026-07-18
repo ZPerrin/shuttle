@@ -44,6 +44,35 @@ describe("transcodeCommand", () => {
     const video = transcodeCommand("r.mp4", DEFAULT_EXPORT_SETTINGS, "/in/r.mp4", "/out/r.mp4");
     expect(video?.args).toContain("libx264");
     expect(video?.args).toContain("-an");
+    // x264 alone takes -preset; libvpx-vp9 would silently drop it.
+    expect(video?.args).toContain("-preset");
+  });
+
+  it("packs vp9 off -deadline, not the x264-only -preset", () => {
+    const vp9 = transcodeCommand(
+      "r.mp4",
+      { version: 1, video: { codec: "vp9", crf: 30, maxHeight: 540 } },
+      "/in/r.mp4",
+      "/out/r.webm",
+    );
+    expect(vp9?.tool).toBe("ffmpeg");
+    expect(vp9?.args).toContain("libvpx-vp9");
+    expect(vp9?.args).toEqual(expect.arrayContaining(["-deadline", "good"]));
+    expect(vp9?.args).not.toContain("-preset");
+  });
+
+  it("packs avif via SVT-AV1 with an explicit pixel format, no still-picture flag", () => {
+    const avif = transcodeCommand(
+      "p.png",
+      { version: 1, image: { codec: "avif", quality: 50 } },
+      "/in/p.png",
+      "/out/p.avif",
+    );
+    expect(avif?.tool).toBe("ffmpeg");
+    expect(avif?.args).toContain("libsvtav1");
+    expect(avif?.args).toEqual(expect.arrayContaining(["-pix_fmt", "yuv420p"]));
+    expect(avif?.args).not.toContain("libaom-av1");
+    expect(avif?.args).not.toContain("-still-picture");
   });
 
   it("returns null for pass-through files", () => {
@@ -78,6 +107,28 @@ describe("ensurePacked", () => {
     expect(first).toMatchObject({ masterBytes: 1000, packedBytes: 80, packedFileName: "plate.webp" });
     expect(second).toEqual(first);
     expect(spawns).toBe(1);
+  });
+
+  it("survives concurrent cold-cache runs without tearing the slot", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "transcode-"));
+    const master = path.join(dir, "plate.png");
+    await writeFile(master, Buffer.alloc(1000, 7));
+    // Each run writes its own temp path (the command's last arg), so simultaneous
+    // writers never interleave into the final slot.
+    const runner = async (_tool: string, args: string[]) => {
+      await writeFile(args[args.length - 1], Buffer.alloc(80, 1));
+      return { ok: true, stderr: "" };
+    };
+    const [a, b] = await Promise.all([
+      ensurePacked(master, DEFAULT_EXPORT_SETTINGS, { cacheDir: dir, runner }),
+      ensurePacked(master, DEFAULT_EXPORT_SETTINGS, { cacheDir: dir, runner }),
+    ]);
+    expect(a).toMatchObject({ masterBytes: 1000, packedBytes: 80, packedFileName: "plate.webp" });
+    expect(b).toEqual(a);
+    // No stray temp files left behind in the cache dir.
+    const { readdir } = await import("node:fs/promises");
+    const leftovers = (await readdir(dir)).filter((name) => name.includes(".tmp-"));
+    expect(leftovers).toEqual([]);
   });
 
   it("passes through unpacked kinds and surfaces tool failures", async () => {

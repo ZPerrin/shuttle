@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import "./freight.css";
 import { CARGO } from "./cargo";
 import { bomTotals, formatRatio, type BomRow } from "./bom";
@@ -72,7 +72,9 @@ export function DoctrineSlide() {
   const [report, setReport] = useState<TranscodeReport | null>(null);
   const [runResult, setRunResult] = useState<ExportRunResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const debounceRef = useRef<number | null>(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     if (baked || typeof fetch !== "function") {
@@ -86,9 +88,12 @@ export function DoctrineSlide() {
       setStatus(next);
       const initial = next.settings ?? DEFAULT_EXPORT_SETTINGS;
       setSettings(initial);
-      if (next.available && next.toolsAvailable) {
+      // Transcode whenever the service is up: even a toolless bench answers with
+      // master weights, so the BOM lists rows instead of rendering empty.
+      if (next.available) {
+        const seq = ++requestSeqRef.current;
         void requestTranscode(DECK_ID, initial).then((nextReport) => {
-          if (!cancelled) {
+          if (!cancelled && seq === requestSeqRef.current) {
             setReport(nextReport);
           }
         });
@@ -114,8 +119,48 @@ export function DoctrineSlide() {
       window.clearTimeout(debounceRef.current);
     }
     debounceRef.current = window.setTimeout(() => {
-      void requestTranscode(DECK_ID, next).then(setReport);
+      const seq = ++requestSeqRef.current;
+      void requestTranscode(DECK_ID, next).then((nextReport) => {
+        if (seq === requestSeqRef.current) {
+          setReport(nextReport);
+        }
+      });
     }, TRANSCODE_DEBOUNCE_MS);
+  }
+
+  // Numeric fields hold a transient draft string while the user types, so an
+  // emptied field shows blank (not the clamped minimum) and never writes the
+  // sidecar; a valid parse commits the clamped value, and blur drops the draft.
+  function numericValue(key: string, committed: number): string {
+    return drafts[key] ?? String(committed);
+  }
+  function onNumericChange(
+    key: string,
+    min: number,
+    max: number,
+    commit: (value: number) => void,
+  ) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      event.stopPropagation();
+      const raw = event.currentTarget.value;
+      setDrafts((prev) => ({ ...prev, [key]: raw }));
+      const parsed = Number(raw);
+      if (raw.trim() !== "" && Number.isFinite(parsed)) {
+        commit(clamp(Math.round(parsed), min, max));
+      }
+    };
+  }
+  function onNumericBlur(key: string) {
+    return () => {
+      setDrafts((prev) => {
+        if (!(key in prev)) {
+          return prev;
+        }
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    };
   }
 
   function updateImage(patch: Partial<ImagePacking>) {
@@ -258,15 +303,12 @@ export function DoctrineSlide() {
                   aria-label="Image quality"
                   min={1}
                   max={100}
-                  value={settings.image.quality}
+                  value={numericValue("quality", settings.image.quality)}
                   onPointerDown={stopFreightGesture}
-                  onChange={(event) => {
-                    event.stopPropagation();
-                    const value = Number(event.currentTarget.value);
-                    if (Number.isFinite(value)) {
-                      updateImage({ quality: clamp(Math.round(value), 1, 100) });
-                    }
-                  }}
+                  onChange={onNumericChange("quality", 1, 100, (value) =>
+                    updateImage({ quality: value }),
+                  )}
+                  onBlur={onNumericBlur("quality")}
                 />
               </label>
             </div>
@@ -294,15 +336,12 @@ export function DoctrineSlide() {
                   aria-label="Audio bitrate"
                   min={32}
                   max={320}
-                  value={settings.audio.bitrate}
+                  value={numericValue("bitrate", settings.audio.bitrate)}
                   onPointerDown={stopFreightGesture}
-                  onChange={(event) => {
-                    event.stopPropagation();
-                    const value = Number(event.currentTarget.value);
-                    if (Number.isFinite(value)) {
-                      updateAudio({ bitrate: clamp(Math.round(value), 32, 320) });
-                    }
-                  }}
+                  onChange={onNumericChange("bitrate", 32, 320, (value) =>
+                    updateAudio({ bitrate: value }),
+                  )}
+                  onBlur={onNumericBlur("bitrate")}
                 />
               </label>
             </div>
@@ -330,15 +369,12 @@ export function DoctrineSlide() {
                   aria-label="Video CRF"
                   min={0}
                   max={51}
-                  value={settings.video.crf}
+                  value={numericValue("crf", settings.video.crf)}
                   onPointerDown={stopFreightGesture}
-                  onChange={(event) => {
-                    event.stopPropagation();
-                    const value = Number(event.currentTarget.value);
-                    if (Number.isFinite(value)) {
-                      updateVideo({ crf: clamp(Math.round(value), 0, 51) });
-                    }
-                  }}
+                  onChange={onNumericChange("crf", 0, 51, (value) =>
+                    updateVideo({ crf: value }),
+                  )}
+                  onBlur={onNumericBlur("crf")}
                 />
               </label>
               <label className="freight-control-field">
@@ -348,15 +384,12 @@ export function DoctrineSlide() {
                   aria-label="Video max height"
                   min={144}
                   max={2160}
-                  value={settings.video.maxHeight}
+                  value={numericValue("maxHeight", settings.video.maxHeight)}
                   onPointerDown={stopFreightGesture}
-                  onChange={(event) => {
-                    event.stopPropagation();
-                    const value = Number(event.currentTarget.value);
-                    if (Number.isFinite(value)) {
-                      updateVideo({ maxHeight: clamp(Math.round(value), 144, 2160) });
-                    }
-                  }}
+                  onChange={onNumericChange("maxHeight", 144, 2160, (value) =>
+                    updateVideo({ maxHeight: value }),
+                  )}
+                  onBlur={onNumericBlur("maxHeight")}
                 />
               </label>
             </div>
@@ -378,10 +411,12 @@ export function DoctrineSlide() {
                 <td className="freight-bom-file">{item.file}</td>
                 <td className="freight-bom-num">{formatBytes(item.masterBytes)}</td>
                 <td className="freight-bom-num freight-bom-packed">
-                  {item.error ? (
-                    <span className="freight-bom-error">{item.error}</span>
-                  ) : !toolsAvailable ? (
+                  {!toolsAvailable ? (
+                    // A toolless bench fails each spawn; the global note stands in
+                    // for the per-file ENOENT so the column reads cleanly.
                     "bench unavailable"
+                  ) : item.error ? (
+                    <span className="freight-bom-error">{item.error}</span>
                   ) : (
                     <WeightCell bytes={item.packedBytes} />
                   )}

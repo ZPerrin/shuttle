@@ -90,6 +90,24 @@ describe("deckTranscodePlugin", () => {
     expect(resolved!.endsWith("plate.webp")).toBe(true);
   });
 
+  it("redirects a ?query-suffixed master instead of silently shipping it", async () => {
+    const root = await makeRoot(VALID_SIDECAR);
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root, define: {} });
+    const resolved = await resolveId(
+      "../assets/plate.png?url",
+      path.join(root, "decks", "fixture", "slides", "cargo.ts"),
+    );
+
+    const cacheDir = path.resolve(root, "node_modules", ".cache", "shuttle-transcode");
+    expect(resolved).not.toBeNull();
+    expect(resolved!.startsWith(cacheDir + path.sep)).toBe(true);
+    expect(resolved!.endsWith("plate.webp")).toBe(true);
+  });
+
   it("returns null for pass-through kinds and for sources outside the assets dir", async () => {
     const root = await makeRoot(VALID_SIDECAR);
     const plugin = deckTranscodePlugin("fixture", okRunner);

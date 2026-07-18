@@ -44,7 +44,11 @@ export function deckTranscodePlugin(deckId: string, runner?: ToolRunner): Plugin
     },
     async resolveId(source, importer) {
       if (!settings || !importer || !source.startsWith(".")) return null;
-      const resolved = path.resolve(path.dirname(importer), source);
+      // Vite lets imports carry a ?query / #hash suffix (e.g. plate.png?url).
+      // Match on the bare path so a suffixed import can't slip past as "other"
+      // and silently ship the master.
+      const bare = source.replace(/[?#].*$/, "");
+      const resolved = path.resolve(path.dirname(importer), bare);
       if (!resolved.startsWith(assetsDir + path.sep)) return null;
       if (!packingFor(path.basename(resolved), settings)) return null;
       const packed = await ensurePacked(resolved, settings, { cacheDir, runner });

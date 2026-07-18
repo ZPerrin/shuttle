@@ -57,20 +57,34 @@ describe("ExportPanel", () => {
     expect(dialog).toHaveTextContent("inlined ≈");
   });
 
-  it("disables Export and reports missing bench tools", async () => {
+  it("lists master weights and reports missing bench tools, Export disabled", async () => {
     clientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
       toolsAvailable: false,
       settings: null,
     });
+    // A toolless bench fails each spawn, so items carry an error yet still bring
+    // master weights — the BOM must list masters, not the ENOENT noise.
+    clientMocks.requestTranscode.mockResolvedValue({
+      toolsAvailable: false,
+      items: [
+        { file: "poster.png", kind: "image", masterBytes: 2048, error: "spawn cwebp ENOENT" },
+        { file: "reel.mp4", kind: "video", masterBytes: 1_500_000, error: "spawn ffmpeg ENOENT" },
+      ],
+    });
 
     render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
 
-    expect(
-      await screen.findByText("bench tools unavailable (ffmpeg, cwebp)"),
-    ).toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog", { name: "Export deck" });
+    await waitFor(() => expect(dialog).toHaveTextContent("poster.png"));
+    // Master weights render alongside the unavailable line.
+    expect(dialog).toHaveTextContent("2.0 KB");
+    expect(dialog).toHaveTextContent("reel.mp4");
+    expect(dialog).toHaveTextContent("1.4 MB");
+    expect(dialog).toHaveTextContent("bench tools unavailable (ffmpeg, cwebp)");
+    // The per-file ENOENT noise is suppressed in favour of the single note.
+    expect(dialog).not.toHaveTextContent("ENOENT");
     expect(screen.getByRole("button", { name: "Export" })).toBeDisabled();
-    expect(clientMocks.requestTranscode).not.toHaveBeenCalled();
   });
 
   it("saves immediately and requests a transcode after the debounce", async () => {
@@ -83,6 +97,9 @@ describe("ExportPanel", () => {
 
     render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
     await act(async () => {});
+
+    // The mount probe already fired one transcode; isolate the debounced one.
+    clientMocks.requestTranscode.mockClear();
 
     fireEvent.change(screen.getByLabelText("Image quality"), { target: { value: "90" } });
 
@@ -99,6 +116,32 @@ describe("ExportPanel", () => {
     expect(clientMocks.requestTranscode).toHaveBeenCalledWith(
       "fixture",
       expect.objectContaining({ image: expect.objectContaining({ quality: 90 }) }),
+    );
+  });
+
+  it("does not save when a numeric field is cleared, and saves once on a valid value", async () => {
+    clientMocks.fetchExportStatus.mockResolvedValue({
+      available: true,
+      toolsAvailable: false,
+      settings: null,
+    });
+
+    render(<ExportPanel deckId="fixture" onDismiss={() => {}} />);
+    await act(async () => {});
+
+    const quality = await screen.findByLabelText("Image quality");
+
+    // Clearing the field is a transient empty draft — no clamp-to-min write.
+    fireEvent.change(quality, { target: { value: "" } });
+    expect(clientMocks.saveExportSettings).not.toHaveBeenCalled();
+    expect(quality).toHaveValue(null);
+
+    // A valid value commits exactly once, with that value (not the minimum).
+    fireEvent.change(quality, { target: { value: "42" } });
+    expect(clientMocks.saveExportSettings).toHaveBeenCalledTimes(1);
+    expect(clientMocks.saveExportSettings).toHaveBeenCalledWith(
+      "fixture",
+      expect.objectContaining({ image: expect.objectContaining({ quality: 42 }) }),
     );
   });
 

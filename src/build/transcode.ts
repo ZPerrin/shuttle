@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { mkdirSync } from "node:fs";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, rename, rm, stat } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import path from "node:path";
 import type { ExportSettings } from "../persistence/exportSidecar";
@@ -50,11 +50,11 @@ export function transcodeCommand(
     if (packing.codec === "webp") {
       return { tool: "cwebp", args: ["-quiet", "-q", String(packing.quality), masterPath, "-o", packedPath] };
     }
-    // AVIF via ffmpeg's still-picture AV1; map quality 1–100 onto crf 63–0.
+    // AVIF via ffmpeg's AV1 still image (SVT-AV1); map quality 1–100 onto crf 63–0.
     const crf = Math.round(63 - (packing.quality / 100) * 63);
     return {
       tool: "ffmpeg",
-      args: ["-hide_banner", "-loglevel", "error", "-y", "-i", masterPath, "-c:v", "libaom-av1", "-still-picture", "1", "-crf", String(crf), packedPath],
+      args: ["-hide_banner", "-loglevel", "error", "-y", "-i", masterPath, "-c:v", "libsvtav1", "-crf", String(crf), "-pix_fmt", "yuv420p", packedPath],
     };
   }
   if (kind === "audio") {
@@ -64,12 +64,17 @@ export function transcodeCommand(
       args: ["-hide_banner", "-loglevel", "error", "-y", "-i", masterPath, ...codecArgs, "-b:a", `${packing.bitrate}k`, packedPath],
     };
   }
-  const codecArgs = packing.codec === "h264" ? ["-c:v", "libx264", "-pix_fmt", "yuv420p"] : ["-c:v", "libvpx-vp9", "-b:v", "0"];
+  // -preset is x264-only; libvpx-vp9 speeds off -deadline (a bare -preset there
+  // is silently dropped as an unused AVOption).
+  const codecArgs =
+    packing.codec === "h264"
+      ? ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-preset", "slow"]
+      : ["-c:v", "libvpx-vp9", "-b:v", "0", "-deadline", "good"];
   return {
     tool: "ffmpeg",
     args: [
       "-hide_banner", "-loglevel", "error", "-y", "-i", masterPath,
-      ...codecArgs, "-crf", String(packing.crf), "-preset", "slow",
+      ...codecArgs, "-crf", String(packing.crf),
       // Muted loops per doctrine; never upscale, keep even dimensions.
       "-an", "-vf", `scale=-2:'min(ih,${packing.maxHeight})'`,
       packedPath,
@@ -141,13 +146,26 @@ export async function ensurePacked(
   const packedPath = path.join(options.cacheDir, `${key}-${packedName}`);
   const cached = await stat(packedPath).catch(() => null);
   if (!cached) {
-    const command = transcodeCommand(fileName, settings, masterPath, packedPath);
+    // Write to a private temp path, then atomically rename into the shared cache
+    // slot: two cold-cache runs never tear each other's file, and a lost race
+    // just means the winner's identical bytes are already in place.
+    const tmpPath = `${packedPath}.tmp-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    const command = transcodeCommand(fileName, settings, masterPath, tmpPath);
     if (!command) {
       return { packedPath: masterPath, packedFileName: fileName, masterBytes: master.length, packedBytes: master.length };
     }
     const run = await runner(command.tool, command.args);
     if (!run.ok) {
+      await rm(tmpPath, { force: true }).catch(() => {});
       return { error: run.stderr.trim().split("\n").slice(-4).join("\n") || `${command.tool} failed` };
+    }
+    try {
+      await rename(tmpPath, packedPath);
+    } catch (error) {
+      // The slot may already hold a peer's finished twin; keep it and drop ours.
+      const winner = await stat(packedPath).catch(() => null);
+      await rm(tmpPath, { force: true }).catch(() => {});
+      if (!winner) throw error;
     }
   }
   const packed = await stat(packedPath);

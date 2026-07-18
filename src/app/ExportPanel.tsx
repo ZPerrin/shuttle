@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   DEFAULT_EXPORT_SETTINGS,
   type AudioPacking,
@@ -46,7 +52,9 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
   const [report, setReport] = useState<TranscodeReport | null>(null);
   const [runResult, setRunResult] = useState<ExportRunResult | null>(null);
   const [isRunning, setIsRunning] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const debounceRef = useRef<number | null>(null);
+  const requestSeqRef = useRef(0);
 
   // Prefer the latest transcode's view of the bench; fall back to the mount probe.
   const toolsAvailable = report?.toolsAvailable ?? status?.toolsAvailable ?? false;
@@ -67,9 +75,12 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
       const initial = next.settings ?? DEFAULT_EXPORT_SETTINGS;
       setSettings(initial);
 
-      if (next.available && next.toolsAvailable) {
+      // Transcode whenever the service is up: even a toolless bench answers with
+      // master weights, so the rows list masters instead of rendering nothing.
+      if (next.available) {
+        const seq = ++requestSeqRef.current;
         void requestTranscode(deckId, initial).then((nextReport) => {
-          if (!cancelled) {
+          if (!cancelled && seq === requestSeqRef.current) {
             setReport(nextReport);
           }
         });
@@ -98,8 +109,47 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
     }
 
     debounceRef.current = window.setTimeout(() => {
-      void requestTranscode(deckId, next).then(setReport);
+      const seq = ++requestSeqRef.current;
+      void requestTranscode(deckId, next).then((nextReport) => {
+        if (seq === requestSeqRef.current) {
+          setReport(nextReport);
+        }
+      });
     }, TRANSCODE_DEBOUNCE_MS);
+  }
+
+  // Numeric fields hold a transient draft string while the user types, so an
+  // emptied field shows blank (not the clamped minimum) and never writes the
+  // sidecar; a valid parse commits the clamped value, and blur drops the draft.
+  function numericValue(key: string, committed: number): string {
+    return drafts[key] ?? String(committed);
+  }
+  function onNumericChange(
+    key: string,
+    min: number,
+    max: number,
+    commit: (value: number) => void,
+  ) {
+    return (event: ChangeEvent<HTMLInputElement>) => {
+      const raw = event.currentTarget.value;
+      setDrafts((prev) => ({ ...prev, [key]: raw }));
+      const parsed = Number(raw);
+      if (raw.trim() !== "" && Number.isFinite(parsed)) {
+        commit(clamp(Math.round(parsed), min, max));
+      }
+    };
+  }
+  function onNumericBlur(key: string) {
+    return () => {
+      setDrafts((prev) => {
+        if (!(key in prev)) {
+          return prev;
+        }
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    };
   }
 
   function updateImage(patch: Partial<ImagePacking>) {
@@ -133,7 +183,9 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
     setIsRunning(false);
   }
 
-  const items = toolsAvailable ? report?.items ?? [] : [];
+  // Rows list masters whenever a report has landed; the packed column and totals
+  // degrade to a bench-unavailable note when the tools are absent.
+  const items = report?.items ?? [];
   const masterTotal = items.reduce((sum, item) => sum + item.masterBytes, 0);
   const packedTotal = items.reduce(
     (sum, item) => sum + (item.packedBytes ?? item.masterBytes),
@@ -194,15 +246,12 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
                 aria-label="Image quality"
                 min={1}
                 max={100}
-                value={settings.image.quality}
+                value={numericValue("quality", settings.image.quality)}
                 onPointerDown={fence}
-                onChange={(event) => {
-                  const value = Number(event.currentTarget.value);
-
-                  if (Number.isFinite(value)) {
-                    updateImage({ quality: clamp(Math.round(value), 1, 100) });
-                  }
-                }}
+                onChange={onNumericChange("quality", 1, 100, (value) =>
+                  updateImage({ quality: value }),
+                )}
+                onBlur={onNumericBlur("quality")}
               />
             </label>
           </div>
@@ -231,15 +280,12 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
                 aria-label="Audio bitrate"
                 min={32}
                 max={320}
-                value={settings.audio.bitrate}
+                value={numericValue("bitrate", settings.audio.bitrate)}
                 onPointerDown={fence}
-                onChange={(event) => {
-                  const value = Number(event.currentTarget.value);
-
-                  if (Number.isFinite(value)) {
-                    updateAudio({ bitrate: clamp(Math.round(value), 32, 320) });
-                  }
-                }}
+                onChange={onNumericChange("bitrate", 32, 320, (value) =>
+                  updateAudio({ bitrate: value }),
+                )}
+                onBlur={onNumericBlur("bitrate")}
               />
             </label>
           </div>
@@ -268,15 +314,12 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
                 aria-label="Video CRF"
                 min={0}
                 max={51}
-                value={settings.video.crf}
+                value={numericValue("crf", settings.video.crf)}
                 onPointerDown={fence}
-                onChange={(event) => {
-                  const value = Number(event.currentTarget.value);
-
-                  if (Number.isFinite(value)) {
-                    updateVideo({ crf: clamp(Math.round(value), 0, 51) });
-                  }
-                }}
+                onChange={onNumericChange("crf", 0, 51, (value) =>
+                  updateVideo({ crf: value }),
+                )}
+                onBlur={onNumericBlur("crf")}
               />
             </label>
             <label className="export-panel-field">
@@ -286,26 +329,29 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
                 aria-label="Video max height"
                 min={144}
                 max={2160}
-                value={settings.video.maxHeight}
+                value={numericValue("maxHeight", settings.video.maxHeight)}
                 onPointerDown={fence}
-                onChange={(event) => {
-                  const value = Number(event.currentTarget.value);
-
-                  if (Number.isFinite(value)) {
-                    updateVideo({ maxHeight: clamp(Math.round(value), 144, 2160) });
-                  }
-                }}
+                onChange={onNumericChange("maxHeight", 144, 2160, (value) =>
+                  updateVideo({ maxHeight: value }),
+                )}
+                onBlur={onNumericBlur("maxHeight")}
               />
             </label>
           </div>
         ) : null}
       </div>
 
-      {toolsAvailable ? (
+      {items.length > 0 ? (
         <div className="export-panel-rows" aria-label="Packed assets">
           {items.map((item) => (
             <div key={item.file} className="export-panel-row">
-              {item.error ? (
+              {!toolsAvailable ? (
+                // A toolless bench fails each spawn; show the master weight and a
+                // single bench note rather than the per-file ENOENT.
+                <span className="export-panel-cell">
+                  {item.file} · {formatBytes(item.masterBytes)} → bench unavailable
+                </span>
+              ) : item.error ? (
                 <span className="export-panel-cell">
                   {item.file} · {item.error}
                 </span>
@@ -318,9 +364,10 @@ export function ExportPanel({ deckId, onDismiss }: ExportPanelProps) {
             </div>
           ))}
         </div>
-      ) : (
+      ) : null}
+      {!toolsAvailable ? (
         <p className="export-panel-unavailable">bench tools unavailable (ffmpeg, cwebp)</p>
-      )}
+      ) : null}
 
       <footer className="export-panel-footer">
         {toolsAvailable ? (
