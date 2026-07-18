@@ -1118,7 +1118,48 @@ select {
 .rail-cluster {
   margin-left: auto;
   display: flex;
+  align-items: center;
   gap: var(--shuttle-space-2);
+  border-left: 1px solid var(--shuttle-color-grid);
+  padding-left: var(--shuttle-space-3);
+}
+
+.rail-cluster button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--shuttle-color-muted);
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.rail-cluster button:hover {
+  color: var(--shuttle-color-ink);
+  transform: translateY(-1px);
+}
+
+.rail-zoom-readout {
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.settings-drawer-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shuttle-space-3);
+  width: 240px;
+  padding: var(--shuttle-space-4) var(--shuttle-space-3);
+  font-size: 0.8rem;
+}
+
+.settings-drawer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3);
 }
 
 .readout-drawer-body {

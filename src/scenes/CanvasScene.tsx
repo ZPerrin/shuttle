@@ -19,10 +19,12 @@ import { commandForKeyboardEvent } from "../app/keymap";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { BottomRail } from "../app/BottomRail";
 import { RightRail } from "../app/RightRail";
+import { SettingsDrawer } from "../app/SettingsDrawer";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
-import { toggleTheme } from "../app/theme";
+import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
+import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
@@ -180,6 +182,19 @@ export function CanvasScene({
   });
   const [isChromeVisible, setChromeVisible] = useState(true);
   const surfaces = useSurfaces();
+  // App applies the persisted theme in its own mount effect, which — since
+  // child effects run before parent effects — fires after this scene's first
+  // render. Seed from loadTheme() (the same source App reads) rather than
+  // currentTheme() (the DOM), which would still read the pre-App default.
+  const [theme, setTheme] = useState<ThemePreference>(loadTheme);
+  const [motionPref, setMotionPref] = useState<MotionPreference>(storedMotion);
+  const toggleMotionPref = useCallback(() => {
+    setMotionPref((current) => {
+      const next: MotionPreference = current === "reduced" ? "full" : "reduced";
+      setStoredMotion(next);
+      return next;
+    });
+  }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const isSearchOpen = surfaces.active === "search";
@@ -1415,7 +1430,7 @@ export function CanvasScene({
           return;
         }
         case "chrome.theme.toggle":
-          toggleTheme();
+          setTheme(toggleTheme());
           return;
       }
     },
@@ -1643,6 +1658,9 @@ export function CanvasScene({
           <BottomRail
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
+            zoomPercent={Math.round(viewport.scale * 100)}
+            onCommand={dispatchCommand}
+            theme={theme}
           />
           <CommandIndex
             isOpen={surfaces.active === "command"}
@@ -1652,6 +1670,13 @@ export function CanvasScene({
           <RightRail
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
+          />
+          <SettingsDrawer
+            isOpen={surfaces.active === "settings"}
+            theme={theme}
+            motion={motionPref}
+            onCommand={dispatchCommand}
+            onToggleMotion={toggleMotionPref}
           />
           <ReadoutDrawer
             isOpen={surfaces.active === "readout"}

@@ -10,6 +10,7 @@ import {
   type Size,
   type ViewportState,
 } from "./viewport";
+import { motionReduced } from "./motion";
 
 const ZOOM_FACTOR = 1.15;
 const FLIGHT_DURATION_MS = 480;
@@ -28,9 +29,10 @@ function easeInOutCubic(t: number): number {
 
 function prefersReducedMotion(): boolean {
   return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    (typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
+    motionReduced()
   );
 }
 
