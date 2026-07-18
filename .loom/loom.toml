@@ -15,6 +15,7 @@ branch_convention = "feature/<slug>"
 worktree = "harness"
 source_repo = "."
 source_branch = "master"
+hook = "warp-bootstrap $@"
 
 [weave]
 cleanup = "always"

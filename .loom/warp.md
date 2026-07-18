@@ -12,7 +12,7 @@ updated: 2026-07-18
 
 ## Workspace
 
-- Branch/worktree behavior is configured in `loom.toml` (`feature/<slug>`, harness worktrees, fork from `master`). In the fresh worktree, run `bash .loom/scripts/warp-bootstrap <slug>` — it renames a harness `claude/*`/`codex/*` branch, fast-forwards onto local master, installs `node_modules`, and prints the readout. The script is new: report friction at weave. Run all commands from the worktree root.
+- Branch/worktree behavior is configured in `loom.toml` (`feature/<slug>`, harness worktrees, fork from `master`). The `[warp]` hook runs `.loom/scripts/warp-bootstrap` in the fresh worktree — renames a harness `claude/*`/`codex/*` branch, fast-forwards onto local master, installs `node_modules`, prints the readout. The hook is new: report friction at weave. Run all commands from the worktree root.
 - The Browser pane resolves `.claude/launch.json` from the main checkout, never the worktree: add a bridge entry there (`name: dev-<slug>`, `cwd` pointing at the worktree, unique port). Weave prunes entries whose `cwd` is gone.
 
 ## Experiments

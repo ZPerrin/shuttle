@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# warp-bootstrap — open a fresh harness worktree for work.
+# Renames a harness-minted branch, fast-forwards onto local master
+# (fresh worktrees fork from origin/master, stale while local master
+# is unpushed), installs node_modules, and prints the readout.
+# Usage: bash .loom/scripts/warp-bootstrap [slug]
+set -euo pipefail
+
+branch=$(git rev-parse --abbrev-ref HEAD)
+
+if [ "$branch" = "master" ]; then
+  echo "warp-bootstrap: on master — nothing to bootstrap"
+  exit 0
+fi
+
+slug="${1:-${branch#*/}}"
+
+case "$branch" in
+  claude/*|codex/*)
+    git branch -m "feature/$slug"
+    ;;
+esac
+
+git merge --ff-only master
+
+if [ ! -d node_modules ]; then
+  npm ci
+fi
+
+echo "--- warp readout ---"
+echo "cwd:    $(pwd)"
+echo "branch: $(git rev-parse --abbrev-ref HEAD)"
+git status --short --branch | head -5
