@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { deckExportDevPlugin } from "./src/build/deckExportDevPlugin";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
 import { deckScopePlugin } from "./src/build/deckScopePlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
@@ -13,15 +14,17 @@ export default defineConfig({
   plugins: [
     react(),
     deckLayoutDevPlugin(),
+    deckExportDevPlugin(),
     ...(isDeckBuild && deckId ? [deckScopePlugin(deckId), viteSingleFile()] : []),
   ],
   base,
   define,
   build: { outDir, assetsInlineLimit },
   server: {
-    // The app's own sidecar writes must not trigger a dev reload
-    // mid-session; sidecar changes apply on the next dev-server pass.
-    watch: { ignored: ["**/deck.layout.json"] },
+    // The app's own sidecar writes must not trigger a dev reload mid-session;
+    // sidecar changes (deck layout, deck export settings) apply on the next
+    // dev-server pass.
+    watch: { ignored: ["**/deck.layout.json", "**/deck.export.json"] },
   },
   test: {
     environment: "jsdom",

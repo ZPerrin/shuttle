@@ -14,6 +14,9 @@
     "vite.config.ts",
     "src/build/exportConfig.ts",
     "src/build/deckLayoutDevPlugin.ts",
-    "src/build/deckScopePlugin.ts"
+    "src/build/deckScopePlugin.ts",
+    "src/build/deckExportDevPlugin.ts",
+    "src/build/transcode.ts",
+    "src/persistence/exportSidecar.ts"
   ]
 }
