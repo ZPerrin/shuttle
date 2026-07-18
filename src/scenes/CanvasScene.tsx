@@ -17,6 +17,8 @@ import {
 import { ExportPalette } from "../app/ExportPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { AppChrome } from "../app/AppChrome";
+import { BottomRail } from "../app/BottomRail";
+import { RightRail } from "../app/RightRail";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
 import { useSurfaces } from "../app/useSurfaces";
@@ -1539,6 +1541,18 @@ export function CanvasScene({
         viewport={viewport}
         persistStatus={persistStatus}
       />
+      {isChromeVisible && !presentedSlideId ? (
+        <>
+          <BottomRail
+            activeSurface={surfaces.active}
+            onToggleSurface={surfaces.toggle}
+          />
+          <RightRail
+            activeSurface={surfaces.active}
+            onToggleSurface={surfaces.toggle}
+          />
+        </>
+      ) : null}
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onCommand={handlePaletteCommand}

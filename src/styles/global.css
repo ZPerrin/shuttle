@@ -1044,3 +1044,172 @@ select {
     transition-duration: 1ms !important;
   }
 }
+
+/*
+ * Rail & Shelf chrome — edge-docked rails hold manila-folder tabs that peek
+ * from the screen edge and roll out drawers. The rails sit just above the
+ * canvas but below the palettes; only their interactive children take the
+ * pointer, so the empty rail never shadows the canvas. Design brief: minimal,
+ * upscale — hairlines, small caps, no heavy shadow on the tabs themselves.
+ */
+.rail {
+  position: fixed;
+  z-index: 15;
+  display: flex;
+  pointer-events: none;
+}
+
+.rail > * {
+  pointer-events: auto;
+}
+
+.rail-bottom {
+  inset-inline: 0;
+  bottom: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: var(--shuttle-space-2);
+  padding-inline: var(--shuttle-space-4);
+}
+
+.rail-right {
+  right: 0;
+  top: 0;
+  bottom: 0;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-end;
+  padding-block-start: 30vh;
+}
+
+.shelf-tab {
+  appearance: none;
+  border: 1px solid var(--shuttle-color-grid);
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.shelf-tab[data-edge="bottom"] {
+  padding: 0.35rem 0.9rem;
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+}
+
+.shelf-tab[data-edge="right"] {
+  padding: 0.9rem 0.35rem;
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  writing-mode: vertical-rl;
+}
+
+.shelf-tab:hover,
+.shelf-tab[aria-expanded="true"] {
+  color: var(--shuttle-color-ink);
+}
+
+.shelf-tab[data-edge="bottom"]:hover,
+.shelf-tab[data-edge="bottom"][aria-expanded="true"] {
+  transform: translateY(-1px);
+}
+
+.shelf-tab[data-edge="right"]:hover,
+.shelf-tab[data-edge="right"][aria-expanded="true"] {
+  transform: translateX(-1px);
+}
+
+.shelf-mnemonic {
+  text-decoration: underline;
+  text-decoration-color: var(--shuttle-color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.shelf-drawer {
+  position: fixed;
+  z-index: 24;
+  background: var(--shuttle-color-panel);
+  border: 1px solid var(--shuttle-color-grid);
+  box-shadow: var(--shuttle-elevation-panel);
+}
+
+.shelf-drawer[data-edge="bottom"] {
+  inset-inline: var(--shuttle-space-4);
+  bottom: calc(var(--shuttle-space-4) + 2rem);
+  border-radius: 12px 12px 0 0;
+  animation: shelf-roll-up 180ms ease-out both;
+}
+
+.shelf-drawer[data-edge="right"] {
+  right: 2rem;
+  top: 30vh;
+  border-radius: 12px 0 0 12px;
+  animation: shelf-roll-left 180ms ease-out both;
+}
+
+@keyframes shelf-roll-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shelf-roll-left {
+  from {
+    opacity: 0;
+    transform: translateX(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-drawer[data-edge="bottom"],
+  .shelf-drawer[data-edge="right"] {
+    animation: none;
+  }
+}
+
+.rail-mark-handle {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  padding: var(--shuttle-space-1);
+  border: none;
+  background: transparent;
+  color: var(--shuttle-color-muted);
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.rail-mark-handle .app-brand-mark {
+  width: 28px;
+  height: 28px;
+  color: inherit;
+}
+
+.rail-mark-handle:hover {
+  color: var(--shuttle-color-ink);
+  transform: translateY(-1px);
+}
+
+.rail-cluster {
+  margin-left: auto;
+  display: flex;
+  gap: var(--shuttle-space-2);
+}
