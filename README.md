@@ -4,10 +4,7 @@ status: living
 updated: 2026-07-18
 ---
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/shuttle-white.svg">
-    <img src="docs/assets/shuttle-ink.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
-  </picture>
+  <img src="public/favicon.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
 </p>
 
 <h1 align="center">Shuttle</h1>
