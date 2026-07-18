@@ -100,10 +100,38 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
 
-    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
-      "data-slide-id",
-      "instrument-tempo",
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveAttribute(
+      "data-deck-layout",
+      "unstacked",
     );
+    expect(screen.getByTestId("slide-node-instrument-voice")).toHaveStyle({
+      transform: "translate3d(1280px, 4500px, 0)",
+    });
+    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Slides1/3");
+  });
+
+  it("wraps canvas arrow navigation within the expanded deck", async () => {
+    render(<App />);
+
+    const readout = screen.getByTestId("canvas-state-readout");
+    fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slideinstrument-voice");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slideinstrument-life");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slideinstrument-tempo");
+    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Slides1/3");
+    await waitFor(() => {
+      expect(window.location.search).toContain("deck=instrument");
+      expect(window.location.search).toContain("slide=instrument-tempo");
+    });
   });
 
   it("uses the hovered deck as the contextual expansion target without merging routes", () => {

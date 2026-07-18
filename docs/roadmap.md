@@ -7,7 +7,7 @@ updated: 2026-07-18
 
 ## Last Turn
 
-Export packing landed end to end: payload folded into freight, decks now commit full-quality sources and compress at export per `deck.export.json`, and the Export Palette (E, both scenes, kind toggles, type-to-select decks) drives it over a new notice layer — freight is a working tutorial for the flow, in plain copy. The shuttle mark landed as brand: inline favicon in app and artifacts, README hero, chrome glyph.
+Canvas deck exploration tightened: clicking a collapsed deck expands and reframes it, while arrow navigation wraps inside the active deck so the camera, chrome, and address stay aligned. A monorepo-shaped repository organization pass is queued as O7.
 
 ## Next Turn
 
@@ -34,6 +34,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
   Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.
+
+- **O7 (M0) — Reorganize the repository as a monorepo.**
+  Move the application out of the repository root and establish explicit app, package, deck, tooling, and shared-configuration homes so the tree reads as a monorepo rather than the root of one web application.
 
 ## Milestones
 
