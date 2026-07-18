@@ -45,7 +45,7 @@ High-level and concise; detail lives in the options above.
 
 Feature seeds, not yet thought through; weave promotes one to an indexed option when it turns near-term.
 
-- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Today every visible slide renders its full live component at all scales (46 today) while buried stacked slides skip React content entirely. Feature-era prerequisites, not an immediate slice.
+- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Today every visible slide renders its full live component at all scales (28 today) while buried stacked slides skip React content entirely. Feature-era prerequisites, not an immediate slice.
 
 - **Default deck** — the canvas scene leads with the alphabetically-first deck folder; `DEFAULT_DECK_ID` governs only the `?deck=` fallback and export default. Decide whether the default deck should lead the canvas scene.
 

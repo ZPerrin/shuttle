@@ -25,4 +25,4 @@ _Process and harness nudges — the RSI loop's bench._
 
 - 2026-07-16: Dead-export census before moving code — `grep -rl` each export minus its home file, sorted by consumer count; surfaces both dead code and the true module seams, cheap enough to run before any extraction.
 
-- 2026-07-16: Exercise the harness task-chip flow — file a `spawn_task` chip on the next suitably scoped follow-up and run it through end to end; chips don't survive app restarts, so this line is the durable copy.
+- 2026-07-16 (revised 2026-07-18): Task chips as loom side-quests. First run-through: the chip opened its own session and did the work, but then idled un-woven — the spawned prompt carried no warp/weave instructions, so nothing landed. Next trial: the chip prompt must itself instruct the session to warp into its own worktree, do the task, and weave autonomously back into the *spawning session's branch* (never master, never waiting for operator input); the parent session then folds it in at its own weave. Reserve chips for tasks small enough to delegate with confidence.
