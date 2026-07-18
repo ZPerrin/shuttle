@@ -4,6 +4,7 @@ export type DeckBuildOptions = {
   isDeckBuild: boolean;
   deckId: string | undefined;
   assetsInlineLimit: number;
+  publicDir: string | false;
   define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string; __SHUTTLE_EXPORT_SETTINGS__: string };
 };
 
@@ -23,6 +24,9 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     isDeckBuild: Boolean(deck),
     deckId: deck,
     assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,
+    // The artifact is one file: brand/public assets ride index.html as data
+    // URIs (the favicon link), so deck builds must not copy public/ beside it.
+    publicDir: deck ? (false as const) : "public",
     define: {
       __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
       __SHUTTLE_DECK__: JSON.stringify(deck ?? null),

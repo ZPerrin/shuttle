@@ -7,9 +7,8 @@ import { deckScopePlugin } from "./src/build/deckScopePlugin";
 import { deckTranscodePlugin } from "./src/build/deckTranscodePlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
 
-const { base, define, outDir, isDeckBuild, deckId, assetsInlineLimit } = deckBuildOptions(
-  process.env.SHUTTLE_DECK,
-);
+const { base, define, outDir, isDeckBuild, deckId, assetsInlineLimit, publicDir } =
+  deckBuildOptions(process.env.SHUTTLE_DECK);
 
 export default defineConfig({
   plugins: [
@@ -22,6 +21,7 @@ export default defineConfig({
   ],
   base,
   define,
+  publicDir,
   build: { outDir, assetsInlineLimit },
   server: {
     // The app's own sidecar writes must not trigger a dev reload mid-session;

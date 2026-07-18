@@ -3,6 +3,11 @@ kind: readme
 status: living
 updated: 2026-07-18
 ---
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/shuttle-white.svg">
+  <img src="docs/assets/shuttle-ink.svg" width="56" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
+</picture>
+
 # Shuttle
 
 Shuttle is a browser-based slide deck lab.  It provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.

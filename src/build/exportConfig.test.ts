@@ -12,6 +12,7 @@ describe("deckBuildOptions", () => {
     expect(options.define.__DEFAULT_DECK__).toBe('"instrument"');
     expect(options.define.__SHUTTLE_DECK__).toBe('"instrument"');
     expect(options.define.__SHUTTLE_EXPORT_SETTINGS__).toBe("null");
+    expect(options.publicDir).toBe(false);
     expect(options.deckId).toBe("instrument");
   });
 
@@ -25,6 +26,7 @@ describe("deckBuildOptions", () => {
     expect(options.define.__DEFAULT_DECK__).toBe('"deep-time"');
     expect(options.define.__SHUTTLE_DECK__).toBe("null");
     expect(options.define.__SHUTTLE_EXPORT_SETTINGS__).toBe("null");
+    expect(options.publicDir).toBe("public");
     expect(options.deckId).toBeUndefined();
   });
 
