@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-16
+updated: 2026-07-18
 ---
 # Decks
 
@@ -53,6 +53,8 @@ its own crates live).
   of the repo. Base64 inlining ships every committed byte at 4/3 weight, so budget against
   encoded size × 1.33. VP9/AV1/Opus are opt-in once a deck's audience is known to carry
   the decoders. The `freight` deck demonstrates the doctrine by being exported.
+- Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
+  change never reloads — follow it with `location.reload()` when driving one.
 - Register before you author: land a valid `deck.meta.json` plus a minimal `index.ts`
   (real slide ids, placeholder content) and run the full gate before slide authoring —
   the registry's glob is eager, so a half-written folder breaks every registry-dependent

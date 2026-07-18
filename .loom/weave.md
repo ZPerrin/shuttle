@@ -1,58 +1,40 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-12
+updated: 2026-07-18
 ---
 # weave - how we close work here
 
-A weave into master means the operator is done with the work unit entirely.
-Close-out owns retiring the worktree — the operator reviews in an IDE and
-runs a dev server pointed at the worktree, and neither should block removal.
+A weave into master means the operator is done with the work unit entirely. Close-out owns retiring the worktree — the operator reviews in an IDE and runs a dev server pointed at the worktree, and neither should block removal.
 
-- Stop any dev server whose process cwd or `--prefix` junction resolves to
-  the worktree: enumerate listening ports, resolve each PID, kill the tree.
-- Delete any port-junction (`C:\Users\Zebulon\shuttle-wt-*`) pointing at the
-  worktree.
-- If the worktree is dirty, show the operator exactly what is uncommitted
-  (`git status` + a short diff summary) and ask once to confirm discard.
-  On confirmation — or on a clean tree — remove without further ceremony.
-- Remove with `git worktree remove --force` so IDE-held file locks and
-  untracked build output don't block; retry once after killing node
-  processes whose CommandLine matches the worktree path. If the final
-  directory handle is held by the session itself, `git worktree prune`
-  the registry and leave the empty husk — it clears when the session
-  ends. This deliberately overrides the skill's never-remove default.
+- Stop any dev server whose process cwd or `--prefix` junction resolves to the worktree: enumerate listening ports, resolve each PID, kill the tree.
+- Delete any port-junction (`C:\Users\Zebulon\shuttle-wt-*`) pointing at the worktree.
+- If the worktree is dirty, show the operator exactly what is uncommitted (`git status` + a short diff summary) and ask once to confirm discard. On confirmation — or on a clean tree — remove without further ceremony.
+- Remove with `git worktree remove --force` so IDE-held file locks and untracked build output don't block; retry once after killing node processes whose CommandLine matches the worktree path. If the final directory handle is held by the session itself, `git worktree prune` the registry and leave the empty husk — it clears when the session ends. This deliberately overrides the skill's never-remove default.
+- Prune the worktree's preview bridge: delete from the main checkout's `.claude/launch.json` any entry whose `cwd` no longer exists.
 - Then delete the merged branch (`cleanup = always`).
 
 ## Vocabulary harvest
 
-During distill, sweep the session for names: terms the operator used for
-parts of the system, and names the slice itself minted (a new component,
-gesture, or seam that got called something). Route each into the tables in
-[docs/taxonomy.md](../docs/taxonomy.md) — term, code anchor, one owning
-clause. If the operator's word and the code's word disagree, record the
-operator's term and flag the rename for the taxonomy sweep rather than
-inventing a third. The vocabulary accretes at every weave; the taxonomy
-doc is its only home.
+During distill, sweep the session for names: terms the operator used for parts of the system, and names the slice itself minted (a new component, gesture, or seam that got called something). Route each into the tables in [docs/taxonomy.md](../docs/taxonomy.md) — term, code anchor, one owning clause. If the operator's word and the code's word disagree, record the operator's term and flag the rename for the taxonomy sweep rather than inventing a third. The vocabulary accretes at every weave; the taxonomy doc is its only home.
 
-## Plan and spec retirement
+## Roadmap turn
 
-Plans and specs are working docs for in-flight slices, not records. When a
-weave into master lands the feature a plan or spec describes, distill
-anything still durable and useful into the living project docs (taxonomy,
-roadmap, charter, READMEs), then delete the plan and spec outright — the
-code and its tests are the record. Git history keeps the full text if it
-is ever needed. A spec survives a weave only while some part of what it
-describes has not landed.
+Advance the turn structure in [docs/roadmap.md](../docs/roadmap.md) every close-out:
 
-## Experiment reconciliation
+- Rewrite `## Last Turn` as a 1–3 sentence outcome of this session (what landed, not how).
+- Set `## Next Turn` to one suggested option from the menu (warp may still swap it).
+- Reconcile `## Options`: retire what landed or died, promote from `## Ideas` what turned near-term, keep every option indexed (O-number) and tagged to a milestone (M-number). A short menu, not a backlog.
+- Touch `## Milestones` only on real scope shifts.
 
-As part of the RSI retro, run a weft pass scoped to `## Experiments` in
-`.loom/warp.md`: score each bullet against what actually happened this
-session, then cut and route by the editorial ethos. Confirmed nudges
-(tried, helped) graduate out of the list into the durable prose of the doc
-that owns them and the bullet is deleted; refuted or stale bullets are
-pruned, not hoarded; untried-but-live bullets stay. New experiments from
-this session's snags append as usual — the list holds only live, testable
-nudges, and the moment one is settled it either becomes convention or
-disappears.
+## Retro (RSI)
+
+Score each `## Experiments` bullet in [.loom/warp.md](./warp.md) against what actually happened this session. Confirmed nudges (tried, helped) graduate into the durable prose of the doc that owns them; refuted or stale bullets are pruned, not hoarded; untried-but-live bullets stay. The list is a rolling window of at most three dated, high-value nudges — filing a new one means retiring the weakest — and every retro ends with the three best candidates standing.
+
+## Weft handoff
+
+Every pruning operation runs through `loom:weft` — invoke the skill and point it at the pieces that need cleanup rather than rewriting docs freehand. Weave distills, scores, and flags; weft makes the cuts. Its standing diet at close-out:
+
+- `docs/specs/` and `docs/plans/`: working docs for in-flight slices, not records. Once the feature lands, distill anything still durable into the living docs, then weft deletes them outright — the code and its tests are the record, and git history keeps the full text. A spec survives a weave only while some part of what it describes has not landed.
+- `## Experiments` in warp.md: weft executes the retro's verdicts — routes graduated prose into its owning doc, cuts scored-out bullets by the editorial ethos.
+- Any doc the session left stale, duplicated, or misrouted — flag it during distill and let the weft pass make the cuts.

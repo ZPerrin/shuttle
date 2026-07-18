@@ -1,28 +1,54 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-16
+updated: 2026-07-18
 ---
+# Roadmap
 
-## Now
+## Last Turn
 
-- Cohesion pass, continued: the vocabulary has crystallized (canvas / viewport / scene / deck / slide — see taxonomy.md) and the canvas scene has a body — `CanvasScene` in `src/scenes/` owns both state atoms behind single write paths (`commitLayout`, `patchSubject`). `src/app` is now sounded: the canvasUtils bag dissolved into five taxonomy-named modules (`projection`, `deckLayout`, `slideRoute`, `frames` in `src/canvas`; `canvasAddress` app-side; the sidecar serializer moved to `src/persistence/layoutSidecar`), the palette family unified behind one `activePalette` atom, and the jump palette retired once browser evidence showed the URL address lands byte-identical (search covers slides; the URL covers everything). Clusters still unsounded: `src/canvas` internals (`Canvas.tsx`, `RouteGraph.tsx`) and the small `src/renderers`.
-- Produce real slides and ship them: `N` mints an empty slide, an agent authors its content in code, `npm run export <deck>` emits the shareable single-file artifact. Eight checked-in examples now carry the proof from narrative and visual play through interaction, evidence-rich service explanation, and packaging itself (deep-time, clockwork, springs, spectra, payload, instrument, service-overview, freight). Binary cargo is answered end to end: images, audio, and now video inline as data URIs, and `freight` settles the compression posture (WebP / AAC / H.264 on the bench, the ×4/3 base64 surcharge) by weighing its own crates live in the exported artifact — the doctrine lives in decks/README. A first real work presentation shipped and landed well.
+Freight docked: video joined images and audio as proven cargo, the compression posture settled (WebP / AAC / H.264 on the bench, the ×4/3 base64 surcharge), and the exported artifact weighs its own crates live — the doctrine lives in [decks/README](../decks/README.md).
 
+## Next Turn
+
+Suggested: **O1 — sound `src/canvas` internals**. It finishes the active cohesion thread, and the dead-export census experiment is purpose-built for it. Swap in any option below at warp — by argument, mood, or coin flip.
+
+## Options
+
+The indexed menu of near-term work, each tagged to its milestone. Turns are drawn from here; weave adds, retires, and re-ranks options as sessions land.
+
+- **O1 (M0) — Sound `src/canvas` internals.**
+  `Canvas.tsx`, `RouteGraph.tsx`, and the small `src/renderers` — the last unsounded clusters after the canvasUtils dissolution.
+
+- **O2 (M1) — Excalidraw authoring surface.**
+  Embed `@excalidraw/excalidraw` (MIT, React 17–19 peer deps) as a dev-only summoned surface on the app side of the presentation-purity seam. Drawings persist as committed per-slide JSON sidecars through a sibling of the `deckLayoutDevPlugin` writeback; the agent reads a drawing as spec and authors the real slide in code (service-overview is the target register). The editor never ships in any artifact; same pointer-event fencing the deck contract prescribes.
+
+- **O3 (M0) — Derive camera targets instead of storing them.**
+  `viewportTargets` and per-frame targets are pure projections `commitLayout` recomputes on every layout change; deriving by memo deletes the stored-copy invariant. Two decisions ride along — whether deck-authored targets stay a kept capability, and whether resize staleness gets fixed. Needs its own browser-evidence pass.
+
+- **O4 (M2) — Scatter persistence posture.**
+  The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
+
+## Milestones
+
+High-level and concise; detail lives in the options above.
+
+| # | Milestone | Scope |
+|---|---|---|
+| M0 | Cohesion | Every module taxonomy-true and sounded; stored state either derived or defended. |
+| M1 | Authoring power | Real presentations shipped routinely; drawing-as-spec input; a reusable slide/style library decks opt into (the `definitions.map(...)` sugar is the embryo). |
+| M2 | Scale posture | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites. |
+| M3 | Control surface | An operator design pass on chrome and palette (both a hodgepodge of one-shotted feature sets), then presenter controls. |
+| M4 | Reach | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them. |
 
 ## Ideas
-- Experiment — harness suggested-task chips: the operator hasn't exercised the chip flow yet (the packaging-showcase deck, the first chip filed, shipped via a direct warp before the flow got its dry run). File a spawn_task chip on the next suitably scoped follow-up and run it through end to end. Chips don't survive app restarts, so this line is the durable copy. Parallel-task experiments wait until the integration pattern is settled and the app is more stable.
-- Experiment — agent memory pulse-checks: periodically run a weft-style editorial review over the agent's project memory with the operator in the loop. The target moves twice over — the desktop harness iterates (worktree base-refs, task chips, tool surfaces) and our own workflows keep absorbing memory's jobs into warp.md and the living docs. First dry run (2026-07-15) found ~35–40% winnowable and a pattern worth testing: memory earns its keep only where no repo doc can — operator taste and harness behavior. Revisit to see whether the pulse-check itself keeps paying.
-- Experiment — worktree-aware preview servers: the harness Browser pane resolves `.claude/launch.json` from the session launch directory (main checkout), never the active worktree, so worktree sessions need bridge entries today. Trial a warp/weave hook pair: warp appends a per-slug entry (`name: dev-<slug>`, `cwd: .claude/worktrees/<slug>`, unique or auto port) to the main launch.json; weave prunes any entry whose `cwd` no longer exists (self-healing, covers crashed sessions). `cwd` is a documented launch.json field; the launch-dir resolution behavior is observed but undocumented — revisit if the harness ever grows native worktree preview support.
-- An Excalidraw authoring surface on the app side of the presentation-purity seam: embed `@excalidraw/excalidraw` (MIT, React 17–19 peer deps) as a dev-only summoned surface for sketching boxes/arrows/labels; persist drawings as committed per-slide JSON sidecars through a sibling of the `deckLayoutDevPlugin` writeback endpoint; the agent reads the drawing JSON as a spec and authors the real slide in code (service-overview is the target register). The editor never ships in any artifact — it is app tooling, the drawing is a spec, only the authored slide is content. Same pointer-event fencing the deck contract already prescribes for interactive slides.
-- Zoom-aware content LOD, keyed off raw zoom level if it ever earns its place — today buried stacked slides skip React content entirely while every visible slide renders its full live component at all scales.
-- Viewport culling: the canvas scene renders every slide always (46 today); as the deck corpus grows, slides outside the viewport should stop rendering entirely. Adjacent to the LOD idea above — culling is presence, LOD is fidelity. Operator-endorsed as a feature-era prerequisite, not an immediate slice.
-- Derive camera targets instead of storing them: `viewportTargets` and per-frame targets are pure projections of slide geometry that `commitLayout` recomputes on every layout change; deriving them by memo would delete the stored-copy invariant and its state. Two decisions ride along: whether deck-authored viewport targets (which today survive only until the first layout commit) are a kept capability for expressive framings, and whether target staleness on window resize gets fixed rather than preserved. Needs its own browser-evidence pass.
-- Scatter persistence posture: the tactile canvas invites setting slides aside like papers on a dining table — sort, sift, reorder, eventually reuse slides across presentations — but each boot should load decks well-organized, stacked, and searchable; the scatter is a working posture, not an artifact. Today the dev write-back persists layout sidecars unconditionally; decide whether temporary scatter should survive a restart at all (layout persistence may want to become opt-in or session-scoped).
-- A reusable slide/style library decks can opt into: slide factories, layout helpers, and shared visual components (headline treatments, chart frames) that keep the one-line common case without capping expressiveness. The `definitions.map(...)` sugar the shipped decks share is the embryo.
-- The canvas scene leads with the alphabetically-first deck folder; `DEFAULT_DECK_ID` governs only the `?deck=` fallback and export default. Decide whether the default deck should lead the canvas scene (surfaced when demo's name stopped hiding the seam).
-- Rework the command palette and chrome: both are a hodgepodge of one-shotted feature sets — some to winnow out, some to refine. Wants an operator design pass on the control surface (what the chrome shows, what the palette holds, how the readout and controls sit in the UI) before any code slice. Eventually, not next.
-- Presenter controls that expose slide route, viewport, progress, and live edit hooks without crowding the canvas scene. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
-- Playwright as an agent-facing validation surface: a real browser the agent drives deterministically — screenshots as shared, quickly interpretable evidence, scripted user gestures (drag a slide between two others, reorder, refresh, arrow through the route) as repeatable access patterns. Could displace much of the jsdom/Vitest weight where those tests simulate what a browser would just do, and give operator and agent one fast design language for "show me it works." The in-page probe pattern now in AGENTS.md is the seed; the in-app Browser pane's limits (frozen rAF and CSS animations, dev-only StrictMode behavior) are the motivation.
-- Capture export paths — image, PDF, video — if the live artifact earns them.
-- Search-driven cross-deck workflows that can clone or reference slides into new compositions without erasing their source-deck identity.
+
+Feature seeds, not yet thought through; weave promotes one to an indexed option when it turns near-term.
+
+- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Today every visible slide renders its full live component at all scales (46 today) while buried stacked slides skip React content entirely. Feature-era prerequisites, not an immediate slice.
+
+- **Default deck** — the canvas scene leads with the alphabetically-first deck folder; `DEFAULT_DECK_ID` governs only the `?deck=` fallback and export default. Decide whether the default deck should lead the canvas scene.
+
+- **Presenter controls** — slide route, viewport, progress, and live edit hooks without crowding the canvas scene. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
+
+- **Playwright as validation surface** — a real browser the agent drives deterministically: screenshots as shared evidence, scripted gestures as repeatable access patterns. Could displace much of the jsdom/Vitest weight and give operator and agent one fast design language for "show me it works." The in-page probe pattern in AGENTS.md is the seed; the in-app Browser pane's limits are the motivation.

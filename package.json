@@ -9,6 +9,7 @@
     "preview": "vite preview --host=127.0.0.1",
     "export": "node scripts/export-deck.mjs",
     "export:all": "node scripts/export-deck.mjs --all",
+    "gate": "tsc -b && vitest run",
     "test": "vitest run",
     "test:watch": "vitest"
   },

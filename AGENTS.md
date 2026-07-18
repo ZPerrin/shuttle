@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-16
+updated: 2026-07-18
 ---
 # AGENTS
 
@@ -11,19 +11,18 @@ updated: 2026-07-16
 
 ## Agentic Guidelines
 
-- Treat the browser preview as the shared design surface: for visual work, run the app and iterate against what is actually on screen.
-- Preserve the hybrid authoring model: a declarative deck outline for flow and camera paths, code components for expressive slides.
 - When a graphical bug resists fixes, stop tooling and ask the operator for the exact repro gesture — the discriminating observation localizes faster than another round of instrumentation.
+- Shell-side edits (sed, `git mv`) invalidate the harness Edit tool's read state — re-read a file between shell edits and Edit/Write. BSD sed on this machine: `\b` silently no-ops (use `[^A-Za-z0-9_]` classes), quote-anchored patterns miss compound classNames, and character-class patterns rewrite CSS selector strings — census the exact token set first (`grep -rioE` + `sort -u`) from the repo root (root-level content dirs and test-facing strings carry vocabulary), then run the full gate between sweep batches.
+- Vocabulary migrations: two meanings of a word never coexist — vacate the word repo-wide first, then reintroduce it with the new meaning. State-cluster conversions (setter barrage → one atom): census every setter call site and convert compound sites before singles.
 
 ## Agentic Validation
 
-- Visual completion requires evidence from the browser surface, not just passing code checks.
+- Visual completion is proven by the taxonomy's evidence loop ([docs/taxonomy.md](docs/taxonomy.md)), not by passing code checks.
 - Before verifying against "the running server," identify it: enumerate listening ports, resolve each PID's working directory, and confirm the served checkout matches the branch under edit.
 - Prefer DOM and console evidence (`read_page`, targeted JS assertions) over screenshots — screenshots time out while a live canvas animates.
-- Gate code changes from the active worktree root with both `npx tsc -b` and `npm test` before pushing.
-- Test animated camera math with a controlled `requestAnimationFrame` clock; keep App-level assertions synchronous through the reduced-motion seam.
-- Use stylesheet contract tests for layout and motion invariants that jsdom cannot compute.
-- For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained. Canvas addresses parse at boot only — renavigate to change state; `pushState` does nothing. Exported artifacts parse their `#stop-<slide>` address at boot only too, and a hash-only change never reloads — follow it with `location.reload()`.
-- Install one reusable in-page probe per session (a window-scoped function returning a single JSON readout: state readout text, slide/DOM census, presentation-scene state) and reuse it per addressed state instead of ad-hoc pokes. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
+- Run `npm run gate` before pushing.
+- Test animated camera math with a controlled `requestAnimationFrame` clock, keep App-level assertions synchronous through the reduced-motion seam, and use stylesheet contract tests for layout and motion invariants jsdom cannot compute.
+- For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained; addresses parse at boot only (see the taxonomy's Canvas Address) — renavigate to change state.
+- Install one reusable in-page probe per session (a window-scoped function returning a single JSON readout: state readout text, slide/DOM census, presentation-scene state) and reuse it per addressed state instead of ad-hoc pokes. Wrap evidence scripts in async IIFEs (top-level `await` fails), and synthetic Enter never implicit-submits a form — click the submit control. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
 - In the hidden Browser pane, CSS animations freeze alongside rAF — run `document.getAnimations().forEach(a => a.finish())` before reading layout (infinite animations throw on `finish()`; fall back to `pause()`), and judge WebGL by `gl.isContextLost() === false`, never by context presence. Media playback freezes too: `play()` resolves but `currentTime` never advances — prove a bundled video by seeking and sampling `drawImage` pixel variance, and audio by `readyState`/`duration`.
 - StrictMode double-effects exist only in dev, so effects that own resources (GL contexts, observers, listeners) must be verified on the dev surface — exported-artifact checks structurally cannot catch that class of bug.

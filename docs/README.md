@@ -7,11 +7,10 @@ updated: 2026-07-12
 
 ## Overview
 
-The docs route active work and preserve decisions that should change the next action. Keep exploratory notes short, then move proven patterns into scripts, skills, or app code.
+Durable project documentation lives here.
 
 ## Module Map
 
-- [charter.md](charter.md) - living product charter and current architectural bet
-- [taxonomy.md](taxonomy.md) - the shared vocabulary: spatial terms, control terms, pilot actions, and the evidence loop
-- [roadmap.md](roadmap.md) - current focus and useful ideas under consideration
-- `specs/` and `plans/` - working design and implementation docs for in-flight slices only; deleted at weave once the feature lands and the durable signal is distilled here
+- [charter.md](charter.md) - ethos of the project, why it exists
+- [taxonomy.md](taxonomy.md) - shared vocabulary for operators and agents
+- [roadmap.md](roadmap.md) - project roadmap
