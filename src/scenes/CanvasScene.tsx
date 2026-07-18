@@ -16,7 +16,7 @@ import {
 } from "../app/SearchPalette";
 import { ExportPalette } from "../app/ExportPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
-import { AppChrome } from "../app/AppChrome";
+import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { BottomRail } from "../app/BottomRail";
 import { RightRail } from "../app/RightRail";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
@@ -1637,26 +1637,6 @@ export function CanvasScene({
         onInsertSlide={insertSlide}
         onSlideReposition={repositionSlide}
       />
-      <AppChrome
-        isVisible={isChromeVisible}
-        isCommandPaletteOpen={isCommandPaletteOpen}
-        onCommandPaletteToggle={() => {
-          surfaces.toggle("command");
-        }}
-        presentationId={activeDeck.id}
-        activeDeckId={contextualDeckId}
-        activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
-        activeDeckSlideIndex={contextualSlideIndex}
-        activeDeckSlideTotal={contextualSlides.length}
-        isDeckHoverContext={Boolean(hoveredDeckId)}
-        activeSlideId={activeSlideId}
-        activeFrameId={activeFrameId}
-        routeIndex={activeRouteIndex}
-        routeTotal={routeFrameIds.length}
-        deckLayoutMode={contextualLayoutMode}
-        viewport={viewport}
-        persistStatus={persistStatus}
-      />
       {isChromeVisible && !presentedSlideId ? (
         <>
           <BottomRail
@@ -1666,6 +1646,22 @@ export function CanvasScene({
           <RightRail
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
+          />
+          <ReadoutDrawer
+            isOpen={surfaces.active === "readout"}
+            presentationId={activeDeck.id}
+            activeDeckId={contextualDeckId}
+            activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
+            activeDeckSlideIndex={contextualSlideIndex}
+            activeDeckSlideTotal={contextualSlides.length}
+            isDeckHoverContext={Boolean(hoveredDeckId)}
+            activeSlideId={activeSlideId}
+            activeFrameId={activeFrameId}
+            routeIndex={activeRouteIndex}
+            routeTotal={routeFrameIds.length}
+            deckLayoutMode={contextualLayoutMode}
+            viewport={viewport}
+            persistStatus={persistStatus}
           />
         </>
       ) : null}
