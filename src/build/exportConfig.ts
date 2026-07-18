@@ -4,7 +4,7 @@ export type DeckBuildOptions = {
   isDeckBuild: boolean;
   deckId: string | undefined;
   assetsInlineLimit: number;
-  define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string };
+  define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string; __SHUTTLE_EXPORT_SETTINGS__: string };
 };
 
 const FALLBACK_DECK = "deep-time";
@@ -26,6 +26,9 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     define: {
       __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
       __SHUTTLE_DECK__: JSON.stringify(deck ?? null),
+      // The deck-transcode plugin overrides this with the baked settings and
+      // master weights; default null so non-deck builds define it harmlessly.
+      __SHUTTLE_EXPORT_SETTINGS__: "null",
     },
   };
 }

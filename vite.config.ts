@@ -4,6 +4,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckExportDevPlugin } from "./src/build/deckExportDevPlugin";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
 import { deckScopePlugin } from "./src/build/deckScopePlugin";
+import { deckTranscodePlugin } from "./src/build/deckTranscodePlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
 
 const { base, define, outDir, isDeckBuild, deckId, assetsInlineLimit } = deckBuildOptions(
@@ -15,7 +16,9 @@ export default defineConfig({
     react(),
     deckLayoutDevPlugin(),
     deckExportDevPlugin(),
-    ...(isDeckBuild && deckId ? [deckScopePlugin(deckId), viteSingleFile()] : []),
+    ...(isDeckBuild && deckId
+      ? [deckScopePlugin(deckId), deckTranscodePlugin(deckId), viteSingleFile()]
+      : []),
   ],
   base,
   define,
