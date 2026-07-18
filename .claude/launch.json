@@ -4,19 +4,39 @@
     {
       "name": "dist-static",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4189", "-d", "dist", "--bind", "127.0.0.1"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4189",
+        "-d",
+        "dist",
+        "--bind",
+        "127.0.0.1"
+      ],
       "port": 4189
     },
     {
       "name": "shuttle-dev",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port=5189", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port=5189",
+        "--strictPort"
+      ],
       "port": 5189
     },
     {
       "name": "shuttle-dev-alt",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev", "--", "--port=5191", "--strictPort"],
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--",
+        "--port=5191",
+        "--strictPort"
+      ],
       "port": 5191
     }
   ]
