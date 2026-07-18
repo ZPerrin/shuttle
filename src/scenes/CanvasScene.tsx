@@ -7,7 +7,7 @@ import {
   useSyncExternalStore,
   type CSSProperties,
 } from "react";
-import { CommandPalette } from "../app/CommandPalette";
+import { CommandIndex } from "../app/CommandIndex";
 import {
   extractSearchableText,
   filterGlobalSlides,
@@ -181,7 +181,6 @@ export function CanvasScene({
   const surfaces = useSurfaces();
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
-  const isCommandPaletteOpen = surfaces.active === "command";
   const isSearchOpen = surfaces.active === "search";
   const isExportOpen = surfaces.active === "export";
   const [exportAvailable, setExportAvailable] = useState(false);
@@ -1643,6 +1642,11 @@ export function CanvasScene({
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
           />
+          <CommandIndex
+            isOpen={surfaces.active === "command"}
+            commands={paletteCommands}
+            onCommand={handlePaletteCommand}
+          />
           <RightRail
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
@@ -1665,11 +1669,6 @@ export function CanvasScene({
           />
         </>
       ) : null}
-      <CommandPalette
-        isOpen={isCommandPaletteOpen}
-        onCommand={handlePaletteCommand}
-        commands={paletteCommands}
-      />
       <SearchPalette
         isOpen={isSearchOpen}
         slides={searchSlides}

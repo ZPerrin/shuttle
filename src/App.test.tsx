@@ -226,18 +226,18 @@ describe("App canvas-native controls", () => {
     render(<App deck={fixtureDeck} />);
 
     fireEvent.keyDown(window, { key: "c" });
-    expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
+    expect(screen.getByRole("dialog", { name: "Command index" })).toHaveTextContent(
       "Create slide",
     );
 
     fireEvent.keyDown(window, { key: "c" });
-    expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Command index" })).not.toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "C" });
-    expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
+    expect(screen.getByRole("dialog", { name: "Command index" })).toHaveTextContent(
       "Toggle presentation scene",
     );
-    expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
+    expect(screen.getByRole("dialog", { name: "Command index" })).not.toHaveTextContent(
       "Set motion",
     );
   });
@@ -249,7 +249,7 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "c" });
 
-    expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
+    expect(screen.getByRole("dialog", { name: "Command index" })).not.toHaveTextContent(
       "Export deck",
     );
   });
@@ -268,7 +268,7 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "c" });
 
     await waitFor(() =>
-      expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
+      expect(screen.getByRole("dialog", { name: "Command index" })).toHaveTextContent(
         "Export deck",
       ),
     );
@@ -691,17 +691,30 @@ describe("App canvas-native controls", () => {
     expect(document.querySelector(".slide-node-active")).toBeNull();
   });
 
-  it("dismisses overlays with Escape in priority order, ending with the presentation scene", () => {
+  it("dismisses overlays with Escape in priority order, ending with the presentation scene", async () => {
+    exportClientMocks.fetchExportStatus.mockResolvedValue({
+      available: true,
+      toolsAvailable: true,
+      settings: null,
+    });
+
     render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
 
     fireEvent.keyDown(window, { key: "f" });
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
-    fireEvent.keyDown(window, { key: "c" });
-    expect(screen.getByRole("dialog", { name: "Command palette" })).toBeInTheDocument();
+    // The command index now lives in the bottom-rail drawer family, which
+    // unmounts while a slide is presented, so the export palette (which still
+    // floats over the presentation scene) stands in for "some overlay" here.
+    await waitFor(() => {
+      fireEvent.keyDown(window, { key: "x" });
+      expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
+    });
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Command palette" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });

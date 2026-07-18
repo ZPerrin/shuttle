@@ -446,8 +446,7 @@ select {
 }
 
 .app-chip-label,
-.app-stat dt,
-.command-palette-shortcut {
+.app-stat dt {
   color: var(--shuttle-color-muted);
   font-size: 0.8rem;
 }
@@ -475,79 +474,8 @@ select {
   margin: 0;
 }
 
-.app-stat dd,
-.command-palette-shortcut {
+.app-stat dd {
   font-family: var(--shuttle-type-mono-family);
-}
-
-.command-palette {
-  position: absolute;
-  bottom: calc(var(--shuttle-space-4) + 5rem);
-  left: var(--shuttle-space-4);
-  z-index: 25;
-  width: min(32rem, calc(100% - var(--shuttle-space-8)));
-  border: 1px solid rgba(21, 23, 31, 0.08);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.96);
-  box-shadow: var(--shuttle-elevation-floating);
-  backdrop-filter: blur(16px);
-  transform-origin: bottom left;
-}
-
-.command-palette-filter {
-  width: calc(100% - var(--shuttle-space-4));
-  min-height: 2.5rem;
-  margin: var(--shuttle-space-2) var(--shuttle-space-2) 0;
-  padding: 0 var(--shuttle-space-3);
-  border: 1px solid rgba(21, 23, 31, 0.14);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--shuttle-color-ink);
-}
-
-.command-palette-filter:focus-visible {
-  outline: 2px solid rgba(41, 98, 255, 0.35);
-  outline-offset: 2px;
-}
-
-.command-palette-list {
-  display: grid;
-  gap: 1px;
-  padding: var(--shuttle-space-2);
-  max-height: min(21rem, 46dvh);
-  overflow-y: auto;
-}
-
-.command-palette-empty {
-  margin: 0;
-  padding: var(--shuttle-space-3) var(--shuttle-space-4);
-  color: var(--shuttle-color-muted);
-}
-
-.command-palette-item {
-  width: 100%;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--shuttle-space-3);
-  padding: var(--shuttle-space-3) var(--shuttle-space-4);
-  border: 0;
-  border-radius: 12px;
-  background: transparent;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.command-palette-item:hover,
-.command-palette-item:focus-visible,
-.command-palette-item-active {
-  background: var(--shuttle-color-panel-alt);
-  outline: none;
-}
-
-.command-palette-label {
-  min-width: 0;
 }
 
 .search-palette {
@@ -985,16 +913,6 @@ select {
     justify-content: space-between;
   }
 
-  .command-palette {
-    bottom: calc(var(--shuttle-space-4) + 13rem);
-    left: var(--shuttle-space-2);
-    width: calc(100% - var(--shuttle-space-4));
-  }
-
-  .command-palette-item {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .search-palette {
     right: var(--shuttle-space-2);
     left: var(--shuttle-space-2);
@@ -1216,6 +1134,76 @@ select {
 
 .readout-drawer-body .app-stat-wide {
   min-width: 0;
+}
+
+.command-index-body {
+  display: flex;
+  gap: var(--shuttle-space-6);
+  padding: var(--shuttle-space-4);
+}
+
+.command-index-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 150px;
+}
+
+.command-index-heading {
+  margin: 0 0 var(--shuttle-space-2);
+  padding-bottom: var(--shuttle-space-1);
+  border-bottom: 1px solid var(--shuttle-color-grid);
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.command-index-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3);
+  width: 100%;
+  padding: var(--shuttle-space-1) var(--shuttle-space-2);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--shuttle-color-ink);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.command-index-row:hover,
+.command-index-row:focus-visible {
+  background: var(--shuttle-color-panel-alt);
+  outline: none;
+}
+
+.command-index-row-static {
+  cursor: default;
+  color: var(--shuttle-color-muted);
+}
+
+.command-index-row-static:hover {
+  background: transparent;
+}
+
+.command-index-label {
+  min-width: 0;
+}
+
+.command-index-row kbd {
+  min-width: 1.25rem;
+  padding: 0.05rem 0.28rem;
+  border: 1px solid rgba(21, 23, 31, 0.12);
+  border-radius: 5px;
+  background: rgba(21, 23, 31, 0.04);
+  color: var(--shuttle-color-ink);
+  font-family: var(--shuttle-type-mono-family);
+  text-align: center;
 }
 
 /*
