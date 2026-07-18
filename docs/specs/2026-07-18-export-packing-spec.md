@@ -1,5 +1,5 @@
 ---
-kind: design
+kind: spec
 status: living
 updated: 2026-07-18
 ---
@@ -102,6 +102,14 @@ measured off shipped bytes.
 authoring tool shows them; packing happens at export per `deck.export.json`; the build
 never transcodes outside a deck export; base64 still ships every packed byte at 4/3
 weight. The freight provenance README follows.
+
+### Slide copy tone
+
+Freight's slide copy is brief, informational, and factual: state what the slide shows
+and the numbers that prove it. No hooks, catches, or marketing leads — retire lines in
+the current deck of that register (e.g. "pause it, ship the file, play it on a plane",
+"Video rides inside") in favor of plain statements of mechanism and measurement.
+Headlines name the subject; notes state the fact.
 
 ## Errors
 
