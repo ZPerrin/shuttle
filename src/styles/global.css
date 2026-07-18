@@ -695,6 +695,177 @@ select {
   text-align: center;
 }
 
+.export-panel {
+  position: absolute;
+  top: var(--shuttle-space-4);
+  right: var(--shuttle-space-4);
+  z-index: 28;
+  width: min(30rem, calc(100% - var(--shuttle-space-8)));
+  border: 1px solid rgba(21, 23, 31, 0.1);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shuttle-elevation-floating);
+  backdrop-filter: blur(18px);
+  overflow: hidden;
+}
+
+.export-panel-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3);
+  padding: var(--shuttle-space-4) var(--shuttle-space-4) var(--shuttle-space-2);
+}
+
+.export-panel-heading > div {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.export-panel-heading span {
+  color: var(--shuttle-color-muted);
+  font-size: 0.76rem;
+}
+
+.export-panel-heading strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.export-panel-close {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgba(21, 23, 31, 0.14);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  color: var(--shuttle-color-ink);
+  cursor: pointer;
+}
+
+.export-panel-close:hover,
+.export-panel-close:focus-visible {
+  background: var(--shuttle-color-panel-alt);
+  outline: none;
+}
+
+.export-panel-controls {
+  display: grid;
+  gap: var(--shuttle-space-2);
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+}
+
+.export-panel-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shuttle-space-3);
+}
+
+.export-panel-field {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 6rem;
+}
+
+.export-panel-field > span {
+  color: var(--shuttle-color-muted);
+  font-size: 0.76rem;
+}
+
+.export-panel-field select,
+.export-panel-field input {
+  min-height: 2.25rem;
+  padding: 0 var(--shuttle-space-2);
+  border: 1px solid rgba(21, 23, 31, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--shuttle-color-ink);
+  font: inherit;
+}
+
+.export-panel-field select:focus-visible,
+.export-panel-field input:focus-visible {
+  border-color: rgba(41, 98, 255, 0.45);
+  outline: 2px solid rgba(41, 98, 255, 0.2);
+  outline-offset: 1px;
+}
+
+.export-panel-rows {
+  display: grid;
+  gap: 2px;
+  max-height: min(20rem, 40dvh);
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+  border-top: 1px solid rgba(21, 23, 31, 0.08);
+  overflow-y: auto;
+}
+
+.export-panel-cell {
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.export-panel-unavailable {
+  margin: 0;
+  padding: var(--shuttle-space-4);
+  border-top: 1px solid rgba(21, 23, 31, 0.08);
+  color: var(--shuttle-color-muted);
+}
+
+.export-panel-footer {
+  display: grid;
+  gap: var(--shuttle-space-2);
+  padding: var(--shuttle-space-3) var(--shuttle-space-4) var(--shuttle-space-4);
+  border-top: 1px solid rgba(21, 23, 31, 0.08);
+}
+
+.export-panel-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shuttle-space-3);
+  margin: 0;
+}
+
+.export-panel-total {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.export-panel-total dt {
+  margin: 0;
+  color: var(--shuttle-color-muted);
+  font-size: 0.76rem;
+}
+
+.export-panel-total dd {
+  margin: 0;
+  font-family: var(--shuttle-type-mono-family);
+}
+
+.export-panel-run {
+  justify-self: start;
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+  border: 0;
+  border-radius: 10px;
+  background: var(--shuttle-color-accent);
+  color: white;
+  cursor: pointer;
+}
+
+.export-panel-run:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-panel-result {
+  margin: 0;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.export-panel-result-error {
+  color: var(--shuttle-color-danger, #c0392b);
+}
+
 @media (max-width: 720px) {
   .slide {
     padding: var(--shuttle-space-6);
@@ -721,6 +892,12 @@ select {
   }
 
   .search-palette {
+    right: var(--shuttle-space-2);
+    left: var(--shuttle-space-2);
+    width: auto;
+  }
+
+  .export-panel {
     right: var(--shuttle-space-2);
     left: var(--shuttle-space-2);
     width: auto;

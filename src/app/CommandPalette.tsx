@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { commandCatalog, type CommandId } from "./commands";
+import { commandCatalog, type CommandDefinition, type CommandId } from "./commands";
 
 type CommandPaletteProps = {
   isOpen: boolean;
   onCommand: (commandId: CommandId) => void;
+  /** The visible catalog; the host filters conditional commands before it arrives. */
+  commands?: CommandDefinition[];
 };
 
-export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
+export function CommandPalette({ isOpen, onCommand, commands = commandCatalog }: CommandPaletteProps) {
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
 
@@ -21,15 +23,15 @@ export function CommandPalette({ isOpen, onCommand }: CommandPaletteProps) {
     const needle = query.trim().toLowerCase();
 
     if (!needle) {
-      return commandCatalog;
+      return commands;
     }
 
-    return commandCatalog.filter(
+    return commands.filter(
       (command) =>
         command.label.toLowerCase().includes(needle) ||
         command.shortcut?.toLowerCase() === needle,
     );
-  }, [query]);
+  }, [commands, query]);
 
   if (!isOpen) {
     return null;

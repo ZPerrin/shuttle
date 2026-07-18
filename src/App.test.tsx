@@ -13,6 +13,21 @@ const writeBackMocks = vi.hoisted(() => ({
 
 vi.mock("./persistence/deckWriteBack", () => writeBackMocks);
 
+// The dev export service is absent under the default mock, so the "Export deck…"
+// command stays out of the palette unless a test opts it in.
+const exportClientMocks = vi.hoisted(() => ({
+  fetchExportStatus: vi.fn(async () => ({
+    available: false,
+    toolsAvailable: false,
+    settings: null,
+  })),
+  saveExportSettings: vi.fn(async () => true),
+  requestTranscode: vi.fn(async () => ({ toolsAvailable: false, items: [] })),
+  runExport: vi.fn(async () => ({ artifactPath: "", artifactBytes: 0 })),
+}));
+
+vi.mock("./persistence/exportClient", () => exportClientMocks);
+
 function readTransformDelta(before: string, after: string) {
   const read = (transform: string) => {
     const match = transform.match(/translate3d\((-?[\d.]+)px, (-?[\d.]+)px/);
@@ -48,6 +63,12 @@ describe("App canvas-native controls", () => {
     writeBackMocks.getWriteBackStatus.mockReturnValue("off");
     writeBackMocks.persistDeckLayout.mockClear();
     writeBackMocks.initWriteBack.mockClear();
+    exportClientMocks.fetchExportStatus.mockResolvedValue({
+      available: false,
+      toolsAvailable: false,
+      settings: null,
+    });
+    exportClientMocks.fetchExportStatus.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -165,6 +186,38 @@ describe("App canvas-native controls", () => {
     );
     expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
       "Set motion",
+    );
+  });
+
+  it("keeps the export command out of the palette when the dev service is absent", async () => {
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
+
+    fireEvent.keyDown(window, { key: "c" });
+
+    expect(screen.getByRole("dialog", { name: "Command palette" })).not.toHaveTextContent(
+      "Export deck",
+    );
+  });
+
+  it("offers the export command once the dev export service answers the probe", async () => {
+    exportClientMocks.fetchExportStatus.mockResolvedValue({
+      available: true,
+      toolsAvailable: true,
+      settings: null,
+    });
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
+
+    fireEvent.keyDown(window, { key: "c" });
+
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Command palette" })).toHaveTextContent(
+        "Export deck",
+      ),
     );
   });
 

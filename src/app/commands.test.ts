@@ -21,6 +21,7 @@ describe("commands", () => {
       "palette.dismiss",
       "slide.focus.next",
       "slide.focus.previous",
+      "deck.export",
     ]);
   });
 
@@ -43,6 +44,7 @@ describe("commands", () => {
       { id: "palette.dismiss", label: "Dismiss palette", shortcut: "Esc" },
       { id: "slide.focus.next", label: "Focus next slide", shortcut: "Right" },
       { id: "slide.focus.previous", label: "Focus previous slide", shortcut: "Left" },
+      { id: "deck.export", label: "Export deck…" },
     ]);
   });
 
