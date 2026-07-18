@@ -9,7 +9,7 @@ describe("tokens", () => {
     expect(tokens.type.monoFamily).toContain("JetBrains Mono");
     expect(tokens.space[4]).toBe("1rem");
     expect(tokens.space[12]).toBe("3rem");
-    expect(tokens.radius.panel).toBe("20px");
+    expect(tokens.radius.panel).toBe("14px");
     expect(tokens.radius.slide).toBe("28px");
     expect(tokens.elevation.floating).toContain("rgba");
   });
@@ -29,7 +29,7 @@ describe("tokens", () => {
     expect(darkTokens.type.monoFamily).toContain("JetBrains Mono");
     expect(darkTokens.space[4]).toBe("1rem");
     expect(darkTokens.space[12]).toBe("3rem");
-    expect(darkTokens.radius.panel).toBe("20px");
+    expect(darkTokens.radius.panel).toBe("14px");
     expect(darkTokens.radius.slide).toBe("28px");
     expect(darkTokens.elevation.floating).toContain("rgba");
   });

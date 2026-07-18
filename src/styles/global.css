@@ -20,7 +20,7 @@
   --shuttle-space-8: 2rem;
   --shuttle-space-12: 3rem;
   --shuttle-radius-chip: 999px;
-  --shuttle-radius-panel: 20px;
+  --shuttle-radius-panel: 14px;
   --shuttle-radius-slide: 28px;
   --shuttle-elevation-panel: 0 20px 60px rgba(21, 23, 31, 0.12);
   --shuttle-elevation-floating: 0 24px 80px rgba(21, 23, 31, 0.18);
@@ -498,10 +498,10 @@ select {
   right: var(--shuttle-space-4);
   z-index: 28;
   width: min(30rem, calc(100% - var(--shuttle-space-8)));
-  border: 1px solid rgba(21, 23, 31, 0.1);
-  border-radius: 14px;
+  border: 1px solid var(--shuttle-color-grid);
+  border-radius: var(--shuttle-radius-panel);
   background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
-  box-shadow: var(--shuttle-elevation-floating);
+  box-shadow: var(--shuttle-elevation-panel);
   backdrop-filter: blur(18px);
   overflow: hidden;
 }
@@ -519,12 +519,20 @@ select {
   gap: 0.15rem;
 }
 
-.search-palette-heading span,
 .search-palette-count,
 .search-palette-meta,
 .search-palette-hint {
   color: var(--shuttle-color-muted);
   font-size: 0.76rem;
+}
+
+.search-palette-heading span {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .search-palette-heading strong {
@@ -631,10 +639,10 @@ select {
   /* Above the presentation scene (z 50) so E summons it over either scene. */
   z-index: 55;
   width: min(30rem, calc(100% - var(--shuttle-space-8)));
-  border: 1px solid rgba(21, 23, 31, 0.1);
-  border-radius: 14px;
+  border: 1px solid var(--shuttle-color-grid);
+  border-radius: var(--shuttle-radius-panel);
   background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
-  box-shadow: var(--shuttle-elevation-floating);
+  box-shadow: var(--shuttle-elevation-panel);
   backdrop-filter: blur(18px);
   overflow: hidden;
 }
@@ -656,7 +664,11 @@ select {
 
 .export-palette-deck > span {
   color: var(--shuttle-color-muted);
-  font-size: 0.76rem;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .export-palette-deck strong {
@@ -765,7 +777,11 @@ select {
 
 .export-palette-field > span {
   color: var(--shuttle-color-muted);
-  font-size: 0.76rem;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .export-palette-field select,
@@ -840,7 +856,11 @@ select {
 .export-palette-total dt {
   margin: 0;
   color: var(--shuttle-color-muted);
-  font-size: 0.76rem;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .export-palette-total dd {
@@ -876,7 +896,9 @@ select {
 
 .notice-layer {
   position: fixed;
-  bottom: var(--shuttle-space-4);
+  /* Stacked above the bottom rail (~2.5rem tall) with a clear gap so a live
+     notice never overlaps the rail's tabs. */
+  bottom: 3.5rem;
   left: 50%;
   z-index: 70;
   display: grid;
@@ -889,10 +911,10 @@ select {
 .notice-card {
   max-width: min(28rem, calc(100vw - var(--shuttle-space-8)));
   padding: var(--shuttle-space-2) var(--shuttle-space-4);
-  border: 1px solid rgba(21, 23, 31, 0.08);
-  border-radius: 12px;
+  border: 1px solid var(--shuttle-color-grid);
+  border-radius: var(--shuttle-radius-panel);
   background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
-  box-shadow: 0 12px 36px rgba(21, 23, 31, 0.12);
+  box-shadow: var(--shuttle-elevation-panel);
   backdrop-filter: blur(12px);
   color: var(--shuttle-color-ink);
   font-family: var(--shuttle-type-mono-family);
@@ -1290,4 +1312,40 @@ select {
   .slide-node[data-deck-expanding="true"] .slide {
     animation: none;
   }
+}
+
+/*
+ * Active-slide beacon — the card mapped to the active slide id (canvas scene
+ * only; `.slide-node`/`data-active` never render in the presentation scene)
+ * carries a persistent, subtle marker so it reads at rest, not just mid-
+ * interaction. The keyline composes with the deck-focus halo above rather
+ * than replacing it — both can be visible on the same card at once. The
+ * corner tick lives on `.slide-node` itself (not `.slide`) so it never
+ * collides with the deck-stack's own `::before`/`::after` buried-card layers.
+ */
+.slide-node[data-active="true"] .slide {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent),
+    var(--shuttle-elevation-panel);
+}
+
+.slide-node[data-active="true"][data-deck-focused="true"] .slide {
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent),
+    var(--shuttle-elevation-panel);
+}
+
+.slide-node[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 0 8px 8px 0;
+  border-color: transparent var(--shuttle-color-accent) transparent transparent;
+  border-top-right-radius: var(--shuttle-radius-slide);
+  pointer-events: none;
 }

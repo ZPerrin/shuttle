@@ -83,7 +83,7 @@ export const tokens: ShuttleTokens = {
   },
   radius: {
     chip: "999px",
-    panel: "20px",
+    panel: "14px",
     slide: "28px",
   },
   elevation: {
