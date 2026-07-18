@@ -32,6 +32,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 - **O5 (M3) — Chrome & palette polish.**
   An operator design pass on visuals and ergonomics across the app chrome and the palette family (command, search, export) plus the notice layer — one coherent treatment for surfaces that accreted feature by feature.
 
+- **O6 (M4) — Publish the 0.1 demo decks.**
+  Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.
+
 ## Milestones
 
 High-level and concise; detail lives in the options above.
