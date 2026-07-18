@@ -2,7 +2,7 @@
   "version": 1,
   "image": {
     "codec": "webp",
-    "quality": 100
+    "quality": 80
   },
   "audio": {
     "codec": "aac",
@@ -10,7 +10,7 @@
   },
   "video": {
     "codec": "h264",
-    "crf": 28,
-    "maxHeight": 555
+    "crf": 26,
+    "maxHeight": 540
   }
 }
