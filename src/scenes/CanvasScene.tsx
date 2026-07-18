@@ -31,7 +31,7 @@ import {
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
-import { focusViewportTarget, type Point } from "../canvas/viewport";
+import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
 import {
   computeZoomScale,
   useViewportController,
@@ -1200,18 +1200,21 @@ export function CanvasScene({
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
-          actions.flyToScale(computeZoomScale(viewport.scale, "in"), viewportCenter());
+          setViewportImmediately(
+            zoomAtPoint(viewport, { point: viewportCenter(), nextScale: computeZoomScale(viewport.scale, "in") }),
+          );
           return;
         case "zoom.out":
           if (viewport.scale > (previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE)) {
-            actions.flyToScale(
-              previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE,
-              viewportCenter(),
+            setViewportImmediately(
+              zoomAtPoint(viewport, { point: viewportCenter(), nextScale: previousOverviewScaleRef.current ?? DEFAULT_OVERVIEW_SCALE }),
             );
             return;
           }
 
-          actions.flyToScale(computeZoomScale(viewport.scale, "out"), viewportCenter());
+          setViewportImmediately(
+            zoomAtPoint(viewport, { point: viewportCenter(), nextScale: computeZoomScale(viewport.scale, "out") }),
+          );
           return;
         case "canvas.reset": {
           const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
@@ -1320,7 +1323,7 @@ export function CanvasScene({
       slides,
       toggleDeckStack,
       toggleFrameFocus,
-      viewport.scale,
+      viewport,
     ],
   );
 
