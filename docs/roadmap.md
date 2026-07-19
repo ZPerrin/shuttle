@@ -7,11 +7,11 @@ updated: 2026-07-18
 
 ## Last Turn
 
-Canvas deck exploration tightened: clicking a collapsed deck expands and reframes it, while arrow navigation wraps inside the active deck so the camera, chrome, and address stay aligned. A monorepo-shaped repository organization pass is queued as O7.
+O5 landed whole: the floating chrome became the Rail & Shelf system (edge rails, manila tabs, drawers) with a left-hand mnemonic keymap, dark theming, and drag-only route composition. Underneath, the scene gained one motion clock (named tempos, coupled transitions share a curve) and the attention field — a decaying per-deck scalar rendered as a transparent WebGL metaball layer in Spectra 04's exact material. Design record in [docs/design/attention-field.md](design/attention-field.md).
 
 ## Next Turn
 
-Suggested: **O5 — polish pass on chrome and palette visuals and ergonomics** (operator-named). The surface family grew to three palettes plus a notice layer this slice; M3's design pass turns near-term. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **O7 (M0) — reorganize the repository as a monorepo** (operator-queued last turn, and the tree just grew a whole chrome system). Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -29,8 +29,8 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 - **O4 (M2) — Scatter persistence posture.**
   The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
 
-- **O5 (M3) — Chrome & palette polish.**
-  An operator design pass on visuals and ergonomics across the app chrome and the palette family (command, search, export) plus the notice layer — one coherent treatment for surfaces that accreted feature by feature.
+- **O5 (M3) — Rail-shelf validation batch.**
+  The debt the no-TDD experiment left when the slice closed early: after-the-fact coverage for `useSurfaces` toggle semantics, `deckNeighbors` spatial picks, the keymap table, theme persistence, `AttentionField` (injectable clock), and the drag-path `persistDeckLayout` write-back; then the deferred double review (code + spec-shaped audit) over the landed chrome.
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
   Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.
@@ -47,7 +47,7 @@ High-level and concise; detail lives in the options above.
 | M0  | Cohesion        | Every module taxonomy-true and sounded; stored state either derived or defended.                                                                             |
 | M1  | Authoring power | Real presentations shipped routinely; drawing-as-spec input; a reusable slide/style library decks opt into (the `definitions.map(...)` sugar is the embryo). |
 | M2  | Scale posture   | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites.                                                                       |
-| M3  | Control surface | An operator design pass on chrome and palette (both a hodgepodge of one-shotted feature sets), then presenter controls.                                      |
+| M3  | Control surface | The rail-shelf design pass landed; what remains is its validation batch, then presenter controls.                                                           |
 | M4  | Reach           | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them.                                                     |
 
 ## Ideas

@@ -1,5 +1,6 @@
 import type { SlideDefinition } from "../slides/types";
 import type { DeckLayoutMode } from "../canvas/deckLayout";
+import type { AttentionSnapshot } from "../canvas/attentionField";
 import { DomSlideRenderer } from "./DomSlideRenderer";
 
 type SlideRendererProps = {
@@ -9,6 +10,10 @@ type SlideRendererProps = {
   framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
+  focusedDeckId?: string | null;
+  attention?: AttentionSnapshot;
+  settlingDeckId?: string | null;
+  onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
 };
@@ -20,6 +25,10 @@ export function SlideRenderer({
   framedSlideIds,
   deckLayoutMode = "free",
   expandedDeckId,
+  focusedDeckId,
+  attention,
+  settlingDeckId,
+  onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds,
 }: SlideRendererProps) {
@@ -31,6 +40,10 @@ export function SlideRenderer({
       framedSlideIds={framedSlideIds}
       deckLayoutMode={deckLayoutMode}
       expandedDeckId={expandedDeckId}
+      focusedDeckId={focusedDeckId}
+      attention={attention}
+      settlingDeckId={settlingDeckId}
+      onDeckSettleEnd={onDeckSettleEnd}
       draggingSlideId={draggingSlideId}
       routedSlideIds={routedSlideIds}
     />

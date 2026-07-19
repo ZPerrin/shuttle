@@ -3,7 +3,71 @@ type TokenGroup = {
   [key: string]: TokenValue | TokenGroup;
 };
 
-export const tokens = {
+type ColorTokens = {
+  canvas: string;
+  ink: string;
+  muted: string;
+  panel: string;
+  panelAlt: string;
+  accent: string;
+  accentWarm: string;
+  grid: string;
+  shadow: string;
+};
+
+type TypeTokens = {
+  displayFamily: string;
+  monoFamily: string;
+  displaySize: string;
+  bodySize: string;
+};
+
+type SpaceTokens = {
+  1: string;
+  2: string;
+  3: string;
+  4: string;
+  6: string;
+  8: string;
+  12: string;
+};
+
+type RadiusTokens = {
+  chip: string;
+  panel: string;
+  slide: string;
+};
+
+type ElevationTokens = {
+  panel: string;
+  floating: string;
+};
+
+// The scene's one motion clock. Durations carry their unit so the flattener
+// emits directly usable CSS vars (`--shuttle-motion-flight-duration: 480ms;`)
+// and the JS side parses the number back out — one source, no drift.
+type MotionTokens = {
+  flightDuration: string;
+  flightEase: string;
+  glideDuration: string;
+  glideEase: string;
+  gazeDuration: string;
+  microDuration: string;
+};
+
+// A structural shape shared by every token set (light, dark, …) so a set can
+// override just the groups that differ — e.g. darkTokens spreads tokens and
+// swaps in color/elevation — without literal-type inference fighting the spread.
+export type ShuttleTokens = {
+  color: ColorTokens;
+  type: TypeTokens;
+  space: SpaceTokens;
+  radius: RadiusTokens;
+  elevation: ElevationTokens;
+  motion: MotionTokens;
+};
+
+export const tokens: ShuttleTokens = {
   color: {
     canvas: "#f6f7fb",
     ink: "#15171f",
@@ -32,16 +96,41 @@ export const tokens = {
   },
   radius: {
     chip: "999px",
-    panel: "20px",
+    panel: "14px",
     slide: "28px",
   },
   elevation: {
     panel: "0 20px 60px rgba(21, 23, 31, 0.12)",
     floating: "0 24px 80px rgba(21, 23, 31, 0.18)",
   },
-} as const;
+  motion: {
+    flightDuration: "480ms", // camera flights, attention var tween
+    flightEase: "cubic-bezier(0.65, 0, 0.35, 1)",
+    glideDuration: "680ms", // card layout moves, route edges
+    glideEase: "cubic-bezier(0.2, 0, 0, 1)",
+    gazeDuration: "680ms", // the blob's glide — equals glide, so blob, cards, and hop camera move as one
+    microDuration: "240ms", // settles, shelf rise
+  },
+};
 
-export type ShuttleTokens = typeof tokens;
+export const darkTokens: ShuttleTokens = {
+  ...tokens,
+  color: {
+    canvas: "#14161d",
+    ink: "#e8eaf2",
+    muted: "#9aa1b5",
+    panel: "#1d2029",
+    panelAlt: "#232a3d",
+    accent: "#5b8cff",
+    accentWarm: "#ff8f61",
+    grid: "rgba(232, 234, 242, 0.08)",
+    shadow: "rgba(0, 0, 0, 0.5)",
+  },
+  elevation: {
+    panel: "0 20px 60px rgba(0, 0, 0, 0.45)",
+    floating: "0 24px 80px rgba(0, 0, 0, 0.6)",
+  },
+};
 
 function toKebabCase(segment: string): string {
   return segment.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();

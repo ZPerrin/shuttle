@@ -17,12 +17,12 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
   const key = event.key;
 
   if (key === "Escape") {
-    return "palette.dismiss";
+    return "surface.dismiss";
   }
 
   // Cmd/Ctrl+K works even from inside a text field, like Escape.
   if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === "k") {
-    return "palette.command";
+    return "surface.command";
   }
 
   if (isTextEntryTarget(event.target)) {
@@ -46,33 +46,37 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "chrome.toggle";
     case "c":
     case "C":
-      return "palette.command";
+      return "surface.command";
+    case "r":
+    case "R":
+      return "surface.readout";
     case "n":
     case "N":
       return "slide.create";
     case "f":
     case "F":
       return "slide.frame.current";
-    case "r":
-    case "R":
-      return "route.append.current";
-    case "[":
-      return "route.move.earlier";
-    case "]":
-      return "route.move.later";
     case "s":
     case "S":
-      return "deck.stack.toggle";
-    case "o":
-    case "O":
-      return "palette.search";
+      return "surface.search";
+    case "x":
+    case "X":
+      return "surface.export";
     case "e":
     case "E":
-      return "deck.export";
+    case "Enter":
+      return "deck.expand.toggle";
+    case "a":
+    case "A":
+      return "chrome.attention.toggle";
     case "ArrowRight":
-      return "slide.focus.next";
+      return "nav.right";
     case "ArrowLeft":
-      return "slide.focus.previous";
+      return "nav.left";
+    case "ArrowUp":
+      return "nav.up";
+    case "ArrowDown":
+      return "nav.down";
     default:
       return null;
   }

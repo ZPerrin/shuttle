@@ -1,6 +1,8 @@
+import type { CSSProperties } from "react";
 import { Slide } from "../slides/Slide";
 import type { SlideDefinition } from "../slides/types";
 import { carouselDepthForSlide, type DeckLayoutMode } from "../canvas/deckLayout";
+import type { AttentionSnapshot } from "../canvas/attentionField";
 
 type DomSlideRendererProps = {
   slides: SlideDefinition[];
@@ -9,9 +11,16 @@ type DomSlideRendererProps = {
   framedSlideIds?: string[];
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
+  focusedDeckId?: string | null;
+  attention?: AttentionSnapshot;
+  settlingDeckId?: string | null;
+  onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
 };
+
+/** Below this a deck's glow is imperceptible; don't write the var at all. */
+const ATTENTION_GLOW_FLOOR = 0.02;
 
 export function DomSlideRenderer({
   slides,
@@ -20,6 +29,10 @@ export function DomSlideRenderer({
   framedSlideIds = [],
   deckLayoutMode = "free",
   expandedDeckId,
+  focusedDeckId,
+  attention,
+  settlingDeckId,
+  onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds = [],
 }: DomSlideRendererProps) {
@@ -52,6 +65,8 @@ export function DomSlideRenderer({
         const isDragging = slide.id === draggingSlideId;
         const deckId = slide.deckId ?? "__single-deck__";
         const isActiveDeck = slide.deckId === activeDeckId;
+        const isDeckFocused = Boolean(slide.deckId) && slide.deckId === focusedDeckId;
+        const isDeckSettling = Boolean(slide.deckId) && slide.deckId === settlingDeckId;
         const deckSlides = slidesByDeck.get(deckId) ?? [slide];
         const stackLeadId = stackLeadByDeck.get(deckId);
         const isStackLead = slide.id === stackLeadId;
@@ -69,6 +84,24 @@ export function DomSlideRenderer({
             ? carouselDepthForSlide(deckSlides, slide.id, stackLeadId)
             : index;
         const shouldRenderContent = slideLayoutMode !== "stack" || isStackLead || isDragging;
+        // The deck's decayed attention drives the ::before heatmap glow. Only
+        // written above the floor; absent, the CSS initial value (0) keeps the
+        // glow dark and its transition fades a cooling deck out.
+        const deckAttention = slide.deckId ? attention?.get(slide.deckId) : undefined;
+        const nodeStyle: CSSProperties = {
+          width: slide.width,
+          height: slide.height,
+          transform: `translate3d(${slide.x}px, ${slide.y}px, 0)`,
+          zIndex: isDragging
+            ? slides.length + 1
+            : slideLayoutMode === "stack"
+              ? slides.length - stackDepth
+              : undefined,
+        };
+
+        if (deckAttention !== undefined && deckAttention >= ATTENTION_GLOW_FLOOR) {
+          (nodeStyle as Record<string, string | number>)["--attention"] = deckAttention;
+        }
 
         return (
           <article
@@ -89,16 +122,14 @@ export function DomSlideRenderer({
             data-stack-lead={isStackLead ? "true" : "false"}
             data-deck-layout={slideLayoutMode}
             data-stack-size={deckSlides.length}
-            style={{
-              width: slide.width,
-              height: slide.height,
-              transform: `translate3d(${slide.x}px, ${slide.y}px, 0)`,
-              zIndex: isDragging
-                ? slides.length + 1
-                : slideLayoutMode === "stack"
-                  ? slides.length - stackDepth
-                  : undefined,
-            }}
+            data-deck-focused={isDeckFocused ? "true" : undefined}
+            data-deck-expanding={isDeckSettling ? "true" : undefined}
+            onAnimationEnd={
+              isDeckSettling && slide.deckId
+                ? () => onDeckSettleEnd?.(slide.deckId as string)
+                : undefined
+            }
+            style={nodeStyle}
           >
             {shouldRenderContent ? (
               <Slide slide={slide} />
