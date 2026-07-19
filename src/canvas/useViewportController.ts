@@ -10,23 +10,25 @@ import {
   type Size,
   type ViewportState,
 } from "./viewport";
-import { motionReduced } from "./motion";
+import { reducedMotionActive } from "./motion";
+import { tokens } from "../styles/tokens";
 
 const ZOOM_FACTOR = 1.15;
 
 /**
- * The viewport flight's fixed duration and easing. Exported so anything that
- * must ride the same motion clock (the gaze blob's position glide) reads from
- * one source of truth rather than re-guessing the numbers.
+ * The viewport flight's fixed duration and easing, parsed from the motion
+ * tokens so the CSS vars and the JS clock cannot drift. Exported so anything
+ * that must ride the same clock reads one source of truth.
  */
-export const FLIGHT_DURATION_MS = 480;
+export const FLIGHT_DURATION_MS = parseFloat(tokens.motion.flightDuration);
 
 /**
  * CSS equivalent of {@link easeInOutCubic}. A single cubic-bezier cannot
  * reproduce a piecewise cubic exactly, so this is the standard closest fit for
- * ease-in-out-cubic (easings.net) — visually indistinguishable across 480ms.
+ * ease-in-out-cubic (easings.net) — visually indistinguishable across the
+ * flight duration. Re-exported from the motion token that owns the value.
  */
-export const FLIGHT_EASING_CSS = "cubic-bezier(0.65, 0, 0.35, 1)";
+export const FLIGHT_EASING_CSS = tokens.motion.flightEase;
 
 export type ZoomDirection = "in" | "out";
 
@@ -38,15 +40,6 @@ export function computeZoomScale(currentScale: number, direction: ZoomDirection)
 
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    (typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-    motionReduced()
-  );
 }
 
 export type FocusOptions = {
@@ -91,7 +84,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
     (viewportAt: (t: number) => ViewportState) => {
       cancelFlight();
 
-      if (prefersReducedMotion() || typeof requestAnimationFrame !== "function") {
+      if (reducedMotionActive() || typeof requestAnimationFrame !== "function") {
         applyViewport(viewportAt(1));
         return;
       }

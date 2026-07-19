@@ -24,7 +24,15 @@
   --shuttle-radius-slide: 28px;
   --shuttle-elevation-panel: 0 20px 60px rgba(21, 23, 31, 0.12);
   --shuttle-elevation-floating: 0 24px 80px rgba(21, 23, 31, 0.18);
-  --shuttle-motion-smooth: 680ms cubic-bezier(0.2, 0, 0, 1);
+  --shuttle-motion-flight-duration: 480ms;
+  --shuttle-motion-flight-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --shuttle-motion-glide-duration: 680ms;
+  --shuttle-motion-glide-ease: cubic-bezier(0.2, 0, 0, 1);
+  --shuttle-motion-gaze-duration: 600ms;
+  --shuttle-motion-micro-duration: 240ms;
+  /* Legacy composite alias for the card glide, now built from the tokens above
+     so its use sites (transform/width/height/opacity transitions) stay terse. */
+  --shuttle-motion-smooth: var(--shuttle-motion-glide-duration) var(--shuttle-motion-glide-ease);
   color: var(--shuttle-color-ink);
   background: var(--shuttle-color-canvas);
   font-family: var(--shuttle-type-display-family);
@@ -117,11 +125,10 @@ select {
     transform var(--shuttle-motion-smooth),
     width var(--shuttle-motion-smooth),
     height var(--shuttle-motion-smooth),
-    /* Attention heatmap cool-down: ~0.5s on the viewport-flight curve
-       (useViewportController FLIGHT_EASING_CSS — CSS can't import the constant,
-       so it is transcribed here). Kept under reduced motion: it is an
-       opacity-only fade, calm rather than kinetic. */
-    --attention 480ms cubic-bezier(0.65, 0, 0.35, 1);
+    /* Attention heatmap cool-down on the viewport-flight curve, read from the
+       shared motion tokens (same duration + easing the camera flight uses).
+       Kept under reduced motion: it is an opacity-only fade, calm not kinetic. */
+    --attention var(--shuttle-motion-flight-duration) var(--shuttle-motion-flight-ease);
   will-change: transform, width, height;
 }
 
@@ -1170,7 +1177,7 @@ select {
   left: 0;
   flex-direction: column;
   align-items: flex-start;
-  animation: shelf-rise-up 240ms ease-out both;
+  animation: shelf-rise-up var(--shuttle-motion-micro-duration) ease-out both;
 }
 
 .shelf-slab[data-edge="right"] {
@@ -1178,7 +1185,7 @@ select {
   top: 0;
   flex-direction: row;
   align-items: flex-start;
-  animation: shelf-rise-left 240ms ease-out both;
+  animation: shelf-rise-left var(--shuttle-motion-micro-duration) ease-out both;
 }
 
 /* The tab is the drawer's lip: stacked above the body, ink-colored, and no
@@ -1398,7 +1405,7 @@ select {
 }
 
 .slide-node[data-deck-expanding="true"] .slide {
-  animation: deck-settle 240ms ease-out;
+  animation: deck-settle var(--shuttle-motion-micro-duration) ease-out;
 }
 
 @keyframes deck-settle {
@@ -1454,32 +1461,37 @@ select {
 }
 
 /*
- * Gaze blob — the distance layer of focus. A soft, blurred, accent-tinted
- * ellipse painted on the canvas plane behind the cards (first child of
- * `.canvas-plane`, so the cards stack above it). Where the close-range halo and
- * beacon vanish when zoomed way out, this reads as a living pool of attention.
- * It glides between decks as focus moves (left/top/width/height transition) and
- * breathes slowly in place. Geometry (world coords) comes from inline styles.
+ * Gaze blob — the distance layer of focus. A soft, accent-tinted ellipse
+ * painted on the canvas plane behind the cards (first child of `.canvas-plane`,
+ * so the cards stack above it). Where the close-range halo and beacon vanish
+ * when zoomed way out, this reads as a living pool of attention.
+ *
+ * Compositor-only: a fixed 100px intrinsic box positioned AND sized purely by
+ * `transform: translate3d(...) scale(...)` (center-based) from inline styles,
+ * so a focus hop glides with no layout and no paint. The goop composes as an
+ * extra scale on the same transform; softness is the gradient's own falloff —
+ * no blur filter.
  */
 .gaze-blob {
   position: absolute;
+  left: 0;
+  top: 0;
+  width: 100px;
+  height: 100px;
   pointer-events: none;
   transform-origin: center;
-  /* Position glide + stretch transition are set inline from the viewport
-     flight constants (FLIGHT_DURATION_MS / FLIGHT_EASING_CSS) so the blob rides
-     one motion clock; this rule is only the no-JS fallback. */
-  transition:
-    left 0.48s cubic-bezier(0.65, 0, 0.35, 1),
-    top 0.48s cubic-bezier(0.65, 0, 0.35, 1),
-    width 0.48s cubic-bezier(0.65, 0, 0.35, 1),
-    height 0.48s cubic-bezier(0.65, 0, 0.35, 1);
+  will-change: transform;
+  /* The real transition is set inline from the gaze duration + flight easing
+     tokens so the blob rides one motion clock; this rule is the no-JS fallback. */
+  transition: transform var(--shuttle-motion-gaze-duration) var(--shuttle-motion-flight-ease);
 }
 
 /*
- * Inner fill — gradient, blur, and the breathing pulse. Kept on a nested div so
- * the outer div's goopy stretch composes with the breathe scale instead of
- * overwriting it. A soft blob, never a disc with a hard rim: a bright core, a
- * mid stop, then a long fade.
+ * Inner fill — gradient and the breathing pulse. Kept on a nested div so the
+ * outer div's goopy stretch composes with the breathe scale (also transform,
+ * compositor-only) instead of overwriting it. A soft blob, never a disc with a
+ * hard rim: the falloff itself is the softness — bright core, then a long fade
+ * to transparent well inside the box, so the edge is already cloud-soft.
  */
 .gaze-blob-fill {
   position: absolute;
@@ -1488,12 +1500,11 @@ select {
   background: radial-gradient(
     closest-side,
     color-mix(in srgb, var(--shuttle-color-accent) 52%, transparent),
-    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 45%,
-    transparent 78%
+    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 40%,
+    transparent 68%
   );
-  /* Screen-space blur is set inline per zoom; this is only the no-JS fallback. */
-  filter: blur(28px);
   transform-origin: center;
+  will-change: transform;
   animation: gaze-breathe 4.5s ease-in-out infinite;
 }
 
@@ -1512,8 +1523,8 @@ select {
   background: radial-gradient(
     closest-side,
     color-mix(in srgb, var(--shuttle-color-accent) 48%, transparent),
-    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 45%,
-    transparent 78%
+    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 40%,
+    transparent 68%
   );
 }
 

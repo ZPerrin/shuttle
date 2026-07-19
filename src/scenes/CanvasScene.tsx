@@ -401,8 +401,26 @@ export function CanvasScene({
     setSettlingDeckId((current) => (current === deckId ? null : current));
   }, []);
 
+  // One evaluate/leader/commit pass over the field, shared by the decay ticker
+  // and every event path. Extracting it lets a fresh spike/sustain/release move
+  // the blob the same frame the focus moves, instead of waiting up to a full
+  // tick — the interval below is left to drive decay alone.
+  const evaluateAttention = useCallback(() => {
+    const field = attentionFieldRef.current;
+    const now = performance.now();
+    const snapshot = field.evaluate(now);
+
+    setGazeLeaderDeckId((current) =>
+      field.leader(now, { current, hysteresis: GAZE_HYSTERESIS }),
+    );
+    setAttentionSnapshot((previous) =>
+      attentionChanged(previous, snapshot) ? snapshot : previous,
+    );
+  }, []);
+
   // The one write path into the attention field, gated on the A preference: when
-  // attention is off the field is never fed (nor read), so nothing to reset.
+  // attention is off the field is never fed (nor read), so nothing to reset. The
+  // immediate evaluate makes keyboard/click/hover attention land with no latency.
   const feedAttention = useCallback(
     (event: AttentionEvent) => {
       if (attentionPref !== "on") {
@@ -410,8 +428,9 @@ export function CanvasScene({
       }
 
       attentionFieldRef.current.apply(event);
+      evaluateAttention();
     },
-    [attentionPref],
+    [attentionPref, evaluateAttention],
   );
 
   const hoverDeck = useCallback(
@@ -668,7 +687,11 @@ export function CanvasScene({
   );
 
   const setCanvasDeckExpansion = useCallback(
-    (targetDeckId: string, nextExpandedDeckId: string | null) => {
+    (
+      targetDeckId: string,
+      nextExpandedDeckId: string | null,
+      opts?: { preserveScale?: boolean; targetSlideIndex?: number },
+    ) => {
       let nextSlides = slides;
 
       if (expandedDeckId) {
@@ -696,11 +719,18 @@ export function CanvasScene({
       // deck's cards get a one-shot settle animation on both expand and collapse.
       setFocusedDeckId(targetDeckId);
       setSettlingDeckId(targetDeckId);
-      const targetFrontSlide = nextSlides
+      // Post-arrangement x-order (then y) IS the deck's slide index order. With
+      // targetSlideIndex the subject lands on the same-index slide (the vertical
+      // hop's index-preserving landing); otherwise on the front slide.
+      const targetDeckSlides = nextSlides
         .filter((slide) => slide.deckId === targetDeckId)
-        .sort((first, second) => first.x - second.x || first.y - second.y)[0];
-      const targetFrame = targetFrontSlide
-        ? framesBySlideId.get(targetFrontSlide.id)
+        .sort((first, second) => first.x - second.x || first.y - second.y);
+      const targetSubjectSlide =
+        opts?.targetSlideIndex !== undefined && targetDeckSlides.length > 0
+          ? targetDeckSlides[Math.min(opts.targetSlideIndex, targetDeckSlides.length - 1)]
+          : targetDeckSlides[0];
+      const targetFrame = targetSubjectSlide
+        ? framesBySlideId.get(targetSubjectSlide.id)
         : undefined;
       const targetRouteIndex = targetFrame ? routeFrameIds.indexOf(targetFrame.id) : -1;
 
@@ -708,10 +738,34 @@ export function CanvasScene({
         presentedSlideId: null,
         sourceDeckId: targetDeckId,
         hoveredDeckId: null,
-        ...(targetFrontSlide ? { slideId: targetFrontSlide.id, frameId: targetFrame?.id } : {}),
+        ...(targetSubjectSlide ? { slideId: targetSubjectSlide.id, frameId: targetFrame?.id } : {}),
         ...(targetRouteIndex >= 0 ? { routeIndex: targetRouteIndex } : {}),
       });
       const aimSize = canvasViewportSize();
+
+      if (opts?.preserveScale) {
+        // Follow the path, don't reframe: pan the camera to the landed slide
+        // (or the target deck's group centroid when collapsing) at the CURRENT
+        // scale, so blob and camera tween together on their shared clock and the
+        // arrow hop never jars with a zoom-out.
+        const focusSlides =
+          nextExpandedDeckId && targetSubjectSlide
+            ? [targetSubjectSlide]
+            : nextSlides.filter((slide) => slide.deckId === targetDeckId);
+
+        if (focusSlides.length > 0) {
+          const target = viewportTargetForSlides({
+            slides: focusSlides,
+            viewportSize: aimSize,
+            id: nextExpandedDeckId ? `${targetDeckId}-hop` : `${targetDeckId}-collapsed`,
+            padding: 96,
+          });
+
+          actions.focus({ ...target, scale: viewport.scale }, aimSize);
+        }
+        return;
+      }
+
       const aimSlides = nextExpandedDeckId
         ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
         : nextSlides;
@@ -736,6 +790,7 @@ export function CanvasScene({
       routeFrameIds,
       routedSlideIdsByDeck,
       slides,
+      viewport.scale,
     ],
   );
 
@@ -1509,11 +1564,23 @@ export function CanvasScene({
             return;
           }
 
-          // Slide mode: hop to the neighbor deck and expand it in place.
+          // Slide mode: hop to the neighbor deck and expand it in place,
+          // preserving zoom (the camera pans along the path, no reframe) and
+          // landing on the same slide index in the destination.
           const next = neighborDeck(deckCentroids(slides), expandedDeckId, direction);
 
           if (next) {
-            setCanvasDeckExpansion(next, next);
+            const currentDeckSlides = slides
+              .filter((slide) => slide.deckId === expandedDeckId)
+              .sort((first, second) => first.x - second.x || first.y - second.y);
+            const currentIndex = Math.max(
+              0,
+              currentDeckSlides.findIndex((slide) => slide.id === activeSlideId),
+            );
+            const destLength = slides.filter((slide) => slide.deckId === next).length;
+            const targetSlideIndex = Math.min(currentIndex, Math.max(0, destLength - 1));
+
+            setCanvasDeckExpansion(next, next, { preserveScale: true, targetSlideIndex });
             spikeDeck(next);
           }
           return;
@@ -1533,6 +1600,7 @@ export function CanvasScene({
     [
       actions,
       activeDeck,
+      activeSlideId,
       activeSourceDeckId,
       exportAvailable,
       expandedDeckId,
@@ -1588,23 +1656,12 @@ export function CanvasScene({
       return;
     }
 
-    const field = attentionFieldRef.current;
-    const interval = window.setInterval(() => {
-      const now = performance.now();
-      const snapshot = field.evaluate(now);
-
-      setGazeLeaderDeckId((current) =>
-        field.leader(now, { current, hysteresis: GAZE_HYSTERESIS }),
-      );
-      setAttentionSnapshot((previous) =>
-        attentionChanged(previous, snapshot) ? snapshot : previous,
-      );
-    }, ATTENTION_TICK_MS);
+    const interval = window.setInterval(evaluateAttention, ATTENTION_TICK_MS);
 
     return () => {
       window.clearInterval(interval);
     };
-  }, [attentionPref]);
+  }, [attentionPref, evaluateAttention]);
 
   // The blob's target deck. In deck-focus mode it follows the field leader and
   // falls back (leader null ⇒ undefined) to Canvas's own focusedDeckId derivation

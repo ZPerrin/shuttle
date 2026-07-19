@@ -40,3 +40,17 @@ export function setStoredMotion(pref: MotionPreference): void {
 export function motionReduced(): boolean {
   return storedMotion() === "reduced";
 }
+
+/**
+ * The one reduced-motion predicate the canvas honors: the OS media query OR the
+ * settings-drawer preference. Every motion consumer (viewport flights, the gaze
+ * blob, the route graph) reads this so a stored preference is never ignored.
+ */
+export function reducedMotionActive(): boolean {
+  const mediaReduced =
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  return mediaReduced || motionReduced();
+}

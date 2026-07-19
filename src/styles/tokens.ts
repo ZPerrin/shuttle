@@ -43,6 +43,18 @@ type ElevationTokens = {
   floating: string;
 };
 
+// The scene's one motion clock. Durations carry their unit so the flattener
+// emits directly usable CSS vars (`--shuttle-motion-flight-duration: 480ms;`)
+// and the JS side parses the number back out — one source, no drift.
+type MotionTokens = {
+  flightDuration: string;
+  flightEase: string;
+  glideDuration: string;
+  glideEase: string;
+  gazeDuration: string;
+  microDuration: string;
+};
+
 // A structural shape shared by every token set (light, dark, …) so a set can
 // override just the groups that differ — e.g. darkTokens spreads tokens and
 // swaps in color/elevation — without literal-type inference fighting the spread.
@@ -52,6 +64,7 @@ export type ShuttleTokens = {
   space: SpaceTokens;
   radius: RadiusTokens;
   elevation: ElevationTokens;
+  motion: MotionTokens;
 };
 
 export const tokens: ShuttleTokens = {
@@ -89,6 +102,14 @@ export const tokens: ShuttleTokens = {
   elevation: {
     panel: "0 20px 60px rgba(21, 23, 31, 0.12)",
     floating: "0 24px 80px rgba(21, 23, 31, 0.18)",
+  },
+  motion: {
+    flightDuration: "480ms", // camera flights, attention var tween
+    flightEase: "cubic-bezier(0.65, 0, 0.35, 1)",
+    glideDuration: "680ms", // card layout moves, route edges
+    glideEase: "cubic-bezier(0.2, 0, 0, 1)",
+    gazeDuration: "600ms", // the blob's glide — flight × 1.25, room to breathe
+    microDuration: "240ms", // settles, shelf rise
   },
 };
 

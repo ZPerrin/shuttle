@@ -4,6 +4,8 @@ import {
   graphBounds,
   type ChainNode,
 } from "./chainGeometry";
+import { reducedMotionActive } from "./motion";
+import { tokens } from "../styles/tokens";
 
 type GhostSlot = {
   x: number;
@@ -27,8 +29,9 @@ type RouteGraphProps = {
 const STROKE_SCREEN_PX = 2.5;
 const STROKE_MAX_CANVAS_PX = 12;
 const GRAPH_MARGIN = 160;
-// Matches the slide cards' --shuttle-motion-smooth glide.
-const TWEEN_MS = 680;
+// The card layout glide — parsed from the motion token that also drives the
+// slide cards' --shuttle-motion-glide-duration, so the two cannot drift apart.
+const TWEEN_MS = parseFloat(tokens.motion.glideDuration);
 const BURST_MS = 350;
 const BURST_DOTS = 8;
 const BURST_RADIUS_SCREEN_PX = 90;
@@ -36,12 +39,6 @@ const BURST_DOT_SCREEN_PX = 5;
 
 function easeSmooth(t: number): number {
   return 1 - (1 - t) ** 3;
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window.matchMedia === "function"
-    ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    : false;
 }
 
 function sameSlideIds(first: ChainNode[], second: ChainNode[]): boolean {
@@ -96,7 +93,7 @@ export function RouteGraph({
 
     const previous = displayRef.current;
     const from = new Map(previous.map((node) => [node.slideId, node]));
-    const reduced = prefersReducedMotion();
+    const reduced = reducedMotionActive();
 
     if (!sameSlideIds(previous, nodes)) {
       // A cut or a join: links change instantly, marked by a burst at the

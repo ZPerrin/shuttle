@@ -11,7 +11,7 @@ import {
   FLIGHT_EASING_CSS,
   type ViewportActions,
 } from "./useViewportController";
-import { motionReduced } from "./motion";
+import { reducedMotionActive } from "./motion";
 import type { DeckLayoutMode } from "./deckLayout";
 import type { AttentionSnapshot } from "./attentionField";
 import type { ViewportFrame } from "./frames";
@@ -75,15 +75,12 @@ const INTERACTIVE_SLIDE_TARGET =
 const GAZE_STRETCH_CAP = 0.22;
 /** World-space center travel below which the stretch does not fire (noise). */
 const GAZE_STRETCH_THRESHOLD = 6;
-
-function prefersReducedMotion(): boolean {
-  return (
-    (typeof window !== "undefined" &&
-      typeof window.matchMedia === "function" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches) ||
-    motionReduced()
-  );
-}
+/**
+ * The blob's fixed intrinsic box. Its world footprint comes entirely from a
+ * center-based `scale` on the transform (target size / this), so the element
+ * never relayouts — position, size, and goop all ride one compositor transform.
+ */
+const GAZE_BLOB_SIZE = 100;
 
 export function Canvas({
   slides,
@@ -405,10 +402,11 @@ export function Canvas({
       return null;
     }
 
-    // Inflate per axis, then clamp to a minimum SCREEN footprint and a
-    // roughly constant screen-space blur — the blob lives in world coordinates,
-    // so without the clamp it (and its blur) shrink into invisibility at
-    // overview zoom, exactly where a distance cue matters most.
+    // Inflate per axis, then clamp to a minimum SCREEN footprint — the blob
+    // lives in world coordinates, so without the clamp it shrinks into
+    // invisibility at overview zoom, exactly where a distance cue matters most.
+    // The center is the rect's exact center, invariant under the clamp, so only
+    // a real focus change (not a zoom) ever moves it.
     let width = rect.width * 2.1;
     let height = rect.height * 2.1;
     const minWidth = 320 / viewport.scale;
@@ -422,11 +420,10 @@ export function Canvas({
     }
 
     return {
-      left: rect.x + rect.width / 2 - width / 2,
-      top: rect.y + rect.height / 2 - height / 2,
+      cx: rect.x + rect.width / 2,
+      cy: rect.y + rect.height / 2,
       width,
       height,
-      blur: 20 / viewport.scale,
     };
   }, [activeSlideId, expandedDeckId, focusedDeckId, gazeDeckId, slides, viewport.scale]);
 
@@ -448,15 +445,12 @@ export function Canvas({
       return;
     }
 
-    const center = {
-      x: gazeBlob.left + gazeBlob.width / 2,
-      y: gazeBlob.top + gazeBlob.height / 2,
-    };
+    const center = { x: gazeBlob.cx, y: gazeBlob.cy };
     const prev = prevGazeCenterRef.current;
 
     prevGazeCenterRef.current = center;
 
-    if (!prev || prefersReducedMotion()) {
+    if (!prev || reducedMotionActive()) {
       return;
     }
 
@@ -611,32 +605,30 @@ export function Canvas({
           transform: `translate3d(${viewport.x}px, ${viewport.y}px, 0) scale(${viewport.scale})`,
         } as CSSProperties}
       >
-        {/* The distance layer: a soft attention blob behind every card. The
-            outer div carries position + the goopy stretch and glides on the
-            camera's own flight clock; the inner div holds the gradient, blur,
-            and breathe so the stretch composes with (rather than replaces) the
-            breathing pulse. */}
+        {/* The distance layer: a soft attention blob behind every card.
+            Compositor-only — a fixed 100px box whose world footprint is a
+            center-based translate+scale on ONE transform (position, size, and
+            the goopy stretch all compose here); no layout props, no blur. The
+            inner div holds the gradient + breathe so the stretch composes with
+            (rather than replaces) the breathing pulse. */}
         {attentionEnabled && gazeBlob ? (
           <div
             className="gaze-blob"
             aria-hidden="true"
             style={{
-              left: gazeBlob.left,
-              top: gazeBlob.top,
-              width: gazeBlob.width,
-              height: gazeBlob.height,
-              transform: `scaleX(${gazeStretch.sx}) scaleY(${gazeStretch.sy})`,
-              // One motion clock: the glide matches the viewport flight's exact
-              // duration + easing; the stretch relaxes over its first half.
-              transition:
-                `left ${FLIGHT_DURATION_MS}ms ${FLIGHT_EASING_CSS}, ` +
-                `top ${FLIGHT_DURATION_MS}ms ${FLIGHT_EASING_CSS}, ` +
-                `width ${FLIGHT_DURATION_MS}ms ${FLIGHT_EASING_CSS}, ` +
-                `height ${FLIGHT_DURATION_MS}ms ${FLIGHT_EASING_CSS}, ` +
-                `transform ${FLIGHT_DURATION_MS / 2}ms ease-out`,
+              // Center the 100px box on the world focus point, then scale it to
+              // the target footprint × the goopy stretch — all on one transform.
+              transform:
+                `translate3d(${gazeBlob.cx - GAZE_BLOB_SIZE / 2}px, ` +
+                `${gazeBlob.cy - GAZE_BLOB_SIZE / 2}px, 0) ` +
+                `scale(${(gazeBlob.width / GAZE_BLOB_SIZE) * gazeStretch.sx}, ` +
+                `${(gazeBlob.height / GAZE_BLOB_SIZE) * gazeStretch.sy})`,
+              // One motion clock: the blob glides on the gaze duration (flight ×
+              // 1.25) with the flight easing — compositor-only, no repaint.
+              transition: `transform var(--shuttle-motion-gaze-duration) ${FLIGHT_EASING_CSS}`,
             }}
           >
-            <div className="gaze-blob-fill" style={{ filter: `blur(${gazeBlob.blur}px)` }} />
+            <div className="gaze-blob-fill" />
           </div>
         ) : null}
         {/* Under the expanded deck; collapsed neighboring decks stay isolated. */}
