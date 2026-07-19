@@ -28,7 +28,6 @@
   --shuttle-motion-flight-ease: cubic-bezier(0.65, 0, 0.35, 1);
   --shuttle-motion-glide-duration: 680ms;
   --shuttle-motion-glide-ease: cubic-bezier(0.2, 0, 0, 1);
-  --shuttle-motion-gaze-duration: 680ms;
   --shuttle-motion-micro-duration: 240ms;
   /* Legacy composite alias for the card glide, now built from the tokens above
      so its use sites (transform/width/height/opacity transitions) stay terse. */
@@ -124,31 +123,8 @@ select {
   transition:
     transform var(--shuttle-motion-smooth),
     width var(--shuttle-motion-smooth),
-    height var(--shuttle-motion-smooth),
-    /* Attention heatmap cool-down on the viewport-flight curve, read from the
-       shared motion tokens (same duration + easing the camera flight uses).
-       Kept under reduced motion: it is an opacity-only fade, calm not kinetic. */
-    --attention var(--shuttle-motion-flight-duration) var(--shuttle-motion-flight-ease);
+    height var(--shuttle-motion-smooth);
   will-change: transform, width, height;
-}
-
-/* Attention heatmap — a soft accent glow behind each card whose deck holds
-   attention. `--attention` (0..1) is written inline per `.slide-node` from the
-   decaying field and transitions on the node (above), so a warm deck visibly
-   cools as attention leaves it. Sits behind the card (z-index: -1 inside the
-   node's transform-induced stacking context) and is inert to the pointer.
-   Buried stacked nodes are `visibility: hidden`, which hides this pseudo too —
-   the glow only reads on visible lead / unstacked cards, as intended. */
-.slide-node::before {
-  content: "";
-  position: absolute;
-  inset: -10px;
-  border-radius: calc(var(--shuttle-radius-slide) + 10px);
-  box-shadow: 0 0 32px 6px
-    color-mix(in srgb, var(--shuttle-color-accent) 38%, transparent);
-  opacity: var(--attention, 0);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .slide-node-dragging {
@@ -174,18 +150,6 @@ select {
   syntax: "<length>";
   inherits: true;
   initial-value: 0px;
-}
-
-/* The attention heatmap value (0..1), written inline per `.slide-node` from the
-   decaying attention field. Registered so it can TRANSITION (a plain custom
-   property can't animate). Inherits — like --route-flow-offset above — so the
-   value on `.slide-node` reaches its `::before` glow layer; a non-inheriting
-   registration would leave the pseudo pinned to the initial 0. No `.slide-node`
-   ever nests inside another, so inheritance cannot bleed between decks. */
-@property --attention {
-  syntax: "<number>";
-  inherits: true;
-  initial-value: 0;
 }
 
 ::highlight(shuttle-search-match) {
@@ -1460,103 +1424,3 @@ select {
   pointer-events: none;
 }
 
-/*
- * Attention layer — the transparent WebGL metaball field, painted UNDER the
- * cards (a sibling before `.canvas-plane` inside `.canvas-shell`). The host is a
- * full-bleed, pointer-inert box; the minted canvas fills it. Everything except
- * the computed blob composites fully transparent over the page.
- */
-.attention-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.attention-layer-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-/* One field, one visual layer: when the GL metaball layer is active it replaces
-   the per-node heatmap glow (the field is drawn once, in the shader). */
-.canvas-shell[data-attention-layer="gl"] .slide-node::before {
-  display: none;
-}
-
-/*
- * Gaze blob — the distance layer of focus. A soft, accent-tinted ellipse
- * painted on the canvas plane behind the cards (first child of `.canvas-plane`,
- * so the cards stack above it). Where the close-range halo and beacon vanish
- * when zoomed way out, this reads as a living pool of attention.
- *
- * Compositor-only: a fixed 100px intrinsic box positioned AND sized purely by
- * `transform: translate3d(...) scale(...)` (center-based) from inline styles,
- * so a focus hop glides with no layout and no paint. The goop composes as an
- * extra scale on the same transform; softness is the gradient's own falloff —
- * no blur filter.
- */
-.gaze-blob {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100px;
-  height: 100px;
-  pointer-events: none;
-  transform-origin: center;
-  will-change: transform;
-  /* The real transition is set inline from the gaze duration + flight easing
-     tokens so the blob rides one motion clock; this rule is the no-JS fallback. */
-  transition: transform var(--shuttle-motion-gaze-duration) var(--shuttle-motion-glide-ease);
-}
-
-/*
- * Inner fill — gradient and the breathing pulse. Kept on a nested div so the
- * outer div's goopy stretch composes with the breathe scale (also transform,
- * compositor-only) instead of overwriting it. A soft blob, never a disc with a
- * hard rim: the falloff itself is the softness — bright core, then a long fade
- * to transparent well inside the box, so the edge is already cloud-soft.
- */
-.gaze-blob-fill {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--shuttle-color-accent) 52%, transparent),
-    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 40%,
-    transparent 68%
-  );
-  transform-origin: center;
-  will-change: transform;
-  animation: gaze-breathe 4.5s ease-in-out infinite;
-}
-
-@keyframes gaze-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.045);
-  }
-}
-
-/* Hold the tint against the dark surface so the pool stays legible. */
-:root[data-theme="dark"] .gaze-blob-fill {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in srgb, var(--shuttle-color-accent) 48%, transparent),
-    color-mix(in srgb, var(--shuttle-color-accent) 30%, transparent) 40%,
-    transparent 68%
-  );
-}
-
-/* The glide is fine reduced; only the breathing pulse is suppressed. */
-@media (prefers-reduced-motion: reduce) {
-  .gaze-blob-fill {
-    animation: none;
-  }
-}

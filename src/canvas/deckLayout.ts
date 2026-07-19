@@ -7,7 +7,8 @@ export type DeckLayoutMode = "free" | "stack" | "unstacked";
 
 type CreateSlideOptions = {
   viewport: ViewportState;
-  attentionPoint: Point;
+  /** Cursor position (screen px) the new slide is centered on. */
+  point: Point;
 };
 
 type ArrangeSlidesAsDeckStackOptions = {
@@ -55,11 +56,11 @@ const DECK_STACK_OFFSET = {
   y: 22,
 } as const;
 
-export function createSlideAtAttention({
+export function createSlideAtPoint({
   viewport,
-  attentionPoint,
+  point,
 }: CreateSlideOptions): { slide: SlideDefinition; viewportTarget: ViewportTarget } {
-  const center = screenPointToCanvasPoint({ viewport, point: attentionPoint });
+  const center = screenPointToCanvasPoint({ viewport, point });
   // Slides carry no human-facing name: the id only needs to be unique, and
   // the content is authored later (usually by an agent) directly in code.
   const id = `slide-${crypto.randomUUID()}`;

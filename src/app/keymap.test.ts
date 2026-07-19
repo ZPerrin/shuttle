@@ -56,11 +56,6 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Enter" }))).toBe("deck.expand.toggle");
   });
 
-  it("maps the attention glow toggle key in either case", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "a" }))).toBe("chrome.attention.toggle");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "A" }))).toBe("chrome.attention.toggle");
-  });
-
   it("returns null for the retired route keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBeNull();
