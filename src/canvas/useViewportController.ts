@@ -11,6 +11,7 @@ import {
   type ViewportState,
 } from "./viewport";
 import { reducedMotionActive } from "./motion";
+import { easeFromCss } from "./motionCurves";
 import { tokens } from "../styles/tokens";
 
 const ZOOM_FACTOR = 1.15;
@@ -42,9 +43,33 @@ function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
+/** A named duration+curve pair a flight can run on. */
+export type FlightTempo = {
+  durationMs: number;
+  ease: (t: number) => number;
+};
+
+export const FLIGHT_TEMPO: FlightTempo = {
+  durationMs: FLIGHT_DURATION_MS,
+  ease: easeInOutCubic,
+};
+
+/**
+ * The card-layout tempo, for flights coupled to a layout transition (deck
+ * hops): camera and CSS card glide must run the SAME duration and curve, or
+ * the tracked slide's on-screen path is the sum of two mismatched easings and
+ * reads as jitter.
+ */
+export const GLIDE_TEMPO: FlightTempo = {
+  durationMs: parseFloat(tokens.motion.glideDuration),
+  ease: easeFromCss(tokens.motion.glideEase),
+};
+
 export type FocusOptions = {
   /** Land in one step, skipping the viewport flight (used for address restores). */
   immediate?: boolean;
+  /** Run the flight on a different tempo (default: FLIGHT_TEMPO). */
+  tempo?: FlightTempo;
 };
 
 export type ViewportActions = {
@@ -81,7 +106,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
    * progress t in [0, 1]. Gestures and immediate sets cancel the flight.
    */
   const startFlight = useCallback(
-    (viewportAt: (t: number) => ViewportState) => {
+    (viewportAt: (t: number) => ViewportState, tempo: FlightTempo = FLIGHT_TEMPO) => {
       cancelFlight();
 
       if (reducedMotionActive() || typeof requestAnimationFrame !== "function") {
@@ -92,9 +117,9 @@ export function useViewportController(initialViewport: ViewportState = resetView
       let startTime: number | null = null;
       const step = (now: number) => {
         startTime ??= now;
-        const progress = Math.min(1, (now - startTime) / FLIGHT_DURATION_MS);
+        const progress = Math.min(1, (now - startTime) / tempo.durationMs);
 
-        applyViewport(viewportAt(easeInOutCubic(progress)));
+        applyViewport(viewportAt(tempo.ease(progress)));
         flightFrameRef.current = progress < 1 ? requestAnimationFrame(step) : null;
       };
 
@@ -161,18 +186,20 @@ export function useViewportController(initialViewport: ViewportState = resetView
         };
         const targetScale = clampScale(target.scale);
 
-        startFlight((t) =>
-          t >= 1
-            ? destination
-            : focusViewportTarget(
-                {
-                  id: target.id,
-                  x: startCenter.x + (target.x - startCenter.x) * t,
-                  y: startCenter.y + (target.y - startCenter.y) * t,
-                  scale: start.scale * Math.pow(targetScale / start.scale, t),
-                },
-                size,
-              ),
+        startFlight(
+          (t) =>
+            t >= 1
+              ? destination
+              : focusViewportTarget(
+                  {
+                    id: target.id,
+                    x: startCenter.x + (target.x - startCenter.x) * t,
+                    y: startCenter.y + (target.y - startCenter.y) * t,
+                    scale: start.scale * Math.pow(targetScale / start.scale, t),
+                  },
+                  size,
+                ),
+          options?.tempo,
         );
       },
     }),

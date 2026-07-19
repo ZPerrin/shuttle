@@ -45,6 +45,7 @@ import { gridForViewport } from "../canvas/grid";
 import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
 import {
   computeZoomScale,
+  GLIDE_TEMPO,
   useViewportController,
   type FocusOptions,
 } from "../canvas/useViewportController";
@@ -761,7 +762,9 @@ export function CanvasScene({
             padding: 96,
           });
 
-          actions.focus({ ...target, scale: viewport.scale }, aimSize);
+          // Coupled transition: the camera pan must run the card glide's exact
+          // tempo, or the tracked slide's screen path sums two easings → jitter.
+          actions.focus({ ...target, scale: viewport.scale }, aimSize, { tempo: GLIDE_TEMPO });
         }
         return;
       }

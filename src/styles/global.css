@@ -28,7 +28,7 @@
   --shuttle-motion-flight-ease: cubic-bezier(0.65, 0, 0.35, 1);
   --shuttle-motion-glide-duration: 680ms;
   --shuttle-motion-glide-ease: cubic-bezier(0.2, 0, 0, 1);
-  --shuttle-motion-gaze-duration: 600ms;
+  --shuttle-motion-gaze-duration: 680ms;
   --shuttle-motion-micro-duration: 240ms;
   /* Legacy composite alias for the card glide, now built from the tokens above
      so its use sites (transform/width/height/opacity transitions) stay terse. */
@@ -1483,7 +1483,7 @@ select {
   will-change: transform;
   /* The real transition is set inline from the gaze duration + flight easing
      tokens so the blob rides one motion clock; this rule is the no-JS fallback. */
-  transition: transform var(--shuttle-motion-gaze-duration) var(--shuttle-motion-flight-ease);
+  transition: transform var(--shuttle-motion-gaze-duration) var(--shuttle-motion-glide-ease);
 }
 
 /*

@@ -108,7 +108,7 @@ export const tokens: ShuttleTokens = {
     flightEase: "cubic-bezier(0.65, 0, 0.35, 1)",
     glideDuration: "680ms", // card layout moves, route edges
     glideEase: "cubic-bezier(0.2, 0, 0, 1)",
-    gazeDuration: "600ms", // the blob's glide — flight × 1.25, room to breathe
+    gazeDuration: "680ms", // the blob's glide — equals glide, so blob, cards, and hop camera move as one
     microDuration: "240ms", // settles, shelf rise
   },
 };

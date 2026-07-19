@@ -14,7 +14,7 @@ describe("tokens", () => {
     expect(tokens.elevation.floating).toContain("rgba");
     expect(tokens.motion.flightDuration).toBe("480ms");
     expect(tokens.motion.glideDuration).toBe("680ms");
-    expect(tokens.motion.gazeDuration).toBe("600ms");
+    expect(tokens.motion.gazeDuration).toBe("680ms");
     expect(tokens.motion.microDuration).toBe("240ms");
   });
 
@@ -26,7 +26,7 @@ describe("tokens", () => {
     expect(css).toContain("--shuttle-elevation-floating:");
     expect(css).toContain("--shuttle-motion-flight-duration: 480ms;");
     expect(css).toContain("--shuttle-motion-flight-ease:");
-    expect(css).toContain("--shuttle-motion-gaze-duration: 600ms;");
+    expect(css).toContain("--shuttle-motion-gaze-duration: 680ms;");
   });
 
   it("exports the core dark visual token groups", () => {

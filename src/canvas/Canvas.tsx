@@ -6,11 +6,8 @@ import type {
 } from "react";
 import type { Point, ViewportState } from "./viewport";
 import type { SlideDefinition } from "../slides/types";
-import {
-  FLIGHT_DURATION_MS,
-  FLIGHT_EASING_CSS,
-  type ViewportActions,
-} from "./useViewportController";
+import { type ViewportActions } from "./useViewportController";
+import { tokens } from "../styles/tokens";
 import { reducedMotionActive } from "./motion";
 import type { DeckLayoutMode } from "./deckLayout";
 import type { AttentionSnapshot } from "./attentionField";
@@ -70,6 +67,9 @@ type DragClassification =
 
 const INTERACTIVE_SLIDE_TARGET =
   'a, button, input, select, textarea, label, [contenteditable="true"], [role="button"], [role="link"], [role="slider"]';
+
+/** The blob's glide duration, off the same motion token its CSS transition uses. */
+const GAZE_DURATION_MS = parseFloat(tokens.motion.gazeDuration);
 
 /** Peak elongation of the goopy stretch, as a fraction of the blob's axis. */
 const GAZE_STRETCH_CAP = 0.22;
@@ -483,7 +483,7 @@ export function Canvas({
     relaxTimerRef.current = window.setTimeout(() => {
       setGazeStretch({ sx: 1, sy: 1 });
       relaxTimerRef.current = null;
-    }, FLIGHT_DURATION_MS / 2);
+    }, GAZE_DURATION_MS / 2);
   }, [gazeBlob]);
 
   useEffect(
@@ -625,7 +625,7 @@ export function Canvas({
                 `${(gazeBlob.height / GAZE_BLOB_SIZE) * gazeStretch.sy})`,
               // One motion clock: the blob glides on the gaze duration (flight ×
               // 1.25) with the flight easing — compositor-only, no repaint.
-              transition: `transform var(--shuttle-motion-gaze-duration) ${FLIGHT_EASING_CSS}`,
+              transition: "transform var(--shuttle-motion-gaze-duration) var(--shuttle-motion-glide-ease)",
             }}
           >
             <div className="gaze-blob-fill" />
