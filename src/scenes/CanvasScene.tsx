@@ -25,6 +25,7 @@ import { commandCatalog, type CommandId } from "../app/commands";
 import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
 import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
+import { setStoredAttention, storedAttention, type AttentionPreference } from "../canvas/attention";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
@@ -195,6 +196,7 @@ export function CanvasScene({
       return next;
     });
   }, []);
+  const [attentionPref, setAttentionPref] = useState<AttentionPreference>(storedAttention);
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const isSearchOpen = surfaces.active === "search";
@@ -1432,6 +1434,13 @@ export function CanvasScene({
         case "chrome.theme.toggle":
           setTheme(toggleTheme());
           return;
+        case "chrome.attention.toggle":
+          setAttentionPref((current) => {
+            const next: AttentionPreference = current === "on" ? "off" : "on";
+            setStoredAttention(next);
+            return next;
+          });
+          return;
       }
     },
     [
@@ -1646,6 +1655,7 @@ export function CanvasScene({
         onDeckActivate={activateDeck}
         onSlideClick={presentSlideFromCanvas}
         onAttentionPointChange={setAttentionPoint}
+        attentionEnabled={attentionPref === "on"}
         frames={frames}
         routeFrameIds={routeFrameIds}
         onDeckReorder={applyDeckOrder}
@@ -1668,6 +1678,7 @@ export function CanvasScene({
               <SettingsDrawer
                 theme={theme}
                 motion={motionPref}
+                attention={attentionPref}
                 onCommand={dispatchCommand}
                 onToggleMotion={toggleMotionPref}
               />

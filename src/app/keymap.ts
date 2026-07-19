@@ -66,6 +66,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "E":
     case "Enter":
       return "deck.expand.toggle";
+    case "a":
+    case "A":
+      return "chrome.attention.toggle";
     case "ArrowRight":
       return "nav.right";
     case "ArrowLeft":

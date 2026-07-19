@@ -47,6 +47,7 @@ type CanvasProps = {
   onDeckHover?: (deckId: string | null) => void;
   onDeckActivate?: (deckId: string) => void;
   onAttentionPointChange?: (point: { x: number; y: number }) => void;
+  attentionEnabled?: boolean;
   frames?: ViewportFrame[];
   routeFrameIds?: string[];
   onDeckReorder?: (orderedSlideIds: string[]) => void;
@@ -94,6 +95,7 @@ export function Canvas({
   onDeckHover,
   onDeckActivate,
   onAttentionPointChange,
+  attentionEnabled = true,
   frames = [],
   routeFrameIds = [],
   onDeckReorder,
@@ -588,7 +590,7 @@ export function Canvas({
             camera's own flight clock; the inner div holds the gradient, blur,
             and breathe so the stretch composes with (rather than replaces) the
             breathing pulse. */}
-        {gazeBlob ? (
+        {attentionEnabled && gazeBlob ? (
           <div
             className="gaze-blob"
             aria-hidden="true"
