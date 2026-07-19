@@ -40,7 +40,7 @@ function exportDeck(deck) {
   return result.status ?? 1;
 }
 
-const decks = shouldExportAll ? knownDecks() : [requestedDeck ?? "deep-time"];
+const decks = shouldExportAll ? knownDecks() : [requestedDeck ?? "clockwork"];
 
 for (const deck of decks) {
   const status = exportDeck(deck);

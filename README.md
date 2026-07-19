@@ -41,6 +41,17 @@ npm run export -- <deck-id>   # writes dist/decks/<deck-id>/, runnable on any st
 npm run export:all            # writes one artifact per shipped deck
 ```
 
+Decks with binary cargo transcode it at export (WebP / AAC / H.264), so those builds need `ffmpeg` (audio + video) and `cwebp` (images) on your PATH. Decks without a `deck.export.json` sidecar skip this and export with no tools.
+
+```bash
+# macOS
+brew install ffmpeg webp
+
+# Windows — ffmpeg via winget; cwebp ships in Google's libwebp (no winget pkg),
+# so download libwebp, unzip, and add its bin\ to PATH
+winget install Gyan.FFmpeg
+```
+
 ---
 
 This project's docs and agent workflow are managed with [loom](https://github.com/ZPerrin/loom).

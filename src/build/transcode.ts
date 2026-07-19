@@ -149,7 +149,10 @@ export async function ensurePacked(
     // Write to a private temp path, then atomically rename into the shared cache
     // slot: two cold-cache runs never tear each other's file, and a lost race
     // just means the winner's identical bytes are already in place.
-    const tmpPath = `${packedPath}.tmp-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    // Keep the packed extension on the temp file: ffmpeg picks its output muxer
+    // from the extension, so a bare ".tmp-…" suffix leaves it unable to choose one.
+    const ext = path.extname(packedPath);
+    const tmpPath = `${packedPath.slice(0, packedPath.length - ext.length)}.tmp-${process.pid}-${Math.random().toString(36).slice(2)}${ext}`;
     const command = transcodeCommand(fileName, settings, masterPath, tmpPath);
     if (!command) {
       return { packedPath: masterPath, packedFileName: fileName, masterBytes: master.length, packedBytes: master.length };
