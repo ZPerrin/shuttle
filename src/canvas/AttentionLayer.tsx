@@ -22,8 +22,6 @@ const LOW_POWER_MS = 300;
 /** A well below this strength is treated as inactive for the sleep gate. */
 const ACTIVE = 0.02;
 
-const DEFAULT_ACCENT: [number, number, number] = [0.16, 0.38, 1.0];
-
 const VERTEX_SRC = `
 attribute vec2 a_pos;
 void main() {
@@ -33,21 +31,30 @@ void main() {
 
 // The metaball field: each well contributes an inverse-square lobe normalized by
 // its radius (so a well's footprint scales with its deck), summed to a scalar f.
-// Color rides the theme accent toward a hotter core with a faint cosine shimmer;
-// alpha is a soft cloud that is fully transparent away from the blob and never
-// opaque. Output is premultiplied for a transparent canvas composite.
+// Color is Spectra 04's exact cosine palette (same constants, same 0.32 field
+// scale, same slow drift and 0.9 gamma) so the blob and the plasma slide are
+// the same material. As a well decays, a radial interference ripple rings
+// outward — silent on a fresh spike, loudest through the cooling band. Alpha is
+// a soft cloud, fully transparent away from the blob and never opaque; output
+// is premultiplied for a transparent canvas composite.
 const FRAGMENT_SRC = `
 precision highp float;
 uniform vec2 u_res;
 uniform float u_time;
 uniform int u_count;
 uniform vec4 u_wells[8]; // x, y (GL px, y-up), radius, strength
-uniform vec3 u_accent;
 uniform float u_dark;
+
+vec3 pal(float t) {
+  return clamp(
+    vec3(0.5) + vec3(0.5) * cos(6.28318 * (vec3(1.0) * t + vec3(0.0, 0.25, 0.6))),
+    0.0, 1.0);
+}
 
 void main() {
   vec2 p = gl_FragCoord.xy;
   float m = 0.0;
+  float ripple = 0.0;
   for (int i = 0; i < 8; i++) {
     if (i >= u_count) break;
     vec4 w = u_wells[i];
@@ -59,19 +66,28 @@ void main() {
     ) * 2.5;
     vec2 d = p - (w.xy + wob);
     float r = w.z;
-    m += w.w * (r * r) / (dot(d, d) + r * r * 0.08);
+    float d2 = dot(d, d);
+    m += w.w * (r * r) / (d2 + r * r * 0.08);
+    // Cooling ripple: gated OFF at spike/sustain strength, ON as the well
+    // decays through the middle band, fading out with the last of the charge.
+    // A gaussian envelope keeps the rings inside the well's own footprint.
+    float cool = (1.0 - smoothstep(0.5, 0.75, w.w)) * smoothstep(0.03, 0.15, w.w);
+    ripple += cool * sin(sqrt(d2) / r * 9.0 - u_time * 2.6 + fi)
+      * exp(-d2 / (r * r * 2.5));
   }
-  float f = m;
+  float f = m + ripple * 0.45;
   // Transparent away from the blob; soft edge; a second term keeps density
-  // CLIMBING toward the core so the ball reads filled, never a donut.
-  float alpha = (smoothstep(0.35, 1.0, f) * 0.45 + smoothstep(1.0, 2.4, f) * 0.3)
-    * mix(1.0, 1.25, u_dark);
-  // Core color diverges by theme: denser/deeper accent on paper (a white-hot
-  // core vanishes into a light background), bloom toward white on night.
-  vec3 accentHot = mix(u_accent * 0.72, mix(u_accent, vec3(1.0), 0.45), u_dark);
-  vec3 col = mix(u_accent, accentHot, smoothstep(0.8, 2.0, f));
-  // Faint Spectra iridescence at low amplitude.
-  col += 0.06 * cos(6.28318 * (f * 0.35 + u_time * 0.03) + vec3(0.0, 0.9, 1.8));
+  // CLIMBING toward the core so the ball reads filled, never a donut. Light
+  // backgrounds wash color, so paper gets a touch more alpha to hold the
+  // palette's saturation; the ripple term rides f, so rings band both the
+  // color and the edge.
+  float alpha = (smoothstep(0.35, 1.0, f) * 0.55 + smoothstep(1.0, 2.4, f) * 0.35)
+    * mix(1.25, 1.0, u_dark);
+  // 0.2 lands a full-strength core at ~2.5 palette cycles — the same traversal
+  // Spectra 04's ball cores make — so a fresh spike is a 2–3 ring bullseye and
+  // a dying ember sits inside the palette's first band.
+  vec3 col = pal(f * 0.2 + u_time * 0.02);
+  col = pow(col, vec3(0.9));
   gl_FragColor = vec4(col * alpha, alpha);
 }
 `;
@@ -109,23 +125,6 @@ function compileProgram(gl: WebGLRenderingContext): WebGLProgram | null {
   return program;
 }
 
-/** Read a `#rgb` / `#rrggbb` accent to linear-ish 0..1 RGB; falls back on a bad value. */
-function parseAccent(raw: string): [number, number, number] {
-  const hex = raw.trim().replace("#", "");
-  const full =
-    hex.length === 3
-      ? hex
-          .split("")
-          .map((c) => c + c)
-          .join("")
-      : hex;
-  const value = Number.parseInt(full, 16);
-  if (full.length !== 6 || Number.isNaN(value)) {
-    return DEFAULT_ACCENT;
-  }
-  return [((value >> 16) & 0xff) / 255, ((value >> 8) & 0xff) / 255, (value & 0xff) / 255];
-}
-
 /**
  * The attention layer — a transparent WebGL metaball field painted UNDER the
  * cards (a sibling before `.canvas-plane` inside `.canvas-shell`). It reads the
@@ -149,7 +148,6 @@ export function AttentionLayer({ sampleWells, theme, enabled, onUnavailable }: A
   // Live prop mirrors so the GL effect can stay mount-once: viewport ticks and
   // theme flips update these refs (and wake the loop) without rebuilding context.
   const sampleWellsRef = useRef(sampleWells);
-  const accentRef = useRef<[number, number, number]>(DEFAULT_ACCENT);
   const darkRef = useRef(0);
   const enabledRef = useRef(enabled);
   const onUnavailableRef = useRef(onUnavailable);
@@ -203,7 +201,6 @@ export function AttentionLayer({ sampleWells, theme, enabled, onUnavailable }: A
     const uTime = gl.getUniformLocation(program, "u_time");
     const uCount = gl.getUniformLocation(program, "u_count");
     const uWells = gl.getUniformLocation(program, "u_wells");
-    const uAccent = gl.getUniformLocation(program, "u_accent");
     const uDark = gl.getUniformLocation(program, "u_dark");
 
     // Reused every frame — no per-frame allocation in the hot loop.
@@ -239,7 +236,6 @@ export function AttentionLayer({ sampleWells, theme, enabled, onUnavailable }: A
       gl.uniform1f(uTime, seconds);
       gl.uniform1i(uCount, count);
       gl.uniform4fv(uWells, wellData);
-      gl.uniform3fv(uAccent, accentRef.current);
       gl.uniform1f(uDark, darkRef.current);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -338,14 +334,8 @@ export function AttentionLayer({ sampleWells, theme, enabled, onUnavailable }: A
     wakeRef.current();
   }, [sampleWells]);
 
-  // Re-read the accent from computed style and the dark flag on a theme flip.
+  // The palette is self-lit — a theme flip only retunes the alpha compensation.
   useEffect(() => {
-    const host = hostRef.current;
-    if (host) {
-      accentRef.current = parseAccent(
-        getComputedStyle(host).getPropertyValue("--shuttle-color-accent"),
-      );
-    }
     darkRef.current = theme === "dark" ? 1 : 0;
     wakeRef.current();
   }, [theme]);
