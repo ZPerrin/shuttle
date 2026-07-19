@@ -1,9 +1,7 @@
 import type { ViewportState } from "../canvas/viewport";
 import type { DeckLayoutMode } from "../canvas/deckLayout";
-import { Drawer } from "./Shelf";
 
 type ReadoutDrawerProps = {
-  isOpen: boolean;
   presentationId: string;
   activeDeckId?: string;
   activeDeckTitle?: string;
@@ -23,9 +21,8 @@ function roundScale(scale: number): number {
   return Math.round(scale * 100) / 100;
 }
 
-/** The right-edge drawer carrying the canvas readout as a thin vertical column. */
+/** The right-edge readout body: the canvas readout as a thin vertical column. */
 export function ReadoutDrawer({
-  isOpen,
   presentationId,
   activeDeckId,
   activeDeckTitle,
@@ -43,8 +40,7 @@ export function ReadoutDrawer({
   const routeLabel = routeTotal > 0 ? `${routeIndex + 1}/${routeTotal}` : "0/0";
 
   return (
-    <Drawer id="readout-drawer" edge="right" isOpen={isOpen} label="Canvas readout">
-      <div className="readout-drawer-body" data-testid="canvas-state-readout">
+    <div className="readout-drawer-body" data-testid="canvas-state-readout">
         <div className="app-chip">
           <span className="app-chip-label">Presentation</span>
           <strong>{presentationId}</strong>
@@ -102,7 +98,6 @@ export function ReadoutDrawer({
             <dd>{persistStatus}</dd>
           </div>
         </dl>
-      </div>
-    </Drawer>
+    </div>
   );
 }

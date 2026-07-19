@@ -1661,38 +1661,38 @@ export function CanvasScene({
             zoomPercent={Math.round(viewport.scale * 100)}
             onCommand={dispatchCommand}
             theme={theme}
-          />
-          <CommandIndex
-            isOpen={surfaces.active === "command"}
-            commands={paletteCommands}
-            onCommand={handlePaletteCommand}
+            commandPanel={
+              <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
+            }
+            settingsPanel={
+              <SettingsDrawer
+                theme={theme}
+                motion={motionPref}
+                onCommand={dispatchCommand}
+                onToggleMotion={toggleMotionPref}
+              />
+            }
           />
           <RightRail
             activeSurface={surfaces.active}
             onToggleSurface={surfaces.toggle}
-          />
-          <SettingsDrawer
-            isOpen={surfaces.active === "settings"}
-            theme={theme}
-            motion={motionPref}
-            onCommand={dispatchCommand}
-            onToggleMotion={toggleMotionPref}
-          />
-          <ReadoutDrawer
-            isOpen={surfaces.active === "readout"}
-            presentationId={activeDeck.id}
-            activeDeckId={contextualDeckId}
-            activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
-            activeDeckSlideIndex={contextualSlideIndex}
-            activeDeckSlideTotal={contextualSlides.length}
-            isDeckHoverContext={Boolean(hoveredDeckId)}
-            activeSlideId={activeSlideId}
-            activeFrameId={activeFrameId}
-            routeIndex={activeRouteIndex}
-            routeTotal={routeFrameIds.length}
-            deckLayoutMode={contextualLayoutMode}
-            viewport={viewport}
-            persistStatus={persistStatus}
+            readoutPanel={
+              <ReadoutDrawer
+                presentationId={activeDeck.id}
+                activeDeckId={contextualDeckId}
+                activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
+                activeDeckSlideIndex={contextualSlideIndex}
+                activeDeckSlideTotal={contextualSlides.length}
+                isDeckHoverContext={Boolean(hoveredDeckId)}
+                activeSlideId={activeSlideId}
+                activeFrameId={activeFrameId}
+                routeIndex={activeRouteIndex}
+                routeTotal={routeFrameIds.length}
+                deckLayoutMode={contextualLayoutMode}
+                viewport={viewport}
+                persistStatus={persistStatus}
+              />
+            }
           />
         </>
       ) : null}

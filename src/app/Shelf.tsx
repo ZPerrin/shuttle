@@ -2,68 +2,87 @@ import type { ReactNode } from "react";
 
 type ShelfEdge = "bottom" | "right";
 
-type ShelfTabProps = {
-  label: string; // e.g. "COMMAND"
-  mnemonicIndex: number; // which letter gets the accent underline
+type ShelfProps = {
+  /** "COMMAND" string OR an icon element. */
+  label: ReactNode;
+  /** Which letter gets the accent underline; undefined for icon tabs. */
+  mnemonicIndex?: number;
+  /** Required when label is an icon (the tab has no text to name it). */
+  ariaLabel?: string;
   edge: ShelfEdge;
   isOpen: boolean;
   onToggle: () => void;
-  controlsId: string; // aria-controls target (the drawer id)
+  panelId: string;
+  /** aria-label for the panel dialog. */
+  panelLabel: string;
+  /** Panel content; unmounted while closed. */
+  children: ReactNode;
 };
 
-/** A manila-folder tab peeking from a rail; its mnemonic letter is underlined. */
-export function ShelfTab({
-  label,
-  mnemonicIndex,
-  edge,
-  isOpen,
-  onToggle,
-  controlsId,
-}: ShelfTabProps) {
+/** A text tab's mnemonic letter, underlined in accent. */
+function renderTabLabel(label: ReactNode, mnemonicIndex: number | undefined): ReactNode {
+  if (typeof label !== "string" || mnemonicIndex === undefined) {
+    return label;
+  }
+
   const before = label.slice(0, mnemonicIndex);
   const mnemonic = label.slice(mnemonicIndex, mnemonicIndex + 1);
   const after = label.slice(mnemonicIndex + 1);
 
   return (
-    <button
-      type="button"
-      className="shelf-tab"
-      data-edge={edge}
-      aria-expanded={isOpen}
-      aria-controls={controlsId}
-      onClick={onToggle}
-    >
+    <>
       {before}
       <span className="shelf-mnemonic">{mnemonic}</span>
       {after}
-    </button>
+    </>
   );
 }
 
-type DrawerProps = {
-  id: string;
-  edge: ShelfEdge;
-  isOpen: boolean;
-  label: string; // aria-label
-  children: ReactNode;
-};
-
-/** The rolled-out surface a shelf tab controls; unmounts its children when closed. */
-export function Drawer({ id, edge, isOpen, label, children }: DrawerProps) {
-  if (!isOpen) {
-    return null;
-  }
+/**
+ * A manila-folder tab and the surface it pulls out of the viewport edge. Tab
+ * and panel are one object: the panel grows from the tab's edge and the tab
+ * notches into the panel's outline (shared background, killed junction border,
+ * tab stacked above). The panel unmounts when closed.
+ */
+export function Shelf({
+  label,
+  mnemonicIndex,
+  ariaLabel,
+  edge,
+  isOpen,
+  onToggle,
+  panelId,
+  panelLabel,
+  children,
+}: ShelfProps) {
+  const isIcon = typeof label !== "string";
 
   return (
-    <section
-      className="shelf-drawer"
-      data-edge={edge}
-      id={id}
-      role="dialog"
-      aria-modal="false"
-      aria-label={label}
-    >
-      {children}
-    </section>
+    <div className="shelf" data-edge={edge} data-open={isOpen ? "true" : undefined}>
+      <button
+        type="button"
+        className="shelf-tab"
+        data-edge={edge}
+        data-icon={isIcon ? "true" : undefined}
+        aria-expanded={isOpen}
+        aria-controls={panelId}
+        aria-label={ariaLabel}
+        onClick={onToggle}
+      >
+        {renderTabLabel(label, mnemonicIndex)}
+      </button>
+      {isOpen ? (
+        <section
+          className="shelf-panel"
+          data-edge={edge}
+          id={panelId}
+          role="dialog"
+          aria-modal="false"
+          aria-label={panelLabel}
+        >
+          {children}
+        </section>
+      ) : null}
+    </div>
   );
 }

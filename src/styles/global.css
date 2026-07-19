@@ -986,6 +986,8 @@ select {
   z-index: 15;
   display: flex;
   pointer-events: none;
+  /* Panels grow out of the rail's flow; never clip them at the rail edge. */
+  overflow: visible;
 }
 
 .rail > * {
@@ -1011,8 +1013,23 @@ select {
   padding-block-start: 30vh;
 }
 
+/*
+ * A shelf is one object: a tab and the panel that grows out of its edge. The
+ * container is the positioning context the panel anchors to, so the surface
+ * reads as pulled from the viewport edge with the tab riding its outline.
+ */
+.shelf {
+  position: relative;
+  display: flex;
+}
+
+.shelf[data-edge="bottom"] {
+  align-items: flex-end;
+}
+
 .shelf-tab {
   appearance: none;
+  position: relative;
   border: 1px solid var(--shuttle-color-grid);
   background: var(--shuttle-color-panel);
   color: var(--shuttle-color-muted);
@@ -1024,6 +1041,23 @@ select {
   transition:
     color 120ms ease-out,
     transform 120ms ease-out;
+}
+
+/* The brand mark is a real tab: icon in place of small-caps text. */
+.shelf-tab[data-icon="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shelf-tab[data-icon="true"][data-edge="bottom"] {
+  padding-inline: 0.5rem;
+}
+
+.shelf-tab[data-icon="true"] .app-brand-mark {
+  width: 18px;
+  height: 18px;
+  color: inherit;
 }
 
 .shelf-tab[data-edge="bottom"] {
@@ -1054,6 +1088,27 @@ select {
   transform: translateX(-1px);
 }
 
+/*
+ * Open junction — the tab notches into the panel like a real file-folder tab:
+ * stacked above the panel, its panel-facing border killed so the two surfaces
+ * merge along the shared edge with no double hairline (the 1px panel overlap
+ * sits under the tab body).
+ */
+.shelf[data-open="true"] .shelf-tab {
+  z-index: 25;
+  color: var(--shuttle-color-ink);
+}
+
+.shelf[data-open="true"] .shelf-tab[data-edge="bottom"] {
+  transform: none;
+  border-top-color: transparent;
+}
+
+.shelf[data-open="true"] .shelf-tab[data-edge="right"] {
+  transform: none;
+  border-left-color: transparent;
+}
+
 .shelf-mnemonic {
   text-decoration: underline;
   text-decoration-color: var(--shuttle-color-accent);
@@ -1061,80 +1116,65 @@ select {
   text-underline-offset: 3px;
 }
 
-.shelf-drawer {
-  position: fixed;
+/*
+ * The panel grows out of the tab's edge — anchored to the shelf container, it
+ * overlaps the tab by 1px so tab and panel share a single hairline. Far corners
+ * round; the tab-facing edge stays square and its border is dropped so the tab
+ * can notch in.
+ */
+.shelf-panel {
+  position: absolute;
   z-index: 24;
   background: var(--shuttle-color-panel);
   border: 1px solid var(--shuttle-color-grid);
   box-shadow: var(--shuttle-elevation-panel);
 }
 
-.shelf-drawer[data-edge="bottom"] {
-  inset-inline: var(--shuttle-space-4);
-  bottom: calc(var(--shuttle-space-4) + 2rem);
-  border-radius: 12px 12px 0 0;
-  animation: shelf-roll-up 180ms ease-out both;
+.shelf-panel[data-edge="bottom"] {
+  bottom: calc(100% - 1px);
+  left: 0;
+  min-width: max-content;
+  border-radius: 10px 10px 0 0;
+  transform-origin: bottom left;
+  animation: shelf-grow-up 200ms ease-out both;
 }
 
-.shelf-drawer[data-edge="right"] {
-  right: 2rem;
-  top: 30vh;
-  border-radius: 12px 0 0 12px;
-  animation: shelf-roll-left 180ms ease-out both;
+.shelf-panel[data-edge="right"] {
+  right: calc(100% - 1px);
+  top: 0;
+  min-width: max-content;
+  border-radius: 10px 0 0 10px;
+  transform-origin: top right;
+  animation: shelf-grow-left 200ms ease-out both;
 }
 
-@keyframes shelf-roll-up {
+@keyframes shelf-grow-up {
   from {
     opacity: 0;
-    transform: translateY(100%);
+    transform: translateY(8px) scaleY(0.96);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scaleY(1);
   }
 }
 
-@keyframes shelf-roll-left {
+@keyframes shelf-grow-left {
   from {
     opacity: 0;
-    transform: translateX(100%);
+    transform: translateX(8px) scaleX(0.96);
   }
   to {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateX(0) scaleX(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .shelf-drawer[data-edge="bottom"],
-  .shelf-drawer[data-edge="right"] {
+  .shelf-panel[data-edge="bottom"],
+  .shelf-panel[data-edge="right"] {
     animation: none;
   }
-}
-
-.rail-mark-handle {
-  appearance: none;
-  display: inline-flex;
-  align-items: center;
-  padding: var(--shuttle-space-1);
-  border: none;
-  background: transparent;
-  color: var(--shuttle-color-muted);
-  cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    transform 120ms ease-out;
-}
-
-.rail-mark-handle .app-brand-mark {
-  width: 28px;
-  height: 28px;
-  color: inherit;
-}
-
-.rail-mark-handle:hover {
-  color: var(--shuttle-color-ink);
-  transform: translateY(-1px);
 }
 
 .rail-cluster {
@@ -1348,4 +1388,57 @@ select {
   border-color: transparent var(--shuttle-color-accent) transparent transparent;
   border-top-right-radius: var(--shuttle-radius-slide);
   pointer-events: none;
+}
+
+/*
+ * Gaze blob — the distance layer of focus. A soft, blurred, accent-tinted
+ * ellipse painted on the canvas plane behind the cards (first child of
+ * `.canvas-plane`, so the cards stack above it). Where the close-range halo and
+ * beacon vanish when zoomed way out, this reads as a living pool of attention.
+ * It glides between decks as focus moves (left/top/width/height transition) and
+ * breathes slowly in place. Geometry (world coords) comes from inline styles.
+ */
+.gaze-blob {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--shuttle-color-accent) 26%, transparent),
+    transparent 72%
+  );
+  filter: blur(28px);
+  pointer-events: none;
+  transform-origin: center;
+  transition:
+    left 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: gaze-breathe 4.5s ease-in-out infinite;
+}
+
+@keyframes gaze-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.045);
+  }
+}
+
+/* Bump the tint against the dark surface so the pool stays legible. */
+:root[data-theme="dark"] .gaze-blob {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--shuttle-color-accent) 32%, transparent),
+    transparent 72%
+  );
+}
+
+/* The glide is fine reduced; only the breathing pulse is suppressed. */
+@media (prefers-reduced-motion: reduce) {
+  .gaze-blob {
+    animation: none;
+  }
 }

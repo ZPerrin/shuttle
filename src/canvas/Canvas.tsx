@@ -318,6 +318,54 @@ export function Canvas({
     slides,
   ]);
 
+  /**
+   * The gaze blob's world-coordinate footprint — the distance-legible focus
+   * cue that sits behind the cards. An expanded deck aims it at the active
+   * slide; a focused (collapsed) deck aims it at that deck's bounding box.
+   * Inflated 35% per axis so it overflows the cards it haloes; the CSS
+   * transition glides it between decks as the arrow keys move focus.
+   */
+  const gazeBlob = useMemo(() => {
+    let rect: { x: number; y: number; width: number; height: number } | null = null;
+
+    if (expandedDeckId) {
+      const slide = slides.find((candidate) => candidate.id === activeSlideId);
+
+      if (slide) {
+        rect = { x: slide.x, y: slide.y, width: slide.width, height: slide.height };
+      }
+    } else if (focusedDeckId) {
+      const deckSlides = slides.filter((candidate) => candidate.deckId === focusedDeckId);
+
+      if (deckSlides.length > 0) {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+
+        for (const slide of deckSlides) {
+          minX = Math.min(minX, slide.x);
+          minY = Math.min(minY, slide.y);
+          maxX = Math.max(maxX, slide.x + slide.width);
+          maxY = Math.max(maxY, slide.y + slide.height);
+        }
+
+        rect = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+      }
+    }
+
+    if (!rect) {
+      return null;
+    }
+
+    return {
+      left: rect.x - rect.width * 0.35,
+      top: rect.y - rect.height * 0.35,
+      width: rect.width * 1.7,
+      height: rect.height * 1.7,
+    };
+  }, [activeSlideId, expandedDeckId, focusedDeckId, slides]);
+
   const chainNodes = useMemo(() => {
     const slidesById = new Map(preview.slides.map((slide) => [slide.id, slide]));
 
@@ -428,6 +476,19 @@ export function Canvas({
           transform: `translate3d(${viewport.x}px, ${viewport.y}px, 0) scale(${viewport.scale})`,
         } as CSSProperties}
       >
+        {/* The distance layer: a soft attention blob behind every card. */}
+        {gazeBlob ? (
+          <div
+            className="gaze-blob"
+            aria-hidden="true"
+            style={{
+              left: gazeBlob.left,
+              top: gazeBlob.top,
+              width: gazeBlob.width,
+              height: gazeBlob.height,
+            }}
+          />
+        ) : null}
         {/* Under the expanded deck; collapsed neighboring decks stay isolated. */}
         {chainNodes.length > 1 && (
           hasComposedDecks ? Boolean(expandedDeckId) : deckLayoutMode !== "stack"

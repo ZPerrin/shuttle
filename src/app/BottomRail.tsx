@@ -1,8 +1,9 @@
+import type { ReactNode } from "react";
 import type { SurfaceId } from "./useSurfaces";
 import type { CommandId } from "./commands";
 import type { ThemePreference } from "./theme";
 import { ShuttleMark } from "./ShuttleMark";
-import { ShelfTab } from "./Shelf";
+import { Shelf } from "./Shelf";
 
 type BottomRailProps = {
   activeSurface: SurfaceId | null;
@@ -10,34 +11,44 @@ type BottomRailProps = {
   zoomPercent: number;
   onCommand: (id: CommandId) => void;
   theme: ThemePreference;
+  commandPanel: ReactNode;
+  settingsPanel: ReactNode;
 };
 
-/** The bottom edge rail: brand handle, command tab, and a right-aligned cluster. */
+/** The bottom edge rail: settings mark tab, command tab, and a right-aligned cluster. */
 export function BottomRail({
   activeSurface,
   onToggleSurface,
   zoomPercent,
   onCommand,
   theme,
+  commandPanel,
+  settingsPanel,
 }: BottomRailProps) {
   return (
     <nav className="rail rail-bottom" aria-label="Chrome rail">
-      <button
-        type="button"
-        className="rail-mark-handle"
-        aria-label="Settings"
-        onClick={() => onToggleSurface("settings")}
+      <Shelf
+        label={<ShuttleMark />}
+        ariaLabel="Settings"
+        edge="bottom"
+        isOpen={activeSurface === "settings"}
+        onToggle={() => onToggleSurface("settings")}
+        panelId="settings-drawer"
+        panelLabel="Settings"
       >
-        <ShuttleMark />
-      </button>
-      <ShelfTab
+        {settingsPanel}
+      </Shelf>
+      <Shelf
         label="COMMAND"
         mnemonicIndex={0}
         edge="bottom"
         isOpen={activeSurface === "command"}
         onToggle={() => onToggleSurface("command")}
-        controlsId="command-index"
-      />
+        panelId="command-index"
+        panelLabel="Command index"
+      >
+        {commandPanel}
+      </Shelf>
       <div className="rail-cluster">
         <button type="button" aria-label="Zoom out" onClick={() => onCommand("zoom.out")}>
           −
