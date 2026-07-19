@@ -211,10 +211,12 @@ export function PlasmaSlide() {
     }
 
     const size = () => {
-      const rect = host.getBoundingClientRect();
+      // Layout space, not screen space: clientWidth ignores the canvas zoom
+      // transform, so the backing store stays at the slide's native resolution
+      // and the ResizeObserver stops refiring on every zoom step.
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      canvas.width = Math.max(1, Math.round(host.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.round(host.clientHeight * dpr));
       renderFrame?.();
     };
 
@@ -268,7 +270,7 @@ export function PlasmaSlide() {
       <div className="sp-grain" aria-hidden="true" />
       <div className="sp-vignette" aria-hidden="true" />
       <p className="sp-caption sp-caption-light">
-        <strong>Spectra 04</strong>
+        <strong>Spectra 02</strong>
         <span>webgl fragment shader</span>
       </p>
     </div>

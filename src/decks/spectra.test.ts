@@ -2,19 +2,13 @@ import { describe, expect, it } from "vitest";
 import spectra from "../../decks/spectra";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../canvas/deckLayout";
 
-const EXPECTED_IDS = [
-  "spectra-aurora",
-  "spectra-flow",
-  "spectra-rosette",
-  "spectra-plasma",
-  "spectra-type",
-];
+const EXPECTED_IDS = ["spectra-bounce", "spectra-plasma", "spectra-life"];
 
 /** App.test.tsx asserts exact hit counts on these; spectra must stay out. */
-const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
+const RESERVED_SEARCH_TERMS: string[] = [];
 
 describe("spectra deck content", () => {
-  it("ships a five-stop route in a single row", () => {
+  it("ships a three-stop route in a single row", () => {
     expect(spectra.slideRoute).toEqual(EXPECTED_IDS);
     expect(spectra.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     const stride = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;

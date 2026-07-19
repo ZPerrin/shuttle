@@ -13,35 +13,35 @@ const slides: SearchItem[] = [
     searchableText: "browser native",
   },
   {
-    slideId: "instrument-tempo",
+    slideId: "studio-tap",
     title: "Tap the room",
-    deckId: "instrument",
-    deckTitle: "Instrument No. 1",
+    deckId: "studio",
+    deckTitle: "Studio No. 1",
     slideIndex: 0,
     slideTotal: 2,
-    searchableText: "Instrument 01 time",
+    searchableText: "studio 01 time",
   },
   {
-    slideId: "instrument-voice",
+    slideId: "studio-voice",
     title: "Give it a voice",
-    deckId: "instrument",
-    deckTitle: "Instrument No. 1",
+    deckId: "studio",
+    deckTitle: "Studio No. 1",
     slideIndex: 1,
     slideTotal: 2,
-    searchableText: "Instrument 02 language",
+    searchableText: "studio 02 language",
   },
 ];
 
 describe("SearchPalette", () => {
   it("searches only slide-visible title and authored text", () => {
     expect(filterGlobalSlides(slides, "voice").map((slide) => slide.slideId)).toEqual([
-      "instrument-voice",
+      "studio-voice",
     ]);
     expect(filterGlobalSlides(slides, "browser native").map((slide) => slide.slideId)).toEqual([
       "demo-thesis",
     ]);
-    expect(filterGlobalSlides(slides, "Instrument No. 1")).toEqual([]);
-    expect(filterGlobalSlides(slides, "instrument-voice")).toEqual([]);
+    expect(filterGlobalSlides(slides, "Studio No. 1")).toEqual([]);
+    expect(filterGlobalSlides(slides, "studio-voice")).toEqual([]);
   });
 
   it("live-previews the first match and iterates previews with arrows and Enter", () => {
@@ -60,22 +60,22 @@ describe("SearchPalette", () => {
 
     const input = screen.getByLabelText("Search global slides");
 
-    fireEvent.change(input, { target: { value: "instrument" } });
-    expect(onPreview).toHaveBeenLastCalledWith("instrument-tempo");
+    fireEvent.change(input, { target: { value: "studio" } });
+    expect(onPreview).toHaveBeenLastCalledWith("studio-tap");
     expect(screen.getByRole("option", { name: /Tap the room/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
-    expect(onPreview).toHaveBeenLastCalledWith("instrument-voice");
+    expect(onPreview).toHaveBeenLastCalledWith("studio-voice");
     expect(screen.getByRole("option", { name: /Give it a voice/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
 
     fireEvent.keyDown(input, { key: "Enter" });
-    expect(onPreview).toHaveBeenLastCalledWith("instrument-tempo");
+    expect(onPreview).toHaveBeenLastCalledWith("studio-tap");
     expect(onAccept).not.toHaveBeenCalled();
     expect(screen.getByRole("option", { name: /Tap the room/i })).toHaveAttribute(
       "aria-selected",

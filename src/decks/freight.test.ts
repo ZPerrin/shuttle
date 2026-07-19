@@ -10,7 +10,7 @@ const EXPECTED_IDS = [
 ];
 
 /** App.test.tsx asserts exact search-result counts on these; freight must stay off them. */
-const RESERVED_SEARCH_TERMS = ["starfield", "great dying", "instrument"];
+const RESERVED_SEARCH_TERMS = ["spectra", "screensaver", "webgl"];
 
 describe("freight deck content", () => {
   it("ships a four-stop route in packing order with unique ids", () => {

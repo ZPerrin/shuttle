@@ -7,11 +7,11 @@ updated: 2026-07-19
 
 ## Last Turn
 
-The attention field left shuttle proper entirely — no setting, hotkey, gaze blob, or per-node glow. Its heavily-tuned generalization became the showcase content of the new `the-lab` A/B prototyping deck (`decks/the-lab/`), and its spec plus a code harvest moved to the synapse sister project as the durable design home. Shuttle keeps only the deck, as a template for iterating on slide tech with the agent.
+Winnowed the deck set from eight to five — springs, deep-time, and instrument retired — and rebuilt Spectra as the "what's possible" showcase: a bouncing-DVD screensaver, the WebGL plasma, and Conway's Game of Life (autonomous, self-reseeding, tallying, paintable under the cursor). The canvas gained an explicit `CANVAS_DECK_ORDER` (clockwork now leads and is the default deck), and every canvas-backed slide measures itself in layout space instead of screen space — so previews stay correct and crisp at any zoom, killing the DVD's flashing/corner-stuck bug and the flow/plasma blur.
 
 ## Next Turn
 
-Suggested: **a cohesion pass toward v0.1.0 (M0)** — sound the last `src/canvas` internals (O1), settle the stored-vs-derived camera-target question (O3), and land the monorepo reshape (O7) so every module reads taxonomy-true and defended before the first tagged release. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **sound the last `src/canvas` internals (O1, M0)** — `Canvas.tsx`, `RouteGraph.tsx`, and `src/renderers`, the clusters still unsounded before the first tagged release. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -54,9 +54,7 @@ High-level and concise; detail lives in the options above.
 
 Feature seeds, not yet thought through; weave promotes one to an indexed option when it turns near-term.
 
-- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Today every visible slide renders its full live component at all scales (28 today) while buried stacked slides skip React content entirely. Feature-era prerequisites, not an immediate slice.
-
-- **Default deck** — the canvas scene leads with the alphabetically-first deck folder; `DEFAULT_DECK_ID` governs only the `?deck=` fallback and export default. Decide whether the default deck should lead the canvas scene.
+- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Every visible slide renders its full live component at all scales while buried stacked slides skip React content entirely. The layout-space invariant now underpins this — slides are camera-agnostic, so culling can freeze or swap a card without the slide knowing — but culling itself stays deferred (feature-era, M2).
 
 - **Presenter controls** — slide route, viewport, progress, and live edit hooks without crowding the canvas scene. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
 

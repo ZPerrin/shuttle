@@ -8,7 +8,7 @@ export type DeckBuildOptions = {
   define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string; __SHUTTLE_EXPORT_SETTINGS__: string };
 };
 
-const FALLBACK_DECK = "deep-time";
+const FALLBACK_DECK = "clockwork";
 
 // The exported artifact is one self-contained file, so deck builds must fold
 // every imported asset into a data URI instead of emitting sidecar files.

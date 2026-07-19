@@ -106,32 +106,32 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
-    expect(screen.getByTestId("slide-node-deep-time-title")).toHaveStyle({
-      transform: "translate3d(0px, 1500px, 0)",
+    expect(screen.getByTestId("slide-node-freight-doctrine")).toHaveStyle({
+      transform: "translate3d(0px, 6000px, 0)",
     });
-    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveStyle({
-      transform: "translate3d(0px, 4500px, 0)",
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
+      transform: "translate3d(0px, 3000px, 0)",
     });
     expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
       "true",
     );
-    expect(screen.getByRole("region", { name: "deep-time-title" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "instrument-tempo" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "deep-time-strata" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "freight-doctrine" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "spectra-bounce" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "freight-plates" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Registered decks" })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
+    fireEvent.click(screen.getByTestId("slide-node-spectra-bounce"));
 
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
-    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveAttribute(
       "data-deck-layout",
       "unstacked",
     );
-    expect(screen.getByTestId("slide-node-instrument-voice")).toHaveStyle({
-      transform: "translate3d(1280px, 4500px, 0)",
+    expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
+      transform: "translate3d(1280px, 3000px, 0)",
     });
-    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
   });
 
@@ -139,21 +139,21 @@ describe("App canvas-native controls", () => {
     render(<App />);
 
     const readout = openReadout();
-    fireEvent.click(screen.getByTestId("slide-node-instrument-tempo"));
+    fireEvent.click(screen.getByTestId("slide-node-spectra-bounce"));
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("Slideinstrument-voice");
+    expect(readout).toHaveTextContent("Slidespectra-plasma");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("Slideinstrument-life");
+    expect(readout).toHaveTextContent("Slidespectra-life");
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("Slideinstrument-tempo");
-    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Slidespectra-bounce");
+    expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
     await waitFor(() => {
-      expect(window.location.search).toContain("deck=instrument");
-      expect(window.location.search).toContain("slide=instrument-tempo");
+      expect(window.location.search).toContain("deck=spectra");
+      expect(window.location.search).toContain("slide=spectra-bounce");
     });
   });
 
@@ -161,41 +161,38 @@ describe("App canvas-native controls", () => {
     render(<App />);
 
     const readout = openReadout();
-    const instrument = screen.getByTestId("slide-node-instrument-tempo");
+    const spectra = screen.getByTestId("slide-node-spectra-bounce");
 
-    // Pointer activation seats the keyboard cursor on the instrument deck; E
+    // Pointer activation seats the keyboard cursor on the spectra deck; E
     // then expands the focused deck (hover alone no longer targets expansion).
-    fireEvent.pointerDown(instrument, { pointerId: 1, clientX: 200, clientY: 600 });
+    fireEvent.pointerDown(spectra, { pointerId: 1, clientX: 200, clientY: 600 });
 
-    expect(readout).toHaveTextContent("Active deckInstrument No. 1instrument");
+    expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
 
     fireEvent.keyDown(window, { key: "e" });
 
-    expect(screen.getByTestId("slide-node-deep-time-title")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-freight-doctrine")).toHaveAttribute(
       "data-deck-layout",
       "stack",
     );
-    expect(instrument).toHaveAttribute("data-deck-layout", "unstacked");
-    expect(screen.getByTestId("slide-node-instrument-voice")).toHaveStyle({
-      transform: "translate3d(1280px, 4500px, 0)",
+    expect(spectra).toHaveAttribute("data-deck-layout", "unstacked");
+    expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
+      transform: "translate3d(1280px, 3000px, 0)",
     });
     expect(
       [...document.querySelectorAll(".route-graph-edge")].map(
         (edge) => `${edge.getAttribute("data-edge-from")}->${edge.getAttribute("data-edge-to")}`,
       ),
-    ).toEqual([
-      "instrument-tempo->instrument-voice",
-      "instrument-voice->instrument-life",
-    ]);
+    ).toEqual(["spectra-bounce->spectra-plasma", "spectra-plasma->spectra-life"]);
   });
 
   it("drags a collapsed deck as one object", () => {
     render(<App />);
 
-    const tempo = screen.getByTestId("slide-node-instrument-tempo");
-    const voice = screen.getByTestId("slide-node-instrument-voice");
-    const bystander = screen.getByTestId("slide-node-deep-time-title");
+    const tempo = screen.getByTestId("slide-node-spectra-bounce");
+    const voice = screen.getByTestId("slide-node-spectra-plasma");
+    const bystander = screen.getByTestId("slide-node-freight-doctrine");
     const beforeTempo = tempo.style.transform;
     const beforeVoice = voice.style.transform;
     const beforeBystander = bystander.style.transform;
@@ -206,8 +203,8 @@ describe("App canvas-native controls", () => {
     expect(tempo).toHaveAttribute("data-stack-lead", "true");
     expect(tempo).toBeVisible();
     expect(voice).toHaveAttribute("data-stack-lead", "false");
-    expect(screen.getByRole("region", { name: "instrument-tempo" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "instrument-voice" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "spectra-bounce" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "spectra-plasma" })).not.toBeInTheDocument();
     expect(readTransformDelta(beforeTempo, tempo.style.transform)).toEqual(
       readTransformDelta(beforeVoice, voice.style.transform),
     );
@@ -612,65 +609,66 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("29 results");
+    expect(search).toHaveTextContent("14 results");
 
-    fireEvent.change(input, { target: { value: "starfield" } });
+    fireEvent.change(input, { target: { value: "screensaver" } });
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /deep-time-title/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /spectra-bounce/i })).toBeInTheDocument();
 
-    fireEvent.change(input, { target: { value: "Great Dying" } });
+    fireEvent.change(input, { target: { value: "webgl" } });
 
     expect(search).toHaveTextContent("1 results");
-    expect(screen.getByRole("option", { name: /deep-time-extinctions/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /spectra-plasma/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(document.querySelector('[data-active="true"]')).toHaveAttribute(
       "data-slide-id",
-      "deep-time-extinctions",
+      "spectra-plasma",
     );
 
-    fireEvent.change(input, { target: { value: "instrument" } });
+    fireEvent.change(input, { target: { value: "spectra" } });
 
     expect(search).toHaveTextContent("3 results");
-    expect(screen.getByRole("option", { name: /instrument-tempo/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /spectra-bounce/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(document.querySelector('[data-active="true"]')).toHaveAttribute(
       "data-slide-id",
-      "instrument-tempo",
+      "spectra-bounce",
     );
-    expect(screen.getByTestId("slide-node-instrument-tempo")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveAttribute(
       "data-deck-layout",
       "unstacked",
     );
-    const tempoViewportTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
+    const bounceViewportTransform = document.querySelector<HTMLElement>(".canvas-plane")?.style.transform;
 
     fireEvent.keyDown(input, { key: "ArrowDown" });
 
-    expect(screen.getByRole("option", { name: /instrument-voice/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /spectra-plasma/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(document.querySelector('[data-active="true"]')).toHaveAttribute(
       "data-slide-id",
-      "instrument-voice",
+      "spectra-plasma",
     );
     expect(document.querySelector<HTMLElement>(".canvas-plane")?.style.transform).not.toBe(
-      tempoViewportTransform,
+      bounceViewportTransform,
     );
 
     fireEvent.keyDown(input, { key: "Enter" });
 
+    // Enter advances to the next match.
     expect(screen.getByRole("dialog", { name: "Global slide search" })).toBeInTheDocument();
-    expect(screen.getByRole("option", { name: /instrument-life/i })).toHaveAttribute(
+    expect(screen.getByRole("option", { name: /spectra-life/i })).toHaveAttribute(
       "aria-selected",
       "true",
     );
     expect(document.querySelector('[data-active="true"]')).toHaveAttribute(
       "data-slide-id",
-      "instrument-life",
+      "spectra-life",
     );
   });
 
@@ -863,22 +861,16 @@ describe("App canvas-native controls", () => {
 
     fireEvent.keyDown(window, { key: "s" });
     const input = screen.getByLabelText("Search global slides");
-    fireEvent.change(input, { target: { value: "Great Dying" } });
+    fireEvent.change(input, { target: { value: "webgl" } });
     fireEvent.keyDown(input, { key: "Escape" });
 
-    // The extinctions slide is now the collapsed lead. Expansion must not
+    // The plasma slide is now the collapsed lead. Expansion must not
     // rotate the horizontal row around that positional accident: the ribbon
     // and row both remain in the deck's current route order.
     fireEvent.keyDown(window, { key: "e" });
     fireEvent.keyDown(window, { key: "e" });
 
-    const routeOrder = [
-      "deep-time-title",
-      "deep-time-strata",
-      "deep-time-clock",
-      "deep-time-extinctions",
-      "deep-time-you",
-    ];
+    const routeOrder = ["spectra-bounce", "spectra-plasma", "spectra-life"];
     const xPositions = routeOrder.map((slideId) => {
       const transform = screen.getByTestId(`slide-node-${slideId}`).style.transform;
 
@@ -886,7 +878,7 @@ describe("App canvas-native controls", () => {
     });
 
     expect(xPositions).toEqual([...xPositions].sort((first, second) => first - second));
-    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(4);
+    expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(2);
   });
 
   it("drags a card between two others to reorder and re-seat the deck", () => {
