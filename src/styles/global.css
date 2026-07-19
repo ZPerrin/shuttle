@@ -1461,6 +1461,32 @@ select {
 }
 
 /*
+ * Attention layer — the transparent WebGL metaball field, painted UNDER the
+ * cards (a sibling before `.canvas-plane` inside `.canvas-shell`). The host is a
+ * full-bleed, pointer-inert box; the minted canvas fills it. Everything except
+ * the computed blob composites fully transparent over the page.
+ */
+.attention-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.attention-layer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* One field, one visual layer: when the GL metaball layer is active it replaces
+   the per-node heatmap glow (the field is drawn once, in the shader). */
+.canvas-shell[data-attention-layer="gl"] .slide-node::before {
+  display: none;
+}
+
+/*
  * Gaze blob — the distance layer of focus. A soft, accent-tinted ellipse
  * painted on the canvas plane behind the cards (first child of `.canvas-plane`,
  * so the cards stack above it). Where the close-range halo and beacon vanish

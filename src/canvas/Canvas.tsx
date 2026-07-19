@@ -27,6 +27,7 @@ import {
 import { useCanvasGestures } from "./useCanvasGestures";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
+import { AttentionLayer, type AttentionWell } from "./AttentionLayer";
 import { SlideRenderer } from "../renderers/SlideRenderer";
 
 type CanvasProps = {
@@ -44,6 +45,14 @@ type CanvasProps = {
   gazeDeckId?: string | null;
   /** Per-deck attention (0..1) driving the heatmap glow. Undefined ⇒ no glow. */
   attention?: AttentionSnapshot;
+  /** Live screen-space wells for the WebGL metaball layer; called once per frame. */
+  sampleWells?: (now: number) => AttentionWell[];
+  /** When true, the GL metaball layer replaces the DOM gaze blob + per-node glow. */
+  glAttention?: boolean;
+  /** Theme id, so the GL layer re-reads the accent color on a flip. */
+  theme?: string;
+  /** GL unavailable — CanvasScene routes back to the DOM blob path. */
+  onAttentionUnavailable?: () => void;
   settlingDeckId?: string | null;
   onDeckSettleEnd?: (deckId: string) => void;
   onSlideClick?: (slideId: string) => void;
@@ -94,6 +103,10 @@ export function Canvas({
   focusedDeckId,
   gazeDeckId,
   attention,
+  sampleWells,
+  glAttention = false,
+  theme = "light",
+  onAttentionUnavailable,
   settlingDeckId,
   onDeckSettleEnd,
   onSlideClick,
@@ -590,6 +603,7 @@ export function Canvas({
     <section
       className="canvas-shell"
       aria-label="Infinite canvas"
+      data-attention-layer={glAttention ? "gl" : undefined}
       onWheel={gestureHandlers.onWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -599,6 +613,17 @@ export function Canvas({
       onMouseMove={noteAttentionPoint}
       onClick={handleClick}
     >
+      {/* Under the cards (before `.canvas-plane`): the transparent metaball field.
+          Only mounted when the GL path is active; its failure calls
+          onAttentionUnavailable, which routes back to the DOM gaze blob below. */}
+      {glAttention && sampleWells ? (
+        <AttentionLayer
+          sampleWells={sampleWells}
+          theme={theme}
+          enabled={attentionEnabled}
+          onUnavailable={onAttentionUnavailable}
+        />
+      ) : null}
       <div
         className="canvas-plane"
         style={{
@@ -611,7 +636,7 @@ export function Canvas({
             the goopy stretch all compose here); no layout props, no blur. The
             inner div holds the gradient + breathe so the stretch composes with
             (rather than replaces) the breathing pulse. */}
-        {attentionEnabled && gazeBlob ? (
+        {attentionEnabled && !glAttention && gazeBlob ? (
           <div
             className="gaze-blob"
             aria-hidden="true"

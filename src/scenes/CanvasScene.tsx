@@ -24,7 +24,7 @@ import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighli
 import { commandCatalog, type CommandId } from "../app/commands";
 import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
-import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
+import { reducedMotionActive, setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
 import { setStoredAttention, storedAttention, type AttentionPreference } from "../canvas/attention";
 import {
   AttentionField,
@@ -41,6 +41,8 @@ import {
 } from "../persistence/deckWriteBack";
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
+import type { AttentionWell } from "../canvas/AttentionLayer";
+import { tokens } from "../styles/tokens";
 import { gridForViewport } from "../canvas/grid";
 import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
 import {
@@ -93,6 +95,13 @@ const GAZE_HYSTERESIS = 0.08;
 const ATTENTION_TICK_MS = 140;
 /** Per-deck heatmap delta below which a tick does not re-render (storm guard). */
 const ATTENTION_EPSILON = 0.015;
+/** Field floor: decks below this are pruned from the metaball wells. */
+const WELL_FLOOR = 0.02;
+/** Minimum screen radius (px) for a deck-bbox well and a slide-rect well. */
+const WELL_MIN_RADIUS = 150;
+const SLIDE_WELL_MIN_RADIUS = 120;
+/** Well glide time constant: a third of the card-glide duration (fluid trailing). */
+const WELL_SMOOTH_TAU = parseFloat(tokens.motion.glideDuration) / 3;
 
 /**
  * Whether a fresh attention snapshot differs from the last committed one enough
@@ -294,6 +303,16 @@ export function CanvasScene({
   const hoveredDeckRef = useRef<string | null>(null);
   const [attentionSnapshot, setAttentionSnapshot] = useState<AttentionSnapshot>(() => new Map());
   const [gazeLeaderDeckId, setGazeLeaderDeckId] = useState<string | null>(null);
+  // Optimistic: the GL metaball layer is used until it reports itself unavailable
+  // (no WebGL / program failed), which flips this false and keeps the DOM blob.
+  const [glAttentionAvailable, setGlAttentionAvailable] = useState(true);
+  const handleAttentionUnavailable = useCallback(() => setGlAttentionAvailable(false), []);
+  // Smoothed wells from the last sampleWells frame, keyed by deckId, plus the
+  // timestamp — so each well eases toward its target and metaball trailing emerges.
+  const wellSmoothingRef = useRef<{
+    time: number;
+    wells: Map<string, { x: number; y: number; radius: number }>;
+  }>({ time: 0, wells: new Map() });
   const hasAppliedInitialAddress = useRef(false);
   const previousOverviewScaleRef = useRef<number | null>(null);
   const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
@@ -1685,6 +1704,118 @@ export function CanvasScene({
     return gazeLeaderDeckId ?? undefined;
   }, [attentionPref, expandedDeckId, gazeLeaderDeckId]);
 
+  const glAttentionActive =
+    attentionPref === "on" && glAttentionAvailable && !reducedMotionActive();
+
+  /**
+   * The metaball layer's per-frame well sampler. It evaluates the LIVE decaying
+   * field (not the throttled React snapshot) so the shader renders exactly what
+   * the field holds this instant. Each deck ≥ WELL_FLOOR becomes a well at its
+   * slide-bbox center projected to screen (world × scale + viewport offset), radius
+   * = max(bbox half-diagonal × scale, floor); in slide mode the expanded deck uses
+   * its active slide's rect (tighter). The 8 strongest survive, then each well's
+   * position/radius glides toward its target (τ = glide/3) so travel stretches the
+   * blob; strength is left raw (the field already decays).
+   */
+  const sampleWells = useCallback(
+    (now: number): AttentionWell[] => {
+      const snapshot = attentionFieldRef.current.evaluate(now);
+      const state = wellSmoothingRef.current;
+
+      if (snapshot.size === 0) {
+        state.wells.clear();
+        state.time = now;
+        return [];
+      }
+
+      const { scale, x: ox, y: oy } = viewport;
+      const deckBoundingBox = (deckId: string) => {
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        let found = false;
+
+        for (const slide of slides) {
+          if (slide.deckId !== deckId) {
+            continue;
+          }
+          found = true;
+          minX = Math.min(minX, slide.x);
+          minY = Math.min(minY, slide.y);
+          maxX = Math.max(maxX, slide.x + slide.width);
+          maxY = Math.max(maxY, slide.y + slide.height);
+        }
+
+        return found ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
+      };
+
+      type Target = { deckId: string; x: number; y: number; radius: number; strength: number };
+      const targets: Target[] = [];
+
+      for (const [deckId, value] of snapshot) {
+        if (value < WELL_FLOOR) {
+          continue;
+        }
+
+        let rect: { x: number; y: number; width: number; height: number } | null = null;
+        let floor = WELL_MIN_RADIUS;
+
+        if (expandedDeckId && deckId === expandedDeckId) {
+          // Slide mode: tighten the expanded deck's well onto the active slide.
+          const slide = slides.find((candidate) => candidate.id === activeSlideId);
+          if (slide && slide.deckId === deckId) {
+            rect = { x: slide.x, y: slide.y, width: slide.width, height: slide.height };
+            floor = SLIDE_WELL_MIN_RADIUS;
+          }
+        }
+        if (!rect) {
+          rect = deckBoundingBox(deckId);
+        }
+        if (!rect) {
+          continue;
+        }
+
+        const halfDiag = 0.5 * Math.hypot(rect.width, rect.height);
+        targets.push({
+          deckId,
+          x: (rect.x + rect.width / 2) * scale + ox,
+          y: (rect.y + rect.height / 2) * scale + oy,
+          radius: Math.max(halfDiag * scale, floor),
+          strength: value,
+        });
+      }
+
+      // Cap at the 8 strongest (the shader carries eight wells).
+      targets.sort((a, b) => b.strength - a.strength);
+      const capped = targets.slice(0, 8);
+
+      // Exponentially smooth each well toward its target; new wells snap in.
+      const dt = state.time > 0 ? Math.max(0, now - state.time) : 0;
+      state.time = now;
+      const factor = dt > 0 ? 1 - Math.exp(-dt / WELL_SMOOTH_TAU) : 1;
+      const nextWells = new Map<string, { x: number; y: number; radius: number }>();
+      const out: AttentionWell[] = [];
+
+      for (const target of capped) {
+        const prev = state.wells.get(target.deckId);
+        const smoothed = prev
+          ? {
+              x: prev.x + (target.x - prev.x) * factor,
+              y: prev.y + (target.y - prev.y) * factor,
+              radius: prev.radius + (target.radius - prev.radius) * factor,
+            }
+          : { x: target.x, y: target.y, radius: target.radius };
+        nextWells.set(target.deckId, smoothed);
+        out.push({ ...smoothed, strength: target.strength });
+      }
+
+      state.wells = nextWells;
+      return out;
+    },
+    [activeSlideId, expandedDeckId, slides, viewport],
+  );
+
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
       dispatchCommand(commandId);
@@ -1852,6 +1983,10 @@ export function CanvasScene({
         }
         gazeDeckId={gazeDeckId}
         attention={attentionPref === "on" ? attentionSnapshot : undefined}
+        sampleWells={sampleWells}
+        glAttention={glAttentionActive}
+        theme={theme}
+        onAttentionUnavailable={handleAttentionUnavailable}
         settlingDeckId={settlingDeckId}
         onDeckSettleEnd={clearSettlingDeck}
         onDeckHover={hoverDeck}
