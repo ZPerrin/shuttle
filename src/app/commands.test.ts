@@ -22,7 +22,6 @@ describe("commands", () => {
       "surface.dismiss",
       "chrome.toggle",
       "chrome.theme.toggle",
-      "chrome.attention.toggle",
     ]);
   });
 
@@ -51,12 +50,6 @@ describe("commands", () => {
       { id: "surface.dismiss", label: "Dismiss", shortcut: "Esc", group: "surfaces" },
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\", group: "chrome" },
       { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
-      {
-        id: "chrome.attention.toggle",
-        label: "Toggle attention glow",
-        shortcut: "A",
-        group: "chrome",
-      },
     ]);
   });
 

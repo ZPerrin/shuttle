@@ -1,17 +1,17 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-18
+updated: 2026-07-19
 ---
 # Roadmap
 
 ## Last Turn
 
-O5 landed whole: the floating chrome became the Rail & Shelf system (edge rails, manila tabs, drawers) with a left-hand mnemonic keymap, dark theming, and drag-only route composition. Underneath, the scene gained one motion clock (named tempos, coupled transitions share a curve) and the attention field — a decaying per-deck scalar rendered as a transparent WebGL metaball layer in Spectra 04's exact material. Design record in [docs/design/attention-field.md](design/attention-field.md).
+The attention field left shuttle proper entirely — no setting, hotkey, gaze blob, or per-node glow. Its heavily-tuned generalization became the showcase content of the new `the-lab` A/B prototyping deck (`decks/the-lab/`), and its spec plus a code harvest moved to the synapse sister project as the durable design home. Shuttle keeps only the deck, as a template for iterating on slide tech with the agent.
 
 ## Next Turn
 
-Suggested: **O7 (M0) — reorganize the repository as a monorepo** (operator-queued last turn, and the tree just grew a whole chrome system). Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **a cohesion pass toward v0.1.0 (M0)** — sound the last `src/canvas` internals (O1), settle the stored-vs-derived camera-target question (O3), and land the monorepo reshape (O7) so every module reads taxonomy-true and defended before the first tagged release. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -30,7 +30,7 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
   The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
 
 - **O5 (M3) — Rail-shelf validation batch.**
-  The debt the no-TDD experiment left when the slice closed early: after-the-fact coverage for `useSurfaces` toggle semantics, `deckNeighbors` spatial picks, the keymap table, theme persistence, `AttentionField` (injectable clock), and the drag-path `persistDeckLayout` write-back; then the deferred double review (code + spec-shaped audit) over the landed chrome.
+  The debt the no-TDD experiment left when the slice closed early: after-the-fact coverage for `useSurfaces` toggle semantics, `deckNeighbors` spatial picks, the keymap table, theme persistence, and the drag-path `persistDeckLayout` write-back; then the deferred double review (code + spec-shaped audit) over the landed chrome.
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
   Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.

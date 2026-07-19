@@ -1,0 +1,271 @@
+/* The Lab — visual attention A/B testbed slide. All classes are tl-prefixed
+   and scoped to this deck; the field's own .attention-layer styles are global. */
+
+.tl-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--shuttle-color-canvas);
+  font-family: var(--shuttle-type-mono-family, monospace);
+}
+
+.tl-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+.tl-pane {
+  position: relative;
+  overflow: hidden;
+  /* A hairline divider down the middle, on the right pane's left edge. */
+}
+
+.tl-pane + .tl-pane {
+  border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.35));
+}
+
+/* The transparent WebGL metaball field host + its minted canvas (used by
+   AttentionLayer, which this deck owns). Full-bleed, pointer-inert. */
+.attention-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.attention-layer-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.tl-pane .attention-layer {
+  z-index: 0;
+}
+
+/* Interactable cards — the primary attention sources. */
+.tl-object {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: 10px;
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-ink, inherit);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tl-object:hover {
+  border-color: var(--shuttle-color-accent, #1399b4);
+}
+
+.tl-object.active {
+  border-color: var(--shuttle-color-accent, #1399b4);
+  box-shadow: 0 0 0 1px var(--shuttle-color-accent, #1399b4);
+}
+
+/* Stub chrome — a bottom rail of edge-anchored shelf tabs. */
+.tl-rail {
+  position: absolute;
+  z-index: 2;
+  left: 20px;
+  bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.tl-shelf {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tl-tab {
+  padding: 5px 12px;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-muted, #888);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.tl-tab:hover {
+  border-color: var(--shuttle-color-accent, #1399b4);
+}
+
+.tl-tab.active {
+  color: var(--shuttle-color-ink, inherit);
+  border-color: var(--shuttle-color-accent, #1399b4);
+}
+
+.tl-tab-mnem {
+  text-decoration: underline;
+  text-decoration-color: var(--shuttle-color-accent, #1399b4);
+  text-underline-offset: 2px;
+}
+
+.tl-drawer-shelf {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 108px;
+  margin-bottom: -1px;
+  border: 1px solid var(--shuttle-color-accent, #1399b4);
+  border-radius: 10px 10px 0 0;
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-muted, #888);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.16em;
+}
+
+/* Per-pane tune toggle — the only persistent chrome on the surface. */
+.tl-tune-toggle {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  padding: 3px 9px;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
+  color: var(--shuttle-color-muted, #888);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  cursor: pointer;
+}
+
+.tl-tune-toggle:hover,
+.tl-tune-toggle.open {
+  color: var(--shuttle-color-ink, inherit);
+  border-color: var(--shuttle-color-accent, #1399b4);
+}
+
+.tl-tune-a {
+  left: 8px;
+}
+
+.tl-tune-b {
+  right: 8px;
+}
+
+/* The control drawer — opens over the OPPOSING half so the tuned pane stays
+   visible; occupies exactly one pane's width. */
+.tl-drawer {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
+  border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-right: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+}
+
+.tl-drawer-over-b {
+  right: 0;
+}
+
+.tl-drawer-over-a {
+  left: 0;
+}
+
+.tl-bank {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px 12px 10px;
+  color: var(--shuttle-color-muted, #888);
+  font: 500 9px/1.4 var(--shuttle-type-mono-family, monospace);
+}
+
+.tl-bank-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.3));
+}
+
+.tl-bank-head strong {
+  flex: 1;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tl-bank-head select,
+.tl-bank-head button {
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: 6px;
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-muted, #888);
+  font: inherit;
+  padding: 2px 6px;
+  cursor: pointer;
+}
+
+.tl-bank-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px 12px;
+  overflow-y: auto;
+  align-content: start;
+}
+
+.tl-slider {
+  display: grid;
+  grid-template-columns: 86px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-slider span {
+  white-space: nowrap;
+}
+
+.tl-slider em {
+  font-style: normal;
+  text-align: right;
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tl-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--shuttle-color-accent, #1399b4);
+}
+
+/* Unobtrusive title — names what's being tested without stealing space. */
+.tl-title {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 8px;
+  transform: translateX(-50%);
+  margin: 0;
+  pointer-events: none;
+  color: var(--shuttle-color-muted, #888);
+  opacity: 0.6;
+  font: 500 9px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* At two columns the control grid gets roomier when the pane is wide. */
+@media (min-width: 900px) {
+  .tl-bank-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}

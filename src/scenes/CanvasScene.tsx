@@ -24,13 +24,7 @@ import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighli
 import { commandCatalog, type CommandId } from "../app/commands";
 import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
-import { reducedMotionActive, setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
-import { setStoredAttention, storedAttention, type AttentionPreference } from "../canvas/attention";
-import {
-  AttentionField,
-  type AttentionEvent,
-  type AttentionSnapshot,
-} from "../canvas/attentionField";
+import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
@@ -41,8 +35,6 @@ import {
 } from "../persistence/deckWriteBack";
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
-import type { AttentionWell } from "../canvas/AttentionLayer";
-import { tokens } from "../styles/tokens";
 import { gridForViewport } from "../canvas/grid";
 import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
 import {
@@ -64,7 +56,7 @@ import {
 import {
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
-  createSlideAtAttention,
+  createSlideAtPoint,
   layoutSlidesForDeckMode,
   type DeckLayoutMode,
 } from "../canvas/deckLayout";
@@ -89,45 +81,6 @@ import {
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
-/** Hysteresis margin for the gaze leader — a rival must beat the crown by this. */
-const GAZE_HYSTERESIS = 0.08;
-/** How often the attention field is sampled into React state. */
-const ATTENTION_TICK_MS = 140;
-/** Per-deck heatmap delta below which a tick does not re-render (storm guard). */
-const ATTENTION_EPSILON = 0.015;
-/** Field floor: decks below this are pruned from the metaball wells. */
-const WELL_FLOOR = 0.02;
-/** Minimum screen radius (px) for a deck-bbox well and a slide-rect well. */
-const WELL_MIN_RADIUS = 150;
-const SLIDE_WELL_MIN_RADIUS = 120;
-/** Well glide time constant: a third of the card-glide duration (fluid trailing). */
-const WELL_SMOOTH_TAU = parseFloat(tokens.motion.glideDuration) / 3;
-
-/**
- * Whether a fresh attention snapshot differs from the last committed one enough
- * to warrant a re-render: any deck entering/leaving the field, or any value
- * moving by more than {@link ATTENTION_EPSILON}. Keeps the 140ms ticker from
- * flooding React with sub-perceptual decay updates.
- */
-function attentionChanged(previous: AttentionSnapshot, next: AttentionSnapshot): boolean {
-  if (previous.size !== next.size) {
-    return true;
-  }
-
-  for (const [deckId, value] of next) {
-    if (Math.abs(value - (previous.get(deckId) ?? 0)) > ATTENTION_EPSILON) {
-      return true;
-    }
-  }
-
-  for (const deckId of previous.keys()) {
-    if (!next.has(deckId)) {
-      return true;
-    }
-  }
-
-  return false;
-}
 
 function viewportCenter() {
   return {
@@ -243,7 +196,6 @@ export function CanvasScene({
       return next;
     });
   }, []);
-  const [attentionPref, setAttentionPref] = useState<AttentionPreference>(storedAttention);
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   const isSearchOpen = surfaces.active === "search";
@@ -293,26 +245,8 @@ export function CanvasScene({
   const patchSubject = useCallback((patch: Partial<CanvasSubject>) => {
     setSubject((current) => ({ ...current, ...patch }));
   }, []);
-  const attentionPointRef = useRef(viewportCenter());
-  // The multi-source attention field: keyboard/click spikes and hover sustains
-  // decay into a per-deck heatmap. One instance for the scene's lifetime; the
-  // model is clock-free, so timestamps come from performance.now() at feed time.
-  const attentionFieldRef = useRef(new AttentionField());
-  // The deck the pointer is currently sustaining, so hover enter/leave feed the
-  // field exactly once per transition (onDeckHover fires on every pointer move).
-  const hoveredDeckRef = useRef<string | null>(null);
-  const [attentionSnapshot, setAttentionSnapshot] = useState<AttentionSnapshot>(() => new Map());
-  const [gazeLeaderDeckId, setGazeLeaderDeckId] = useState<string | null>(null);
-  // Optimistic: the GL metaball layer is used until it reports itself unavailable
-  // (no WebGL / program failed), which flips this false and keeps the DOM blob.
-  const [glAttentionAvailable, setGlAttentionAvailable] = useState(true);
-  const handleAttentionUnavailable = useCallback(() => setGlAttentionAvailable(false), []);
-  // Smoothed wells from the last sampleWells frame, keyed by deckId, plus the
-  // timestamp — so each well eases toward its target and metaball trailing emerges.
-  const wellSmoothingRef = useRef<{
-    time: number;
-    wells: Map<string, { x: number; y: number; radius: number }>;
-  }>({ time: 0, wells: new Map() });
+  // The last cursor position (screen px) — where a newly created slide lands.
+  const pointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
   const previousOverviewScaleRef = useRef<number | null>(null);
   const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
@@ -411,8 +345,8 @@ export function CanvasScene({
     [exportAvailable],
   );
 
-  const setAttentionPoint = useCallback((point: { x: number; y: number }) => {
-    attentionPointRef.current = point;
+  const setPoint = useCallback((point: { x: number; y: number }) => {
+    pointRef.current = point;
   }, []);
 
   const clearSettlingDeck = useCallback((deckId: string) => {
@@ -421,58 +355,11 @@ export function CanvasScene({
     setSettlingDeckId((current) => (current === deckId ? null : current));
   }, []);
 
-  // One evaluate/leader/commit pass over the field, shared by the decay ticker
-  // and every event path. Extracting it lets a fresh spike/sustain/release move
-  // the blob the same frame the focus moves, instead of waiting up to a full
-  // tick — the interval below is left to drive decay alone.
-  const evaluateAttention = useCallback(() => {
-    const field = attentionFieldRef.current;
-    const now = performance.now();
-    const snapshot = field.evaluate(now);
-
-    setGazeLeaderDeckId((current) =>
-      field.leader(now, { current, hysteresis: GAZE_HYSTERESIS }),
-    );
-    setAttentionSnapshot((previous) =>
-      attentionChanged(previous, snapshot) ? snapshot : previous,
-    );
-  }, []);
-
-  // The one write path into the attention field, gated on the A preference: when
-  // attention is off the field is never fed (nor read), so nothing to reset. The
-  // immediate evaluate makes keyboard/click/hover attention land with no latency.
-  const feedAttention = useCallback(
-    (event: AttentionEvent) => {
-      if (attentionPref !== "on") {
-        return;
-      }
-
-      attentionFieldRef.current.apply(event);
-      evaluateAttention();
-    },
-    [attentionPref, evaluateAttention],
-  );
-
   const hoverDeck = useCallback(
     (deckId: string | null) => {
-      // Sustain on enter, release on leave — one event per hover transition,
-      // never once per pointer move. The ref tracks the transition even while
-      // attention is off, so re-enabling mid-hover cannot strand a phantom hold.
-      if (deckId !== hoveredDeckRef.current) {
-        const now = performance.now();
-
-        if (hoveredDeckRef.current) {
-          feedAttention({ kind: "release", deckId: hoveredDeckRef.current, at: now });
-        }
-        if (deckId) {
-          feedAttention({ kind: "sustain", deckId, strength: 0.7, at: now });
-        }
-        hoveredDeckRef.current = deckId;
-      }
-
       patchSubject({ hoveredDeckId: deckId });
     },
-    [feedAttention, patchSubject],
+    [patchSubject],
   );
 
   const activateDeck = useCallback(
@@ -481,9 +368,8 @@ export function CanvasScene({
       // from a deck under the cursor; the keyboard cursor rides along with it.
       setFocusedDeckId(deckId);
       patchSubject({ sourceDeckId: deckId });
-      feedAttention({ kind: "spike", deckId, strength: 1, at: performance.now() });
     },
-    [feedAttention, patchSubject],
+    [patchSubject],
   );
 
   /**
@@ -1046,9 +932,9 @@ export function CanvasScene({
   );
 
   const createSlide = useCallback(() => {
-    const { slide, viewportTarget } = createSlideAtAttention({
+    const { slide, viewportTarget } = createSlideAtPoint({
       viewport,
-      attentionPoint: attentionPointRef.current,
+      point: pointRef.current,
     });
 
     setSlides((current) => [...current, slide]);
@@ -1072,7 +958,7 @@ export function CanvasScene({
     const slideUnderPointer = slideAtScreenPoint({
       slides,
       viewport,
-      point: attentionPointRef.current,
+      point: pointRef.current,
     });
     const slide = layoutModeForSlide(activeSlideId) === "stack"
       ? activeSlide
@@ -1399,11 +1285,6 @@ export function CanvasScene({
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
-      // A keyboard focus/expansion landing on a deck spikes its attention at
-      // full strength — recency then lets a resting pointer reclaim the gaze.
-      const spikeDeck = (deckId: string) =>
-        feedAttention({ kind: "spike", deckId, strength: 1, at: performance.now() });
-
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1500,7 +1381,6 @@ export function CanvasScene({
           if (expandedDeckId !== null) {
             // Slide mode: collapse back to deck-focus mode.
             setCanvasDeckExpansion(expandedDeckId, null);
-            spikeDeck(expandedDeckId);
             return;
           }
 
@@ -1509,7 +1389,6 @@ export function CanvasScene({
 
           if (target) {
             setCanvasDeckExpansion(target, target);
-            spikeDeck(target);
           }
           return;
         }
@@ -1555,7 +1434,6 @@ export function CanvasScene({
 
             if (next) {
               setFocusedDeckId(next);
-              spikeDeck(next);
             }
             return;
           }
@@ -1581,7 +1459,6 @@ export function CanvasScene({
 
             if (next) {
               setFocusedDeckId(next);
-              spikeDeck(next);
             }
             return;
           }
@@ -1603,19 +1480,11 @@ export function CanvasScene({
             const targetSlideIndex = Math.min(currentIndex, Math.max(0, destLength - 1));
 
             setCanvasDeckExpansion(next, next, { preserveScale: true, targetSlideIndex });
-            spikeDeck(next);
           }
           return;
         }
         case "chrome.theme.toggle":
           setTheme(toggleTheme());
-          return;
-        case "chrome.attention.toggle":
-          setAttentionPref((current) => {
-            const next: AttentionPreference = current === "on" ? "off" : "on";
-            setStoredAttention(next);
-            return next;
-          });
           return;
       }
     },
@@ -1626,7 +1495,6 @@ export function CanvasScene({
       activeSourceDeckId,
       exportAvailable,
       expandedDeckId,
-      feedAttention,
       focusAdjacentRouteFrame,
       focusedDeckId,
       initialFrames,
@@ -1661,160 +1529,6 @@ export function CanvasScene({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [dispatchCommand]);
-
-  // The attention ticker: while the A preference is on, sample the field into
-  // React state on a coarse clock. The leader (with hysteresis) retargets the
-  // gaze blob; the snapshot feeds the per-deck heatmap. The change guard keeps
-  // sub-perceptual decay from re-rendering the canvas every 140ms. When off,
-  // the state is cleared once so the heatmap glows fade out via their transition.
-  useEffect(() => {
-    if (attentionPref !== "on") {
-      // Drop the field so a hover that was sustaining when attention went off
-      // (its release is gated out) can't resurface as a stale glow on re-enable.
-      attentionFieldRef.current = new AttentionField();
-      hoveredDeckRef.current = null;
-      setAttentionSnapshot((current) => (current.size > 0 ? new Map() : current));
-      setGazeLeaderDeckId(null);
-      return;
-    }
-
-    const interval = window.setInterval(evaluateAttention, ATTENTION_TICK_MS);
-
-    return () => {
-      window.clearInterval(interval);
-    };
-  }, [attentionPref, evaluateAttention]);
-
-  // The blob's target deck. In deck-focus mode it follows the field leader and
-  // falls back (leader null ⇒ undefined) to Canvas's own focusedDeckId derivation
-  // — the exact old behavior when the field is empty. In slide mode it stays on
-  // the expanded deck's active slide (Canvas's fallback) unless a DIFFERENT deck
-  // leads the field, which pulls the gaze there until the field decays back.
-  const gazeDeckId = useMemo<string | undefined>(() => {
-    if (attentionPref !== "on") {
-      return undefined;
-    }
-
-    if (expandedDeckId) {
-      return gazeLeaderDeckId && gazeLeaderDeckId !== expandedDeckId
-        ? gazeLeaderDeckId
-        : undefined;
-    }
-
-    return gazeLeaderDeckId ?? undefined;
-  }, [attentionPref, expandedDeckId, gazeLeaderDeckId]);
-
-  const glAttentionActive =
-    attentionPref === "on" && glAttentionAvailable && !reducedMotionActive();
-
-  /**
-   * The metaball layer's per-frame well sampler. It evaluates the LIVE decaying
-   * field (not the throttled React snapshot) so the shader renders exactly what
-   * the field holds this instant. Each deck ≥ WELL_FLOOR becomes a well at its
-   * slide-bbox center projected to screen (world × scale + viewport offset), radius
-   * = max(bbox half-diagonal × scale, floor); in slide mode the expanded deck uses
-   * its active slide's rect (tighter). The 8 strongest survive, then each well's
-   * position/radius glides toward its target (τ = glide/3) so travel stretches the
-   * blob; strength is left raw (the field already decays).
-   */
-  const sampleWells = useCallback(
-    (now: number): AttentionWell[] => {
-      const snapshot = attentionFieldRef.current.evaluate(now);
-      const state = wellSmoothingRef.current;
-
-      if (snapshot.size === 0) {
-        state.wells.clear();
-        state.time = now;
-        return [];
-      }
-
-      const { scale, x: ox, y: oy } = viewport;
-      const deckBoundingBox = (deckId: string) => {
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-        let found = false;
-
-        for (const slide of slides) {
-          if (slide.deckId !== deckId) {
-            continue;
-          }
-          found = true;
-          minX = Math.min(minX, slide.x);
-          minY = Math.min(minY, slide.y);
-          maxX = Math.max(maxX, slide.x + slide.width);
-          maxY = Math.max(maxY, slide.y + slide.height);
-        }
-
-        return found ? { x: minX, y: minY, width: maxX - minX, height: maxY - minY } : null;
-      };
-
-      type Target = { deckId: string; x: number; y: number; radius: number; strength: number };
-      const targets: Target[] = [];
-
-      for (const [deckId, value] of snapshot) {
-        if (value < WELL_FLOOR) {
-          continue;
-        }
-
-        let rect: { x: number; y: number; width: number; height: number } | null = null;
-        let floor = WELL_MIN_RADIUS;
-
-        if (expandedDeckId && deckId === expandedDeckId) {
-          // Slide mode: tighten the expanded deck's well onto the active slide.
-          const slide = slides.find((candidate) => candidate.id === activeSlideId);
-          if (slide && slide.deckId === deckId) {
-            rect = { x: slide.x, y: slide.y, width: slide.width, height: slide.height };
-            floor = SLIDE_WELL_MIN_RADIUS;
-          }
-        }
-        if (!rect) {
-          rect = deckBoundingBox(deckId);
-        }
-        if (!rect) {
-          continue;
-        }
-
-        const halfDiag = 0.5 * Math.hypot(rect.width, rect.height);
-        targets.push({
-          deckId,
-          x: (rect.x + rect.width / 2) * scale + ox,
-          y: (rect.y + rect.height / 2) * scale + oy,
-          radius: Math.max(halfDiag * scale, floor),
-          strength: value,
-        });
-      }
-
-      // Cap at the 8 strongest (the shader carries eight wells).
-      targets.sort((a, b) => b.strength - a.strength);
-      const capped = targets.slice(0, 8);
-
-      // Exponentially smooth each well toward its target; new wells snap in.
-      const dt = state.time > 0 ? Math.max(0, now - state.time) : 0;
-      state.time = now;
-      const factor = dt > 0 ? 1 - Math.exp(-dt / WELL_SMOOTH_TAU) : 1;
-      const nextWells = new Map<string, { x: number; y: number; radius: number }>();
-      const out: AttentionWell[] = [];
-
-      for (const target of capped) {
-        const prev = state.wells.get(target.deckId);
-        const smoothed = prev
-          ? {
-              x: prev.x + (target.x - prev.x) * factor,
-              y: prev.y + (target.y - prev.y) * factor,
-              radius: prev.radius + (target.radius - prev.radius) * factor,
-            }
-          : { x: target.x, y: target.y, radius: target.radius };
-        nextWells.set(target.deckId, smoothed);
-        out.push({ ...smoothed, strength: target.strength });
-      }
-
-      state.wells = nextWells;
-      return out;
-    },
-    [activeSlideId, expandedDeckId, slides, viewport],
-  );
 
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
@@ -1981,19 +1695,12 @@ export function CanvasScene({
         focusedDeckId={
           activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null ? focusedDeckId : null
         }
-        gazeDeckId={gazeDeckId}
-        attention={attentionPref === "on" ? attentionSnapshot : undefined}
-        sampleWells={sampleWells}
-        glAttention={glAttentionActive}
-        theme={theme}
-        onAttentionUnavailable={handleAttentionUnavailable}
         settlingDeckId={settlingDeckId}
         onDeckSettleEnd={clearSettlingDeck}
         onDeckHover={hoverDeck}
         onDeckActivate={activateDeck}
         onSlideClick={presentSlideFromCanvas}
-        onAttentionPointChange={setAttentionPoint}
-        attentionEnabled={attentionPref === "on"}
+        onPointerTrack={setPoint}
         frames={frames}
         routeFrameIds={routeFrameIds}
         onDeckReorder={applyDeckOrder}
@@ -2016,7 +1723,6 @@ export function CanvasScene({
               <SettingsDrawer
                 theme={theme}
                 motion={motionPref}
-                attention={attentionPref}
                 onCommand={dispatchCommand}
                 onToggleMotion={toggleMotionPref}
               />

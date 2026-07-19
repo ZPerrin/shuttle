@@ -17,7 +17,7 @@ const originSlide: SlideDefinition = {
 };
 
 describe("projection", () => {
-  it("converts a screen attention point into canvas coordinates", () => {
+  it("converts a screen point into canvas coordinates", () => {
     expect(
       screenPointToCanvasPoint({
         viewport: { x: -100, y: 50, scale: 2 },

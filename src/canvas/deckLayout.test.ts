@@ -9,7 +9,7 @@ import {
   arrangeDeckGroupAsStack,
   CANVAS_SLIDE_SIZE,
   carouselSlideIdsFromLead,
-  createSlideAtAttention,
+  createSlideAtPoint,
   DECK_ROW_GAP,
 } from "./deckLayout";
 
@@ -22,10 +22,10 @@ const originSlide: SlideDefinition = {
 };
 
 describe("deckLayout", () => {
-  it("creates an empty slide centered at the attention point with a generated id", () => {
-    const result = createSlideAtAttention({
+  it("creates an empty slide centered at the cursor point with a generated id", () => {
+    const result = createSlideAtPoint({
       viewport: { x: -100, y: 50, scale: 2 },
-      attentionPoint: { x: 500, y: 300 },
+      point: { x: 500, y: 300 },
     });
 
     expect(result.slide.id).toMatch(/^slide-[0-9a-f]{8}-[0-9a-f-]{27}$/);
@@ -44,9 +44,9 @@ describe("deckLayout", () => {
       scale: 0.9,
     });
 
-    const second = createSlideAtAttention({
+    const second = createSlideAtPoint({
       viewport: { x: -100, y: 50, scale: 2 },
-      attentionPoint: { x: 500, y: 300 },
+      point: { x: 500, y: 300 },
     });
 
     expect(second.slide.id).not.toBe(result.slide.id);

@@ -51,7 +51,6 @@ type MotionTokens = {
   flightEase: string;
   glideDuration: string;
   glideEase: string;
-  gazeDuration: string;
   microDuration: string;
 };
 
@@ -104,11 +103,10 @@ export const tokens: ShuttleTokens = {
     floating: "0 24px 80px rgba(21, 23, 31, 0.18)",
   },
   motion: {
-    flightDuration: "480ms", // camera flights, attention var tween
+    flightDuration: "480ms", // camera flights
     flightEase: "cubic-bezier(0.65, 0, 0.35, 1)",
     glideDuration: "680ms", // card layout moves, route edges
     glideEase: "cubic-bezier(0.2, 0, 0, 1)",
-    gazeDuration: "680ms", // the blob's glide — equals glide, so blob, cards, and hop camera move as one
     microDuration: "240ms", // settles, shelf rise
   },
 };

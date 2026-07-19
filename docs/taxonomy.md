@@ -1,7 +1,7 @@
 ---
 kind: reference
 status: living
-updated: 2026-07-18
+updated: 2026-07-19
 ---
 # Project Taxonomy
 
@@ -41,10 +41,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Command Index      | `CommandIndex`                                                              | the command drawer: a static grouped index of the catalog (canvas, compose, surfaces, chrome), label + key per entry; no filter input — press `C`, read, press `C`                                                                                                                          |
 | Readout            | `ReadoutDrawer`                                                             | live global state docked as a right-rail drawer: deck, slide, frame, route position, layout, viewport, persist status                                                                                                                                                                       |
 | Palette            | `SearchPalette`, `ExportPalette`                                            | a hidden summon: a transient centered surface with a hotkey but no rail presence, dismissed by Esc ("summon" survives as the verb); search and export are the two flavors — the command flavor became the Command Index drawer                                                               |
-| Attention Field    | `AttentionField` (`src/canvas/attentionField.ts`)                           | the per-deck scalar field behind every focus treatment: keyboard/click spikes decay on a 3 s half-life, hover sustains at 0.7 and converts to decay on release; leader picked with hysteresis; toggled by `A`; design in [docs/design/attention-field.md](design/attention-field.md)         |
-| Attention Layer    | `AttentionLayer`; `.gaze-blob` fallback                                     | the field, rendered: a transparent WebGL metaball layer under the cards wearing Spectra 04's cosine-palette material, rippling as wells decay; DOM gaze blob when GL is unavailable                                                                                                          |
-| Well               | `AttentionWell`, `sampleWells`                                              | one deck's presence in the shader: screen-space center, footprint radius, raw field strength; positions ease on τ = glide/3 so travel stretches the blob                                                                                                                                     |
-| Tempo              | `tokens.motion`; `FLIGHT_TEMPO`, `GLIDE_TEMPO`                              | a named duration + curve on the scene's one clock (flight 480, glide/gaze 680, micro 240); every transition joins a tempo, coupled transitions share one exactly, new motion never mints a literal                                                                                           |
+| Tempo              | `tokens.motion`; `FLIGHT_TEMPO`, `GLIDE_TEMPO`                              | a named duration + curve on the scene's one clock (flight 480, glide 680, micro 240); every transition joins a tempo, coupled transitions share one exactly, new motion never mints a literal                                                                                                |
 | Notice             | `NoticeLayer`, `postNotice`                                                 | an ephemeral, non-blocking confirmation that overlays either scene: `postNotice` puts text on a module-level bus, one `NoticeLayer` at the app level renders it, it announces politely to screen readers (`aria-live`), holds a few seconds, and expires on its own                          |
 | Pilot Action       | commands (`CommandId`)                                                      | a named action any human, agent, or script performs via visible UI                                                                                                                                                                                                                          |
 | Evidence           | —                                                                           | a screenshot or DOM readout plus state readout after a pilot action                                                                                                                                                                                                                         |
@@ -54,7 +51,7 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 
 | action | key | effect |
 |---|---|---|
-| Create Slide | `N` | mint an empty slide (UUID id) at the attention point; author content in code after |
+| Create Slide | `N` | mint an empty slide (UUID id) at the cursor point; author content in code after |
 | Present Slide | click / `F` | flip into the presentation scene, keeping the canvas-scene return context |
 | Navigate | `←` `→` `↑` `↓` | deck-focus mode: spatial deck focus; slide mode: left/right run the carousel and wrap, up/down hop to the neighbor deck at the same slide index |
 | Expand Deck | `E` / `↵` / click | expand (unstack) the focused deck and reframe; expansion owns the stack↔row flip; Esc collapses back to deck-focus mode |
@@ -62,7 +59,6 @@ Presentation purity is the load-bearing seam: app metadata (ids, search text, th
 | Break a Slide Loose | drag past tether | edges snap; the chain closes ranks behind it |
 | Splice a Slide In | drop orphan near chain | forming edges preview the splice through the drop point |
 | Summon a Surface | `C` `R` `S` `X` / mark click | command index, readout, search, export, settings; same key toggles closed |
-| Toggle Attention | `A` | the attention field's glow, on or off, persisted |
 | Jump | address in URL | orient to a slide, frame, or canvas address; addresses parse at boot only — renavigate (the J palette was retired as redundant: search covers slides, the URL covers everything) |
 
 ### Evidence loop

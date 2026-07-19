@@ -23,6 +23,7 @@ describe("deck registry", () => {
       "service-overview",
       "spectra",
       "springs",
+      "the-lab",
     ]);
     for (const meta of deckCatalog) {
       expect(meta.title).toBeTruthy();
