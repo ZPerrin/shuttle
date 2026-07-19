@@ -13,6 +13,7 @@ import {
 } from "./useViewportController";
 import { motionReduced } from "./motion";
 import type { DeckLayoutMode } from "./deckLayout";
+import type { AttentionSnapshot } from "./attentionField";
 import type { ViewportFrame } from "./frames";
 import {
   previewDeckOrder,
@@ -41,6 +42,11 @@ type CanvasProps = {
   deckLayoutMode?: DeckLayoutMode;
   expandedDeckId?: string | null;
   focusedDeckId?: string | null;
+  /** The deck the gaze blob should aim at, overriding the focused/expanded
+   * derivation below. Undefined falls back to that derivation unchanged. */
+  gazeDeckId?: string | null;
+  /** Per-deck attention (0..1) driving the heatmap glow. Undefined ⇒ no glow. */
+  attention?: AttentionSnapshot;
   settlingDeckId?: string | null;
   onDeckSettleEnd?: (deckId: string) => void;
   onSlideClick?: (slideId: string) => void;
@@ -89,6 +95,8 @@ export function Canvas({
   deckLayoutMode = "free",
   expandedDeckId,
   focusedDeckId,
+  gazeDeckId,
+  attention,
   settlingDeckId,
   onDeckSettleEnd,
   onSlideClick,
@@ -347,31 +355,49 @@ export function Canvas({
    * transition glides it between decks as the arrow keys move focus.
    */
   const gazeBlob = useMemo(() => {
-    let rect: { x: number; y: number; width: number; height: number } | null = null;
+    const deckBoundingBox = (deckId: string) => {
+      const deckSlides = slides.filter((candidate) => candidate.deckId === deckId);
 
-    if (expandedDeckId) {
+      if (deckSlides.length === 0) {
+        return null;
+      }
+
+      let minX = Infinity;
+      let minY = Infinity;
+      let maxX = -Infinity;
+      let maxY = -Infinity;
+
+      for (const slide of deckSlides) {
+        minX = Math.min(minX, slide.x);
+        minY = Math.min(minY, slide.y);
+        maxX = Math.max(maxX, slide.x + slide.width);
+        maxY = Math.max(maxY, slide.y + slide.height);
+      }
+
+      return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+    };
+
+    let rect: { x: number; y: number; width: number; height: number } | null = null;
+    // A leader deck other than the expanded one pulls the gaze to its box; a
+    // leader that IS the expanded deck (or none) leaves the blob on the active
+    // slide, preserving slide-mode behavior. Outside slide mode the target is
+    // the gaze deck if set, else the focused deck (the pre-field derivation).
+    const pulledAwayDeckId =
+      expandedDeckId && gazeDeckId && gazeDeckId !== expandedDeckId ? gazeDeckId : null;
+
+    if (pulledAwayDeckId) {
+      rect = deckBoundingBox(pulledAwayDeckId);
+    } else if (expandedDeckId) {
       const slide = slides.find((candidate) => candidate.id === activeSlideId);
 
       if (slide) {
         rect = { x: slide.x, y: slide.y, width: slide.width, height: slide.height };
       }
-    } else if (focusedDeckId) {
-      const deckSlides = slides.filter((candidate) => candidate.deckId === focusedDeckId);
+    } else {
+      const targetDeckId = gazeDeckId ?? focusedDeckId;
 
-      if (deckSlides.length > 0) {
-        let minX = Infinity;
-        let minY = Infinity;
-        let maxX = -Infinity;
-        let maxY = -Infinity;
-
-        for (const slide of deckSlides) {
-          minX = Math.min(minX, slide.x);
-          minY = Math.min(minY, slide.y);
-          maxX = Math.max(maxX, slide.x + slide.width);
-          maxY = Math.max(maxY, slide.y + slide.height);
-        }
-
-        rect = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+      if (targetDeckId) {
+        rect = deckBoundingBox(targetDeckId);
       }
     }
 
@@ -402,7 +428,7 @@ export function Canvas({
       height,
       blur: 20 / viewport.scale,
     };
-  }, [activeSlideId, expandedDeckId, focusedDeckId, slides, viewport.scale]);
+  }, [activeSlideId, expandedDeckId, focusedDeckId, gazeDeckId, slides, viewport.scale]);
 
   /**
    * Goop. As focus moves the blob glides on the camera's clock; here it also
@@ -636,6 +662,7 @@ export function Canvas({
           deckLayoutMode={deckLayoutMode}
           expandedDeckId={expandedDeckId}
           focusedDeckId={focusedDeckId}
+          attention={attention}
           settlingDeckId={settlingDeckId}
           onDeckSettleEnd={onDeckSettleEnd}
           draggingSlideId={slideDrag.drag?.slideId}

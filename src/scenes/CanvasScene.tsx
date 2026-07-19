@@ -26,6 +26,11 @@ import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
 import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
 import { setStoredAttention, storedAttention, type AttentionPreference } from "../canvas/attention";
+import {
+  AttentionField,
+  type AttentionEvent,
+  type AttentionSnapshot,
+} from "../canvas/attentionField";
 import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
@@ -81,6 +86,38 @@ import {
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
+/** Hysteresis margin for the gaze leader — a rival must beat the crown by this. */
+const GAZE_HYSTERESIS = 0.08;
+/** How often the attention field is sampled into React state. */
+const ATTENTION_TICK_MS = 140;
+/** Per-deck heatmap delta below which a tick does not re-render (storm guard). */
+const ATTENTION_EPSILON = 0.015;
+
+/**
+ * Whether a fresh attention snapshot differs from the last committed one enough
+ * to warrant a re-render: any deck entering/leaving the field, or any value
+ * moving by more than {@link ATTENTION_EPSILON}. Keeps the 140ms ticker from
+ * flooding React with sub-perceptual decay updates.
+ */
+function attentionChanged(previous: AttentionSnapshot, next: AttentionSnapshot): boolean {
+  if (previous.size !== next.size) {
+    return true;
+  }
+
+  for (const [deckId, value] of next) {
+    if (Math.abs(value - (previous.get(deckId) ?? 0)) > ATTENTION_EPSILON) {
+      return true;
+    }
+  }
+
+  for (const deckId of previous.keys()) {
+    if (!next.has(deckId)) {
+      return true;
+    }
+  }
+
+  return false;
+}
 
 function viewportCenter() {
   return {
@@ -247,6 +284,15 @@ export function CanvasScene({
     setSubject((current) => ({ ...current, ...patch }));
   }, []);
   const attentionPointRef = useRef(viewportCenter());
+  // The multi-source attention field: keyboard/click spikes and hover sustains
+  // decay into a per-deck heatmap. One instance for the scene's lifetime; the
+  // model is clock-free, so timestamps come from performance.now() at feed time.
+  const attentionFieldRef = useRef(new AttentionField());
+  // The deck the pointer is currently sustaining, so hover enter/leave feed the
+  // field exactly once per transition (onDeckHover fires on every pointer move).
+  const hoveredDeckRef = useRef<string | null>(null);
+  const [attentionSnapshot, setAttentionSnapshot] = useState<AttentionSnapshot>(() => new Map());
+  const [gazeLeaderDeckId, setGazeLeaderDeckId] = useState<string | null>(null);
   const hasAppliedInitialAddress = useRef(false);
   const previousOverviewScaleRef = useRef<number | null>(null);
   const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
@@ -355,9 +401,39 @@ export function CanvasScene({
     setSettlingDeckId((current) => (current === deckId ? null : current));
   }, []);
 
+  // The one write path into the attention field, gated on the A preference: when
+  // attention is off the field is never fed (nor read), so nothing to reset.
+  const feedAttention = useCallback(
+    (event: AttentionEvent) => {
+      if (attentionPref !== "on") {
+        return;
+      }
+
+      attentionFieldRef.current.apply(event);
+    },
+    [attentionPref],
+  );
+
   const hoverDeck = useCallback(
-    (deckId: string | null) => patchSubject({ hoveredDeckId: deckId }),
-    [patchSubject],
+    (deckId: string | null) => {
+      // Sustain on enter, release on leave — one event per hover transition,
+      // never once per pointer move. The ref tracks the transition even while
+      // attention is off, so re-enabling mid-hover cannot strand a phantom hold.
+      if (deckId !== hoveredDeckRef.current) {
+        const now = performance.now();
+
+        if (hoveredDeckRef.current) {
+          feedAttention({ kind: "release", deckId: hoveredDeckRef.current, at: now });
+        }
+        if (deckId) {
+          feedAttention({ kind: "sustain", deckId, strength: 0.7, at: now });
+        }
+        hoveredDeckRef.current = deckId;
+      }
+
+      patchSubject({ hoveredDeckId: deckId });
+    },
+    [feedAttention, patchSubject],
   );
 
   const activateDeck = useCallback(
@@ -366,8 +442,9 @@ export function CanvasScene({
       // from a deck under the cursor; the keyboard cursor rides along with it.
       setFocusedDeckId(deckId);
       patchSubject({ sourceDeckId: deckId });
+      feedAttention({ kind: "spike", deckId, strength: 1, at: performance.now() });
     },
-    [patchSubject],
+    [feedAttention, patchSubject],
   );
 
   /**
@@ -1245,6 +1322,11 @@ export function CanvasScene({
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
+      // A keyboard focus/expansion landing on a deck spikes its attention at
+      // full strength — recency then lets a resting pointer reclaim the gaze.
+      const spikeDeck = (deckId: string) =>
+        feedAttention({ kind: "spike", deckId, strength: 1, at: performance.now() });
+
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1341,6 +1423,7 @@ export function CanvasScene({
           if (expandedDeckId !== null) {
             // Slide mode: collapse back to deck-focus mode.
             setCanvasDeckExpansion(expandedDeckId, null);
+            spikeDeck(expandedDeckId);
             return;
           }
 
@@ -1349,6 +1432,7 @@ export function CanvasScene({
 
           if (target) {
             setCanvasDeckExpansion(target, target);
+            spikeDeck(target);
           }
           return;
         }
@@ -1394,6 +1478,7 @@ export function CanvasScene({
 
             if (next) {
               setFocusedDeckId(next);
+              spikeDeck(next);
             }
             return;
           }
@@ -1419,6 +1504,7 @@ export function CanvasScene({
 
             if (next) {
               setFocusedDeckId(next);
+              spikeDeck(next);
             }
             return;
           }
@@ -1428,6 +1514,7 @@ export function CanvasScene({
 
           if (next) {
             setCanvasDeckExpansion(next, next);
+            spikeDeck(next);
           }
           return;
         }
@@ -1449,6 +1536,7 @@ export function CanvasScene({
       activeSourceDeckId,
       exportAvailable,
       expandedDeckId,
+      feedAttention,
       focusAdjacentRouteFrame,
       focusedDeckId,
       initialFrames,
@@ -1483,6 +1571,59 @@ export function CanvasScene({
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [dispatchCommand]);
+
+  // The attention ticker: while the A preference is on, sample the field into
+  // React state on a coarse clock. The leader (with hysteresis) retargets the
+  // gaze blob; the snapshot feeds the per-deck heatmap. The change guard keeps
+  // sub-perceptual decay from re-rendering the canvas every 140ms. When off,
+  // the state is cleared once so the heatmap glows fade out via their transition.
+  useEffect(() => {
+    if (attentionPref !== "on") {
+      // Drop the field so a hover that was sustaining when attention went off
+      // (its release is gated out) can't resurface as a stale glow on re-enable.
+      attentionFieldRef.current = new AttentionField();
+      hoveredDeckRef.current = null;
+      setAttentionSnapshot((current) => (current.size > 0 ? new Map() : current));
+      setGazeLeaderDeckId(null);
+      return;
+    }
+
+    const field = attentionFieldRef.current;
+    const interval = window.setInterval(() => {
+      const now = performance.now();
+      const snapshot = field.evaluate(now);
+
+      setGazeLeaderDeckId((current) =>
+        field.leader(now, { current, hysteresis: GAZE_HYSTERESIS }),
+      );
+      setAttentionSnapshot((previous) =>
+        attentionChanged(previous, snapshot) ? snapshot : previous,
+      );
+    }, ATTENTION_TICK_MS);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [attentionPref]);
+
+  // The blob's target deck. In deck-focus mode it follows the field leader and
+  // falls back (leader null ⇒ undefined) to Canvas's own focusedDeckId derivation
+  // — the exact old behavior when the field is empty. In slide mode it stays on
+  // the expanded deck's active slide (Canvas's fallback) unless a DIFFERENT deck
+  // leads the field, which pulls the gaze there until the field decays back.
+  const gazeDeckId = useMemo<string | undefined>(() => {
+    if (attentionPref !== "on") {
+      return undefined;
+    }
+
+    if (expandedDeckId) {
+      return gazeLeaderDeckId && gazeLeaderDeckId !== expandedDeckId
+        ? gazeLeaderDeckId
+        : undefined;
+    }
+
+    return gazeLeaderDeckId ?? undefined;
+  }, [attentionPref, expandedDeckId, gazeLeaderDeckId]);
 
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
@@ -1649,6 +1790,8 @@ export function CanvasScene({
         focusedDeckId={
           activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null ? focusedDeckId : null
         }
+        gazeDeckId={gazeDeckId}
+        attention={attentionPref === "on" ? attentionSnapshot : undefined}
         settlingDeckId={settlingDeckId}
         onDeckSettleEnd={clearSettlingDeck}
         onDeckHover={hoverDeck}
