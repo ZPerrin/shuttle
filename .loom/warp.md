@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-18
+updated: 2026-07-19
 ---
 # Warp - how we open work here
 
@@ -21,8 +21,8 @@ updated: 2026-07-18
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-16 (revised 2026-07-18): Task chips as loom side-quests. First run-through: the chip opened its own session and did the work, but then idled un-woven — the spawned prompt carried no warp/weave instructions, so nothing landed. Next trial: the chip prompt must itself instruct the session to warp into its own worktree, do the task, and weave autonomously back into the *spawning session's branch* (never master, never waiting for operator input); the parent session then folds it in at its own weave. Reserve chips for tasks small enough to delegate with confidence.
-
 - 2026-07-18: Qualify the warp hook path. `warp-bootstrap $@` exited 127 at this session's warp (`.loom/scripts` isn't on PATH); the session ran the script by hand. Next warp, change `[warp].hook` to `bash .loom/scripts/warp-bootstrap $@` in `loom.toml` (a configure-boundary edit — confirm with the operator) and verify exit 0.
 
 - 2026-07-18: Bind after-the-fact tests to the build, not the slice end. The no-TDD experiment's speed was real, but its validation batch — parked behind an open-ended polish phase — got skipped when the operator closed the slice early; the debt is now roadmap O5. Next no-TDD slice, land each task's tests inside that task's gate, or run the batch before polish rounds open.
+
+- 2026-07-19: Clear main-checkout format-noise before the weave merge. This session's merge-into-master blocked on whitespace-only diffs — an editor's markdown table-formatter had re-padded taxonomy.md/roadmap.md's aligned right border, left uncommitted on master in the shared main checkout. Next weave-into-master, check the target checkout's cleanliness early and treat whitespace-only diffs on managed docs as clearable noise (confirm once, discard) rather than hitting the block at merge time. If it recurs, stop hand-aligning the wide taxonomy tables so formatters have nothing to "fix".
