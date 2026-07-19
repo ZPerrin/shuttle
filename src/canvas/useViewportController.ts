@@ -13,7 +13,20 @@ import {
 import { motionReduced } from "./motion";
 
 const ZOOM_FACTOR = 1.15;
-const FLIGHT_DURATION_MS = 480;
+
+/**
+ * The viewport flight's fixed duration and easing. Exported so anything that
+ * must ride the same motion clock (the gaze blob's position glide) reads from
+ * one source of truth rather than re-guessing the numbers.
+ */
+export const FLIGHT_DURATION_MS = 480;
+
+/**
+ * CSS equivalent of {@link easeInOutCubic}. A single cubic-bezier cannot
+ * reproduce a piecewise cubic exactly, so this is the standard closest fit for
+ * ease-in-out-cubic (easings.net) — visually indistinguishable across 480ms.
+ */
+export const FLIGHT_EASING_CSS = "cubic-bezier(0.65, 0, 0.35, 1)";
 
 export type ZoomDirection = "in" | "out";
 

@@ -39,10 +39,12 @@ function renderTabLabel(label: ReactNode, mnemonicIndex: number | undefined): Re
 }
 
 /**
- * A manila-folder tab and the surface it pulls out of the viewport edge. Tab
- * and panel are one object: the panel grows from the tab's edge and the tab
- * notches into the panel's outline (shared background, killed junction border,
- * tab stacked above). The panel unmounts when closed.
+ * A drawer pulled out of the viewport edge, seen from above. The tab is the
+ * drawer's lip; the body is revealed beneath it, between the risen tab and the
+ * edge. Closed, only the tab shows, sitting on the edge. Open, a `.shelf-slab`
+ * (tab + body) lifts out of flow and rises so the body clears the edge, while a
+ * tab-sized spacer holds the shelf's place in the rail so neighbors never
+ * shift. The body unmounts when closed.
  */
 export function Shelf({
   label,
@@ -57,32 +59,52 @@ export function Shelf({
 }: ShelfProps) {
   const isIcon = typeof label !== "string";
 
+  const tab = (
+    <button
+      type="button"
+      className="shelf-tab"
+      data-edge={edge}
+      data-icon={isIcon ? "true" : undefined}
+      aria-expanded={isOpen}
+      aria-controls={panelId}
+      aria-label={ariaLabel}
+      onClick={onToggle}
+    >
+      {renderTabLabel(label, mnemonicIndex)}
+    </button>
+  );
+
   return (
     <div className="shelf" data-edge={edge} data-open={isOpen ? "true" : undefined}>
-      <button
-        type="button"
-        className="shelf-tab"
-        data-edge={edge}
-        data-icon={isIcon ? "true" : undefined}
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        aria-label={ariaLabel}
-        onClick={onToggle}
-      >
-        {renderTabLabel(label, mnemonicIndex)}
-      </button>
       {isOpen ? (
-        <section
-          className="shelf-panel"
-          data-edge={edge}
-          id={panelId}
-          role="dialog"
-          aria-modal="false"
-          aria-label={panelLabel}
-        >
-          {children}
-        </section>
-      ) : null}
+        <>
+          {/* Inert tab-sized spacer: keeps the shelf's width/height in the rail
+              flow so lifting the slab out of flow leaves neighbors put. */}
+          <span
+            className="shelf-tab shelf-tab-spacer"
+            data-edge={edge}
+            data-icon={isIcon ? "true" : undefined}
+            aria-hidden="true"
+          >
+            {renderTabLabel(label, mnemonicIndex)}
+          </span>
+          <div className="shelf-slab" data-edge={edge}>
+            {tab}
+            <section
+              className="shelf-panel"
+              data-edge={edge}
+              id={panelId}
+              role="dialog"
+              aria-modal="false"
+              aria-label={panelLabel}
+            >
+              {children}
+            </section>
+          </div>
+        </>
+      ) : (
+        tab
+      )}
     </div>
   );
 }
