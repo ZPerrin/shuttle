@@ -62,10 +62,14 @@ void main() {
     m += w.w * (r * r) / (dot(d, d) + r * r * 0.08);
   }
   float f = m;
-  // Transparent away from the blob; soft edge; capped so it never reads opaque.
-  float alpha = smoothstep(0.35, 1.0, f) * 0.55 * mix(1.0, 1.2, u_dark);
-  vec3 accentHot = mix(u_accent, vec3(1.0), 0.35);
-  vec3 col = mix(u_accent, accentHot, smoothstep(0.8, 1.8, f));
+  // Transparent away from the blob; soft edge; a second term keeps density
+  // CLIMBING toward the core so the ball reads filled, never a donut.
+  float alpha = (smoothstep(0.35, 1.0, f) * 0.45 + smoothstep(1.0, 2.4, f) * 0.3)
+    * mix(1.0, 1.25, u_dark);
+  // Core color diverges by theme: denser/deeper accent on paper (a white-hot
+  // core vanishes into a light background), bloom toward white on night.
+  vec3 accentHot = mix(u_accent * 0.72, mix(u_accent, vec3(1.0), 0.45), u_dark);
+  vec3 col = mix(u_accent, accentHot, smoothstep(0.8, 2.0, f));
   // Faint Spectra iridescence at low amplitude.
   col += 0.06 * cos(6.28318 * (f * 0.35 + u_time * 0.03) + vec3(0.0, 0.9, 1.8));
   gl_FragColor = vec4(col * alpha, alpha);
