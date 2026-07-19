@@ -1403,9 +1403,10 @@ select {
   border-radius: 50%;
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--shuttle-color-accent) 26%, transparent),
+    color-mix(in srgb, var(--shuttle-color-accent) 40%, transparent),
     transparent 72%
   );
+  /* Screen-space blur is set inline per zoom; this is only the no-JS fallback. */
   filter: blur(28px);
   pointer-events: none;
   transform-origin: center;
@@ -1431,7 +1432,7 @@ select {
 :root[data-theme="dark"] .gaze-blob {
   background: radial-gradient(
     closest-side,
-    color-mix(in srgb, var(--shuttle-color-accent) 32%, transparent),
+    color-mix(in srgb, var(--shuttle-color-accent) 42%, transparent),
     transparent 72%
   );
 }

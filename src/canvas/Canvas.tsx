@@ -358,13 +358,30 @@ export function Canvas({
       return null;
     }
 
+    // Inflate 35% per axis, then clamp to a minimum SCREEN footprint and a
+    // roughly constant screen-space blur — the blob lives in world coordinates,
+    // so without the clamp it (and its blur) shrink into invisibility at
+    // overview zoom, exactly where a distance cue matters most.
+    let width = rect.width * 1.7;
+    let height = rect.height * 1.7;
+    const minWidth = 260 / viewport.scale;
+    const minHeight = 170 / viewport.scale;
+
+    if (width < minWidth) {
+      width = minWidth;
+    }
+    if (height < minHeight) {
+      height = minHeight;
+    }
+
     return {
-      left: rect.x - rect.width * 0.35,
-      top: rect.y - rect.height * 0.35,
-      width: rect.width * 1.7,
-      height: rect.height * 1.7,
+      left: rect.x + rect.width / 2 - width / 2,
+      top: rect.y + rect.height / 2 - height / 2,
+      width,
+      height,
+      blur: 20 / viewport.scale,
     };
-  }, [activeSlideId, expandedDeckId, focusedDeckId, slides]);
+  }, [activeSlideId, expandedDeckId, focusedDeckId, slides, viewport.scale]);
 
   const chainNodes = useMemo(() => {
     const slidesById = new Map(preview.slides.map((slide) => [slide.id, slide]));
@@ -486,6 +503,7 @@ export function Canvas({
               top: gazeBlob.top,
               width: gazeBlob.width,
               height: gazeBlob.height,
+              filter: `blur(${gazeBlob.blur}px)`,
             }}
           />
         ) : null}
