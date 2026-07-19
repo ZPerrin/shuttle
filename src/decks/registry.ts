@@ -1,7 +1,29 @@
 import { applyDeckLayout } from "../persistence/layoutSidecar";
 import type { Deck, DeckContent, DeckMeta } from "./types";
 
-const FALLBACK_DECK_ID = "deep-time";
+const FALLBACK_DECK_ID = "clockwork";
+
+// The vertical deck stack, top-to-bottom, in the canvas scene. Arrangement is
+// a canvas-scene concern rather than deck-authored identity (see
+// composeCanvasScene), so the running order lives here, not in each deck's
+// meta. A deck absent from this list trails after the named ones in discovery
+// (alphabetical) order, so adding a deck never silently drops it from the canvas.
+const CANVAS_DECK_ORDER = [
+  "clockwork",
+  "service-overview",
+  "spectra",
+  "the-lab",
+  "freight",
+];
+
+function byCanvasOrder(a: Deck, b: Deck): number {
+  const rank = (id: string) => {
+    const index = CANVAS_DECK_ORDER.indexOf(id);
+    return index === -1 ? CANVAS_DECK_ORDER.length : index;
+  };
+
+  return rank(a.id) - rank(b.id) || a.id.localeCompare(b.id);
+}
 
 export const EXPORTED_DECK_ID: string | undefined =
   typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__.length > 0
@@ -87,16 +109,16 @@ const decks = buildDecks(
   import.meta.env.VITEST ? {} : layoutModules,
 );
 
-export const deckCatalog: DeckMeta[] = Object.values(decks).map(
-  ({ slides: _slides, viewportTargets: _viewportTargets, slideRoute: _route, ...meta }) => meta,
-);
+export const deckCatalog: DeckMeta[] = Object.values(decks)
+  .sort(byCanvasOrder)
+  .map(({ slides: _slides, viewportTargets: _viewportTargets, slideRoute: _route, ...meta }) => meta);
 
 export function getDeck(id: string): Deck | undefined {
   return decks[id];
 }
 
 export function getRegisteredDecks(): Deck[] {
-  return Object.values(decks);
+  return Object.values(decks).sort(byCanvasOrder);
 }
 
 export function resolveActiveDeckId(search: string): string {

@@ -1,6 +1,6 @@
 {
   "id": "spectra",
   "title": "Spectra",
-  "description": "Pure visual play: five ways the browser paints.",
+  "description": "Pure visual play: a bouncing-logo homage, a WebGL plasma, and Conway's Game of Life.",
   "tags": ["visual", "generative", "art"]
 }

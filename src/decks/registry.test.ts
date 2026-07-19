@@ -8,22 +8,19 @@ import {
 } from "./registry";
 
 describe("deck registry", () => {
-  it("defaults to the deep-time deck", () => {
-    expect(DEFAULT_DECK_ID).toBe("deep-time");
+  it("defaults to the clockwork deck", () => {
+    expect(DEFAULT_DECK_ID).toBe("clockwork");
   });
 
-  it("discovers filesystem decks from their metadata sidecars", () => {
+  it("discovers filesystem decks and lists them in canvas order", () => {
     const ids = deckCatalog.map((meta) => meta.id);
 
     expect(ids).toEqual([
       "clockwork",
-      "deep-time",
-      "freight",
-      "instrument",
       "service-overview",
       "spectra",
-      "springs",
       "the-lab",
+      "freight",
     ]);
     for (const meta of deckCatalog) {
       expect(meta.title).toBeTruthy();
@@ -31,11 +28,11 @@ describe("deck registry", () => {
   });
 
   it("merges metadata with content into a full deck", () => {
-    const deepTime = getDeck("deep-time");
+    const clockwork = getDeck("clockwork");
 
-    expect(deepTime).toBeDefined();
-    expect(deepTime?.title).toBe("Deep Time");
-    expect(deepTime!.slides.length).toBeGreaterThan(0);
+    expect(clockwork).toBeDefined();
+    expect(clockwork?.title).toBe("Clockwork");
+    expect(clockwork!.slides.length).toBeGreaterThan(0);
   });
 
   it("gives each deck one viewport target and route entry per slide with unique ids", () => {
@@ -51,7 +48,7 @@ describe("deck registry", () => {
 
   it("resolves the active deck from a ?deck= param and falls back to the default", () => {
     expect(resolveActiveDeckId("?deck=spectra")).toBe("spectra");
-    expect(resolveActiveDeckId("?deck=instrument")).toBe("instrument");
+    expect(resolveActiveDeckId("?deck=freight")).toBe("freight");
     expect(resolveActiveDeckId("?deck=does-not-exist")).toBe(DEFAULT_DECK_ID);
     expect(resolveActiveDeckId("")).toBe(DEFAULT_DECK_ID);
   });
