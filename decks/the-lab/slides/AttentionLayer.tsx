@@ -486,10 +486,11 @@ export function AttentionLayer({
     let lowPowerTimer = 0;
 
     const size = () => {
-      const rect = host.getBoundingClientRect();
       dpr = Math.min(dprCapRef.current, window.devicePixelRatio || 1);
-      canvas.width = Math.max(1, Math.round(rect.width * dpr));
-      canvas.height = Math.max(1, Math.round(rect.height * dpr));
+      // Layout space stays 960×540 regardless of the canvas camera. The outer
+      // canvas-plane transform scales the finished slide as one composite.
+      canvas.width = Math.max(1, Math.round(host.clientWidth * dpr));
+      canvas.height = Math.max(1, Math.round(host.clientHeight * dpr));
     };
     resizeRef.current = size;
 
