@@ -7,7 +7,7 @@ updated: 2026-07-19
 
 ## Last Turn
 
-Winnowed the deck set from eight to five — springs, deep-time, and instrument retired — and rebuilt Spectra as the "what's possible" showcase: a bouncing-DVD screensaver, the WebGL plasma, and Conway's Game of Life (autonomous, self-reseeding, tallying, paintable under the cursor). The canvas gained an explicit `CANVAS_DECK_ORDER` (clockwork now leads and is the default deck), and every canvas-backed slide measures itself in layout space instead of screen space — so previews stay correct and crisp at any zoom, killing the DVD's flashing/corner-stuck bug and the flow/plasma blur.
+The Lab's attention field now keeps pointer paths, measured controls, and its WebGL backing store in slide layout space. Its mouse interaction stays aligned across canvas zoom, including the bordered B pane, with scale-invariance covered directly.
 
 ## Next Turn
 

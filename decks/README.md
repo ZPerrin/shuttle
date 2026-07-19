@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-18
+updated: 2026-07-19
 ---
 # Decks
 
@@ -11,11 +11,10 @@ components, styles, and tested plain-`.ts` logic modules. UI reorders persist to
 gitignored `deck.layout.json` written back through the dev server — never author one.
 
 The shipped decks are the product's own argument, each from a different angle:
-`deep-time` (narrative data story, the default deck), `clockwork` (SVG kinematics drawn
-from math), `springs` (motion/react on its own body), `spectra` (pure visual play),
-`instrument` (playable rooms), `service-overview` (a zoomable whiteboard map with
-light/dark themes and clickable evidence carousels), and `freight` (how a deck ships: embedded
-media exported as one compressed HTML file, sizes measured live).
+`clockwork` (SVG kinematics drawn from math, the default deck), `spectra` (pure visual
+play), `the-lab` (the visual-material testbed), `service-overview` (a zoomable whiteboard
+map with light/dark themes and clickable evidence carousels), and `freight` (how a deck
+ships: embedded media exported as one compressed HTML file, sizes measured live).
 
 ## Authoring conventions
 
@@ -48,9 +47,9 @@ media exported as one compressed HTML file, sizes measured live).
   line for the reel master).
 - Masters are the authored truth: decks commit high-quality cargo (PNG, WAV, a clean
   H.264 master) and the authoring tool always shows it. Packing happens at export,
-  governed by the committed `deck.export.json` sidecar (per-kind codec and quality —
-  see docs/specs/2026-07-18-export-packing-spec.md); the build swaps masters for
-  packed bytes before inlining and never transcodes outside a deck export. Absent
+  governed by the committed `deck.export.json` sidecar (per-kind codec and quality);
+  the build swaps masters for packed bytes before inlining and never transcodes
+  outside a deck export. Absent
   sidecar means the committed bytes ship unchanged. Base64 inlining still ships every
   packed byte at 4/3 weight — budget against packed size × 1.33. Keep committed
   masters within a few MB per deck. The `freight` deck demonstrates the pipeline.

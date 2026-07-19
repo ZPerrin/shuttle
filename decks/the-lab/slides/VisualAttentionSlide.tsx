@@ -6,7 +6,7 @@ import {
   type AttentionSegment,
   type AttentionWell,
 } from "./AttentionLayer";
-import { fenceGesture } from "./interaction";
+import { clientPointInLayout, descendantRectInLayout, fenceGesture } from "./interaction";
 import "./the-lab.css";
 
 /**
@@ -263,8 +263,9 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
       return;
     }
     const size = () => {
-      const rect = root.getBoundingClientRect();
-      sizeRef.current = { width: rect.width, height: rect.height };
+      // The canvas scene zooms the whole slide with one outer transform. Keep
+      // the field model in the slide's own fixed layout box.
+      sizeRef.current = { width: root.clientWidth, height: root.clientHeight };
     };
     size();
     if (typeof ResizeObserver === "undefined") {
@@ -309,10 +310,8 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
     if (!root) {
       return;
     }
-    const rect = root.getBoundingClientRect();
     const now = performance.now();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
+    const { x, y } = clientPointInLayout(root, { x: event.clientX, y: event.clientY });
     // Movement only extends the path — it never refreshes the source's charge.
     pathRef.current.push({ x, y, t: now });
     if (pathRef.current.length > 400) {
@@ -509,8 +508,8 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
       // Chrome sources measured live from the DOM: a closed tab uses its own
       // (thin, edge-hugging) rect; an open shelf uses the larger drawer rect, so
       // attention visibly grows onto the expanded surface.
-      const paneRect = rootRef.current?.getBoundingClientRect();
-      if (paneRect) {
+      const root = rootRef.current;
+      if (root) {
         for (const tab of RAIL_TABS) {
           const el =
             openTabRef.current === tab.id
@@ -519,13 +518,13 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
           if (!el) {
             continue;
           }
-          const r = el.getBoundingClientRect();
+          const rect = descendantRectInLayout(root, el);
           buildBox(
             tab.id,
-            r.left - paneRect.left + r.width / 2,
-            r.top - paneRect.top + r.height / 2,
-            r.width / 2,
-            r.height / 2,
+            rect.x + rect.width / 2,
+            rect.y + rect.height / 2,
+            rect.width / 2,
+            rect.height / 2,
             8,
             tab.seed,
           );
