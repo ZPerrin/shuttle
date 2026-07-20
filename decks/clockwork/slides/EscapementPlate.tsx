@@ -213,7 +213,7 @@ export function EscapementPlate() {
       <PlateCaption
         plateNo="Plate 04/05"
         title="The escapement"
-        note="each swing releases one tooth — this is where time comes from"
+        note="each swing releases one tooth"
       />
 
       <div className="clockwork-readout">

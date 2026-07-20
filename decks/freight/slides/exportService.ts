@@ -20,7 +20,7 @@ export type TranscodeItem = {
 /**
  * The build's baked view of the export, or null in dev. Read only through this
  * typeof guard — the define is undefined outside a build/dev context. The
- * masterBytes map is keyed by master file name (e.g. "plate-ridgeline.png").
+ * masterBytes map is keyed by master file name (e.g. "still-overview.png").
  */
 export function bakedExport():
   | { settings: ExportSettings; masterBytes: Record<string, number> }

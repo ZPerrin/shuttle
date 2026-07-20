@@ -43,7 +43,9 @@ describe("transcodeCommand", () => {
     expect(audio?.args).toContain("64k");
     const video = transcodeCommand("r.mp4", DEFAULT_EXPORT_SETTINGS, "/in/r.mp4", "/out/r.mp4");
     expect(video?.args).toContain("libx264");
-    expect(video?.args).toContain("-an");
+    // The reel's ethereal track is kept: audio re-encoded to AAC, not stripped.
+    expect(video?.args).not.toContain("-an");
+    expect(video?.args).toEqual(expect.arrayContaining(["-c:a", "aac"]));
     // x264 alone takes -preset; libvpx-vp9 would silently drop it.
     expect(video?.args).toContain("-preset");
   });

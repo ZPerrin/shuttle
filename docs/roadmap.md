@@ -1,17 +1,17 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-19
+updated: 2026-07-20
 ---
 # Roadmap
 
 ## Last Turn
 
-The Lab's attention field now keeps pointer paths, measured controls, and its WebGL backing store in slide layout space. Its mouse interaction stays aligned across canvas zoom, including the bordered B pane, with scale-invariance covered directly.
+A UI polish & animation pass landed across all six fronts: a Lab chrome test-bed slide and a refactored attention prototype (mirrored centre **Settings** tab, frosted titles); winnowed clockwork/freight copy, with Freight rebuilt as a progressive media showcase around a real ~20 s fractal-zoom reel and an ethereal score; the full navigation suite (hover redirects E/F, a column/row/grid/free **deck-arrange** control keyed 1–4, non-cyclic cross-deck arrow-nav, presentation-scene nav, first-deck-on-load framing, and expand-occlusion clearance); the rails restructured (search and export into rail drawers, zoom/theme a contained tab); and **honest** collapsed-deck stacking. An adversarial review workflow hardened the chrome changes; the gate stayed green throughout.
 
 ## Next Turn
 
-Suggested: **sound the last `src/canvas` internals (O1, M0)** — `Canvas.tsx`, `RouteGraph.tsx`, and `src/renderers`, the clusters still unsounded before the first tagged release. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **the rail-shelf validation batch, now larger (O5, M3)** — the ③ restructure moved search/export into drawers, added the deck-arrange system, and rewired the surface/present/chrome gates; the adversarial pass covered the new chrome once, but the standing coverage debt plus the new arrange/nav layout math still want a real batch. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -30,13 +30,16 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
   The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
 
 - **O5 (M3) — Rail-shelf validation batch.**
-  The debt the no-TDD experiment left when the slice closed early: after-the-fact coverage for `useSurfaces` toggle semantics, `deckNeighbors` spatial picks, the keymap table, theme persistence, and the drag-path `persistDeckLayout` write-back; then the deferred double review (code + spec-shaped audit) over the landed chrome.
+  The debt the no-TDD experiment left, now grown by the ③ restructure: after-the-fact coverage for `useSurfaces` toggle semantics, `deckNeighbors` spatial picks, the keymap table (incl. arrange `1`–`4`), theme persistence, and the drag-path `persistDeckLayout` write-back; plus the new `arrangeDecksOnCanvas` / `clearRightNeighborsForExpandedDeck` layout math and the non-cyclic cross-deck nav. An adversarial code review ran once over the landed chrome (7 fixes applied); the spec-shaped audit and the coverage batch remain.
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
   Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.
 
 - **O7 (M0) — Reorganize the repository as a monorepo.**
   Move the application out of the repository root and establish explicit app, package, deck, tooling, and shared-configuration homes so the tree reads as a monorepo rather than the root of one web application.
+
+- **O8 (M3) — Finish the UI-polish subjective tail.**
+  The pass landed functionally; what wants operator-eyes iteration on the live server: ⑤(b)'s active-slide / active-deck indicator styling (nothing glaring, tied to routes and global position), the search/export drawer widths and the two-tab right rail, the winnowed copy's voice, and the freight ethereal score. Plus one decision: a surface persists (hidden) through the presentation scene, so Escape peels the invisible surface before exiting — keep, or make Escape jump straight out of presentation.
 
 ## Milestones
 

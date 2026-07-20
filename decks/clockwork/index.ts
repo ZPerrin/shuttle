@@ -14,31 +14,31 @@ const definitions = [
   {
     id: "clockwork-title",
     searchText:
-      "CLOCKWORK machines drawn from math frontispiece meshing gears counter-rotate ratio pitch circle module plate manual",
+      "CLOCKWORK machines built from math meshing gears counter-rotate ratio pitch circle module five plates",
     content: createElement(TitlePlate),
   },
   {
     id: "clockwork-train",
     searchText:
-      "wheel train three gears teeth ratio RPM idler direction arrows stepper crank speed omega 1/N playground",
+      "wheel train three gears teeth ratio RPM idler direction arrows stepper crank speed omega 1/N",
     content: createElement(TrainPlate),
   },
   {
     id: "clockwork-linkage",
     searchText:
-      "four-bar linkage coupler curve Grashof crank rocker triple rocker drag ground pivots bar lengths trace spirograph toggle",
+      "four-bar linkage coupler curve Grashof crank rocker triple rocker drag ground pivots bar lengths trace toggle",
     content: createElement(LinkagePlate),
   },
   {
     id: "clockwork-escapement",
     searchText:
-      "escapement pendulum period tick tock beats per minute BPM length gravity seconds escape wheel anchor pallet where time comes from",
+      "escapement pendulum period tick tock beats per minute BPM length gravity seconds escape wheel anchor pallet one tooth per swing",
     content: createElement(EscapementPlate),
   },
   {
     id: "clockwork-epicycles",
     searchText:
-      "Fourier epicycles circles drawing series terms frequency DFT enough circles can draw anything gear outline closer",
+      "Fourier epicycles circles drawing series terms frequency DFT rotating circle gear outline closer",
     content: createElement(EpicyclesPlate),
   },
 ];

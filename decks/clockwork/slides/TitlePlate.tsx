@@ -107,22 +107,21 @@ export function TitlePlate() {
       </svg>
 
       <div className="clockwork-title-block">
-        <span className="clockwork-plate-no">A manual in five plates</span>
+        <span className="clockwork-plate-no">Five plates</span>
         <h1>
           CLOCK
           <br />
           WORK
         </h1>
         <div className="clockwork-rule" aria-hidden="true" />
-        <p className="clockwork-subtitle">machines drawn from math</p>
+        <p className="clockwork-subtitle">machines built from math</p>
         <p className="clockwork-title-note">
-          nothing here is an illustration — every wheel, bar, and beat is computed live and
-          obeys its own equations
+          every wheel, bar, and beat is computed live from its own equations
         </p>
       </div>
 
       <p className="clockwork-footnote">
-        pl. 01 · frontispiece — a 24:16 mesh, counter-rotating, tooth into gap
+        pl. 01 · 24:16 mesh, counter-rotating
       </p>
     </div>
   );

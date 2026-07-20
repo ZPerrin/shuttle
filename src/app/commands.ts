@@ -4,6 +4,10 @@ export type CommandId =
   | "canvas.reset"
   | "canvas.overview"
   | "deck.expand.toggle"
+  | "arrange.stack"
+  | "arrange.row"
+  | "arrange.grid"
+  | "arrange.free"
   | "nav.left"
   | "nav.right"
   | "nav.up"
@@ -33,6 +37,10 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "canvas.reset", label: "Reset canvas", shortcut: "0", group: "canvas" },
   { id: "canvas.overview", label: "Fit canvas scene", group: "canvas" },
   { id: "deck.expand.toggle", label: "Expand/collapse deck", shortcut: "E / ↵", group: "canvas" },
+  { id: "arrange.stack", label: "Arrange decks: stack", shortcut: "1", group: "canvas" },
+  { id: "arrange.row", label: "Arrange decks: row", shortcut: "2", group: "canvas" },
+  { id: "arrange.grid", label: "Arrange decks: grid", shortcut: "3", group: "canvas" },
+  { id: "arrange.free", label: "Arrange decks: free", shortcut: "4", group: "canvas" },
   { id: "nav.left", label: "Navigate left", shortcut: "←", group: "canvas" },
   { id: "nav.right", label: "Navigate right", shortcut: "→", group: "canvas" },
   { id: "nav.up", label: "Navigate up", shortcut: "↑", group: "canvas" },

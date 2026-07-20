@@ -29,10 +29,10 @@ function WeightPair({ entry }: { entry: PackedEntry | undefined }) {
 }
 
 /**
- * Slide 04 — the video master. The reel is imported like a module, plays inline
- * from the bundled bytes, and asks the network for nothing. It is weighed at
- * runtime as master → packed, and the wire readout shows the scheme the bytes
- * actually rode in on.
+ * Slide 02 — the video master. The reel is a blue-ink Mandelbrot zoom, imported
+ * like a module, played inline from the bundled bytes, asking the network for
+ * nothing. It is weighed at runtime as master → packed, and the wire readout
+ * shows the scheme the bytes actually rode in on.
  */
 export function ReelSlide() {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -56,6 +56,9 @@ export function ReelSlide() {
       return;
     }
     if (video.paused) {
+      // The reel autoplays muted (browser policy); rolling it back is a user
+      // gesture, so unmute here to let the ethereal track through.
+      video.muted = false;
       void video.play().catch(() => {
         // A refused play() (jsdom, strict autoplay policies) leaves the
         // control consistent via the paused state on the next toggle.
@@ -68,7 +71,7 @@ export function ReelSlide() {
   return (
     <div className="freight-slide freight-reel">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 04 / video</span>
+        <span className="freight-eyebrow">Freight · 02 / video</span>
         <strong>Embedded video</strong>
       </header>
 

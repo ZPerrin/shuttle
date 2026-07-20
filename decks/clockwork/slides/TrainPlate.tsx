@@ -182,7 +182,7 @@ export function TrainPlate() {
             setManualAngle((angle) => angle + Math.PI / 6);
           }}
         >
-          hand-crank +30°
+          turn +30°
         </button>
         {reduced ? <span className="clockwork-note">reduced motion — crank by hand</span> : null}
       </div>

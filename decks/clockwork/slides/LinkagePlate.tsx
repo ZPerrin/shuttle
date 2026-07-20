@@ -257,7 +257,7 @@ export function LinkagePlate() {
       <PlateCaption
         plateNo="Plate 03/05"
         title="The four-bar linkage"
-        note="a spirograph with a job — the coupler curve"
+        note="the coupler point traces a curve"
       />
 
       <div className="clockwork-readout">
@@ -339,7 +339,7 @@ export function LinkagePlate() {
             <span className="clockwork-value">{manualDeg}°</span>
           </label>
         ) : null}
-        <span className="clockwork-note">drag the round ground pivots</span>
+        <span className="clockwork-note">drag the ground pivots</span>
       </div>
     </div>
   );

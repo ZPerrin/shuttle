@@ -5,6 +5,13 @@ import type { ViewportState } from "./viewport";
 
 export type DeckLayoutMode = "free" | "stack" | "unstacked";
 
+/**
+ * How the source decks are arranged across the whole canvas (each deck stays a
+ * collapsed stack): a vertical column, a horizontal row, a dense grid, or left
+ * wherever they were last dragged (free).
+ */
+export type DeckArrangement = "stack" | "row" | "grid" | "free";
+
 type CreateSlideOptions = {
   viewport: ViewportState;
   /** Cursor position (screen px) the new slide is centered on. */
@@ -54,6 +61,13 @@ export const DECK_STACK_STRIDE = 1500;
 const DECK_STACK_OFFSET = {
   x: 28,
   y: 22,
+} as const;
+
+// Dense-grid cell pitch — tighter than the column/row stride so a grid of decks
+// reads as compact, while still clearing each collapsed stack's footprint.
+const DECK_GRID_STRIDE = {
+  x: CANVAS_SLIDE_SIZE.width + 360,
+  y: CANVAS_SLIDE_SIZE.height + 340,
 } as const;
 
 export function createSlideAtPoint({
@@ -202,6 +216,64 @@ export function arrangeSlidesAsDeckStacks({
   return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
 }
 
+/**
+ * Reposition every source deck's collapsed stack into a whole-canvas
+ * arrangement: a vertical column (stack), a horizontal row, a dense grid, or —
+ * for "free" — left exactly where they are (the caller restores dragged
+ * positions). Deck order follows each deck's current anchor (top-to-bottom,
+ * then left-to-right) so re-arranging preserves the reading order on screen.
+ */
+export function arrangeDecksOnCanvas({
+  slides,
+  arrangement,
+  origin = { x: 0, y: 0 },
+  leadSlideId,
+}: {
+  slides: SlideDefinition[];
+  arrangement: DeckArrangement;
+  origin?: Point;
+  leadSlideId?: string;
+}): SlideDefinition[] {
+  if (arrangement === "free") {
+    return slides;
+  }
+
+  const ordered = slidesGroupedByDeck(slides)
+    .map((group) => ({ group, anchor: anchorForSlides(group) }))
+    .sort((first, second) => first.anchor.y - second.anchor.y || first.anchor.x - second.anchor.x);
+
+  const count = ordered.length;
+  const columns =
+    arrangement === "row"
+      ? Math.max(1, count)
+      : arrangement === "grid"
+        ? Math.max(1, Math.ceil(Math.sqrt(count)))
+        : 1;
+  const stride =
+    arrangement === "grid"
+      ? DECK_GRID_STRIDE
+      : { x: DECK_STACK_STRIDE, y: DECK_STACK_STRIDE };
+
+  const arrangedById = new Map<string, SlideDefinition>();
+  ordered.forEach(({ group }, index) => {
+    const groupLead = group.some((slide) => slide.id === leadSlideId)
+      ? leadSlideId
+      : frontSlideId(group);
+    const arranged = arrangeSlidesAsDeckStack({
+      slides: group,
+      anchor: {
+        x: origin.x + (index % columns) * stride.x,
+        y: origin.y + Math.floor(index / columns) * stride.y,
+      },
+      leadSlideId: groupLead,
+    });
+
+    arranged.forEach((slide) => arrangedById.set(slide.id, slide));
+  });
+
+  return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
+}
+
 function anchorForSlides(slides: SlideDefinition[]): Point {
   return {
     x: Math.min(...slides.map((slide) => slide.x)),
@@ -322,4 +394,58 @@ export function layoutSlidesForDeckMode({
   }
 
   return slides;
+}
+
+/**
+ * An expanded deck rows its slides out to the RIGHT of its anchor, so any deck
+ * that shares its horizontal band and starts to its right would be occluded.
+ * Push those neighbours right by the expanded deck's overflow (its rowed-out
+ * width beyond a single collapsed card) so they clear it. Decks above, below, or
+ * to the left are untouched — which makes column arrangements a no-op and row /
+ * grid / free arrangements reflow just the affected band.
+ */
+export function clearRightNeighborsForExpandedDeck(
+  slides: SlideDefinition[],
+  expandedDeckId: string,
+): SlideDefinition[] {
+  const expanded = slides.filter((slide) => slide.deckId === expandedDeckId);
+
+  if (expanded.length === 0) {
+    return slides;
+  }
+
+  const anchorX = Math.min(...expanded.map((slide) => slide.x));
+  const anchorY = Math.min(...expanded.map((slide) => slide.y));
+  const rightEdge = Math.max(...expanded.map((slide) => slide.x + slide.width));
+  const overflow = rightEdge - anchorX - CANVAS_SLIDE_SIZE.width;
+
+  if (overflow <= 0) {
+    return slides;
+  }
+
+  const pushedDeckIds = new Set<string>();
+  for (const group of slidesGroupedByDeck(slides)) {
+    const deckId = group[0]?.deckId;
+
+    if (!deckId || deckId === expandedDeckId) {
+      continue;
+    }
+
+    const groupAnchorX = Math.min(...group.map((slide) => slide.x));
+    const groupAnchorY = Math.min(...group.map((slide) => slide.y));
+
+    // Same horizontal band (their card heights would overlap) and starting to
+    // the right of the expanded deck's anchor.
+    if (groupAnchorX > anchorX && Math.abs(groupAnchorY - anchorY) < CANVAS_SLIDE_SIZE.height) {
+      pushedDeckIds.add(deckId);
+    }
+  }
+
+  if (pushedDeckIds.size === 0) {
+    return slides;
+  }
+
+  return slides.map((slide) =>
+    slide.deckId && pushedDeckIds.has(slide.deckId) ? { ...slide, x: slide.x + overflow } : slide,
+  );
 }
