@@ -73,40 +73,54 @@
   box-shadow: 0 0 0 1px var(--shuttle-color-accent, #1399b4);
 }
 
-/* Stub chrome — a bottom rail of edge-anchored shelf tabs. */
-.tl-rail {
+/* The one piece of edge chrome: a vertical "Settings" tab on each pane's inner
+   (center) edge. The two panes' tabs mirror at the seam. */
+.tl-settings-rail {
   position: absolute;
-  z-index: 2;
-  left: 20px;
-  bottom: 0;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
 }
 
-.tl-shelf {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+.tl-settings-rail[data-edge="right"] {
+  right: 0;
 }
 
-.tl-tab {
-  padding: 5px 12px;
+.tl-settings-rail[data-edge="left"] {
+  left: 0;
+}
+
+.tl-settings-tab {
+  appearance: none;
+  writing-mode: vertical-rl;
+  padding: 14px 5px;
   border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  background: var(--shuttle-color-panel);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 84%, transparent);
   color: var(--shuttle-color-muted, #888);
   font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    border-color 120ms ease-out;
 }
 
-.tl-tab:hover {
-  border-color: var(--shuttle-color-accent, #1399b4);
+/* Pane A's tab hugs the center seam on its right edge; pane B's on its left. The
+   seam-side border is dropped so each tab reads as growing out of the divider. */
+.tl-settings-rail[data-edge="right"] .tl-settings-tab {
+  border-right: none;
+  border-radius: 8px 0 0 8px;
 }
 
-.tl-tab.active {
+.tl-settings-rail[data-edge="left"] .tl-settings-tab {
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+}
+
+.tl-settings-tab:hover,
+.tl-settings-tab[data-open="true"] {
   color: var(--shuttle-color-ink, inherit);
   border-color: var(--shuttle-color-accent, #1399b4);
 }
@@ -117,51 +131,9 @@
   text-underline-offset: 2px;
 }
 
-.tl-drawer-shelf {
-  display: grid;
-  place-items: center;
-  width: 160px;
-  height: 108px;
-  margin-bottom: -1px;
-  border: 1px solid var(--shuttle-color-accent, #1399b4);
-  border-radius: 10px 10px 0 0;
-  background: var(--shuttle-color-panel);
-  color: var(--shuttle-color-muted, #888);
-  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.16em;
-}
-
-/* Per-pane tune toggle — the only persistent chrome on the surface. */
-.tl-tune-toggle {
-  position: absolute;
-  z-index: 3;
-  top: 8px;
-  padding: 3px 9px;
-  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
-  color: var(--shuttle-color-muted, #888);
-  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.14em;
-  cursor: pointer;
-}
-
-.tl-tune-toggle:hover,
-.tl-tune-toggle.open {
-  color: var(--shuttle-color-ink, inherit);
-  border-color: var(--shuttle-color-accent, #1399b4);
-}
-
-.tl-tune-a {
-  left: 8px;
-}
-
-.tl-tune-b {
-  right: 8px;
-}
-
-/* The control drawer — opens over the OPPOSING half so the tuned pane stays
-   visible; occupies exactly one pane's width. */
+/* The control drawer — rolls out over the OPPOSING half so the tuned pane stays
+   visible; occupies exactly one pane's width. It undraws from the center tab: a
+   clip-path wipe sweeping from the seam across the opposite pane on open. */
 .tl-drawer {
   position: absolute;
   z-index: 4;
@@ -171,14 +143,38 @@
   background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
   border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
   border-right: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Pane A's drawer covers the right half, wiping rightward from the seam. */
 .tl-drawer-over-b {
   right: 0;
+  animation-name: tl-drawer-wipe-right;
 }
 
+/* Pane B's drawer covers the left half, wiping leftward from the seam. */
 .tl-drawer-over-a {
   left: 0;
+  animation-name: tl-drawer-wipe-left;
+}
+
+@keyframes tl-drawer-wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tl-drawer-wipe-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
 .tl-bank {
@@ -223,6 +219,16 @@
   gap: 3px 12px;
   overflow-y: auto;
   align-content: start;
+  /* Fill the drawer so align-content can anchor pane A's reversed bank to the
+     bottom edge (a true vertical mirror of pane B); min-height:0 lets it scroll. */
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Pane A's inverted bank sinks to the bottom and reads upward — a vertical
+   mirror of pane B, matching the mirrored center tabs. */
+.tl-bank-grid-reversed {
+  align-content: end;
 }
 
 .tl-slider {
@@ -247,19 +253,24 @@
   accent-color: var(--shuttle-color-accent, #1399b4);
 }
 
-/* Unobtrusive title — names what's being tested without stealing space. */
-.tl-title {
+/* Per-pane title, top-left — frosted glass, like Spectra's captions read through
+   the field but opaque enough to stay legible. */
+.tl-pane-title {
   position: absolute;
   z-index: 3;
-  left: 50%;
-  bottom: 8px;
-  transform: translateX(-50%);
+  top: 10px;
+  left: 10px;
   margin: 0;
+  padding: 4px 9px;
   pointer-events: none;
-  color: var(--shuttle-color-muted, #888);
-  opacity: 0.6;
-  font: 500 9px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.22em;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.35));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 60%, transparent);
+  -webkit-backdrop-filter: blur(7px) saturate(1.2);
+  backdrop-filter: blur(7px) saturate(1.2);
+  color: var(--shuttle-color-ink, inherit);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
@@ -267,5 +278,289 @@
 @media (min-width: 900px) {
   .tl-bank-grid {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The drawer's sweep is motion; respect the OS reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .tl-drawer {
+    animation: none;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Chrome Motion Testbed (2nd slide) — a self-contained, tlc-prefixed restating
+   of the app's rail/shelf/drawer chrome. Every dimension and timing reads from
+   a CSS custom property the pane sets from its Tuning, so the A/B sliders drive
+   the live rails. Nothing here is shared with the app's real .rail/.shelf.
+   ───────────────────────────────────────────────────────────────────────── */
+
+.tlc-pane {
+  /* Reuses .tl-pane (position/overflow/divider); overflow:hidden is load-bearing
+     here — it clips the closed slab so only the tab lip peeks past the edge. */
+  --tlc-tab-extent: 30px;
+  --tlc-panel-size: 128px;
+  --tlc-hover-lift: 1px;
+  --tlc-mnem-weight: 2px;
+  --tlc-corner: 8px;
+  --tlc-tab-gap: -1px;
+  --tlc-peek: 0px;
+}
+
+/* Edge-docked rails: inert themselves, only their tabs/panels take the pointer,
+   so the empty rail never shadows the pane beneath it. */
+.tlc-rail {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  pointer-events: none;
+}
+
+.tlc-rail > * {
+  pointer-events: auto;
+}
+
+.tlc-rail[data-edge="bottom"] {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--tlc-tab-gap);
+  padding: 0 20px;
+}
+
+.tlc-rail[data-edge="right"] {
+  top: 0;
+  bottom: 0;
+  right: 0;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+/* The shelf is the positioning context; it stays sized to the closed tab lip so
+   rolling a drawer out never shifts the bank. */
+.tlc-shelf {
+  position: relative;
+}
+
+.tlc-shelf[data-edge="bottom"] {
+  height: var(--tlc-tab-extent);
+  min-width: 5.5rem;
+}
+
+.tlc-shelf[data-edge="right"] {
+  width: var(--tlc-tab-extent);
+  min-height: 6rem;
+}
+
+/* The slab is tab + panel as one body, lifted out of the rail flow and slid in
+   and out of the edge. Transition duration/easing come from inline style (open
+   vs close differ); only the target transform lives here. */
+.tlc-slab {
+  position: absolute;
+  display: flex;
+  transition-property: transform;
+  will-change: transform;
+}
+
+.tlc-slab[data-edge="bottom"] {
+  left: 0;
+  bottom: 0;
+  flex-direction: column;
+  align-items: stretch;
+  /* At rest only the tab (farthest from the edge) clears the clip; the panel is
+     pushed past the bottom edge. `peek` tucks the tab down a touch more. */
+  transform: translateY(calc(100% - var(--tlc-tab-extent) + var(--tlc-peek)));
+}
+
+.tlc-slab[data-edge="right"] {
+  right: 0;
+  top: 0;
+  flex-direction: row;
+  align-items: stretch;
+  transform: translateX(calc(100% - var(--tlc-tab-extent) + var(--tlc-peek)));
+}
+
+/* Hovering a closed shelf raises the tucked tab fully into view (peek → 0). */
+.tlc-shelf[data-open="false"]:hover .tlc-slab[data-edge="bottom"] {
+  transform: translateY(calc(100% - var(--tlc-tab-extent)));
+}
+
+.tlc-shelf[data-open="false"]:hover .tlc-slab[data-edge="right"] {
+  transform: translateX(calc(100% - var(--tlc-tab-extent)));
+}
+
+/* Open: the whole slab rolls out flush with the edge. */
+.tlc-shelf[data-open="true"] .tlc-slab[data-edge="bottom"],
+.tlc-shelf[data-open="true"] .tlc-slab[data-edge="right"] {
+  transform: none;
+}
+
+.tlc-tab {
+  appearance: none;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  background: var(--shuttle-color-panel);
+  color: var(--shuttle-color-muted, #888);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+.tlc-tab[data-edge="bottom"] {
+  height: var(--tlc-tab-extent);
+  padding: 0 12px;
+  border-bottom: none;
+  border-radius: var(--tlc-corner) var(--tlc-corner) 0 0;
+}
+
+.tlc-tab[data-edge="right"] {
+  width: var(--tlc-tab-extent);
+  padding: 12px 0;
+  border-right: none;
+  border-radius: var(--tlc-corner) 0 0 var(--tlc-corner);
+  writing-mode: vertical-rl;
+}
+
+.tlc-tab:hover,
+.tlc-tab[aria-expanded="true"] {
+  color: var(--shuttle-color-ink, inherit);
+  border-color: var(--shuttle-color-accent, #1399b4);
+}
+
+/* The extra hover nudge, on top of the peek reveal, applied only while closed. */
+.tlc-shelf[data-open="false"] .tlc-tab[data-edge="bottom"]:hover {
+  transform: translateY(calc(-1 * var(--tlc-hover-lift)));
+}
+
+.tlc-shelf[data-open="false"] .tlc-tab[data-edge="right"]:hover {
+  transform: translateX(calc(-1 * var(--tlc-hover-lift)));
+}
+
+.tlc-mnem {
+  text-decoration: underline;
+  text-decoration-color: var(--shuttle-color-accent, #1399b4);
+  text-decoration-thickness: var(--tlc-mnem-weight);
+  text-underline-offset: 3px;
+}
+
+/* The revealed drawer body — tucks 1px under the tab so the shared edge is one
+   hairline; its far corners round. Sizes off --tlc-panel-size. */
+.tlc-panel {
+  box-sizing: border-box;
+  background: var(--shuttle-color-panel);
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  color: var(--shuttle-color-muted, #888);
+  font: 500 9px/1.5 var(--shuttle-type-mono-family, monospace);
+  box-shadow: var(--shuttle-elevation-panel, 0 8px 24px rgba(0, 0, 0, 0.18));
+  overflow: hidden;
+}
+
+.tlc-panel[data-edge="bottom"] {
+  min-width: max-content;
+  height: var(--tlc-panel-size);
+  margin-top: -1px;
+  border-radius: 0 var(--tlc-corner) 0 0;
+}
+
+.tlc-panel[data-edge="right"] {
+  min-height: max-content;
+  width: var(--tlc-panel-size);
+  margin-left: -1px;
+  border-radius: 0 0 0 var(--tlc-corner);
+}
+
+/* Capsule variant: tabs detach into fully-rounded pills that float a hair off
+   the drawer body — the B-side foil to folder's connected manila look. */
+.tlc-pane[data-variant="capsule"] .tlc-tab[data-edge="bottom"] {
+  border-bottom: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: var(--tlc-corner);
+}
+
+.tlc-pane[data-variant="capsule"] .tlc-tab[data-edge="right"] {
+  border-right: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: var(--tlc-corner);
+}
+
+.tlc-pane[data-variant="capsule"] .tlc-panel[data-edge="bottom"] {
+  margin-top: 4px;
+  border-radius: var(--tlc-corner);
+}
+
+.tlc-pane[data-variant="capsule"] .tlc-panel[data-edge="right"] {
+  margin-left: 4px;
+  border-radius: var(--tlc-corner);
+}
+
+/* Drawer contents — inert, small, just enough to read as a real panel. */
+.tlc-body {
+  margin: 0;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  letter-spacing: 0.08em;
+}
+
+.tlc-body-list {
+  list-style: none;
+}
+
+.tlc-body-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.tlc-key {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  padding: 2px 4px;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: 4px;
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tlc-body-readout div,
+.tlc-body-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.tlc-body-readout dt,
+.tlc-body-readout dd {
+  margin: 0;
+}
+
+.tlc-body-readout dd {
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tlc-pill {
+  padding: 1px 7px;
+  border: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.4));
+  border-radius: 999px;
+  color: var(--shuttle-color-ink, inherit);
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tlc-slab {
+    transition: none;
   }
 }

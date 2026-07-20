@@ -6,10 +6,16 @@ type RightRailProps = {
   activeSurface: SurfaceId | null;
   onToggleSurface: (id: SurfaceId) => void;
   readoutPanel: ReactNode;
+  searchPanel: ReactNode;
 };
 
-/** The right edge rail: a vertical readout tab peeking from the screen edge. */
-export function RightRail({ activeSurface, onToggleSurface, readoutPanel }: RightRailProps) {
+/** The right edge rail: READOUT and (below it, alphabetical) SEARCH tabs. */
+export function RightRail({
+  activeSurface,
+  onToggleSurface,
+  readoutPanel,
+  searchPanel,
+}: RightRailProps) {
   return (
     <nav className="rail rail-right" aria-label="Readout rail">
       <Shelf
@@ -22,6 +28,17 @@ export function RightRail({ activeSurface, onToggleSurface, readoutPanel }: Righ
         panelLabel="Canvas readout"
       >
         {readoutPanel}
+      </Shelf>
+      <Shelf
+        label="SEARCH"
+        mnemonicIndex={0}
+        edge="right"
+        isOpen={activeSurface === "search"}
+        onToggle={() => onToggleSurface("search")}
+        panelId="search-drawer"
+        panelLabel="Global slide search"
+      >
+        {searchPanel}
       </Shelf>
     </nav>
   );

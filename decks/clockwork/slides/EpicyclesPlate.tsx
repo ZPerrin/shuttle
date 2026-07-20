@@ -21,9 +21,9 @@ const MAX_TERMS = 30;
 
 const verdictFor = (count: number): string => {
   if (count <= 1) return "one circle — a wobble";
-  if (count < 6) return "a rumour of a machine";
+  if (count < 6) return "a rough outline";
   if (count < 16) return "recognisably a gear";
-  return "the drawing itself";
+  return "the gear, exactly";
 };
 
 /**
@@ -145,7 +145,7 @@ export function EpicyclesPlate() {
       <PlateCaption
         plateNo="Plate 05/05"
         title="Fourier epicycles"
-        note="enough circles can draw anything"
+        note="each term is one rotating circle"
       />
 
       <div className="clockwork-readout">
@@ -176,7 +176,7 @@ export function EpicyclesPlate() {
         <span className="clockwork-note">
           {reduced
             ? "reduced motion — the finished curve is shown; the slider still redraws it"
-            : "at 1 it wobbles · at 30 it draws the gear it came from"}
+            : "at 1 it wobbles · at 30 it matches the gear"}
         </span>
       </div>
     </div>

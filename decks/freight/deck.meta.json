@@ -1,6 +1,6 @@
 {
   "id": "freight",
   "title": "Freight",
-  "description": "How a deck ships: embedded images, audio, and video exported as one compressed HTML file, with configurable compression settings and sizes measured live.",
+  "description": "How a deck ships: an embedded video, an animated GIF loop, still frames, and audio exported as one compressed HTML file, with configurable compression settings and sizes measured live.",
   "tags": ["assets", "media", "compression", "export", "meta"]
 }

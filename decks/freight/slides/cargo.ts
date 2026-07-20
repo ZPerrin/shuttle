@@ -6,10 +6,11 @@
  * URL — weigh and decode through fetch(url) only.
  */
 import chimeUrl from "../assets/chime.wav";
-import dunesUrl from "../assets/plate-dunes.png";
-import orbUrl from "../assets/plate-orb.png";
-import ridgelineUrl from "../assets/plate-ridgeline.png";
+import loopUrl from "../assets/loop.gif";
 import reelUrl from "../assets/reel.mp4";
+import overviewUrl from "../assets/still-overview.png";
+import seahorseUrl from "../assets/still-seahorse.png";
+import spiralUrl from "../assets/still-spiral.png";
 
 export type CargoItem = {
   id: string;
@@ -21,31 +22,53 @@ export type CargoItem = {
   url: string;
 };
 
-/** Content cargo with a museum-label title for the plates gallery. */
-export type PlateItem = CargoItem & { title: string };
+/** Content cargo with a museum-label title for the stills gallery. */
+export type StillItem = CargoItem & { title: string };
 
-/** The plates: image masters, packed to the image settings at export. */
-export const PLATES: PlateItem[] = [
+/** The video: an ffmpeg master, packed to the video settings at export. */
+export const REEL: CargoItem = {
+  id: "reel",
+  file: "reel.mp4",
+  spec: "H.264 + AAC · 640×400 · 20 s",
+  url: reelUrl,
+};
+
+/** Stable single-item list so hooks keyed on array identity stay quiet. */
+export const REEL_ONLY: CargoItem[] = [REEL];
+
+/** The loop: an animated GIF master. GIF has no codec path, so it ships as-is. */
+export const LOOP: CargoItem = {
+  id: "loop",
+  file: "loop.gif",
+  spec: "GIF · 248×154 · looping",
+  url: loopUrl,
+};
+
+/** Stable single-item list so hooks keyed on array identity stay quiet. */
+export const LOOP_ONLY: CargoItem[] = [LOOP];
+
+/** The stills: frames drawn from the fractal zoom, packed to image settings. */
+export const STILLS: StillItem[] = [
   {
-    id: "ridgeline",
-    file: "plate-ridgeline.png",
-    title: "Plate I — Ridgeline",
-    spec: "PNG · 1280×800",
-    url: ridgelineUrl,
+    id: "overview",
+    file: "still-overview.png",
+    title: "Still 01 — Full set",
+    spec: "PNG · 1024×640",
+    url: overviewUrl,
   },
   {
-    id: "orb",
-    file: "plate-orb.png",
-    title: "Plate II — Halftone Orb",
-    spec: "PNG · 1280×800",
-    url: orbUrl,
+    id: "seahorse",
+    file: "still-seahorse.png",
+    title: "Still 02 — Seahorse Valley",
+    spec: "PNG · 1024×640",
+    url: seahorseUrl,
   },
   {
-    id: "dunes",
-    file: "plate-dunes.png",
-    title: "Plate III — Dunes",
-    spec: "PNG · 1280×800",
-    url: dunesUrl,
+    id: "spiral",
+    file: "still-spiral.png",
+    title: "Still 03 — Spiral",
+    spec: "PNG · 1024×640",
+    url: spiralUrl,
   },
 ];
 
@@ -60,16 +83,5 @@ export const CHIME: CargoItem = {
 /** Stable single-item list so hooks keyed on array identity stay quiet. */
 export const CHIME_ONLY: CargoItem[] = [CHIME];
 
-/** The reel: a video master, packed to the video settings at export. */
-export const REEL: CargoItem = {
-  id: "reel",
-  file: "reel.mp4",
-  spec: "H.264 · 960×540 · CRF 18",
-  url: reelUrl,
-};
-
-/** Stable single-item list so hooks keyed on array identity stay quiet. */
-export const REEL_ONLY: CargoItem[] = [REEL];
-
-/** Every master in packing order: the deck's bill of materials. */
-export const CARGO: CargoItem[] = [...PLATES, CHIME, REEL];
+/** Every master in narrative order: the deck's bill of materials. */
+export const CARGO: CargoItem[] = [REEL, LOOP, ...STILLS, CHIME];

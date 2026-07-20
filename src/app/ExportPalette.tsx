@@ -131,6 +131,12 @@ export function ExportPalette({ deckId, onDismiss }: ExportPaletteProps) {
 
     return () => {
       cancelled = true;
+      // Cancel any in-flight settings debounce so it cannot land the previous
+      // deck's report under the newly selected deck.
+      if (debounceRef.current !== null) {
+        window.clearTimeout(debounceRef.current);
+        debounceRef.current = null;
+      }
     };
   }, [selectedDeckId]);
 
@@ -291,14 +297,7 @@ export function ExportPalette({ deckId, onDismiss }: ExportPaletteProps) {
   }
 
   return (
-    <div
-      id="export-palette"
-      className="export-palette"
-      role="dialog"
-      aria-label="Export palette"
-      aria-modal="false"
-      onPointerDown={fence}
-    >
+    <div className="export-palette" onPointerDown={fence}>
       <header className="export-palette-heading">
         <div className="export-palette-deck">
           <span>Deck</span>

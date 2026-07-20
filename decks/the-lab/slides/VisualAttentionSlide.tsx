@@ -124,14 +124,12 @@ const OBJECTS = [
 const OBJECT_SEED = new Map(OBJECTS.map((object, i) => [object.id, (i + 1) * 2.4]));
 const TAIL_SEED = 17.3;
 
-/** Stubbed chrome — edge-anchored shelf tabs (like the app's Rail & Shelf), to
- *  test the field on non-card elements: thin, edge-hugging, expanding into a
- *  drawer, triggerable by hotkey with no pointer. Attention follows onto the
- *  expanded surface — the "primary attention" shift. */
-const RAIL_TABS = [
-  { id: "rail:command", label: "COMMAND", hotkey: "c", seed: 31.4 },
-  { id: "rail:readout", label: "READOUT", hotkey: "r", seed: 47.2 },
-];
+/** The one piece of edge chrome: a "Settings" tab on the pane's inner (center)
+ *  edge. Measured live as an attention source so the field reacts to it, exactly
+ *  like a card. Its S hotkey / click rolls the tuning drawer across the opposite
+ *  pane — it never expands in place, so there is no drawer rect to measure. */
+const SETTINGS_ID = "rail:settings";
+const SETTINGS_SEED = 31.4;
 
 /** Exponential decay from `level` stamped at `at`. */
 const decayed = (level: number, at: number, now: number, halfLife: number) =>
@@ -213,13 +211,8 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
   const lastMoveRef = useRef(0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeRef = useRef<string | null>(null);
-  // Stub chrome: which shelf is expanded, plus DOM refs for the edge tabs and
-  // open drawers so the field can measure their real rects each frame.
-  const [openTab, setOpenTab] = useState<string | null>(null);
-  const openTabRef = useRef<string | null>(null);
-  openTabRef.current = openTab;
-  const tabElsRef = useRef(new Map<string, HTMLElement>());
-  const drawerElsRef = useRef(new Map<string, HTMLElement>());
+  // The Settings tab element, measured live so the field treats it as a source.
+  const settingsElRef = useRef<HTMLElement | null>(null);
   const pointerInsideRef = useRef(false);
   // Sliders update live: the sample closures read this mirror every frame.
   const tuningRef = useRef(tuning);
@@ -409,34 +402,24 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
     [hoverRamp, refreshHead],
   );
 
-  // Expand/collapse a shelf: opening focuses it (attention follows onto the
-  // larger drawer), closing releases focus. Toggled by tab click or hotkey.
-  const toggleTab = useCallback(
-    (id: string) => {
-      const next = openTabRef.current === id ? null : id;
-      openTabRef.current = next;
-      setOpenTab(next);
-      activate(next);
-    },
-    [activate],
-  );
-
-  // Mnemonic hotkeys: only the pane the pointer is over responds. The keyboard→
-  // attention path — a pulse with no pointer involved.
+  // The S hotkey — only the pane the pointer is over responds — rolls this pane's
+  // tuning drawer out across the opposite half, mirroring a click on its tab.
+  // Capture phase + stopImmediatePropagation so it pre-empts the app's global
+  // S=search binding while the pointer is inside a pane (and only then).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (!pointerInsideRef.current || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      const tab = RAIL_TABS.find((candidate) => candidate.hotkey === event.key.toLowerCase());
-      if (tab) {
+      if (event.key.toLowerCase() === "s") {
         event.preventDefault();
-        toggleTab(tab.id);
+        event.stopImmediatePropagation();
+        onToggleTune();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [toggleTab]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onToggleTune]);
 
   /** Objects as contour-hugging rounded-box lobes; only the pointer is round. */
   const sampleBoxes = useCallback(
@@ -505,30 +488,21 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
         );
       }
 
-      // Chrome sources measured live from the DOM: a closed tab uses its own
-      // (thin, edge-hugging) rect; an open shelf uses the larger drawer rect, so
-      // attention visibly grows onto the expanded surface.
+      // The Settings tab, measured live from the DOM as a single edge source so
+      // the field reacts to it just like a card.
       const root = rootRef.current;
-      if (root) {
-        for (const tab of RAIL_TABS) {
-          const el =
-            openTabRef.current === tab.id
-              ? drawerElsRef.current.get(tab.id)
-              : tabElsRef.current.get(tab.id);
-          if (!el) {
-            continue;
-          }
-          const rect = descendantRectInLayout(root, el);
-          buildBox(
-            tab.id,
-            rect.x + rect.width / 2,
-            rect.y + rect.height / 2,
-            rect.width / 2,
-            rect.height / 2,
-            8,
-            tab.seed,
-          );
-        }
+      const settingsEl = settingsElRef.current;
+      if (root && settingsEl) {
+        const rect = descendantRectInLayout(root, settingsEl);
+        buildBox(
+          SETTINGS_ID,
+          rect.x + rect.width / 2,
+          rect.y + rect.height / 2,
+          rect.width / 2,
+          rect.height / 2,
+          8,
+          SETTINGS_SEED,
+        );
       }
 
       return boxes;
@@ -785,57 +759,28 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
           {object.id}
         </button>
       ))}
-      {/* Stub chrome: a bottom rail of shelf tabs (COMMAND [c], READOUT [r]).
-          Hover pulses; click or hotkey expands the drawer and moves focus onto
-          the larger surface. Their rects are measured live as attention sources. */}
-      <div className="tl-rail">
-        {RAIL_TABS.map((tab) => (
-          <div key={tab.id} className="tl-shelf" data-open={openTab === tab.id ? "true" : undefined}>
-            {openTab === tab.id ? (
-              <div
-                className="tl-drawer-shelf"
-                ref={(el) => {
-                  if (el) {
-                    drawerElsRef.current.set(tab.id, el);
-                  } else {
-                    drawerElsRef.current.delete(tab.id);
-                  }
-                }}
-              >
-                {tab.label}
-              </div>
-            ) : null}
-            <button
-              type="button"
-              className={`tl-tab${activeId === tab.id ? " active" : ""}`}
-              ref={(el) => {
-                if (el) {
-                  tabElsRef.current.set(tab.id, el);
-                } else {
-                  tabElsRef.current.delete(tab.id);
-                }
-              }}
-              onPointerDown={fenceGesture}
-              onPointerEnter={() => objectEnter(tab.id)}
-              onPointerLeave={() => objectLeave(tab.id)}
-              onClick={() => toggleTab(tab.id)}
-            >
-              <span className="tl-tab-mnem">{tab.label.slice(0, 1)}</span>
-              {tab.label.slice(1)}
-            </button>
-          </div>
-        ))}
+      {/* One vertical "Settings" tab on the pane's inner (center) edge — the two
+          panes' tabs mirror at the seam. Click or the S hotkey rolls this pane's
+          tuning drawer across the opposite half. Measured live as a field source. */}
+      <div className="tl-settings-rail" data-edge={label === "A" ? "right" : "left"}>
+        <button
+          type="button"
+          className="tl-settings-tab"
+          ref={(el) => {
+            settingsElRef.current = el;
+          }}
+          aria-label={`Settings — pane ${label}`}
+          aria-expanded={tuningOpen}
+          data-open={tuningOpen ? "true" : undefined}
+          onPointerDown={fenceGesture}
+          onPointerEnter={() => objectEnter(SETTINGS_ID)}
+          onPointerLeave={() => objectLeave(SETTINGS_ID)}
+          onClick={onToggleTune}
+        >
+          <span className="tl-tab-mnem">S</span>ettings
+        </button>
       </div>
-      <button
-        type="button"
-        className={`tl-tune-toggle tl-tune-${label.toLowerCase()}${tuningOpen ? " open" : ""}`}
-        aria-label={`Tune pane ${label}`}
-        aria-pressed={tuningOpen}
-        onPointerDown={fenceGesture}
-        onClick={onToggleTune}
-      >
-        {label} ⚙
-      </button>
+      <p className="tl-pane-title">Visual Attention Prototype {label}</p>
     </section>
   );
 }
@@ -857,6 +802,9 @@ function SliderBank({
   onCopy: () => void;
   onClose: () => void;
 }) {
+  // Pane A mirrors pane B: its bank reads bottom-to-top to complete the mirror.
+  const reversed = label === "A";
+  const rows = reversed ? [...SLIDERS].reverse() : SLIDERS;
   return (
     <div className="tl-bank" onPointerDown={fenceGesture}>
       <header className="tl-bank-head">
@@ -876,8 +824,8 @@ function SliderBank({
           ✕
         </button>
       </header>
-      <div className="tl-bank-grid">
-        {SLIDERS.map(({ key, label: sliderLabel, min, max, step }) => (
+      <div className={`tl-bank-grid${reversed ? " tl-bank-grid-reversed" : ""}`}>
+        {rows.map(({ key, label: sliderLabel, min, max, step }) => (
           <label key={key} className="tl-slider">
             <span>{sliderLabel}</span>
             <input
@@ -966,10 +914,6 @@ export function VisualAttentionSlide() {
           />
         </div>
       ) : null}
-
-      <p className="tl-title" aria-hidden="true">
-        Visual Attention Prototype
-      </p>
     </div>
   );
 }

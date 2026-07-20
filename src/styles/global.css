@@ -282,6 +282,16 @@ select {
   opacity: 0.72;
 }
 
+/* Honest depth: drive the handle shadows from the deck's real slide count. A
+   lone slide reads as a flat card, two slides show a single shadow, and three
+   or more keep the full stack (still an O(1) two-shadow illusion past that, so
+   a deck of two hundred stays cheap). */
+.slide-node-deck-stack[data-stack-size="1"] .slide::before,
+.slide-node-deck-stack[data-stack-size="1"] .slide::after,
+.slide-node-deck-stack[data-stack-size="2"] .slide::after {
+  display: none;
+}
+
 .slide > .slide-content {
   display: flex;
   align-items: center;
@@ -499,17 +509,16 @@ select {
   font-family: var(--shuttle-type-mono-family);
 }
 
+/* Search now lives in a right-rail drawer (the shelf panel supplies the card
+   border, background, and shadow); this is just the content column, wider than
+   READOUT because search needs the room, and capped so long lists scroll. */
 .search-palette {
-  position: absolute;
-  top: var(--shuttle-space-4);
-  right: var(--shuttle-space-4);
-  z-index: 28;
-  width: min(30rem, calc(100% - var(--shuttle-space-8)));
-  border: 1px solid var(--shuttle-color-grid);
-  border-radius: var(--shuttle-radius-panel);
-  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
-  box-shadow: var(--shuttle-elevation-panel);
-  backdrop-filter: blur(18px);
+  display: flex;
+  flex-direction: column;
+  width: min(26rem, 60vw);
+  /* The drawer anchors ~30vh down the right rail and grows downward, so the cap
+     stays clear of the bottom edge (the fixed rail has no page scroll). */
+  max-height: min(28rem, 58vh);
   overflow: hidden;
 }
 
@@ -639,19 +648,15 @@ select {
   text-align: center;
 }
 
+/* Export now lives in a bottom-rail drawer (the shelf panel supplies the card);
+   this is just the content column, capped so its tall control list scrolls
+   rather than running off the top of the viewport. */
 .export-palette {
-  position: absolute;
-  top: var(--shuttle-space-4);
-  right: var(--shuttle-space-4);
-  /* Above the presentation scene (z 50) so E summons it over either scene. */
-  z-index: 55;
-  width: min(30rem, calc(100% - var(--shuttle-space-8)));
-  border: 1px solid var(--shuttle-color-grid);
-  border-radius: var(--shuttle-radius-panel);
-  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
-  box-shadow: var(--shuttle-elevation-panel);
-  backdrop-filter: blur(18px);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, 80vw);
+  max-height: min(32rem, 68vh);
+  overflow-y: auto;
 }
 
 .export-palette-heading {
@@ -955,19 +960,6 @@ select {
     width: 100%;
     justify-content: space-between;
   }
-
-  .search-palette {
-    right: var(--shuttle-space-2);
-    left: var(--shuttle-space-2);
-    width: auto;
-  }
-
-  .export-palette {
-    right: var(--shuttle-space-2);
-    left: var(--shuttle-space-2);
-    width: auto;
-  }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1028,6 +1020,13 @@ select {
   justify-content: flex-start;
   align-items: flex-end;
   padding-block-start: 30vh;
+}
+
+/* READOUT + SEARCH read as one vertical bank: the 1px overlap collapses their
+   touching borders into a single hairline (the column analogue of the bottom
+   rail's `.shelf + .shelf` merge). */
+.rail-right .shelf + .shelf {
+  margin-top: -1px;
 }
 
 /*
@@ -1211,13 +1210,24 @@ select {
   }
 }
 
+/* Zoom + theme, contained as a bottom-edge tab (it never opens a drawer) so it
+   reads as part of the rail bank rather than a control island floating off the
+   right edge. Matches the shelf-tab treatment: rail height, rounded top, panel
+   fill flush to the edge. */
 .rail-cluster {
   margin-left: auto;
   display: flex;
   align-items: center;
-  gap: var(--shuttle-space-2);
-  border-left: 1px solid var(--shuttle-color-grid);
-  padding-left: var(--shuttle-space-3);
+  gap: 0.35rem;
+  /* --shelf-tab-h is scoped to .shelf and does not inherit to this sibling, so
+     it needs an explicit fallback to match the tab-bank height. */
+  height: var(--shelf-tab-h, 2rem);
+  padding: 0 0.6rem;
+  border: 1px solid var(--shuttle-color-grid);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--shuttle-color-panel);
+  pointer-events: auto;
 }
 
 .rail-cluster button {
@@ -1240,6 +1250,46 @@ select {
   font-family: var(--shuttle-type-mono-family);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
+}
+
+/* Deck-arrangement segmented control: four glyph buttons (column/row/grid/free)
+   docked in the bottom rail, the active mode outlined. */
+.rail-arrange {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: var(--shuttle-space-2);
+  padding-left: var(--shuttle-space-2);
+  border-left: 1px solid var(--shuttle-color-grid);
+  pointer-events: auto;
+}
+
+.rail-arrange-button {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--shuttle-color-muted);
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    background-color 120ms ease-out,
+    border-color 120ms ease-out;
+}
+
+.rail-arrange-button:hover {
+  color: var(--shuttle-color-ink);
+}
+
+.rail-arrange-button[data-active="true"] {
+  color: var(--shuttle-color-ink);
+  border-color: var(--shuttle-color-grid);
+  background: color-mix(in srgb, var(--shuttle-color-accent) 14%, transparent);
 }
 
 .settings-drawer-body {

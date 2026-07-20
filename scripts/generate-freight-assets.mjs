@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-// Deterministic masters for the freight deck's content cargo: three PNG plates
-// and a WAV chime, written with zero dependencies so the repo owns its assets
-// outright (no licensing, no network). Re-running always reproduces identical
-// bytes. These masters are the committed authored truth — they live in
-// decks/freight/assets and are what the authoring tool shows. Packing happens
-// at export, per decks/freight/deck.export.json; nothing here is pre-compressed.
+// Deterministic masters for the freight deck's content cargo: three fractal
+// still PNGs and a WAV chime, written with zero dependencies so the repo owns
+// its assets outright (no licensing, no network). Re-running always reproduces
+// identical bytes. These masters are the committed authored truth — they live in
+// decks/freight/assets and are what the authoring tool shows. Packing happens at
+// export, per decks/freight/deck.export.json; nothing here is pre-compressed.
+//
+// The reel (reel.mp4) and its loop (loop.gif) are ffmpeg masters this script does
+// NOT make — see decks/freight/assets/README.md. The stills share the reel's
+// blue-ink duotone so the whole deck still reads as one visual family.
 import { deflateSync } from "node:zlib";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -61,7 +65,7 @@ function encodePng(width, height, rgb) {
   ]);
 }
 
-// --- deterministic noise --------------------------------------------------
+// --- deterministic grain ----------------------------------------------------
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -90,107 +94,113 @@ function valueNoise2d(seed) {
   };
 }
 
-function fbm(noise, x, y, octaves) {
-  let value = 0;
-  let amplitude = 0.5;
-  let frequency = 1;
-  for (let i = 0; i < octaves; i += 1) {
-    value += amplitude * noise(x * frequency, y * frequency);
-    amplitude *= 0.5;
-    frequency *= 2;
-  }
-  return value;
+const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
+const smooth = (t) => {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+// --- blue-ink duotone -------------------------------------------------------
+// The same three control points the reel's ffmpeg curves ride: deep navy in the
+// shadows, a steel mid, near-white paper in the highlights (README recipe,
+// hue=s=0 then per-channel curves). g in [0,1] is a grayscale level; the ramp
+// maps it into ink.
+const INK = {
+  low: [13, 18, 33],
+  mid: [82, 102, 143],
+  high: [240, 245, 252],
+};
+
+function duotone(g) {
+  const t = clamp01(g);
+  const [a, b] = t < 0.5 ? [INK.low, INK.mid] : [INK.mid, INK.high];
+  const k = smooth(t < 0.5 ? t / 0.5 : (t - 0.5) / 0.5);
+  return [
+    Math.round(lerp(a[0], b[0], k)),
+    Math.round(lerp(a[1], b[1], k)),
+    Math.round(lerp(a[2], b[2], k)),
+  ];
 }
 
-const lerp = (a, b, t) => a + (b - a) * t;
-const mix = (a, b, t) => [
-  Math.round(lerp(a[0], b[0], t)),
-  Math.round(lerp(a[1], b[1], t)),
-  Math.round(lerp(a[2], b[2], t)),
-];
+// --- Mandelbrot escape → grayscale level ------------------------------------
+// Continuous (smooth) escape time so the halo around the set reads as a clean
+// gradient rather than iteration stair-steps. Interior returns 0 (deepest ink);
+// the exterior lifts toward the light the closer a point clings to the boundary.
+const LOG2 = Math.log(2);
 
-function paint(width, height, shade) {
+function mandelLevel(cx, cy, maxIter) {
+  let zx = 0;
+  let zy = 0;
+  let iter = 0;
+  let m2 = 0;
+  while (iter < maxIter) {
+    const x2 = zx * zx;
+    const y2 = zy * zy;
+    m2 = x2 + y2;
+    if (m2 > 65536) {
+      break;
+    }
+    zy = 2 * zx * zy + cy;
+    zx = x2 - y2 + cx;
+    iter += 1;
+  }
+  if (iter >= maxIter) {
+    return 0; // interior: solid ink
+  }
+  // Smooth iteration count, normalized and gamma-shaped for a luminous edge.
+  const nu = iter + 1 - Math.log(Math.log(Math.sqrt(m2)) / LOG2) / LOG2;
+  return clamp01(Math.pow(nu / maxIter, 0.5));
+}
+
+/**
+ * Render one Mandelbrot view into an RGB buffer. `half` is the vertical
+ * half-height in the complex plane; the horizontal span follows the aspect so
+ * the fractal is never stretched. A faint grain keeps the flats from banding.
+ */
+function renderMandelbrot(width, height, centerX, centerY, half, maxIter, grain) {
   const rgb = Buffer.alloc(width * height * 3);
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      const [r, g, b] = shade(x / width, y / height, x, y);
-      const i = (y * width + x) * 3;
-      rgb[i] = Math.max(0, Math.min(255, r));
-      rgb[i + 1] = Math.max(0, Math.min(255, g));
-      rgb[i + 2] = Math.max(0, Math.min(255, b));
+  const aspect = width / height;
+  const halfX = half * aspect;
+  for (let py = 0; py < height; py += 1) {
+    const cy = centerY + (py / (height - 1) - 0.5) * 2 * half;
+    for (let px = 0; px < width; px += 1) {
+      const cx = centerX + (px / (width - 1) - 0.5) * 2 * halfX;
+      let g = mandelLevel(cx, cy, maxIter);
+      if (grain) {
+        g = clamp01(g + (grain(px / 22, py / 22) - 0.5) * 0.05);
+      }
+      const [r, gg, b] = duotone(g);
+      const i = (py * width + px) * 3;
+      rgb[i] = r;
+      rgb[i + 1] = gg;
+      rgb[i + 2] = b;
     }
   }
   return rgb;
 }
 
-const WIDTH = 1280;
-const HEIGHT = 800;
-const grainNoise = valueNoise2d(0xdeadbe02);
+// --- the three stills, rendered from the zoom -------------------------------
 
-// Plate I — Ridgeline: layered fBm ridges, dusk duotone.
-{
-  const noise = valueNoise2d(0xdeadbe01);
-  const sky = [[26, 18, 52], [242, 166, 90]];
-  const layers = [
-    { base: 0.42, wobble: 0.16, color: [96, 60, 110] },
-    { base: 0.58, wobble: 0.14, color: [58, 38, 84] },
-    { base: 0.74, wobble: 0.12, color: [30, 22, 54] },
-    { base: 0.88, wobble: 0.1, color: [14, 10, 30] },
-  ];
-  const rgb = paint(WIDTH, HEIGHT, (u, v) => {
-    let color = mix(sky[0], sky[1], Math.pow(v, 1.6));
-    const glow = Math.exp(-(((u - 0.62) ** 2) / 0.02 + ((v - 0.52) ** 2) / 0.015));
-    color = mix(color, [255, 214, 150], Math.min(1, glow * 0.9));
-    for (const [index, layer] of layers.entries()) {
-      const ridge = layer.base + (fbm(noise, u * 5 + index * 37, index * 11.7, 5) - 0.5) * layer.wobble * 2;
-      if (v > ridge) {
-        const depth = Math.min(1, (v - ridge) * 6);
-        color = mix(layer.color, mix(layer.color, [0, 0, 0], 0.35), depth);
-      }
-    }
-    return color;
-  });
-  writeFileSync(path.join(outDir, "plate-ridgeline.png"), encodePng(WIDTH, HEIGHT, rgb));
+const STILL_W = 1024;
+const STILL_H = 640;
+const grain = valueNoise2d(0xf01a5701);
+
+const STILLS = [
+  // 01 — the whole set, the establishing frame the zoom opens on.
+  { file: "still-overview.png", cx: -0.6, cy: 0, half: 1.15, iter: 320 },
+  // 02 — Seahorse Valley, where the reel's zoom drops in.
+  { file: "still-seahorse.png", cx: -0.743, cy: 0.1265, half: 0.016, iter: 600 },
+  // 03 — a spiral deep in the valley, the zoom's landing.
+  { file: "still-spiral.png", cx: -0.7436438870, cy: 0.1318259042, half: 0.00032, iter: 1100 },
+];
+
+for (const still of STILLS) {
+  const rgb = renderMandelbrot(STILL_W, STILL_H, still.cx, still.cy, still.half, still.iter, grain);
+  writeFileSync(path.join(outDir, still.file), encodePng(STILL_W, STILL_H, rgb));
 }
 
-// Plate II — Halftone orb: a shaded sphere rendered as engraving dots.
-{
-  const rgb = paint(WIDTH, HEIGHT, (u, v, x, y) => {
-    const paper = mix([238, 232, 220], [214, 205, 188], fbm(grainNoise, u * 40, v * 40, 2));
-    const cx = (u - 0.5) * (WIDTH / HEIGHT);
-    const cy = v - 0.5;
-    const r = Math.hypot(cx, cy);
-    const cell = 7;
-    const px = x % cell;
-    const py = y % cell;
-    const inSphere = r < 0.36;
-    if (!inSphere) {
-      const ring = Math.abs(r - 0.4) < 0.0022 || Math.abs(r - 0.44) < 0.0012;
-      return ring ? [122, 60, 44] : paper;
-    }
-    const nz = Math.sqrt(Math.max(0, 1 - (cx / 0.36) ** 2 - (cy / 0.36) ** 2));
-    const light = Math.max(0, (cx / 0.36) * -0.55 + (cy / 0.36) * -0.45 + nz * 0.72);
-    const dotRadius = (1 - Math.pow(light, 0.85)) * (cell * 0.62);
-    const inDot = Math.hypot(px - cell / 2, py - cell / 2) < dotRadius;
-    return inDot ? [34, 28, 26] : mix(paper, [255, 252, 244], light * 0.4);
-  });
-  writeFileSync(path.join(outDir, "plate-orb.png"), encodePng(WIDTH, HEIGHT, rgb));
-}
-
-// Plate III — Dunes: warped stripe field, warm palette.
-{
-  const noise = valueNoise2d(0xdeadbe03);
-  const rgb = paint(WIDTH, HEIGHT, (u, v) => {
-    const warp = fbm(noise, u * 3, v * 3, 4);
-    const bands = Math.sin((v * 14 + warp * 6 + u * 2.5) * Math.PI);
-    const t = bands * 0.5 + 0.5;
-    const dune = mix([172, 96, 54], [246, 196, 128], Math.pow(t, 1.4));
-    const shadow = mix(dune, [82, 40, 34], Math.pow(1 - t, 2.2) * 0.7);
-    const haze = mix(shadow, [250, 226, 190], Math.pow(1 - v, 2.4) * 0.5);
-    return haze;
-  });
-  writeFileSync(path.join(outDir, "plate-dunes.png"), encodePng(WIDTH, HEIGHT, rgb));
-}
+// (loop.gif is an ffmpeg boomerang of the reel — see README — not made here.)
 
 // --- WAV chime --------------------------------------------------------------
 

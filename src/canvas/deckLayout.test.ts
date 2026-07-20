@@ -7,6 +7,8 @@ import {
   arrangeSlidesAsDeckStacks,
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
+  arrangeDecksOnCanvas,
+  clearRightNeighborsForExpandedDeck,
   CANVAS_SLIDE_SIZE,
   carouselSlideIdsFromLead,
   createSlideAtPoint,
@@ -22,6 +24,52 @@ const originSlide: SlideDefinition = {
 };
 
 describe("deckLayout", () => {
+  it("arranges collapsed decks across the canvas by mode", () => {
+    const decks: SlideDefinition[] = [
+      { id: "a1", deckId: "a", x: 0, y: 0, width: 960, height: 540 },
+      { id: "a2", deckId: "a", x: 28, y: 22, width: 960, height: 540 },
+      { id: "b1", deckId: "b", x: 0, y: 1500, width: 960, height: 540 },
+      { id: "c1", deckId: "c", x: 0, y: 3000, width: 960, height: 540 },
+    ];
+    const at = (result: SlideDefinition[], id: string) =>
+      result.find((slide) => slide.id === id) as SlideDefinition;
+
+    // Row: deck anchors spread along x, all sharing y = 0; stacks keep offset.
+    const row = arrangeDecksOnCanvas({ slides: decks, arrangement: "row" });
+    expect(at(row, "a1")).toMatchObject({ x: 0, y: 0 });
+    expect(at(row, "a2")).toMatchObject({ x: 28, y: 22 });
+    expect(at(row, "b1")).toMatchObject({ x: 1500, y: 0 });
+    expect(at(row, "c1")).toMatchObject({ x: 3000, y: 0 });
+
+    // Column: anchors spread along y, all sharing x = 0.
+    const stack = arrangeDecksOnCanvas({ slides: decks, arrangement: "stack" });
+    expect(at(stack, "b1")).toMatchObject({ x: 0, y: 1500 });
+    expect(at(stack, "c1")).toMatchObject({ x: 0, y: 3000 });
+
+    // Free leaves every slide untouched.
+    expect(arrangeDecksOnCanvas({ slides: decks, arrangement: "free" })).toEqual(decks);
+  });
+
+  it("pushes right-hand band neighbours clear of an expanded deck", () => {
+    const slides: SlideDefinition[] = [
+      // Deck A rowed out — three cards wide from x = 0.
+      { id: "a1", deckId: "a", x: 0, y: 0, width: 960, height: 540 },
+      { id: "a2", deckId: "a", x: 1280, y: 0, width: 960, height: 540 },
+      { id: "a3", deckId: "a", x: 2560, y: 0, width: 960, height: 540 },
+      { id: "b1", deckId: "b", x: 1500, y: 0, width: 960, height: 540 }, // same band, right → occluded
+      { id: "c1", deckId: "c", x: 1500, y: 1500, width: 960, height: 540 }, // different band → safe
+      { id: "z1", deckId: "z", x: -1500, y: 0, width: 960, height: 540 }, // to the left → safe
+    ];
+    const cleared = clearRightNeighborsForExpandedDeck(slides, "a");
+    const at = (id: string) => cleared.find((slide) => slide.id === id) as SlideDefinition;
+
+    // A spans x=0..3520 → overflow beyond one card (960) is 2560.
+    expect(at("b1").x).toBe(1500 + 2560);
+    expect(at("c1").x).toBe(1500);
+    expect(at("z1").x).toBe(-1500);
+    expect(at("a1").x).toBe(0);
+  });
+
   it("creates an empty slide centered at the cursor point with a generated id", () => {
     const result = createSlideAtPoint({
       viewport: { x: -100, y: 50, scale: 2 },

@@ -264,7 +264,7 @@
   opacity: 0.65;
 }
 
-/* --- 02 · plates --------------------------------------------------------- */
+/* --- 04 · stills --------------------------------------------------------- */
 .freight-gallery {
   position: absolute;
   top: 22%;
@@ -394,11 +394,11 @@
   color: var(--fr-orange);
 }
 
-.freight-plates-note {
+.freight-still-note {
   text-align: left;
 }
 
-/* --- 03 · chime ---------------------------------------------------------- */
+/* --- 05 · chime ---------------------------------------------------------- */
 .freight-wave-panel {
   position: absolute;
   top: 25%;
@@ -475,7 +475,7 @@
   max-width: 72ch;
 }
 
-/* --- 04 · reel ----------------------------------------------------------- */
+/* --- 02 · reel ----------------------------------------------------------- */
 .freight-projector {
   position: absolute;
   top: 22%;
@@ -522,6 +522,44 @@
 .freight-wire strong {
   color: var(--fr-orange);
   font-weight: 800;
+}
+
+/* --- 03 · gif ------------------------------------------------------------ */
+.freight-loop {
+  position: absolute;
+  top: 22%;
+  bottom: 26%;
+  left: 50%;
+  z-index: 3;
+  aspect-ratio: 300 / 188;
+  overflow: hidden;
+  margin: 0;
+  border: 1px solid var(--fr-ink);
+  background: var(--fr-ink);
+  transform: translateX(-50%);
+  box-shadow: 4px 4px 0 rgba(27, 42, 74, 0.22);
+}
+
+.freight-loop img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: auto;
+  user-select: none;
+}
+
+.freight-gif .freight-controls {
+  position: absolute;
+  top: 78.5%;
+  right: clamp(1.4rem, 4.8cqw, 3rem);
+  left: clamp(1.4rem, 4.8cqw, 3rem);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 /* --- reduced motion ------------------------------------------------------ */

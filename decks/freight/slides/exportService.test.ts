@@ -14,7 +14,7 @@ afterEach(() => {
 
 describe("bakedExport", () => {
   it("returns the baked value when the define is present", () => {
-    const baked = { settings: SETTINGS, masterBytes: { "plate-ridgeline.png": 89024 } };
+    const baked = { settings: SETTINGS, masterBytes: { "still-overview.png": 212605 } };
     vi.stubGlobal("__SHUTTLE_EXPORT_SETTINGS__", baked);
     expect(bakedExport()).toEqual(baked);
   });
@@ -57,7 +57,7 @@ describe("requestTranscode", () => {
   const REPORT = {
     toolsAvailable: true,
     items: [
-      { file: "plate-orb.png", kind: "image", masterBytes: 314541, packedBytes: 28888, packedFileName: "plate-orb.webp" },
+      { file: "still-seahorse.png", kind: "image", masterBytes: 264503, packedBytes: 28888, packedFileName: "still-seahorse.webp" },
     ],
   };
 

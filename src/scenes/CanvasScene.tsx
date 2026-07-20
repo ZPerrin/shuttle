@@ -56,8 +56,11 @@ import {
 import {
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
+  arrangeDecksOnCanvas,
+  clearRightNeighborsForExpandedDeck,
   createSlideAtPoint,
   layoutSlidesForDeckMode,
+  type DeckArrangement,
   type DeckLayoutMode,
 } from "../canvas/deckLayout";
 import { deckCentroids, neighborDeck, type Direction } from "../canvas/deckNeighbors";
@@ -158,13 +161,20 @@ export function CanvasScene({
     }
 
     const size = canvasViewportSize();
+    // Arrive framed on the first deck (comfortably readable, with some canvas
+    // around it) rather than the distant fit-all overview; a URL address still
+    // overrides this in the one-shot boot effect below.
+    const firstDeckId = activeDeck.slides[0]?.deckId;
+    const firstDeckSlides = firstDeckId
+      ? activeDeck.slides.filter((slide) => slide.deckId === firstDeckId)
+      : activeDeck.slides;
 
     return focusViewportTarget(
       viewportTargetForSlides({
-        slides: activeDeck.slides,
+        slides: firstDeckSlides.length > 0 ? firstDeckSlides : activeDeck.slides,
         viewportSize: size,
-        id: "canvas-scene-overview",
-        padding: 96,
+        id: "canvas-scene-initial",
+        padding: 220,
       }),
       size,
     );
@@ -198,8 +208,11 @@ export function CanvasScene({
   }, []);
   const [searchQuery, setSearchQuery] = useState("");
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
+  // How the collapsed source decks are spread across the canvas (column / row /
+  // grid / free). "free" restores the last dragged layout from freeLayoutRef.
+  const [deckArrangement, setDeckArrangementState] = useState<DeckArrangement>("stack");
+  const freeLayoutRef = useRef<Map<string, Point> | null>(null);
   const isSearchOpen = surfaces.active === "search";
-  const isExportOpen = surfaces.active === "export";
   const [exportAvailable, setExportAvailable] = useState(false);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   // The deck the keyboard is "on" in deck-focus mode (expandedDeckId === null).
@@ -429,6 +442,9 @@ export function CanvasScene({
   useEffect(() => {
     if (!isSearchOpen) {
       clearSearchHighlights();
+      // The drawer unmounts SearchPalette on close, so its own query reset never
+      // fires; clear the query here so a reopen never replays a stale filter.
+      setSearchQuery("");
       return;
     }
 
@@ -436,6 +452,15 @@ export function CanvasScene({
 
     return clearSearchHighlights;
   }, [activeSlideId, searchQuery, isSearchOpen, slides]);
+
+  // Stash the pre-search zoom whenever search opens (via the S key OR the tab),
+  // so a later zoom-out restores it after a preview has raised the scale.
+  useEffect(() => {
+    if (isSearchOpen) {
+      previousOverviewScaleRef.current = viewport.scale;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isSearchOpen]);
   const contextualDeckId = hoveredDeckId ?? activeSourceDeckId;
   const contextualDeck = useMemo(
     () => registeredDecks.find((deck) => deck.id === contextualDeckId),
@@ -598,18 +623,30 @@ export function CanvasScene({
       nextExpandedDeckId: string | null,
       opts?: { preserveScale?: boolean; targetSlideIndex?: number },
     ) => {
-      let nextSlides = slides;
-
-      if (expandedDeckId) {
-        const expandedLeadId = slides.find(
-          (slide) => slide.id === activeSlideId && slide.deckId === expandedDeckId,
-        )?.id;
-        nextSlides = arrangeDeckGroupAsStack({
-          slides: nextSlides,
-          deckId: expandedDeckId,
-          leadSlideId: expandedLeadId,
+      // Rebuild from the arrangement base so any decks pushed aside by a prior
+      // expansion return home; then row out the target deck and push its
+      // right-hand band neighbours clear so a wide deck never occludes them.
+      let baseSlides: SlideDefinition[];
+      if (deckArrangement === "free") {
+        const snapshot = freeLayoutRef.current;
+        baseSlides = snapshot
+          ? slides.map((slide) => {
+              const position = snapshot.get(slide.id);
+              return position ? { ...slide, x: position.x, y: position.y } : slide;
+            })
+          : slides;
+        if (expandedDeckId) {
+          baseSlides = arrangeDeckGroupAsStack({ slides: baseSlides, deckId: expandedDeckId });
+        }
+      } else {
+        baseSlides = arrangeDecksOnCanvas({
+          slides,
+          arrangement: deckArrangement,
+          leadSlideId: activeSlideId,
         });
       }
+
+      let nextSlides = baseSlides;
 
       if (nextExpandedDeckId) {
         nextSlides = arrangeDeckGroupAsRow({
@@ -617,6 +654,7 @@ export function CanvasScene({
           deckId: nextExpandedDeckId,
           orderedSlideIds: routedSlideIdsByDeck.get(nextExpandedDeckId),
         });
+        nextSlides = clearRightNeighborsForExpandedDeck(nextSlides, nextExpandedDeckId);
       }
 
       commitLayout(nextSlides);
@@ -692,6 +730,7 @@ export function CanvasScene({
       actions,
       activeSlideId,
       commitLayout,
+      deckArrangement,
       expandedDeckId,
       framesBySlideId,
       patchSubject,
@@ -773,10 +812,54 @@ export function CanvasScene({
       }
 
       const localIndex = activeFrameId ? navigationFrameIds.indexOf(activeFrameId) : -1;
-      const normalizedLocalIndex = (
-        ((localIndex >= 0 ? localIndex : 0) + delta) % total + total
-      ) % total;
-      const nextFrameId = navigationFrameIds[normalizedLocalIndex];
+      const nextLocalIndex = (localIndex >= 0 ? localIndex : 0) + delta;
+
+      // At a deck's route end, cross into the spatial neighbor deck in the arrow
+      // direction rather than cycling; with no neighbor there, clamp (stay put).
+      if (nextLocalIndex < 0 || nextLocalIndex >= total) {
+        const neighbor = neighborDeck(
+          deckCentroids(slides),
+          activeSourceDeckId,
+          delta === 1 ? "right" : "left",
+        );
+
+        if (!neighbor) {
+          return;
+        }
+
+        const neighborFrameIds = routeFrameIds.filter(
+          (frameId) =>
+            slides.find((slide) => slide.id === framesById.get(frameId)?.slideId)?.deckId ===
+            neighbor,
+        );
+        // Enter at the near edge: moving right lands on the neighbor's first
+        // slide, moving left on its last.
+        const entryFrameId =
+          delta === 1 ? neighborFrameIds[0] : neighborFrameIds[neighborFrameIds.length - 1];
+        const entrySlideId = entryFrameId ? framesById.get(entryFrameId)?.slideId : undefined;
+
+        if (!entrySlideId) {
+          return;
+        }
+
+        if (presentedSlideId) {
+          const entrySlide = slides.find((slide) => slide.id === entrySlideId);
+
+          if (entrySlide) {
+            presentSlide(entrySlide);
+          }
+          return;
+        }
+
+        const destLength = slides.filter((slide) => slide.deckId === neighbor).length;
+        setCanvasDeckExpansion(neighbor, neighbor, {
+          preserveScale: true,
+          targetSlideIndex: delta === 1 ? 0 : Math.max(0, destLength - 1),
+        });
+        return;
+      }
+
+      const nextFrameId = navigationFrameIds[nextLocalIndex];
       const frame = framesById.get(nextFrameId);
 
       if (!frame) {
@@ -819,8 +902,10 @@ export function CanvasScene({
       framesById,
       layoutModeForSlide,
       patchSubject,
+      presentSlide,
       restackAroundSlide,
       routeFrameIds,
+      setCanvasDeckExpansion,
       slides,
       setViewportImmediately,
       presentedSlideId,
@@ -960,9 +1045,19 @@ export function CanvasScene({
       viewport,
       point: pointRef.current,
     });
-    const slide = layoutModeForSlide(activeSlideId) === "stack"
-      ? activeSlide
-      : slideUnderPointer ?? activeSlide;
+    // Hover redirects F to a DIFFERENT deck (present its front slide); within the
+    // active deck the current-slide rule holds — a stacked deck presents its
+    // active slide, an expanded one the slide physically under the pointer.
+    const slide =
+      hoveredDeckId && hoveredDeckId !== activeSourceDeckId
+        ? slides
+            .filter((candidate) => candidate.deckId === hoveredDeckId)
+            .sort((first, second) => first.x - second.x || first.y - second.y)[0] ??
+          slideUnderPointer ??
+          activeSlide
+        : layoutModeForSlide(activeSlideId) === "stack"
+          ? activeSlide
+          : slideUnderPointer ?? activeSlide;
 
     if (!slide) {
       return;
@@ -971,6 +1066,8 @@ export function CanvasScene({
     presentSlide(slide);
   }, [
     activeSlideId,
+    activeSourceDeckId,
+    hoveredDeckId,
     layoutModeForSlide,
     patchSubject,
     slides,
@@ -1093,8 +1190,61 @@ export function CanvasScene({
       if (movedSlide.deckId) {
         patchSubject({ sourceDeckId: movedSlide.deckId });
       }
+      // Dragging a collapsed deck defines the "free" layout: remember every
+      // deck's position and switch the arrangement to free so it persists and
+      // is restored when the operator toggles back to it.
+      if (movesCollapsedDeck) {
+        freeLayoutRef.current = new Map(
+          nextSlides.map((slide) => [slide.id, { x: slide.x, y: slide.y }] satisfies [string, Point]),
+        );
+        setDeckArrangementState("free");
+      }
     },
     [commitLayout, expandedDeckId, patchSubject, slides],
+  );
+
+  /**
+   * Spread the collapsed source decks into one of the whole-canvas arrangements
+   * (column / row / grid / free), collapse any expanded deck, and fly the camera
+   * to fit the new layout so the operator sees the result. "free" restores the
+   * last dragged positions.
+   */
+  const setDeckArrangement = useCallback(
+    (arrangement: DeckArrangement) => {
+      if (activeDeck.id !== CANVAS_SCENE_ID) {
+        return;
+      }
+      setDeckArrangementState(arrangement);
+
+      let nextSlides: SlideDefinition[];
+      if (arrangement === "free") {
+        const snapshot = freeLayoutRef.current;
+        nextSlides = snapshot
+          ? slides.map((slide) => {
+              const position = snapshot.get(slide.id);
+              return position ? { ...slide, x: position.x, y: position.y } : slide;
+            })
+          : slides;
+      } else {
+        nextSlides = arrangeDecksOnCanvas({ slides, arrangement, leadSlideId: activeSlideId });
+      }
+
+      commitLayout(nextSlides);
+      setExpandedDeckId(null);
+      patchSubject({ presentedSlideId: null });
+
+      const aimSize = canvasViewportSize();
+      actions.focus(
+        viewportTargetForSlides({
+          slides: nextSlides,
+          viewportSize: aimSize,
+          id: `arrange-${arrangement}`,
+          padding: 96,
+        }),
+        aimSize,
+      );
+    },
+    [actions, activeDeck.id, activeSlideId, commitLayout, patchSubject, slides],
   );
 
   /**
@@ -1379,25 +1529,47 @@ export function CanvasScene({
           }
 
           if (expandedDeckId !== null) {
-            // Slide mode: collapse back to deck-focus mode.
+            // Hover redirects E to the surface under the pointer: hovering a
+            // DIFFERENT deck switches to it; hovering this one (or nothing)
+            // collapses back to deck-focus mode.
+            if (hoveredDeckId && hoveredDeckId !== expandedDeckId) {
+              setCanvasDeckExpansion(hoveredDeckId, hoveredDeckId);
+              return;
+            }
             setCanvasDeckExpansion(expandedDeckId, null);
             return;
           }
 
-          // Deck-focus mode: expand the deck the keyboard cursor sits on.
-          const target = focusedDeckId ?? activeSourceDeckId;
+          // Deck-focus mode: the hover state redirects the hotkey — expand the
+          // hovered deck, else the keyboard cursor's deck, else the active source.
+          const target = hoveredDeckId ?? focusedDeckId ?? activeSourceDeckId;
 
           if (target) {
             setCanvasDeckExpansion(target, target);
           }
           return;
         }
+        case "arrange.stack":
+          setDeckArrangement("stack");
+          return;
+        case "arrange.row":
+          setDeckArrangement("row");
+          return;
+        case "arrange.grid":
+          setDeckArrangement("grid");
+          return;
+        case "arrange.free":
+          setDeckArrangement("free");
+          return;
         case "surface.export":
           // Dev-only: absent when the export service did not answer the probe.
           if (!exportAvailable) {
             return;
           }
+          // Export lives on the bottom rail (canvas scene); leave any presentation
+          // so the drawer is reachable — X always lands on export.
           surfaces.toggle("export");
+          patchSubject({ presentedSlideId: null });
           return;
         case "surface.dismiss":
           // Peel one layer per press: the open surface, then the presentation
@@ -1443,11 +1615,35 @@ export function CanvasScene({
         }
         case "nav.up":
         case "nav.down": {
-          if (activeDeck.id !== CANVAS_SCENE_ID || presentedSlideId) {
+          if (activeDeck.id !== CANVAS_SCENE_ID) {
             return;
           }
 
           const direction: Direction = commandId === "nav.up" ? "up" : "down";
+
+          // Presentation: cross to the vertical-neighbor deck and present its
+          // matching-index slide (positional, non-cyclic — stay if there is none).
+          if (presentedSlideId && activeSourceDeckId) {
+            const next = neighborDeck(deckCentroids(slides), activeSourceDeckId, direction);
+
+            if (next) {
+              const orderedByX = (deckId: string) =>
+                slides
+                  .filter((slide) => slide.deckId === deckId)
+                  .sort((first, second) => first.x - second.x || first.y - second.y);
+              const currentIndex = Math.max(
+                0,
+                orderedByX(activeSourceDeckId).findIndex((slide) => slide.id === activeSlideId),
+              );
+              const destSlides = orderedByX(next);
+              const entrySlide = destSlides[Math.min(currentIndex, destSlides.length - 1)];
+
+              if (entrySlide) {
+                presentSlide(entrySlide);
+              }
+            }
+            return;
+          }
 
           if (expandedDeckId === null) {
             // Deck-focus mode: move the cue vertically, camera stays.
@@ -1497,9 +1693,12 @@ export function CanvasScene({
       expandedDeckId,
       focusAdjacentRouteFrame,
       focusedDeckId,
+      hoveredDeckId,
       initialFrames,
       presentedSlideId,
+      presentSlide,
       setCanvasDeckExpansion,
+      setDeckArrangement,
       surfaces.active,
       surfaces.dismiss,
       surfaces.toggle,
@@ -1708,7 +1907,9 @@ export function CanvasScene({
         onInsertSlide={insertSlide}
         onSlideReposition={repositionSlide}
       />
-      {isChromeVisible && !presentedSlideId ? (
+      {/* Rails also show when a surface is active, so opening one (e.g. S) while
+          chrome is hidden isn't an invisible no-op. */}
+      {(isChromeVisible || surfaces.active !== null) && !presentedSlideId ? (
         <>
           <BottomRail
             activeSurface={surfaces.active}
@@ -1716,6 +1917,8 @@ export function CanvasScene({
             zoomPercent={Math.round(viewport.scale * 100)}
             onCommand={dispatchCommand}
             theme={theme}
+            arrangement={deckArrangement}
+            exportAvailable={exportAvailable}
             commandPanel={
               <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
             }
@@ -1725,6 +1928,12 @@ export function CanvasScene({
                 motion={motionPref}
                 onCommand={dispatchCommand}
                 onToggleMotion={toggleMotionPref}
+              />
+            }
+            exportPanel={
+              <ExportPalette
+                deckId={activeSourceDeckId}
+                onDismiss={() => surfaces.close("export")}
               />
             }
           />
@@ -1748,22 +1957,18 @@ export function CanvasScene({
                 persistStatus={persistStatus}
               />
             }
+            searchPanel={
+              <SearchPalette
+                isOpen={isSearchOpen}
+                slides={searchSlides}
+                activeSlideId={activeSlideId}
+                onPreview={previewSearchSlide}
+                onAccept={() => surfaces.close("search")}
+                onQueryChange={updateSearchQuery}
+              />
+            }
           />
         </>
-      ) : null}
-      <SearchPalette
-        isOpen={isSearchOpen}
-        slides={searchSlides}
-        activeSlideId={activeSlideId}
-        onPreview={previewSearchSlide}
-        onAccept={() => surfaces.close("search")}
-        onQueryChange={updateSearchQuery}
-      />
-      {isExportOpen ? (
-        <ExportPalette
-          deckId={activeSourceDeckId}
-          onDismiss={() => surfaces.close("export")}
-        />
       ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>

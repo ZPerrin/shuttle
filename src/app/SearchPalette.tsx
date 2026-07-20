@@ -137,13 +137,7 @@ export function SearchPalette({
   }
 
   return (
-    <div
-      id="search-palette"
-      className="search-palette"
-      role="dialog"
-      aria-label="Global slide search"
-      aria-modal="false"
-    >
+    <div className="search-palette">
       <header className="search-palette-heading">
         <div>
           <span>Canvas scene</span>

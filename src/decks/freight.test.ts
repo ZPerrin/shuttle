@@ -4,16 +4,17 @@ import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../canvas/deckLayout";
 
 const EXPECTED_IDS = [
   "freight-doctrine",
-  "freight-plates",
-  "freight-chime",
   "freight-reel",
+  "freight-gif",
+  "freight-still",
+  "freight-chime",
 ];
 
 /** App.test.tsx asserts exact search-result counts on these; freight must stay off them. */
 const RESERVED_SEARCH_TERMS = ["spectra", "screensaver", "webgl"];
 
 describe("freight deck content", () => {
-  it("ships a four-stop route in packing order with unique ids", () => {
+  it("ships a five-stop route in narrative order with unique ids", () => {
     expect(freight.slideRoute).toEqual(EXPECTED_IDS);
     expect(freight.slides.map((slide) => slide.id)).toEqual(EXPECTED_IDS);
     expect(new Set(freight.slides.map((slide) => slide.id)).size).toBe(EXPECTED_IDS.length);

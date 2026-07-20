@@ -42,6 +42,14 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
       return "zoom.out";
     case "0":
       return "canvas.reset";
+    case "1":
+      return "arrange.stack";
+    case "2":
+      return "arrange.row";
+    case "3":
+      return "arrange.grid";
+    case "4":
+      return "arrange.free";
     case "\\":
       return "chrome.toggle";
     case "c":

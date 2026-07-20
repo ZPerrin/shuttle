@@ -44,7 +44,9 @@ describe("ExportPalette", () => {
 
     render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
 
-    const dialog = await screen.findByRole("dialog", { name: "Export palette" });
+    // Export now renders as in-drawer content (the shelf panel is the dialog);
+    // scope assertions to the palette container.
+    const dialog = document.querySelector(".export-palette") as HTMLElement;
 
     await waitFor(() => expect(dialog).toHaveTextContent("poster.png"));
     expect(dialog).toHaveTextContent("2.0 KB");
@@ -94,7 +96,9 @@ describe("ExportPalette", () => {
 
     render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
 
-    const dialog = await screen.findByRole("dialog", { name: "Export palette" });
+    // Export now renders as in-drawer content (the shelf panel is the dialog);
+    // scope assertions to the palette container.
+    const dialog = document.querySelector(".export-palette") as HTMLElement;
     await waitFor(() => expect(dialog).toHaveTextContent("poster.png"));
     expect(dialog).toHaveTextContent("2.0 KB");
     expect(dialog).toHaveTextContent("reel.mp4");

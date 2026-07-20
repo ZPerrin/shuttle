@@ -43,7 +43,8 @@ function WeightPair({ entry }: { entry: PackedEntry | undefined }) {
 }
 
 /**
- * Slide 03 — the audio master. The centerpiece is the waveform, drawn as SVG
+ * Slide 05 — the audio master, the deck's last embed. The centerpiece is the
+ * waveform, drawn as SVG
  * from the samples actually decoded out of the shipped bytes (fetch →
  * arrayBuffer → decodeAudioData), which is the proof the asset round-trips as
  * data and not merely as a src attribute.
@@ -126,7 +127,7 @@ export function ChimeSlide() {
   return (
     <div className="freight-slide freight-chime">
       <header className="freight-header">
-        <span className="freight-eyebrow">Freight · 03 / audio</span>
+        <span className="freight-eyebrow">Freight · 05 / audio</span>
         <strong>Embedded audio</strong>
       </header>
 

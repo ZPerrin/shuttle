@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-19
+updated: 2026-07-20
 ---
 # Warp - how we open work here
 
@@ -21,8 +21,8 @@ updated: 2026-07-19
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-18: Qualify the warp hook path. `warp-bootstrap $@` exited 127 again this session (`.loom/scripts` isn't on PATH); ran `bash .loom/scripts/warp-bootstrap` by hand — exit 0, now proven twice. The fix is one line: change `[warp].hook` to `bash .loom/scripts/warp-bootstrap $@` in `loom.toml`. Next warp, confirm the configure-boundary edit with the operator and apply it so warps stop needing the hand-run.
+- 2026-07-18: Qualify the warp hook path. `warp-bootstrap $@` exits 127 (`.loom/scripts` isn't on PATH); the hand-run `bash .loom/scripts/warp-bootstrap` is exit 0, proven twice. The fix is one line: change `[warp].hook` to `bash .loom/scripts/warp-bootstrap $@` in `loom.toml`. Next warp, confirm the configure-boundary edit with the operator and apply it. (Untried again — this session opened in an existing worktree, no warp.)
 
-- 2026-07-19: Decouple App.test from the live deck set. This session's deck winnowing (three deletions plus a Spectra rebuild) cascaded into `src/App.test.tsx` five separate times — it hardcodes a real deck (was instrument, now spectra) as its expand/nav/drag/search fixture, along with exact slide positions and search-result counts. Next deck-set change, first extract a synthetic fixture deck with stable ids and positions for those interaction tests, so content edits stop forcing test surgery.
+- 2026-07-20: Decouple `App.test` from the live deck set — it bit again. The ③/④ work forced ~5 rounds of `App.test.tsx` surgery: the global-search count (`14`→`16` slides), the `wraps`→`clamps` nav assertion, a dead `freight-plates` region reference, and two export-over-presentation tests. The `canvas-native controls` block hardcodes real decks (spectra/clockwork) plus exact positions and counts as its expand/nav/search fixture. Next deck-set OR nav change, first extract a synthetic fixture deck with stable ids/positions/counts for those interaction tests, so content and behaviour edits stop forcing test surgery.
 
-- 2026-07-19: Qualify the Browser probe contract. The in-app Browser's read-only evaluator exposed a non-extensible `window`, no `document.getAnimations()`, and no DOM constructors, so the prescribed reusable window probe could not install. Next UI turn, try one serializable evaluator with guarded DOM APIs across every addressed state; if it holds, replace the incompatible probe guidance in `AGENTS.md`.
+- 2026-07-20: Adversarial-review before merging risky multi-file chrome. The ③ rails restructure passed the gate green (379/379), yet an ultracode 3-dimension review workflow then surfaced 7 real defects the tests never covered — chrome-hidden search no-op, an out-of-scope CSS var (`--shelf-tab-h`), a deck-switch debounce leak, stale-query / zoom-restore lifecycle bugs, dead responsive CSS. When a change rewires shared god-files or lifecycle across several files, run an adversarial review workflow (reviewers by dimension → verify pass) as a close-out step, not just the gate. (Browser-probe-contract experiment retired — serializable guarded JS probes worked all session; the read-after-dispatch-needs-a-second-call rule lives in the browser-pane-quirks memory.)

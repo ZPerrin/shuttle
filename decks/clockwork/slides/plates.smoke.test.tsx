@@ -12,7 +12,7 @@ describe("clockwork plates render under jsdom", () => {
   it("mounts the title plate posed mid-mesh", () => {
     const { container, unmount } = render(<TitlePlate />);
     expect(container.querySelector(".clockwork-plate")).toBeTruthy();
-    expect(screen.getByText(/machines drawn from math/i)).toBeTruthy();
+    expect(screen.getByText(/machines built from math/i)).toBeTruthy();
     unmount();
   });
 

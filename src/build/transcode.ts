@@ -75,8 +75,9 @@ export function transcodeCommand(
     args: [
       "-hide_banner", "-loglevel", "error", "-y", "-i", masterPath,
       ...codecArgs, "-crf", String(packing.crf),
-      // Muted loops per doctrine; never upscale, keep even dimensions.
-      "-an", "-vf", `scale=-2:'min(ih,${packing.maxHeight})'`,
+      // Keep the reel's ethereal track (re-encoded to AAC; a silent master just
+      // yields no audio stream); never upscale, keep even dimensions.
+      "-c:a", "aac", "-b:a", "96k", "-vf", `scale=-2:'min(ih,${packing.maxHeight})'`,
       packedPath,
     ],
   };

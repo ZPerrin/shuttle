@@ -118,7 +118,7 @@ describe("App canvas-native controls", () => {
     );
     expect(screen.getByRole("region", { name: "freight-doctrine" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "spectra-bounce" })).toBeInTheDocument();
-    expect(screen.queryByRole("region", { name: "freight-plates" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "freight-reel" })).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Registered decks" })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId("slide-node-spectra-bounce"));
@@ -135,7 +135,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Slides1/3");
   });
 
-  it("wraps canvas arrow navigation within the expanded deck", async () => {
+  it("clamps arrow navigation at the expanded deck's route end (no wrap)", async () => {
     render(<App />);
 
     const readout = openReadout();
@@ -147,13 +147,15 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(readout).toHaveTextContent("Slidespectra-life");
 
+    // No deck lies to the right in the default column arrangement, so the route
+    // end clamps here instead of cycling back to the first slide.
     fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(readout).toHaveTextContent("Slidespectra-bounce");
+    expect(readout).toHaveTextContent("Slidespectra-life");
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
-    expect(readout).toHaveTextContent("Slides1/3");
+    expect(readout).toHaveTextContent("Slides3/3");
     await waitFor(() => {
       expect(window.location.search).toContain("deck=spectra");
-      expect(window.location.search).toContain("slide=spectra-bounce");
+      expect(window.location.search).toContain("slide=spectra-life");
     });
   });
 
@@ -290,7 +292,7 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("summons the Export Palette with X while the presentation scene is active", async () => {
+  it("exits the presentation scene and opens the Export drawer on X", async () => {
     exportClientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
       toolsAvailable: true,
@@ -301,7 +303,7 @@ describe("App canvas-native controls", () => {
 
     await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
 
-    // Enter the presentation scene, then summon the palette over it.
+    // Enter the presentation scene, then press X.
     fireEvent.keyDown(window, { key: "f" });
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
@@ -309,8 +311,8 @@ describe("App canvas-native controls", () => {
       fireEvent.keyDown(window, { key: "x" });
       expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
     });
-    // The palette overlays the presentation scene rather than replacing it.
-    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
+    // Export lives on the bottom rail (canvas scene), so X leaves presentation.
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
   });
 
   it("ignores the X summon while the dev export service is absent", async () => {
@@ -609,7 +611,7 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("14 results");
+    expect(search).toHaveTextContent("16 results");
 
     fireEvent.change(input, { target: { value: "screensaver" } });
     expect(search).toHaveTextContent("1 results");
@@ -689,30 +691,19 @@ describe("App canvas-native controls", () => {
     expect(document.querySelector(".slide-node-active")).toBeNull();
   });
 
-  it("dismisses overlays with Escape in priority order, ending with the presentation scene", async () => {
-    exportClientMocks.fetchExportStatus.mockResolvedValue({
-      available: true,
-      toolsAvailable: true,
-      settings: null,
-    });
-
+  it("dismisses the open surface before the presentation scene on Escape", async () => {
     render(<App deck={fixtureDeck} />);
 
-    await waitFor(() => expect(exportClientMocks.fetchExportStatus).toHaveBeenCalled());
-
-    fireEvent.keyDown(window, { key: "f" });
-    expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
-
-    // The command index now lives in the bottom-rail drawer family, which
-    // unmounts while a slide is presented, so the export palette (which still
-    // floats over the presentation scene) stands in for "some overlay" here.
-    await waitFor(() => {
-      fireEvent.keyDown(window, { key: "x" });
-      expect(screen.getByRole("dialog", { name: "Export palette" })).toBeInTheDocument();
-    });
+    // A canvas surface (readout) takes Escape first, staying on the canvas scene.
+    fireEvent.keyDown(window, { key: "r" });
+    expect(screen.getByRole("dialog", { name: "Canvas readout" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Canvas readout" })).not.toBeInTheDocument();
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+
+    // With no surface open, Escape peels the presentation scene.
+    fireEvent.keyDown(window, { key: "f" });
     expect(screen.getByTestId("presentation-scene")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
