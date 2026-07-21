@@ -14,6 +14,7 @@ import {
   BenchSlide,
   BenchSliders,
   useBenchPane,
+  useBenchTheme,
 } from "./Bench";
 import type { BenchSliderDef } from "./Bench";
 import "./VisualAttentionSlide.css";
@@ -182,32 +183,19 @@ const taperRadius = (tuning: Tuning, u: number) => 1 - (1 - tuning.tailEndRadius
 const taperStrength = (tuning: Tuning, u: number) =>
   (1 - (1 - tuning.tailEndStrength) * Math.pow(u, 1.2)) * tuning.tailStrengthScale;
 
-/** Track the app's current data-theme so the layer retunes its alpha on flip. */
-function useDocumentTheme(): string {
-  const [theme, setTheme] = useState(() =>
-    typeof document === "undefined" ? "dark" : document.documentElement.dataset.theme ?? "light",
-  );
-  useEffect(() => {
-    const root = document.documentElement;
-    const read = () => setTheme(root.dataset.theme ?? "light");
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(root, { attributes: true, attributeFilter: ["data-theme"] });
-    return () => observer.disconnect();
-  }, []);
-  return theme;
-}
-
 type AttentionBedProps = {
   tuning: Tuning;
   variant: Variant;
-  theme: string;
 };
 
 /** One pane's occupant: the live field, its interactable cards, and the
  *  measurement that folds the frame's Settings tab in as a source. */
-function AttentionBed({ tuning, variant, theme }: AttentionBedProps) {
+function AttentionBed({ tuning, variant }: AttentionBedProps) {
   const bench = useBenchPane();
+  // The field's alpha retunes to THIS pane's own theme (its seam Theme tab), so
+  // A and B can be compared under light and dark at once. Via context so the
+  // flip re-renders even though the pane contract object is reference-stable.
+  const theme = useBenchTheme();
   const rootRef = useRef<HTMLElement | null>(null);
   const sizeRef = useRef({ width: 1, height: 1 });
   // Object attention rides the real field model — the canvas's exact physics.
@@ -411,8 +399,11 @@ function AttentionBed({ tuning, variant, theme }: AttentionBedProps) {
         fieldRef.current.apply({ kind: "sustain", deckId: id, strength: ACTIVE_SUSTAIN, at: now });
         const base = hoverRampRef.current.has(id) ? hoverRamp(id, now) : 0;
         hoverRampRef.current.set(id, { base, enterAt: now });
-        refreshHead(1);
       }
+      // A click always spikes the cursor head — whether it selects, deselects,
+      // or lands on empty field — the same charge arriving over an interactable
+      // gives.
+      refreshHead(1);
       activeRef.current = id;
       setActiveId(id);
       setWakeTick((tick) => tick + 1);
@@ -437,6 +428,30 @@ function AttentionBed({ tuning, variant, theme }: AttentionBedProps) {
       tab.removeEventListener("pointerleave", leave);
     };
   }, [bench, objectEnter, objectLeave]);
+
+  // Opening this pane's settings — by clicking the Settings tab OR pressing S —
+  // selects that tab as the active source, the same persistent focus a clicked
+  // card gets; closing releases it. The frame owns settingsOpen and this pane's
+  // element reference is stable, so AttentionBed never re-renders on a toggle;
+  // we read the tab's own aria-expanded via a MutationObserver instead — the
+  // same out-of-render channel the field already uses to measure the tab.
+  useEffect(() => {
+    const tab = bench.settingsTabRef.current;
+    if (!tab) {
+      return;
+    }
+    const sync = () => {
+      if (tab.getAttribute("aria-expanded") === "true") {
+        activate(SETTINGS_ID);
+      } else if (activeRef.current === SETTINGS_ID) {
+        activate(null);
+      }
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(tab, { attributes: true, attributeFilter: ["aria-expanded"] });
+    return () => observer.disconnect();
+  }, [bench, activate]);
 
   /** Objects as contour-hugging rounded-box lobes; only the pointer is round. */
   const sampleBoxes = useCallback(
@@ -770,7 +785,7 @@ function AttentionBed({ tuning, variant, theme }: AttentionBedProps) {
           onPointerDown={fenceGesture}
           onPointerEnter={() => objectEnter(object.id)}
           onPointerLeave={() => objectLeave(object.id)}
-          onClick={() => activate(object.id)}
+          onClick={() => activate(activeId === object.id ? null : object.id)}
         >
           {object.id}
         </button>
@@ -838,19 +853,42 @@ function AttentionSettingsB(props: AttentionSettingsProps) {
 }
 
 export function VisualAttentionSlide() {
-  const theme = useDocumentTheme();
-  // A: unified model. B: pure pulse. Same fixed hue ramp in both.
-  const [tuningA, setTuningA] = useState<Tuning>({ ...DEFAULT_TUNING, solidity: 0.8, coolDist: 1 });
-  const [tuningB, setTuningB] = useState<Tuning>({ ...DEFAULT_TUNING, solidity: 0 });
+  // A: solid glow + short capsule tail. B: solid with far-reaching, shimmering
+  // waves and a short ribbon tail. Same fixed hue ramp in both. Each pane themes
+  // itself via its seam Theme tab (read from the bench inside AttentionBed).
+  const [tuningA, setTuningA] = useState<Tuning>({
+    ...DEFAULT_TUNING,
+    solidity: 0.8,
+    coolDist: 2.05,
+    waveFreq: 6.5,
+    headRadius: 30,
+    tailMs: 1450,
+    tailMaxPx: 360,
+    tailEndRadius: 0.45,
+    objectGlow: 25,
+    objectSustain: 0.45,
+    bridgeMs: 775,
+  });
+  const [tuningB, setTuningB] = useState<Tuning>({
+    ...DEFAULT_TUNING,
+    solidity: 1,
+    waveReach: 9.5,
+    waveAmp: 0.85,
+    shimmer: 0.12,
+    tailMs: 100,
+    tailMaxPx: 60,
+    joints: 2,
+    objectGlow: 40,
+  });
   const [variantA, setVariantA] = useState<Variant>("capsule");
-  const [variantB, setVariantB] = useState<Variant>("capsule");
+  const [variantB, setVariantB] = useState<Variant>("ribbon");
 
   return (
     <BenchSlide
       slideId="the-lab-attention"
       titlePrefix="Visual Attention"
-      paneA={<AttentionExperimentA tuning={tuningA} variant={variantA} theme={theme} />}
-      paneB={<AttentionExperimentB tuning={tuningB} variant={variantB} theme={theme} />}
+      paneA={<AttentionExperimentA tuning={tuningA} variant={variantA} />}
+      paneB={<AttentionExperimentB tuning={tuningB} variant={variantB} />}
       settingsA={
         <AttentionSettingsA
           tuning={tuningA}

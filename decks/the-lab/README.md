@@ -15,25 +15,28 @@ experiment. The frame is shared code; the experiment is the slide.
 - [slides/Bench.tsx](slides/Bench.tsx) — the frame. `BenchSlide` renders the
   two-pane split, the standardized **«prefix» Prototype A / B** pane titles
   (the shared prefix is the `titlePrefix` prop), the mirrored center-seam
-  **Settings** tabs (pane A's reads bottom-to-top — a true mirror), and the
+  **Settings** tabs (pane A's reads bottom-to-top — a true mirror), a small
+  bench-owned **Theme** tab flush above each Settings tab (the ☾/☀ toggle, one
+  envelope-tab bank with Settings; flips THAT pane's own light/dark so A and B
+  can be compared across themes at once — read it with `useBenchTheme()`), and the
   settings drawer that opens over the *opposing* pane, titled **«prefix»
   Prototype «X» Settings**. It owns the `S` hotkey (toggle the hovered pane's
   drawer) and `Escape` (close it), both hover-gated and fenced from the app's
   global keymap. `useBenchPane()` hands experiment code its pane contract:
-  `label`, `titlePrefix`, `tint`/`setTint`, `settingsOpen`, `toggleSettings`,
+  `label`, `titlePrefix`, `tint`, `settingsOpen`, `toggleSettings`,
   `isPointerInside()` (the gate for any hotkey an experiment adds), and
   `settingsTabRef`.
 - **Bench identity** — all frame equipment (seam tab, pane title, settings
   title bar) wears the pane's solid bench tone; the settings panel wears its
-  lighter wash. The two tones are live per pane, picked in the auto-prepended
-  **Bench identity** group, so bench chrome never reads as the experiment's
-  UI — even when the experiment IS chrome. Defaults are `DEFAULT_TINT_A/B`;
-  pane A cool, pane B warm-neutral, both off the product palette.
+  lighter wash. The two tones are fixed and standardized per pane
+  (`BENCH_TINT_A/B` — A a cool teal, B a violet), so bench chrome never reads
+  as the experiment's UI — even when the experiment IS chrome — and A/B read as
+  the same pair across every slide.
 - **Settings convention** — compose `BenchSettings` › `BenchSettingsGroup` ›
   `BenchSliders` / `BenchChoice` / `BenchColor`. `BenchSettings` supplies the
-  titled shell, the copy-to-clipboard action (serializes every form control by
-  group + label — no per-slide wiring), and the Bench-identity group; the
-  experiment adds its own groups after. Every control sits in a group whose
+  titled shell and the copy-to-clipboard action (serializes every form control
+  by group + label — no per-slide wiring); the experiment adds its own groups.
+  Every control sits in a group whose
   title says what it controls (command-index style: "Drawer motion", "Tail",
   …); discrete swaps are `BenchChoice` dropdown rows inside their group. A and
   B use the same groups, top-to-bottom in both panes.

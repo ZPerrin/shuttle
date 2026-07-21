@@ -23,11 +23,81 @@
 .tl-pane {
   position: relative;
   overflow: hidden;
+  /* Each pane paints its own themed canvas, so its Theme tab can run it light or
+     dark independently of the other pane and of the host app. */
+  background: var(--shuttle-color-canvas);
   /* A hairline divider down the middle, on the right pane's left edge. */
+}
+
+/* Pane-scoped stand-ins for the app's theme token blocks (global.css :root and
+   :root[data-theme="dark"]), so a pane's `data-theme` themes its content — cards,
+   panels, ink — independently. Values verbatim from global.css. */
+.tl-pane[data-theme="light"] {
+  --shuttle-color-canvas: #f6f7fb;
+  --shuttle-color-ink: #15171f;
+  --shuttle-color-muted: #656b7a;
+  --shuttle-color-panel: #ffffff;
+  --shuttle-color-panel-alt: #eef3ff;
+  --shuttle-color-accent: #2962ff;
+  --shuttle-color-accent-warm: #ff7a45;
+  --shuttle-color-grid: rgba(21, 23, 31, 0.08);
+  --shuttle-color-shadow: rgba(21, 23, 31, 0.18);
+  color: var(--shuttle-color-ink);
+}
+
+.tl-pane[data-theme="dark"] {
+  --shuttle-color-canvas: #14161d;
+  --shuttle-color-ink: #e8eaf2;
+  --shuttle-color-muted: #9aa1b5;
+  --shuttle-color-panel: #1d2029;
+  --shuttle-color-panel-alt: #232a3d;
+  --shuttle-color-accent: #5b8cff;
+  --shuttle-color-accent-warm: #ff8f61;
+  --shuttle-color-grid: rgba(232, 234, 242, 0.08);
+  --shuttle-color-shadow: rgba(0, 0, 0, 0.5);
+  color: var(--shuttle-color-ink);
 }
 
 .tl-pane + .tl-pane {
   border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.35));
+}
+
+/* The draggable seam handle — a thin full-height hit strip centered on the
+   split line. Below the settings tabs (z 3) so they keep their own seam clicks,
+   and disabled (pointer-events off) while a drawer is open so it can't be
+   grabbed under the panel. */
+.tl-seam-handle {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: col-resize;
+  pointer-events: none;
+  touch-action: none;
+  user-select: none;
+}
+
+.tl-seam-handle[data-idle="true"] {
+  pointer-events: auto;
+}
+
+/* A hairline that sits over the pane divider — faint by default, brightening to
+   the product accent on hover and while dragging so the seam reads as grabbable. */
+.tl-seam-grip {
+  width: 2px;
+  height: 100%;
+  background: color-mix(in srgb, var(--shuttle-color-grid, rgba(127, 127, 127, 0.5)) 60%, transparent);
+  transition: background-color 120ms ease-out;
+}
+
+.tl-seam-handle[data-idle="true"]:hover .tl-seam-grip,
+.tl-seam-handle:active .tl-seam-grip {
+  background: color-mix(in srgb, var(--shuttle-color-accent, #4c8bf5) 78%, transparent);
 }
 
 /* The one piece of edge chrome: a vertical "Settings" tab on each pane's inner
@@ -38,14 +108,61 @@
   top: 50%;
   transform: translateY(-50%);
   display: flex;
+  /* The Theme tab and the Settings tab run flush as one seam bank — same
+     protrusion depth (this width), stacked edge to edge like envelope tabs. */
+  flex-direction: column;
+  gap: 0;
+  --tl-seam-tab-w: 24px;
 }
 
 .tl-settings-rail[data-edge="right"] {
   right: 0;
+  align-items: flex-end;
 }
 
 .tl-settings-rail[data-edge="left"] {
   left: 0;
+  align-items: flex-start;
+}
+
+/* The small bench-owned Theme tab: the day/night toggle, hoisted to the seam
+   above Settings. Wears the pane's solid bench tone and takes the same seam
+   width as the Settings tab so the two share one flush outer edge. */
+.tl-theme-tab {
+  appearance: none;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--tl-seam-tab-w, 24px);
+  height: 22px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
+  background: var(--tl-bench-solid, #5b7c8d);
+  color: var(--tl-bench-solid-ink, #fff);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: filter 120ms ease-out;
+}
+
+.tl-theme-tab:hover {
+  filter: brightness(1.12);
+}
+
+/* The Theme tab is the bank's top lip: round only its outer-top corner, drop the
+   seam-facing border and the border it shares with the Settings tab below so the
+   pair merge into one hairline-divided bank. */
+.tl-settings-rail[data-edge="right"] .tl-theme-tab {
+  border-right: none;
+  border-bottom: none;
+  border-radius: 8px 0 0 0;
+}
+
+.tl-settings-rail[data-edge="left"] .tl-theme-tab {
+  border-left: none;
+  border-bottom: none;
+  border-radius: 0 8px 0 0;
 }
 
 /* The seam tab wears the pane's solid bench tone — it is frame equipment,
@@ -54,6 +171,8 @@
    keep the tab legible if a pane ever renders without them. */
 .tl-settings-tab {
   appearance: none;
+  box-sizing: border-box;
+  width: var(--tl-seam-tab-w, 24px);
   writing-mode: vertical-rl;
   padding: 14px 5px;
   border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
@@ -66,19 +185,19 @@
   transition: filter 120ms ease-out;
 }
 
-/* Pane A's tab hugs the center seam on its right edge; pane B's on its left. The
+/* Pane A's bank hugs the center seam on its right edge; pane B's on its left. The
    seam-side border is dropped so each tab reads as growing out of the divider.
-   Pane A's text runs bottom-to-top (sideways-lr) against pane B's top-to-bottom,
-   so the pair reads as a true mirror around the seam, not a translation. */
+   Both tabs' text runs top-to-bottom (the base vertical-rl) so they read the same
+   way on either side. The Settings tab is the bank's bottom lip, so it rounds
+   only its outer-bottom corner (the Theme tab above rounds the outer-top). */
 .tl-settings-rail[data-edge="right"] .tl-settings-tab {
   border-right: none;
-  border-radius: 8px 0 0 8px;
-  writing-mode: sideways-lr;
+  border-radius: 0 0 0 8px;
 }
 
 .tl-settings-rail[data-edge="left"] .tl-settings-tab {
   border-left: none;
-  border-radius: 0 8px 8px 0;
+  border-radius: 0 0 8px 0;
 }
 
 .tl-settings-tab:hover,
@@ -110,6 +229,9 @@
   border-right: 1px solid color-mix(in srgb, var(--tl-bench-wash, #e7eef1) 72%, black);
   animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Hold the final clip through close so the retracted drawer doesn't flash
+     back to full before React unmounts it on animationend. */
+  animation-fill-mode: both;
 }
 
 /* Pane A's drawer covers the right half, wiping rightward from the seam. */
@@ -122,6 +244,16 @@
 .tl-drawer-over-a {
   left: 0;
   animation-name: tl-drawer-wipe-left;
+}
+
+/* On dismiss each drawer retracts toward the seam — the exact reverse of its
+   open wipe — before it unmounts. */
+.tl-drawer[data-closing="true"].tl-drawer-over-b {
+  animation-name: tl-drawer-unwipe-right;
+}
+
+.tl-drawer[data-closing="true"].tl-drawer-over-a {
+  animation-name: tl-drawer-unwipe-left;
 }
 
 @keyframes tl-drawer-wipe-right {
@@ -139,6 +271,24 @@
   }
   to {
     clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tl-drawer-unwipe-right {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes tl-drawer-unwipe-left {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
   }
 }
 
@@ -186,6 +336,13 @@
 
 .tl-bank-copy:hover {
   background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 22%, transparent);
+}
+
+/* Confirmed copy: fill in solid so the "copied to clipboard ✓" flash reads at a
+   glance as the click having landed. */
+.tl-bank-copy[data-copied="true"] {
+  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 32%, transparent);
+  border-color: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 70%, transparent);
 }
 
 /* The scrolling column of control groups, top-to-bottom in both panes. */

@@ -104,16 +104,24 @@
   margin-left: var(--tlc-tab-gap);
 }
 
-/* Bench-only: the left-edge dock rail. Modeled on .rail-right mirrored across
-   the pane (same 30%-down anchor the app gives its right rail). */
+/* Bench-only: the left-edge dock rail. Anchored 30% DOWN the pane (same 30%-down
+   the app gives its right rail) via `top` — height-relative, so the tab holds its
+   vertical spot when the seam drag changes the pane's width (a `padding` percent
+   resolves against width, which would slide the tab as the pane narrows). */
 .tlc-rail-left {
   left: 0;
-  top: 0;
-  bottom: 0;
+  top: 30%;
   flex-direction: column;
-  justify-content: flex-start;
   align-items: flex-start;
-  padding-block-start: 30%;
+}
+
+/* Bench-only: the right-edge dock rail — the left rail mirrored across the pane,
+   for pane B so its dock tab sits symmetric with pane A's. */
+.tlc-rail-right {
+  right: 0;
+  top: 30%;
+  flex-direction: column;
+  align-items: flex-end;
 }
 
 /*
@@ -196,6 +204,17 @@
   transform: translateX(calc(-1 * var(--tlc-peek)));
 }
 
+/* Bench-only: the right-edge tab — the left tab mirrored (dropped border and
+   rounding face the seam-away side, peek tucks rightward). */
+.tlc-shelf-tab[data-edge="right"] {
+  width: var(--tlc-shelf-tab-w);
+  padding-block: 0.9rem;
+  border-right: none;
+  border-radius: var(--tlc-corner) 0 0 var(--tlc-corner);
+  writing-mode: vertical-rl;
+  transform: translateX(var(--tlc-peek));
+}
+
 .tlc-shelf-tab:hover,
 .tlc-shelf-tab[aria-expanded="true"] {
   color: var(--shuttle-color-ink, inherit);
@@ -210,6 +229,11 @@
 .tlc-shelf-tab[data-edge="left"]:hover,
 .tlc-shelf-tab[data-edge="left"][aria-expanded="true"] {
   transform: translateX(var(--tlc-hover-lift));
+}
+
+.tlc-shelf-tab[data-edge="right"]:hover,
+.tlc-shelf-tab[data-edge="right"][aria-expanded="true"] {
+  transform: translateX(calc(-1 * var(--tlc-hover-lift)));
 }
 
 /* = .shelf-mnemonic, thickness on the knob (production 2px). */
@@ -250,6 +274,16 @@
   animation: tlc-shelf-rise-right var(--tlc-open-ms) var(--tlc-open-ease) both;
 }
 
+/* Bench-only: the right-edge slab — the left slab mirrored. Normal row order so
+   the tab is the inward lip and the panel sits between it and the right edge. */
+.tlc-shelf-slab[data-edge="right"] {
+  right: 0;
+  top: 0;
+  flex-direction: row;
+  align-items: flex-start;
+  animation: tlc-shelf-rise-left var(--tlc-open-ms) var(--tlc-open-ease) both;
+}
+
 /* Bench-only close path: a distinct animation name so the swap reliably
    restarts, easing mirrored, before the slab unmounts. */
 .tlc-shelf-slab[data-edge="bottom"][data-closing="true"] {
@@ -258,6 +292,10 @@
 
 .tlc-shelf-slab[data-edge="left"][data-closing="true"] {
   animation: tlc-shelf-set-left var(--tlc-close-ms) ease-in both;
+}
+
+.tlc-shelf-slab[data-edge="right"][data-closing="true"] {
+  animation: tlc-shelf-set-right var(--tlc-close-ms) ease-in both;
 }
 
 /* = .shelf-slab .shelf-tab: the tab is the drawer's lip — stacked above the
@@ -291,6 +329,11 @@
 .tlc-shelf-panel[data-edge="left"] {
   margin-right: -1px;
   border-radius: 0 0 calc(var(--tlc-corner) + 2px) 0;
+}
+
+.tlc-shelf-panel[data-edge="right"] {
+  margin-left: -1px;
+  border-radius: 0 0 0 calc(var(--tlc-corner) + 2px);
 }
 
 @keyframes tlc-shelf-rise-up {
@@ -329,9 +372,28 @@
   }
 }
 
+@keyframes tlc-shelf-rise-left {
+  from {
+    transform: translateX(calc(100% - var(--tlc-shelf-tab-w)));
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes tlc-shelf-set-right {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100% - var(--tlc-shelf-tab-w)));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tlc-shelf-slab[data-edge="bottom"],
-  .tlc-shelf-slab[data-edge="left"] {
+  .tlc-shelf-slab[data-edge="left"],
+  .tlc-shelf-slab[data-edge="right"] {
     animation: none;
   }
 }

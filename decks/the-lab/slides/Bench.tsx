@@ -9,7 +9,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { fenceGesture } from "./interaction";
+import { clientPointInLayout, fenceGesture } from "./interaction";
+import { currentTheme, type ThemePreference } from "../../../src/app/theme";
 import "./Bench.css";
 
 /**
@@ -37,13 +38,14 @@ export type BenchPaneLabel = "A" | "B";
 /** A pane's two-tone bench identity: the deep `solid` on frame equipment (seam
  *  tab, title bars) and the lighter `wash` behind the settings panel — so bench
  *  chrome never reads as the experiment's UI, even when the experiment IS UI.
- *  Both are live, picked in the pane's own Bench-identity settings group. */
+ *  Standardized and fixed per pane — no longer tunable, so A and B always read
+ *  as the same two-tone pair across every bench slide. */
 export type BenchTint = { solid: string; wash: string };
 
-/** Muted, low-saturation pre-selects, one cool + one warm-neutral, deliberately
- *  off the product's blue accent. Pick anything live to override. */
-export const DEFAULT_TINT_A: BenchTint = { solid: "#5b7c8d", wash: "#e7eef1" };
-export const DEFAULT_TINT_B: BenchTint = { solid: "#8a7391", wash: "#ece7ef" };
+/** The standardized bench identity, chosen at the chrome test-bed and frozen: a
+ *  cool teal for A, a violet for B, each with its own near-white wash. */
+export const BENCH_TINT_A: BenchTint = { solid: "#0c6c9d", wash: "#e7eef1" };
+export const BENCH_TINT_B: BenchTint = { solid: "#891daa", wash: "#ece7ef" };
 
 /** Readable ink for text over a hex fill (YIQ luminance threshold). */
 function readableInk(hex: string): string {
@@ -73,9 +75,12 @@ export type BenchPane = {
   /** The slide's shared title prefix ("Visual Attention", "Chrome Treatment"),
    *  rendered before the frame's "Prototype «X»" words. */
   titlePrefix: string;
-  /** This pane's live two-tone bench identity, and its setter. */
+  /** This pane's fixed two-tone bench identity, driving the frame's CSS vars. */
   tint: BenchTint;
-  setTint: (next: BenchTint) => void;
+  /** This pane's own light/dark theme, toggled by its seam Theme tab and applied
+   *  to the pane's `data-theme` — each pane themes independently, so A can run
+   *  light against B's dark. Experiments read this to theme their content. */
+  theme: ThemePreference;
   /** True while this pane's settings drawer is open over the opposing pane. */
   settingsOpen: boolean;
   /** Toggle this pane's settings drawer — the seam tab's click, the S key. */
@@ -91,6 +96,19 @@ export type BenchPane = {
 };
 
 const PaneContext = createContext<BenchPane | null>(null);
+
+/** This pane's live theme, carried as a plain value so a toggle re-renders the
+ *  experiment even though the pane contract object stays reference-stable (a new
+ *  primitive here propagates through React's context bailout; a mutated field on
+ *  the pane object would not). Read it with useBenchTheme(). */
+const BenchThemeContext = createContext<ThemePreference>("light");
+
+/** The pane's current light/dark theme, driven by its seam Theme tab. Prefer
+ *  this over `useBenchPane().theme` for anything that must re-render on a flip
+ *  (canvas retunes, `data-theme` on experiment chrome). */
+export function useBenchTheme(): ThemePreference {
+  return useContext(BenchThemeContext);
+}
 
 /** The frame's per-pane contract, available anywhere under a pane OR inside
  *  that pane's settings drawer. */
@@ -132,14 +150,17 @@ type BenchSlideProps = {
 
 type PaneSectionProps = {
   pane: BenchPane;
+  /** Flip this pane's own theme (the seam Theme tab). */
+  onToggleTheme: () => void;
   children: ReactNode;
 };
 
-function PaneSection({ pane, children }: PaneSectionProps) {
-  const { label, titlePrefix, tint, settingsOpen, toggleSettings, settingsTabRef } = pane;
+function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
+  const { label, titlePrefix, tint, theme, settingsOpen, toggleSettings, settingsTabRef } = pane;
   return (
     <section
       className="tl-pane"
+      data-theme={theme}
       style={tintStyle(tint)}
       onPointerEnter={() => {
         (pane as { _inside?: boolean })._inside = true;
@@ -148,11 +169,24 @@ function PaneSection({ pane, children }: PaneSectionProps) {
         (pane as { _inside?: boolean })._inside = false;
       }}
     >
-      <PaneContext.Provider value={pane}>{children}</PaneContext.Provider>
-      {/* The mirrored Settings pair: pane A's tab hugs the seam from the left,
-          pane B's from the right; click or the S hotkey rolls this pane's
-          settings drawer out across the opposite half. */}
+      <PaneContext.Provider value={pane}>
+        <BenchThemeContext.Provider value={theme}>{children}</BenchThemeContext.Provider>
+      </PaneContext.Provider>
+      {/* The mirrored seam bank: pane A's tabs hug the seam from the left, pane
+          B's from the right. A small bench-owned Theme tab runs flush above the
+          Settings tab — same width, same seam edge, one envelope-tab bank — and
+          flips THIS pane's own light/dark theme as a first-order tool. */}
       <div className="tl-settings-rail" data-edge={label === "A" ? "right" : "left"}>
+        <button
+          type="button"
+          className="tl-theme-tab"
+          aria-label={`Toggle light / dark theme — pane ${label}`}
+          aria-pressed={theme === "dark"}
+          onPointerDown={fenceGesture}
+          onClick={onToggleTheme}
+        >
+          {theme === "dark" ? "☀" : "☾"}
+        </button>
         <button
           type="button"
           className="tl-settings-tab"
@@ -182,19 +216,95 @@ export function BenchSlide({
   settingsB,
 }: BenchSlideProps) {
   // Which pane's settings drawer is open; it renders OVER the opposing pane so
-  // the tuned side stays visible.
+  // the tuned side stays visible. `closing` keeps a just-dismissed drawer
+  // mounted for its retract animation, then unmounts on animationend.
   const [openSettings, setOpenSettings] = useState<BenchPaneLabel | null>(null);
+  const [closing, setClosing] = useState<BenchPaneLabel | null>(null);
 
-  const toggle = useCallback((side: BenchPaneLabel) => {
-    setOpenSettings((current) => (current === side ? null : side));
+  // Per-pane theme: each pane's seam Theme tab flips only its own light/dark,
+  // seeded from the app's current theme so the bench opens matching its host.
+  const [themeA, setThemeA] = useState<ThemePreference>(() => currentTheme());
+  const [themeB, setThemeB] = useState<ThemePreference>(() => currentTheme());
+  const flip = (value: ThemePreference): ThemePreference => (value === "dark" ? "light" : "dark");
+  const onToggleThemeA = useCallback(() => setThemeA(flip), []);
+  const onToggleThemeB = useCallback(() => setThemeB(flip), []);
+
+  // Latest open side, read by the (stable) key handler and toggle without
+  // re-subscribing the window listener each time it changes.
+  const openRef = useRef<BenchPaneLabel | null>(null);
+  openRef.current = openSettings;
+  // True while the pointer is over the open drawer itself — the drawer sits
+  // OUTSIDE both panes, so pane hover can't answer for it (see the S key below).
+  const drawerInsideRef = useRef(false);
+
+  const prefersReducedMotion = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Drop the open drawer, retracting it toward the seam with the mirror of its
+  // open wipe (unless reduced motion, where it just unmounts).
+  const closeCurrent = useCallback(() => {
+    const side = openRef.current;
+    if (!side) {
+      return;
+    }
+    setClosing(prefersReducedMotion() ? null : side);
+    setOpenSettings(null);
   }, []);
 
-  // Each pane's live two-tone identity, picked in its own settings.
-  const [tintA, setTintA] = useState<BenchTint>(DEFAULT_TINT_A);
-  const [tintB, setTintB] = useState<BenchTint>(DEFAULT_TINT_B);
+  const toggle = useCallback(
+    (side: BenchPaneLabel) => {
+      if (openRef.current === side) {
+        closeCurrent();
+      } else {
+        setClosing(null);
+        setOpenSettings(side);
+      }
+    },
+    [closeCurrent],
+  );
 
   const tabRefA = useRef<HTMLButtonElement | null>(null);
   const tabRefB = useRef<HTMLButtonElement | null>(null);
+
+  // The seam split, as pane A's width percentage. Plain component state, so it
+  // returns to a centered 50/50 whenever the slide remounts — e.g. leaving and
+  // re-entering the presentation scene. Dragging the seam resizes the panes
+  // live, for responsive checks; clamped so neither pane collapses.
+  const slideRef = useRef<HTMLDivElement | null>(null);
+  const [splitPct, setSplitPct] = useState(50);
+  const draggingSeamRef = useRef(false);
+
+  const onSeamPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    // Fence the canvas pan/zoom, then own the gesture via pointer capture so the
+    // drag tracks even past the thin handle.
+    event.stopPropagation();
+    event.preventDefault();
+    draggingSeamRef.current = true;
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }, []);
+
+  const onSeamPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!draggingSeamRef.current) {
+      return;
+    }
+    const slide = slideRef.current;
+    if (!slide || slide.clientWidth <= 0) {
+      return;
+    }
+    // Project through the canvas zoom into the slide's own layout box.
+    const { x } = clientPointInLayout(slide, { x: event.clientX, y: event.clientY });
+    const pct = (x / slide.clientWidth) * 100;
+    setSplitPct(Math.max(15, Math.min(85, pct)));
+  }, []);
+
+  const onSeamPointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    draggingSeamRef.current = false;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+  }, []);
 
   // Pane contracts. Hover state lives as a mutable field on the object itself
   // (written by the section's pointer handlers) so isPointerInside is stable
@@ -203,8 +313,8 @@ export function BenchSlide({
     const pane: BenchPane & { _inside?: boolean } = {
       label: "A",
       titlePrefix: "",
-      tint: DEFAULT_TINT_A,
-      setTint: setTintA,
+      tint: BENCH_TINT_A,
+      theme: "light",
       settingsOpen: false,
       toggleSettings: () => toggle("A"),
       isPointerInside: () => pane._inside === true,
@@ -216,8 +326,8 @@ export function BenchSlide({
     const pane: BenchPane & { _inside?: boolean } = {
       label: "B",
       titlePrefix: "",
-      tint: DEFAULT_TINT_B,
-      setTint: setTintB,
+      tint: BENCH_TINT_B,
+      theme: "light",
       settingsOpen: false,
       toggleSettings: () => toggle("B"),
       isPointerInside: () => pane._inside === true,
@@ -229,8 +339,8 @@ export function BenchSlide({
   paneCtxB.settingsOpen = openSettings === "B";
   paneCtxA.titlePrefix = titlePrefix;
   paneCtxB.titlePrefix = titlePrefix;
-  paneCtxA.tint = tintA;
-  paneCtxB.tint = tintB;
+  paneCtxA.theme = themeA;
+  paneCtxB.theme = themeB;
 
   // The frame's keys, hover-gated to one pane: S toggles its settings drawer,
   // Escape closes an open one. Capture phase so the fence lands before the
@@ -242,16 +352,20 @@ export function BenchSlide({
         return;
       }
       const pane = [paneCtxA, paneCtxB].find((candidate) => candidate.isPointerInside());
-      if (!pane) {
+      // The open drawer sits over the OPPOSING pane and outside both sections,
+      // so pane hover can't answer for it — hovering the drawer counts as being
+      // "in" the owning pane's chrome, so S there closes it (not the app search).
+      const overDrawer = drawerInsideRef.current && openRef.current !== null;
+      if (!pane && !overDrawer) {
         return;
       }
       if (event.key === "Escape") {
         // Claim Escape only when there's a drawer to drop; a bare Escape
         // belongs to the app (dismiss its chrome, exit presentation).
-        if (openSettings !== null) {
+        if (openRef.current !== null) {
           event.preventDefault();
           event.stopPropagation();
-          setOpenSettings(null);
+          closeCurrent();
         }
         return;
       }
@@ -261,29 +375,93 @@ export function BenchSlide({
       if (event.key.toLowerCase() === "s") {
         event.preventDefault();
         event.stopPropagation();
-        pane.toggleSettings();
+        if (pane) {
+          pane.toggleSettings();
+        } else {
+          closeCurrent();
+        }
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [paneCtxA, paneCtxB, openSettings]);
+  }, [paneCtxA, paneCtxB, closeCurrent]);
 
   return (
-    <div className="tl-slide" data-slide-id={slideId}>
-      <div className="tl-split">
-        <PaneSection pane={paneCtxA}>{paneA}</PaneSection>
-        <PaneSection pane={paneCtxB}>{paneB}</PaneSection>
+    <div className="tl-slide" data-slide-id={slideId} ref={slideRef}>
+      <div
+        className="tl-split"
+        style={{ gridTemplateColumns: `${splitPct}% ${100 - splitPct}%` }}
+      >
+        <PaneSection pane={paneCtxA} onToggleTheme={onToggleThemeA}>
+          {paneA}
+        </PaneSection>
+        <PaneSection pane={paneCtxB} onToggleTheme={onToggleThemeB}>
+          {paneB}
+        </PaneSection>
+      </div>
+
+      {/* The draggable seam — a thin full-height handle riding the split line so
+          either pane can be narrowed for responsive checks. Sits beneath the
+          settings tabs (which keep their own seam hit area) and the open drawer;
+          hidden from the pointer while a drawer is open so it can't be grabbed
+          under the panel. */}
+      <div
+        className="tl-seam-handle"
+        style={{ left: `${splitPct}%` }}
+        data-idle={openSettings === null && closing === null ? "true" : undefined}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize panes"
+        onPointerDown={onSeamPointerDown}
+        onPointerMove={onSeamPointerMove}
+        onPointerUp={onSeamPointerUp}
+        onPointerCancel={onSeamPointerUp}
+      >
+        <span className="tl-seam-grip" />
       </div>
 
       {/* Each drawer covers the OPPOSING half; its content re-enters the owning
-          pane's context so banks can reach toggleSettings for their ✕. */}
-      {openSettings === "A" ? (
-        <div className="tl-drawer tl-drawer-over-b" style={tintStyle(tintA)}>
+          pane's context so banks can reach toggleSettings for their ✕. A drawer
+          stays mounted through its close (`closing`) so it can retract with the
+          mirror of its open wipe, then unmounts on animationend. Pointer
+          enter/leave feed the S-key gate above. */}
+      {openSettings === "A" || closing === "A" ? (
+        <div
+          className="tl-drawer tl-drawer-over-b"
+          data-closing={closing === "A" ? "true" : undefined}
+          style={{ ...tintStyle(BENCH_TINT_A), width: `${100 - splitPct}%` }}
+          onPointerEnter={() => {
+            drawerInsideRef.current = true;
+          }}
+          onPointerLeave={() => {
+            drawerInsideRef.current = false;
+          }}
+          onAnimationEnd={() => {
+            if (closing === "A") {
+              setClosing(null);
+            }
+          }}
+        >
           <PaneContext.Provider value={paneCtxA}>{settingsA}</PaneContext.Provider>
         </div>
       ) : null}
-      {openSettings === "B" ? (
-        <div className="tl-drawer tl-drawer-over-a" style={tintStyle(tintB)}>
+      {openSettings === "B" || closing === "B" ? (
+        <div
+          className="tl-drawer tl-drawer-over-a"
+          data-closing={closing === "B" ? "true" : undefined}
+          style={{ ...tintStyle(BENCH_TINT_B), width: `${splitPct}%` }}
+          onPointerEnter={() => {
+            drawerInsideRef.current = true;
+          }}
+          onPointerLeave={() => {
+            drawerInsideRef.current = false;
+          }}
+          onAnimationEnd={() => {
+            if (closing === "B") {
+              setClosing(null);
+            }
+          }}
+        >
           <PaneContext.Provider value={paneCtxB}>{settingsB}</PaneContext.Provider>
         </div>
       ) : null}
@@ -322,15 +500,15 @@ function serializeSettings(root: HTMLElement, heading: string): string {
 
 /**
  * The standard settings shell: the "Prototype «X» Settings" title bar (with a
- * copy-to-clipboard action) over grouped controls, reading top-to-bottom in
- * both panes. The frame prepends a Bench-identity group (the pane's two-tone
- * color pickers); everything after is the experiment's own groups. What those
- * controls ARE and the state they drive belongs to the experiment — the frame
- * only supplies the shell, the identity, and the rhythm. Close with the seam
- * tab, S, or Escape.
+ * copy-to-clipboard action) over the experiment's grouped controls, reading
+ * top-to-bottom in both panes. The pane's two-tone bench identity is fixed and
+ * standardized (BENCH_TINT_A/B) rather than tuned here, so these groups are the
+ * experiment's own. What the controls ARE and the state they drive belongs to
+ * the experiment — the frame only supplies the shell and the rhythm. Close with
+ * the seam tab, S, or Escape.
  */
 export function BenchSettings({ children }: { children: ReactNode }) {
-  const { label, titlePrefix, tint, setTint } = useBenchPane();
+  const { label, titlePrefix } = useBenchPane();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -351,23 +529,16 @@ export function BenchSettings({ children }: { children: ReactNode }) {
         <span>
           {titlePrefix} Prototype {label} Settings
         </span>
-        <button type="button" className="tl-bank-copy" onClick={copySettings}>
-          {copied ? "copied ✓" : "copy"}
+        <button
+          type="button"
+          className="tl-bank-copy"
+          onClick={copySettings}
+          data-copied={copied ? "true" : undefined}
+        >
+          {copied ? "copied to clipboard ✓" : "copy to clipboard"}
         </button>
       </header>
       <div className="tl-bank-body" ref={bodyRef}>
-        <BenchSettingsGroup title="Bench identity">
-          <BenchColor
-            label="tab & title"
-            value={tint.solid}
-            onChange={(solid) => setTint({ ...tint, solid })}
-          />
-          <BenchColor
-            label="panel"
-            value={tint.wash}
-            onChange={(wash) => setTint({ ...tint, wash })}
-          />
-        </BenchSettingsGroup>
         {children}
       </div>
     </div>

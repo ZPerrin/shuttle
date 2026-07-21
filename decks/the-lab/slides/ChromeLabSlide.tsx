@@ -6,6 +6,7 @@ import {
   BenchSliders,
   isTextEntryTarget,
   useBenchPane,
+  useBenchTheme,
 } from "./Bench";
 import type { BenchSliderDef } from "./Bench";
 import { fenceGesture } from "./interaction";
@@ -24,8 +25,10 @@ import "./ChromeLabSlide.css";
  *
  * Two deliberate divergences from the app's composition: the right-rail
  * READOUT/SEARCH pair is retired from the bench (the bank mechanics they
- * exercised survive on the bottom rail), and a bench-only DOCK tab explores
- * the left edge — an edge the app doesn't use yet.
+ * exercised survive on the bottom rail), and a bench-only DOCK tab explores a
+ * side edge the app doesn't use yet — mirrored per pane (A left, B right) so the
+ * two panes stay symmetric. The rail's own ☀/☾ theme and zoom cluster is
+ * display-only chrome now: theme is owned by the frame's seam Theme tab.
  */
 
 /* ── The single-surface rule from src/app/useSurfaces.ts, over the bench's
@@ -33,7 +36,7 @@ import "./ChromeLabSlide.css";
 
 type SurfaceId = "command" | "settings" | "dock";
 
-type ShelfEdge = "bottom" | "left";
+type ShelfEdge = "bottom" | "left" | "right";
 
 type Tuning = {
   openMs: number;
@@ -103,6 +106,7 @@ function easeOpen(overshoot: number): string {
   }
   return `cubic-bezier(0.34, ${(1 + overshoot * 1.2).toFixed(3)}, 0.64, 1)`;
 }
+
 
 /* ── Duplicated from src/app/ShuttleMark.tsx ────────────────────────────── */
 
@@ -340,25 +344,20 @@ const ARRANGE_OPTIONS: {
 function LabSettingsDrawer({
   theme,
   motionReduced,
-  onToggleTheme,
   onToggleMotion,
 }: {
   theme: "light" | "dark";
   motionReduced: boolean;
-  onToggleTheme: () => void;
   onToggleMotion: () => void;
 }) {
   return (
     <div className="tlc-settings-drawer-body">
       <h3 className="tlc-command-index-heading">Settings</h3>
+      {/* Display-only: theme is owned by the bench's seam Theme tab now; this row
+          just reflects it, mirroring the app's real settings drawer. */}
       <div className="tlc-settings-drawer-row">
         <span>Dark mode</span>
-        <input
-          type="checkbox"
-          checked={theme === "dark"}
-          onChange={onToggleTheme}
-          aria-label="Dark mode"
-        />
+        <input type="checkbox" checked={theme === "dark"} readOnly aria-label="Dark mode" />
       </div>
       <div className="tlc-settings-drawer-row">
         <span>Reduce motion</span>
@@ -420,14 +419,12 @@ function LabDockDrawer() {
 type BenchAction =
   | { kind: "surface"; id: SurfaceId }
   | { kind: "dismiss" }
-  | { kind: "arrange"; id: DeckArrangement }
-  | { kind: "zoom"; direction: 1 | -1 }
-  | { kind: "zoomReset" };
+  | { kind: "arrange"; id: DeckArrangement };
 
 /** The chrome-relevant subset of src/app/keymap.ts, duplicated: COMMAND's C,
- *  arrangements 1–4, zoom −/=/0, Escape for the open drawer. Plus the bench's
- *  own D for the left-edge DOCK tab. (S belongs to the frame — it opens the
- *  bench settings bank.) */
+ *  arrangements 1–4, Escape for the open drawer. Plus the bench's own D for the
+ *  DOCK tab. (S belongs to the frame — it opens the bench settings bank. The
+ *  zoom cluster is display-only chrome here, so −/=/0 are not claimed.) */
 function benchActionForKey(event: KeyboardEvent): BenchAction | null {
   if (event.key === "Escape") {
     return { kind: "dismiss" };
@@ -443,13 +440,6 @@ function benchActionForKey(event: KeyboardEvent): BenchAction | null {
   }
 
   switch (event.key) {
-    case "=":
-    case "+":
-      return { kind: "zoom", direction: 1 };
-    case "-":
-      return { kind: "zoom", direction: -1 };
-    case "0":
-      return { kind: "zoomReset" };
     case "1":
       return { kind: "arrange", id: "stack" };
     case "2":
@@ -479,29 +469,24 @@ type ChromeEmulationProps = {
 function ChromeEmulation({ tuning }: ChromeEmulationProps) {
   const bench = useBenchPane();
   const { label } = bench;
+  // Bench-only: the DOCK tab mirrors across the seam — pane A hugs the left
+  // edge, pane B the right — so the two panes read as a symmetric pair.
+  const dockEdge: ShelfEdge = label === "B" ? "right" : "left";
   // One chrome surface open at a time; a surface's own summon toggles it away
   // (duplicated single-surface rule from useSurfaces.ts).
   const [activeSurface, setActiveSurface] = useState<SurfaceId | null>(null);
   // Pane-local stand-ins for the app state the real rails display.
   const [arrangement, setArrangement] = useState<DeckArrangement>("free");
-  const [zoomPercent, setZoomPercent] = useState(100);
-  // Starts on the app's live theme so the pane initially matches its host; the
-  // pane-scoped token blocks in ChromeLabSlide.css make the toggle real either way.
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    document.documentElement.dataset.theme === "dark" ? "dark" : "light",
-  );
+  // Theme is owned by this pane's seam Theme tab (see Bench.tsx). Read via
+  // context so a flip re-renders this pane (its `.tlc-pane` data-theme, and the
+  // display-only ☀/☾ glyph). The rail's own theme/zoom controls don't act.
+  const theme = useBenchTheme();
   const [motionReduced, setMotionReduced] = useState(false);
   const activeSurfaceRef = useRef<SurfaceId | null>(null);
   activeSurfaceRef.current = activeSurface;
 
   const toggleSurface = useCallback((id: SurfaceId) => {
     setActiveSurface((current) => (current === id ? null : id));
-  }, []);
-
-  const zoomStep = useCallback((direction: 1 | -1) => {
-    setZoomPercent((current) =>
-      Math.round(Math.min(400, Math.max(10, direction === 1 ? current * 1.2 : current / 1.2))),
-    );
   }, []);
 
   // The keyboard→chrome path, duplicated from CanvasScene's window keydown
@@ -533,17 +518,11 @@ function ChromeEmulation({ tuning }: ChromeEmulationProps) {
         case "arrange":
           setArrangement(action.id);
           break;
-        case "zoom":
-          zoomStep(action.direction);
-          break;
-        case "zoomReset":
-          setZoomPercent(100);
-          break;
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [bench, toggleSurface, zoomStep]);
+  }, [bench, toggleSurface]);
 
   // Chrome geometry and motion ride CSS custom properties so the sliders
   // retune the live rails without a re-layout of the component tree.
@@ -580,7 +559,6 @@ function ChromeEmulation({ tuning }: ChromeEmulationProps) {
           <LabSettingsDrawer
             theme={theme}
             motionReduced={motionReduced}
-            onToggleTheme={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
             onToggleMotion={() => setMotionReduced((current) => !current)}
           />
         </LabShelf>
@@ -620,38 +598,32 @@ function ChromeEmulation({ tuning }: ChromeEmulationProps) {
             </button>
           ))}
         </div>
-        <div className="tlc-rail-cluster" onPointerDown={fenceGesture}>
-          <button type="button" aria-label="Zoom out" onClick={() => zoomStep(-1)}>
+        {/* Zoom + theme: display-only chrome, here to explore the cluster's look,
+            not to control anything. The bench's seam Theme tab owns the theme. */}
+        <div className="tlc-rail-cluster" onPointerDown={fenceGesture} aria-hidden="true">
+          <button type="button" tabIndex={-1} aria-label="Zoom out (display only)">
             −
           </button>
-          <button
-            type="button"
-            className="tlc-rail-zoom-readout"
-            aria-label="Reset zoom"
-            onClick={() => setZoomPercent(100)}
-          >
-            {zoomPercent}%
+          <button type="button" className="tlc-rail-zoom-readout" tabIndex={-1}>
+            100%
           </button>
-          <button type="button" aria-label="Zoom in" onClick={() => zoomStep(1)}>
+          <button type="button" tabIndex={-1} aria-label="Zoom in (display only)">
             +
           </button>
-          <button
-            type="button"
-            aria-label="Toggle dark mode"
-            onClick={() => setTheme((current) => (current === "dark" ? "light" : "dark"))}
-          >
+          <button type="button" tabIndex={-1} aria-label="Theme (display only)">
             {theme === "dark" ? "☀" : "☾"}
           </button>
         </div>
       </nav>
 
-      {/* The bench-only left edge rail: one DOCK tab, empty on purpose — it
-          exists to feel a drawer rolling out of an edge the app doesn't use. */}
-      <nav className="tlc-rail tlc-rail-left" aria-label="Dock rail">
+      {/* The bench-only side dock rail: one DOCK tab, empty on purpose — it
+          exists to feel a drawer rolling out of an edge the app doesn't use.
+          Mirrored per pane (A left, B right) so the two panes stay symmetric. */}
+      <nav className={`tlc-rail tlc-rail-${dockEdge}`} aria-label="Dock rail">
         <LabShelf
           label="DOCK"
           mnemonicIndex={0}
-          edge="left"
+          edge={dockEdge}
           isOpen={activeSurface === "dock"}
           onToggle={() => toggleSurface("dock")}
           panelId={`tlc-${label}-dock-drawer`}
