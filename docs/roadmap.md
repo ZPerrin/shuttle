@@ -1,17 +1,17 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-20
+updated: 2026-07-21
 ---
 # Roadmap
 
 ## Last Turn
 
-The-lab became a true demo-and-template deck: the shared A/B **Bench** frame extracted into `Bench.tsx` (two-pane split, standardized `«prefix» Prototype A/B` titles, mirrored seam Settings, opposing-pane drawer, `S`/`Esc`), each slide reduced to a thin swappable **experiment** with its own CSS prefix, per-owner stylesheets, and a `README` spin-up recipe. The chrome test-bed became a carbon copy of the real rail/shelf chrome; settings standardized into titled control groups with a live two-tone **bench identity** (solid + wash, per-pane color pickers) marking frame equipment, opaque drawers, and a copy-settings-to-clipboard action. The chrome slide's own A/B panes served as the bench for choosing those treatments. Gate green throughout (379).
+The chrome test-bed's carbon-copy chrome graduated into **ChromeSystem** (`ChromeSystem.tsx`) — a reusable, `--chr-*`-token-driven, four-edge-complete primitive set (rails, tabs, shelves; a **bank** mode and a ride-along **strip** mode; first-class **hotkey** binding with auto-derived mnemonics) with the open-tab→panel contiguity seam fixed. The bench frame consolidated its title/settings/theme into a **top-center title bar** with a cog Settings tab and a hover-gated `Z` theme key, and both A/B panes standardized onto one consolidated layout + shared initial settings, still independently tunable. Gate green throughout (379).
 
 ## Next Turn
 
-Suggested: **the rail-shelf validation batch, now larger (O5, M3)** — the ③ restructure moved search/export into drawers, added the deck-arrange system, and rewired the surface/present/chrome gates; the adversarial pass covered the new chrome once, but the standing coverage debt plus the new arrange/nav layout math still want a real batch. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **the final chrome-standardization pass (O10, M1)** — the operator named this as the next turn: settle the test-bed's now-complete ChromeSystem: reposition the per-pane experiment chrome off the center-seam collision, prune the retired `standard`-variant branches, and decide what graduates from the prototype back toward the app's real Rail & Shelf. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -43,6 +43,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 - **O9 (M1) — the-lab bench follow-ups.**
   Two threads left by the bench-standardization pass. (a) Stateful slides mount **twice** in the presentation scene — the canvas scene stays mounted under the presentation layer, so each bench renders a second, independent copy (its own settings/tint state); inert in practice (hover-gating silences the hidden copy, the presentation layer blocks its clicks) but it means state doesn't carry across the scene flip, and it affects any stateful slide, not just the-lab. Decide whether the canvas scene should unmount (or freeze) under presentation. (b) Bench identity tint and experiment tuning are session-only — reset on reload; candidate to make URL-addressable like the rest of canvas state, so a tuned prototype is shareable.
+
+- **O10 (M1) — Standardize the chrome prototype.**
+  The named next turn. The test-bed's **ChromeSystem** is four-edge-complete and both panes run one consolidated layout (a left-edge ride-along strip + a bottom bank), but the layout is placed literally, so pane B's left strip overlaps the center-seam title bar. Settle it: reposition the per-pane experiment chrome so it clears the seam, prune the retired `standard`-variant branches still carried in `ChromeEmulation`, and decide what graduates from the prototype back toward the app's real Rail & Shelf (`global.css`) — the point of a test-bed that emulates the real chrome value-for-value.
 
 ## Milestones
 

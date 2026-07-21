@@ -1,0 +1,581 @@
+/* ChromeSystem.css — the reusable chrome primitives (owned by ChromeSystem.tsx).
+   `chr-` prefixed throughout; experiment-specific content styling stays in the
+   slide's own stylesheet under its own prefix.
+
+   This is a small CHROME SYSTEM: rails that pin tabs to a viewport (or pane)
+   edge, tabs that are the lips of openable shelves or hosts for inline
+   controls, and two rail layouts — a border-merged `bank` and a ride-along
+   `strip`. Every dimension and motion is a custom property (the token contract
+   below), so a consumer tunes the whole system live and in lockstep.
+
+   Design contracts that keep it cohesive:
+     • A tab's THICKNESS (the distance it protrudes from its edge) is always the
+       token — never the content. Icons scale within the box via
+       `--chr-icon-scale`; they can't widen or deepen the tab.
+     • EDGE is a free parameter (top/bottom/left/right); MODE (bank/strip) is
+       orthogonal to it. Adding an edge is a localized block here, not a
+       restructure — the components are already edge-agnostic.
+     • A rail renders an ORDERED set of tabs, so reordering (future drag-drop /
+       edge-snapping) is a data concern, not a markup one.
+
+   ── Token contract (set by the consumer on a scope element) ────────────────
+     --chr-tab-depth             how far a tab protrudes from its edge (all edges)
+     --chr-corner                tab & panel radius
+     --chr-tab-gap               bank border-merge overlap
+     --chr-hover-lift            hover / expanded nudge
+     --chr-mnem-weight           mnemonic underline thickness
+     --chr-peek                  closed-tab tuck toward the edge
+     --chr-open-ms / --chr-close-ms / --chr-open-ease   drawer motion
+     --chr-drawer                strip drawer depth
+     --chr-icon-base             base icon size (scaled per tab by --chr-icon-scale)
+   Colors come from the ambient --shuttle-color-* app tokens.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* ── Rail: pins its tabs to one edge; tabs run ALONG that edge. ──────────── */
+.chr-rail {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.chr-rail > * {
+  pointer-events: auto;
+}
+
+.chr-rail[data-edge="bottom"] {
+  inset-inline: 0;
+  bottom: 0;
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+.chr-rail[data-edge="top"] {
+  inset-inline: 0;
+  top: 0;
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.chr-rail[data-edge="left"] {
+  left: 0;
+  top: 30%;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.chr-rail[data-edge="right"] {
+  right: 0;
+  top: 30%;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* ── Tab: the atom. A fixed-thickness lip wearing the chrome skin. The
+      perpendicular size is ALWAYS the token; content sizes within it. ─────── */
+.chr-tab {
+  appearance: none;
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+  background: var(--shuttle-color-panel, #ffffff);
+  color: var(--shuttle-color-muted, #656b7a);
+  font-family: var(--shuttle-type-mono-family, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    transform 120ms ease-out;
+}
+
+/* Thickness contract: horizontal edges fix HEIGHT, vertical edges fix WIDTH —
+   to the token, regardless of what the tab holds. The along-edge size is auto. */
+.chr-tab[data-edge="bottom"],
+.chr-tab[data-edge="top"] {
+  height: var(--chr-tab-depth, 30px);
+  padding: 0 0.9rem;
+  transform: translateY(0);
+}
+
+.chr-tab[data-edge="bottom"] {
+  border-bottom: none;
+  border-radius: var(--chr-corner, 8px) var(--chr-corner, 8px) 0 0;
+}
+
+.chr-tab[data-edge="top"] {
+  border-top: none;
+  border-radius: 0 0 var(--chr-corner, 8px) var(--chr-corner, 8px);
+}
+
+.chr-tab[data-edge="left"],
+.chr-tab[data-edge="right"] {
+  width: var(--chr-tab-depth, 30px);
+  /* Physical padding: along-edge (vertical) only, ZERO on the thickness axis,
+     so width stays exactly the token. `padding-block` would map to the
+     horizontal axis under vertical-rl and silently inflate the thickness. */
+  padding: 0.9rem 0;
+  writing-mode: vertical-rl;
+}
+
+.chr-tab[data-edge="left"] {
+  border-left: none;
+  border-radius: 0 var(--chr-corner, 8px) var(--chr-corner, 8px) 0;
+}
+
+.chr-tab[data-edge="right"] {
+  border-right: none;
+  border-radius: var(--chr-corner, 8px) 0 0 var(--chr-corner, 8px);
+}
+
+/* Rest-state peek tuck toward the edge (production 0 = none). */
+.chr-tab[data-edge="bottom"] {
+  transform: translateY(var(--chr-peek, 0px));
+}
+.chr-tab[data-edge="top"] {
+  transform: translateY(calc(-1 * var(--chr-peek, 0px)));
+}
+.chr-tab[data-edge="left"] {
+  transform: translateX(calc(-1 * var(--chr-peek, 0px)));
+}
+.chr-tab[data-edge="right"] {
+  transform: translateX(var(--chr-peek, 0px));
+}
+
+/* Icon content: sized by the shared base × the per-tab scale — NEVER by
+   changing the tab box. This is how "a bigger mark" stays cohesive. */
+.chr-tab-icon {
+  display: inline-flex;
+  color: inherit;
+}
+
+.chr-tab-icon > * {
+  width: calc(var(--chr-icon-base, 18px) * var(--chr-icon-scale, 1));
+  height: calc(var(--chr-icon-base, 18px) * var(--chr-icon-scale, 1));
+}
+
+.chr-tab:hover,
+.chr-tab[aria-expanded="true"] {
+  color: var(--shuttle-color-ink, inherit);
+}
+
+/* Hover / expanded nudge, per edge (the lift rides the knob). */
+.chr-tab[data-edge="bottom"]:hover,
+.chr-tab[data-edge="bottom"][aria-expanded="true"] {
+  transform: translateY(calc(-1 * var(--chr-hover-lift, 1px)));
+}
+.chr-tab[data-edge="top"]:hover,
+.chr-tab[data-edge="top"][aria-expanded="true"] {
+  transform: translateY(var(--chr-hover-lift, 1px));
+}
+.chr-tab[data-edge="left"]:hover,
+.chr-tab[data-edge="left"][aria-expanded="true"] {
+  transform: translateX(var(--chr-hover-lift, 1px));
+}
+.chr-tab[data-edge="right"]:hover,
+.chr-tab[data-edge="right"][aria-expanded="true"] {
+  transform: translateX(calc(-1 * var(--chr-hover-lift, 1px)));
+}
+
+.chr-tab-mnemonic {
+  text-decoration: underline;
+  text-decoration-color: var(--shuttle-color-accent, #2962ff);
+  text-decoration-thickness: var(--chr-mnem-weight, 2px);
+  text-underline-offset: 3px;
+}
+
+/* An inert spacer wearing the tab's box — reserves the lip's slot in a bank so
+   lifting the slab out of flow leaves neighbours put. */
+.chr-tab-spacer {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ── Static tab: same skin & thickness, but hosts inline controls (a segmented
+      set) instead of a label, and never opens. Content lays out ALONG the edge;
+      thickness stays the token. ──────────────────────────────────────────── */
+.chr-tab[data-static="true"] {
+  cursor: default;
+  writing-mode: horizontal-tb;
+}
+
+.chr-tab[data-static="true"][data-edge="left"],
+.chr-tab[data-static="true"][data-edge="right"] {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: var(--chr-tab-depth, 30px);
+  height: auto;
+  padding: 4px;
+}
+
+.chr-tab[data-static="true"][data-edge="bottom"],
+.chr-tab[data-static="true"][data-edge="top"] {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  width: auto;
+  height: var(--chr-tab-depth, 30px);
+  padding: 0 4px;
+}
+
+/* ── Bank: adjacent tabs read as one cohesive run — flush, borders merged to a
+      single hairline at the token overlap. ───────────────────────────────── */
+.chr-rail[data-mode="bank"][data-edge="bottom"],
+.chr-rail[data-mode="bank"][data-edge="top"] {
+  padding-inline: var(--shuttle-space-4, 1rem);
+  gap: 0;
+}
+
+.chr-rail[data-mode="bank"][data-edge="left"],
+.chr-rail[data-mode="bank"][data-edge="right"] {
+  padding-block: var(--shuttle-space-4, 1rem);
+  gap: 0;
+}
+
+/* Negative flex gap is ignored, so the overlap rides the margin. */
+.chr-rail[data-mode="bank"][data-edge="bottom"] > * + *,
+.chr-rail[data-mode="bank"][data-edge="top"] > * + * {
+  margin-left: var(--chr-tab-gap, -1px);
+}
+.chr-rail[data-mode="bank"][data-edge="left"] > * + *,
+.chr-rail[data-mode="bank"][data-edge="right"] > * + * {
+  margin-top: var(--chr-tab-gap, -1px);
+}
+
+/* ── Shelf (bank): a tab that is the lip of a drawer which lifts out of the
+      rail flow and rises so its body clears the edge. ─────────────────────── */
+.chr-shelf {
+  position: relative;
+  display: flex;
+}
+
+.chr-shelf[data-edge="bottom"] {
+  align-items: flex-end;
+}
+.chr-shelf[data-edge="top"] {
+  align-items: flex-start;
+}
+
+.chr-shelf-slab {
+  position: absolute;
+  z-index: 24;
+  display: flex;
+}
+
+.chr-shelf-slab[data-edge="bottom"] {
+  bottom: 0;
+  left: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  animation: chr-rise-up var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
+}
+.chr-shelf-slab[data-edge="top"] {
+  top: 0;
+  left: 0;
+  flex-direction: column-reverse;
+  align-items: flex-start;
+  animation: chr-rise-down var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
+}
+/* Side slabs run the lip and panel along the rail. `stretch` makes the shorter
+   of the two grow to the taller — so the shelf always reaches the full extent of
+   its tab (and vice-versa) and the two bottom-align instead of one overhanging. */
+.chr-shelf-slab[data-edge="left"] {
+  left: 0;
+  top: 0;
+  flex-direction: row-reverse;
+  align-items: stretch;
+  animation: chr-rise-right var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
+}
+.chr-shelf-slab[data-edge="right"] {
+  right: 0;
+  top: 0;
+  flex-direction: row;
+  align-items: stretch;
+  animation: chr-rise-left var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
+}
+
+/* Close path: a distinct name so the swap restarts, mirrored easing, then the
+   slab unmounts (at close 0 this collapses to the app's instant unmount). */
+.chr-shelf-slab[data-edge="bottom"][data-closing="true"] {
+  animation: chr-set-down var(--chr-close-ms, 0ms) ease-in both;
+}
+.chr-shelf-slab[data-edge="top"][data-closing="true"] {
+  animation: chr-set-up var(--chr-close-ms, 0ms) ease-in both;
+}
+.chr-shelf-slab[data-edge="left"][data-closing="true"] {
+  animation: chr-set-left var(--chr-close-ms, 0ms) ease-in both;
+}
+.chr-shelf-slab[data-edge="right"][data-closing="true"] {
+  animation: chr-set-right var(--chr-close-ms, 0ms) ease-in both;
+}
+
+/* The lip in a lifted slab: stacked above the body, ink-colored. It keeps its
+   own rounded corners — the tab is still a tab. Contiguity comes from the lip,
+   SEATED at rest, lapping the panel's shared edge by the panel's -1px tuck: the
+   opaque lip (z 2) covers that edge's border under itself so tab + body read as
+   one piece, while the border still shows as the shoulder BESIDE the lip. */
+.chr-shelf-slab .chr-tab {
+  z-index: 2;
+  color: var(--shuttle-color-ink, #15171f);
+}
+
+/* Keep the open lip seated — suppress the hover/expanded nudge. That 1px inward
+   lift (the per-edge transforms above) would raise the lip off its panel and
+   reopen the shared-edge seam by un-covering the border the lip is meant to lap.
+   Qualified with [data-edge] (and :hover) so it out-specifies those per-edge
+   rules and the lip stays put whether open, hovered, or both. */
+.chr-shelf-slab .chr-tab[data-edge],
+.chr-shelf-slab .chr-tab[data-edge]:hover {
+  transform: none;
+}
+
+.chr-shelf-panel {
+  position: relative;
+  z-index: 1;
+  min-width: max-content;
+  background: var(--shuttle-color-panel, #ffffff);
+  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+  box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
+}
+
+.chr-shelf-panel[data-edge="bottom"] {
+  margin-top: -1px;
+  border-radius: 0 calc(var(--chr-corner, 8px) + 2px) 0 0;
+}
+.chr-shelf-panel[data-edge="top"] {
+  margin-bottom: -1px;
+  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
+}
+.chr-shelf-panel[data-edge="left"] {
+  margin-right: -1px;
+  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
+}
+.chr-shelf-panel[data-edge="right"] {
+  margin-left: -1px;
+  /* Bounded by the lip on the left and the viewport on the right, so it stays a
+     clean rectangle — the lip's own rounded corners carry the profile. */
+  border-radius: 0;
+}
+
+/* End-aligned horizontal slab: the lip sits at the rail's far end and the panel
+   grows back toward the start (the "open into available space" case for a tab
+   near the far edge). Anchor to the right and align the lip to that edge; the
+   rounded far corner flips to the other side. */
+.chr-shelf-slab[data-edge="top"][data-align="end"],
+.chr-shelf-slab[data-edge="bottom"][data-align="end"] {
+  left: auto;
+  right: 0;
+  align-items: flex-end;
+}
+.chr-shelf-slab[data-edge="top"][data-align="end"] .chr-shelf-panel {
+  border-radius: 0 0 0 calc(var(--chr-corner, 8px) + 2px);
+}
+.chr-shelf-slab[data-edge="bottom"][data-align="end"] .chr-shelf-panel {
+  border-radius: calc(var(--chr-corner, 8px) + 2px) 0 0 0;
+}
+
+@keyframes chr-rise-up {
+  from { transform: translateY(calc(100% - var(--chr-tab-depth, 30px))); }
+  to { transform: translateY(0); }
+}
+@keyframes chr-set-down {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(100% - var(--chr-tab-depth, 30px))); }
+}
+@keyframes chr-rise-down {
+  from { transform: translateY(calc(-100% + var(--chr-tab-depth, 30px))); }
+  to { transform: translateY(0); }
+}
+@keyframes chr-set-up {
+  from { transform: translateY(0); }
+  to { transform: translateY(calc(-100% + var(--chr-tab-depth, 30px))); }
+}
+@keyframes chr-rise-right {
+  from { transform: translateX(calc(-100% + var(--chr-tab-depth, 30px))); }
+  to { transform: translateX(0); }
+}
+@keyframes chr-set-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(-100% + var(--chr-tab-depth, 30px))); }
+}
+@keyframes chr-rise-left {
+  from { transform: translateX(calc(100% - var(--chr-tab-depth, 30px))); }
+  to { transform: translateX(0); }
+}
+@keyframes chr-set-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(calc(100% - var(--chr-tab-depth, 30px))); }
+}
+
+/* ── Strip: the ride-along. The connected tabs are one always-visible strip;
+      opening a shelf rolls its drawer out of the edge while the whole strip
+      slides inward to sit at the drawer's lip, so no tab is occluded. Only the
+      opened shelf's contents show. Implemented on all four edges — only the axis
+      flips (row vs column, translateX vs translateY); the mechanics are
+      otherwise identical. ──────────────────────────────────────────────────── */
+.chr-strip {
+  display: flex;
+  z-index: 2;
+  pointer-events: auto;
+  transform: translate(0, 0);
+  transition-property: transform;
+  will-change: transform;
+}
+
+/* Tabs run ALONG the edge: a column on the side rails, a row on top/bottom, each
+   aligned to sit on its own edge. */
+.chr-rail[data-edge="left"] .chr-strip,
+.chr-rail[data-edge="right"] .chr-strip {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.chr-rail[data-edge="top"] .chr-strip {
+  flex-direction: row;
+  align-items: flex-start;
+}
+.chr-rail[data-edge="bottom"] .chr-strip {
+  flex-direction: row;
+  align-items: flex-end;
+}
+
+/* Same border-merge overlap the bank uses, so `--chr-tab-gap` tunes the seam
+   between strip tabs too — along the rail's axis (down a column, across a row). */
+.chr-rail[data-edge="left"] .chr-strip > * + *,
+.chr-rail[data-edge="right"] .chr-strip > * + * {
+  margin-top: var(--chr-tab-gap, -1px);
+}
+.chr-rail[data-edge="top"] .chr-strip > * + *,
+.chr-rail[data-edge="bottom"] .chr-strip > * + * {
+  margin-left: var(--chr-tab-gap, -1px);
+}
+
+.chr-rail[data-mode="strip"][data-open="true"][data-edge="left"] .chr-strip {
+  transform: translateX(var(--chr-drawer, 240px));
+}
+.chr-rail[data-mode="strip"][data-open="true"][data-edge="right"] .chr-strip {
+  transform: translateX(calc(-1 * var(--chr-drawer, 240px)));
+}
+.chr-rail[data-mode="strip"][data-open="true"][data-edge="top"] .chr-strip {
+  transform: translateY(var(--chr-drawer, 240px));
+}
+.chr-rail[data-mode="strip"][data-open="true"][data-edge="bottom"] .chr-strip {
+  transform: translateY(calc(-1 * var(--chr-drawer, 240px)));
+}
+
+.chr-drawer {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  background: var(--shuttle-color-panel, #ffffff);
+  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+  box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
+  pointer-events: auto;
+  transition-property: transform;
+  will-change: transform;
+}
+
+/* Drawer span follows the rail's axis. Never disjoint from the tabs that control
+   it: it spans at least the full run of its rail's tabs (100% of the rail) and
+   grows past that if its content is longer. Side rails size width + full height;
+   top/bottom rails size height + full width. */
+.chr-rail[data-edge="left"] .chr-drawer,
+.chr-rail[data-edge="right"] .chr-drawer {
+  top: 0;
+  width: var(--chr-drawer, 240px);
+  min-height: 100%;
+}
+.chr-rail[data-edge="top"] .chr-drawer,
+.chr-rail[data-edge="bottom"] .chr-drawer {
+  left: 0;
+  height: var(--chr-drawer, 240px);
+  min-width: 100%;
+}
+
+/* The drawer-facing edge stays square and borderless — the tabs line it end to
+   end and carry both the outer rounding and the seams (see the strip-seam rules
+   below). Only the far (viewport) edge would ever round, and it sits offscreen. */
+.chr-rail[data-edge="left"] .chr-drawer {
+  left: 0;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  transform: translateX(calc(-1 * var(--chr-drawer, 240px)));
+}
+.chr-rail[data-edge="right"] .chr-drawer {
+  right: 0;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  transform: translateX(var(--chr-drawer, 240px));
+}
+.chr-rail[data-edge="top"] .chr-drawer {
+  top: 0;
+  border-top: none;
+  border-bottom: none;
+  border-radius: 0;
+  transform: translateY(calc(-1 * var(--chr-drawer, 240px)));
+}
+.chr-rail[data-edge="bottom"] .chr-drawer {
+  bottom: 0;
+  border-top: none;
+  border-bottom: none;
+  border-radius: 0;
+  transform: translateY(var(--chr-drawer, 240px));
+}
+
+/* Strip seam: every tab shows a hairline where it meets the drawer, so the run
+   reads as distinct tabs — EXCEPT the open shelf's tab, which clears its seam
+   and laps 1px onto the drawer so tab + drawer read as one contiguous piece
+   drawn out from the edge. */
+.chr-rail[data-mode="strip"][data-edge="left"] .chr-strip .chr-tab {
+  border-left: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+}
+.chr-rail[data-mode="strip"][data-edge="right"] .chr-strip .chr-tab {
+  border-right: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+}
+.chr-rail[data-mode="strip"][data-edge="left"] .chr-strip .chr-tab[aria-expanded="true"] {
+  border-left-color: transparent;
+  transform: translateX(-1px);
+}
+.chr-rail[data-mode="strip"][data-edge="right"] .chr-strip .chr-tab[aria-expanded="true"] {
+  border-right-color: transparent;
+  transform: translateX(1px);
+}
+.chr-rail[data-mode="strip"][data-edge="top"] .chr-strip .chr-tab {
+  border-top: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+}
+.chr-rail[data-mode="strip"][data-edge="bottom"] .chr-strip .chr-tab {
+  border-bottom: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+}
+.chr-rail[data-mode="strip"][data-edge="top"] .chr-strip .chr-tab[aria-expanded="true"] {
+  border-top-color: transparent;
+  transform: translateY(-1px);
+}
+.chr-rail[data-mode="strip"][data-edge="bottom"] .chr-strip .chr-tab[aria-expanded="true"] {
+  border-bottom-color: transparent;
+  transform: translateY(1px);
+}
+
+.chr-rail[data-mode="strip"][data-open="true"] .chr-drawer {
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chr-shelf-slab[data-edge="bottom"],
+  .chr-shelf-slab[data-edge="top"],
+  .chr-shelf-slab[data-edge="left"],
+  .chr-shelf-slab[data-edge="right"] {
+    animation: none;
+  }
+  .chr-strip,
+  .chr-drawer {
+    transition: none;
+  }
+}

@@ -100,115 +100,95 @@
   background: color-mix(in srgb, var(--shuttle-color-accent, #4c8bf5) 78%, transparent);
 }
 
-/* The one piece of edge chrome: a vertical "Settings" tab on each pane's inner
-   (center) edge. The two panes' tabs mirror at the seam. */
-.tl-settings-rail {
+/* The pane's title chrome: a bench-owned tab bank hugging the top-CENTER edge.
+   It runs the "«prefix» Prototype «X»" title, then the Settings cog and the
+   light/dark Theme tab flush to its right — one merged bank of tabs pulled down
+   from the top edge, emulating the testbed's rail/shelf look without sharing its
+   code. Every segment wears the pane's solid bench tone, so the whole thing reads
+   as frame equipment, never the experiment beside it. */
+.tl-title-bar {
   position: absolute;
   z-index: 3;
-  top: 50%;
-  transform: translateY(-50%);
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
-  /* The Theme tab and the Settings tab run flush as one seam bank — same
-     protrusion depth (this width), stacked edge to edge like envelope tabs. */
-  flex-direction: column;
-  gap: 0;
-  --tl-seam-tab-w: 24px;
+  align-items: stretch;
+  height: 24px;
 }
 
-.tl-settings-rail[data-edge="right"] {
-  right: 0;
-  align-items: flex-end;
-}
-
-.tl-settings-rail[data-edge="left"] {
-  left: 0;
-  align-items: flex-start;
-}
-
-/* The small bench-owned Theme tab: the day/night toggle, hoisted to the seam
-   above Settings. Wears the pane's solid bench tone and takes the same seam
-   width as the Settings tab so the two share one flush outer edge. */
-.tl-theme-tab {
-  appearance: none;
+/* Shared tab skin for every segment: solid bench tone, no top border (the bank
+   hugs the very top edge), and a -1px overlap so touching borders collapse to one
+   hairline divider — the envelope-tab bank, now horizontal. Only the outer-bottom
+   corners round; the top stays square against the edge it hugs. */
+.tl-title-bar > * {
   box-sizing: border-box;
+  height: 24px;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
+  border-top: none;
+  background: var(--tl-bench-solid, #5b7c8d);
+  color: var(--tl-bench-solid-ink, #fff);
+}
+
+.tl-title-bar > * + * {
+  margin-left: -1px;
+}
+
+.tl-title-bar > :first-child {
+  border-radius: 0 0 0 8px;
+}
+
+.tl-title-bar > :last-child {
+  border-radius: 0 0 8px 0;
+}
+
+/* The title segment — the words, non-interactive; the tabs beside it do the work. */
+.tl-pane-title {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0 9px;
+  pointer-events: none;
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* The Settings tab — now a square icon tab wearing an options cog. The word and
+   its S-mnemonic are retired; the S hotkey still toggles it (see Bench.tsx). */
+.tl-settings-tab {
+  appearance: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: var(--tl-seam-tab-w, 24px);
-  height: 22px;
+  width: 26px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
-  background: var(--tl-bench-solid, #5b7c8d);
-  color: var(--tl-bench-solid-ink, #fff);
+  cursor: pointer;
+  transition: filter 120ms ease-out;
+}
+
+.tl-cog {
+  display: block;
+}
+
+/* The light/dark Theme tab — a matching icon tab at the bank's far end. */
+.tl-theme-tab {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  padding: 0;
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
   transition: filter 120ms ease-out;
 }
 
+.tl-settings-tab:hover,
+.tl-settings-tab[data-open="true"],
 .tl-theme-tab:hover {
   filter: brightness(1.12);
-}
-
-/* The Theme tab is the bank's top lip: round only its outer-top corner, drop the
-   seam-facing border and the border it shares with the Settings tab below so the
-   pair merge into one hairline-divided bank. */
-.tl-settings-rail[data-edge="right"] .tl-theme-tab {
-  border-right: none;
-  border-bottom: none;
-  border-radius: 8px 0 0 0;
-}
-
-.tl-settings-rail[data-edge="left"] .tl-theme-tab {
-  border-left: none;
-  border-bottom: none;
-  border-radius: 0 8px 0 0;
-}
-
-/* The seam tab wears the pane's solid bench tone — it is frame equipment,
-   never part of the experiment beside it. Tones come from per-pane CSS vars
-   the frame sets inline (--tl-bench-solid / -wash and their ink); fallbacks
-   keep the tab legible if a pane ever renders without them. */
-.tl-settings-tab {
-  appearance: none;
-  box-sizing: border-box;
-  width: var(--tl-seam-tab-w, 24px);
-  writing-mode: vertical-rl;
-  padding: 14px 5px;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
-  background: var(--tl-bench-solid, #5b7c8d);
-  color: var(--tl-bench-solid-ink, #fff);
-  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: filter 120ms ease-out;
-}
-
-/* Pane A's bank hugs the center seam on its right edge; pane B's on its left. The
-   seam-side border is dropped so each tab reads as growing out of the divider.
-   Both tabs' text runs top-to-bottom (the base vertical-rl) so they read the same
-   way on either side. The Settings tab is the bank's bottom lip, so it rounds
-   only its outer-bottom corner (the Theme tab above rounds the outer-top). */
-.tl-settings-rail[data-edge="right"] .tl-settings-tab {
-  border-right: none;
-  border-radius: 0 0 0 8px;
-}
-
-.tl-settings-rail[data-edge="left"] .tl-settings-tab {
-  border-left: none;
-  border-radius: 0 0 8px 0;
-}
-
-.tl-settings-tab:hover,
-.tl-settings-tab[data-open="true"] {
-  filter: brightness(1.12);
-}
-
-.tl-tab-mnem {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 2px;
 }
 
 /* The control drawer — rolls out over the OPPOSING half so the tuned pane stays
@@ -451,26 +431,6 @@
 .tl-slider input[type="range"] {
   width: 100%;
   accent-color: var(--tl-bench-solid, #5b7c8d);
-}
-
-/* Per-pane title, top-left — the whole chip wears the pane's solid bench tone
-   (matching the seam tab and settings title), so it reads unmistakably as
-   frame equipment rather than experiment content. */
-.tl-pane-title {
-  position: absolute;
-  z-index: 3;
-  top: 10px;
-  left: 10px;
-  margin: 0;
-  padding: 4px 9px;
-  pointer-events: none;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
-  border-radius: 7px;
-  background: var(--tl-bench-solid, #5b7c8d);
-  color: var(--tl-bench-solid-ink, #fff);
-  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
 }
 
 /* At two columns the control grid gets roomier when the pane is wide. */

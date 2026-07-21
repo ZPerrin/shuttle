@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-20
+updated: 2026-07-21
 ---
 # Warp - how we open work here
 
@@ -21,7 +21,7 @@ updated: 2026-07-20
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-20: For stateful or interactive slides, verify in BOTH the canvas scene AND the presentation scene — they mount and behave differently, and the gap hides bugs. This session's bench work looked correct in the canvas scene; the operator-prompted presentation pass then surfaced two real defects the gate never saw: Escape was swallowed over an open settings bank (guard claimed the key, handler did nothing), and the presentation scene mounts each stateful slide TWICE (the canvas scene stays mounted under the presentation layer, so state doesn't carry across the flip — now roadmap O9). Adjacent browser-driving tactic that saved the session: screenshot pixel coords don't map 1:1 to page coords under devicePixelRatio/zoom, so coordinate clicks in the canvas scene land off-target — prefer `read_page` → `ref` clicks or JS-dispatched events, and read state back with a guarded JS probe rather than eyeballing a scaled screenshot.
+- 2026-07-21: When measuring layout after a state toggle, read AFTER the CSS transition settles — or the probe catches the transition's start frame and lies. This session a JS `getBoundingClientRect` fired right after opening a drawer/strip repeatedly reported the *closed* transform (overlap 0, drawer off-edge, tab un-lapped), reading as a broken fix; a second read after the ~openMs settle showed the real value every time. Either wait the transition duration before asserting, or set `transition:none` / `animation:none` on the probe target first. Pairs with the standing browser discipline that earned its keep again all session: coordinate clicks miss narrow chrome and land in off-screen copies (the presentation scene mounts each slide ~3× — prev/current/next), so target by `read_page` → `ref` (anchor on a unique label like "Settings — pane A" to pick the on-screen copy) and read state back with a guarded JS probe, never a scaled screenshot.
 
 - 2026-07-20: Decouple `App.test` from the live deck set — it bit again. The ③/④ work forced ~5 rounds of `App.test.tsx` surgery: the global-search count (`14`→`16` slides), the `wraps`→`clamps` nav assertion, a dead `freight-plates` region reference, and two export-over-presentation tests. The `canvas-native controls` block hardcodes real decks (spectra/clockwork) plus exact positions and counts as its expand/nav/search fixture. Next deck-set OR nav change, first extract a synthetic fixture deck with stable ids/positions/counts for those interaction tests, so content and behaviour edits stop forcing test surgery.
 

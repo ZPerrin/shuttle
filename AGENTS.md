@@ -19,6 +19,7 @@ updated: 2026-07-18
 
 ## Agentic Validation
 
+- Prototyping and slide iteration happen in the **presentation scene**, not the canvas scene — it is the surface the artifact is meant to be viewed through, so iterate there to match what the operator sees. Address it directly: `?view=presentation&slide=<slideId>` boots straight into it. Reserve the canvas scene for work on the authoring surface itself (organizational and ergonomic chrome — rails, arrangement, navigation, drag). When in doubt for a slide/visual change, present it.
 - Visual completion is proven by the taxonomy's evidence loop ([docs/taxonomy.md](docs/taxonomy.md)), not by passing code checks.
 - Before verifying against "the running server," identify it: enumerate listening ports, resolve each PID's working directory, and confirm the served checkout matches the branch under edit.
 - Prefer DOM and console evidence (`read_page`, targeted JS assertions) over screenshots — screenshots time out while a live canvas animates.
