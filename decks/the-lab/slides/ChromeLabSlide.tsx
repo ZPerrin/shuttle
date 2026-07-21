@@ -7,7 +7,8 @@ import {
   type ReactNode,
 } from "react";
 import {
-  BenchChoice,
+  BenchColor,
+  BenchRadio,
   BenchSettings,
   BenchSettingsGroup,
   BenchSlide,
@@ -132,6 +133,66 @@ const DRAG_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "ghostOpacity", label: "ghost opacity", min: 0.3, max: 1, step: 0.05 },
 ];
 
+/**
+ * Chrome colors — the ambient --shuttle-color-* tokens the ChromeSystem skin
+ * consumes, exposed as per-pane OVERRIDES so the operator can recolor the chrome
+ * without touching the primitives (they already read the tokens). Each field is
+ * null when untouched — the pane keeps inheriting its theme default (light or
+ * dark, both work) — and holds a hex once the operator picks one, which is then
+ * written onto the pane scope and wins over the theme until reset. Bench state,
+ * per pane, like dragEnabled — not numeric Tuning.
+ */
+type ChromeColors = {
+  /** --shuttle-color-panel: the tab fill. */
+  panel: string | null;
+  /** --shuttle-color-grid: the tab border and rail seams. */
+  grid: string | null;
+  /** --shuttle-color-muted: resting tab ink (labels, icons). */
+  muted: string | null;
+  /** --shuttle-color-ink: active / hover ink. */
+  ink: string | null;
+  /** --shuttle-color-accent: mnemonic underline, drop hints, merging-ghost ring. */
+  accent: string | null;
+};
+
+/** All five untouched — the pane runs on its theme, no override written. */
+const NO_CHROME_COLORS: ChromeColors = {
+  panel: null,
+  grid: null,
+  muted: null,
+  ink: null,
+  accent: null,
+};
+
+/**
+ * The app's shipping literals for these tokens (src/styles/global.css — `:root`
+ * for light, `[data-theme="dark"]` for dark), fed to an UNTOUCHED swatch so it
+ * shows the colour the chrome is actually inheriting rather than a blank box.
+ * Note: --shuttle-color-grid ships as an 8%-alpha ink (rgba(21,23,31,0.08) light,
+ * rgba(232,234,242,0.08) dark); a native color input can't carry alpha, so the
+ * swatch shows the opaque base ink and an override writes an opaque hex — a fair
+ * trade on a colour-play bench.
+ */
+const THEME_CHROME_COLORS: Record<"light" | "dark", Record<keyof ChromeColors, string>> = {
+  light: { panel: "#ffffff", grid: "#15171f", muted: "#656b7a", ink: "#15171f", accent: "#2962ff" },
+  dark: { panel: "#1d2029", grid: "#e8eaf2", muted: "#9aa1b5", ink: "#e8eaf2", accent: "#5b8cff" },
+};
+
+/** The Chrome colors rows, in skin order: fill, seams, then the two inks and the
+ *  accent. Label is the bench word; key is the token/override field. */
+const CHROME_COLOR_ROWS: { key: keyof ChromeColors; label: string }[] = [
+  { key: "panel", label: "tab fill" },
+  { key: "grid", label: "seams" },
+  { key: "muted", label: "tab ink" },
+  { key: "ink", label: "active ink" },
+  { key: "accent", label: "accent" },
+];
+
+/** True once any colour has been overridden — gates the reset affordance. */
+function hasColorOverride(colors: ChromeColors): boolean {
+  return CHROME_COLOR_ROWS.some(({ key }) => colors[key] !== null);
+}
+
 /** The scale applied to the left-rail brand mark — a content treatment; the tab
  *  box stays token-thick, so it can't drift the strip's protrusion. */
 const BRAND_MARK_SCALE = 1.22;
@@ -162,6 +223,30 @@ function tokenStyle(tuning: Tuning): CSSProperties {
     "--chr-drawer": "240px",
     "--chr-ghost-opacity": String(tuning.ghostOpacity),
   } as CSSProperties;
+}
+
+/** Write the operator's chrome-colour overrides as ambient token declarations on
+ *  the pane scope — beside tokenStyle's --chr-* writes, but the app's real
+ *  --shuttle-color-* names the ChromeSystem skin consumes. Only TOUCHED colours
+ *  are emitted, so an untouched token keeps inheriting the pane's theme. */
+function colorStyle(colors: ChromeColors): CSSProperties {
+  const style: Record<string, string> = {};
+  if (colors.panel) {
+    style["--shuttle-color-panel"] = colors.panel;
+  }
+  if (colors.grid) {
+    style["--shuttle-color-grid"] = colors.grid;
+  }
+  if (colors.muted) {
+    style["--shuttle-color-muted"] = colors.muted;
+  }
+  if (colors.ink) {
+    style["--shuttle-color-ink"] = colors.ink;
+  }
+  if (colors.accent) {
+    style["--shuttle-color-accent"] = colors.accent;
+  }
+  return style as CSSProperties;
 }
 
 /* ── Brand mark — duplicated from src/app/ShuttleMark.tsx ────────────────── */
@@ -529,7 +614,15 @@ function joinHintStyle(drag: ChromeDragState): CSSProperties | null {
 
 /* ── The pane's chrome, rendered from layout data ───────────────────────── */
 
-function ChromeEmulation({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
+function ChromeEmulation({
+  tuning,
+  dragEnabled,
+  colors,
+}: {
+  tuning: Tuning;
+  dragEnabled: boolean;
+  colors: ChromeColors;
+}) {
   const bench = useBenchPane();
   const { label } = bench;
   const idPrefix = `tlc-${label}`;
@@ -788,7 +881,12 @@ function ChromeEmulation({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled:
   const joinHint = drag ? joinHintStyle(drag) : null;
 
   return (
-    <div className="tlc-pane" data-theme={theme} style={tokenStyle(tuning)} ref={paneRef}>
+    <div
+      className="tlc-pane"
+      data-theme={theme}
+      style={{ ...tokenStyle(tuning), ...colorStyle(colors) }}
+      ref={paneRef}
+    >
       {/* One hotkey scope per pane, gated to the hovered pane, so A and B never
           both answer a key and the app's own keymap stays fenced. Every shelf
           under it binds its own hotkey; Escape drops the open surface. */}
@@ -810,15 +908,31 @@ function ChromeEmulation({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled:
 
 /* ── The experiments: what a new bench swaps out ────────────────────────── */
 
-function ChromeExperimentA({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
-  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} />;
+function ChromeExperimentA({
+  tuning,
+  dragEnabled,
+  colors,
+}: {
+  tuning: Tuning;
+  dragEnabled: boolean;
+  colors: ChromeColors;
+}) {
+  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} colors={colors} />;
 }
 
-function ChromeExperimentB({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
+function ChromeExperimentB({
+  tuning,
+  dragEnabled,
+  colors,
+}: {
+  tuning: Tuning;
+  dragEnabled: boolean;
+  colors: ChromeColors;
+}) {
   // Both panes render the same layout-driven component from an identical initial
   // ChromeLayoutState; each owns its own state, so they diverge only once a
   // slider (or, later, a drag) moves one side.
-  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} />;
+  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} colors={colors} />;
 }
 
 type ChromeSettingsProps = {
@@ -826,12 +940,28 @@ type ChromeSettingsProps = {
   onChange: (next: Tuning) => void;
   dragEnabled: boolean;
   onDragEnabledChange: (next: boolean) => void;
+  colors: ChromeColors;
+  onColorsChange: (next: ChromeColors) => void;
 };
 
 /** The shared settings: the frame's shell around this experiment's groups. The
  *  Drag & snap group carries the thresholds AND the on/off drag toggle — drag is
- *  a per-pane capability, so a "off" row here disarms just this side. */
-function ChromeSettings({ tuning, onChange, dragEnabled, onDragEnabledChange }: ChromeSettingsProps) {
+ *  a per-pane capability, so an "off" here disarms just this side; the toggle is
+ *  a radio set (BenchRadio) so both states show at once. The Chrome colors group
+ *  overrides the ambient skin tokens, per pane and independently. */
+function ChromeSettings({
+  tuning,
+  onChange,
+  dragEnabled,
+  onDragEnabledChange,
+  colors,
+  onColorsChange,
+}: ChromeSettingsProps) {
+  // The pane's live theme (read from the pane contract, which the drawer carries
+  // even though it renders over the opposing pane) picks which default an
+  // untouched swatch shows — so light and dark each display their own token.
+  const { theme } = useBenchPane();
+  const themeDefaults = THEME_CHROME_COLORS[theme];
   return (
     <BenchSettings>
       <BenchSettingsGroup title="Drawer motion">
@@ -844,13 +974,35 @@ function ChromeSettings({ tuning, onChange, dragEnabled, onDragEnabledChange }: 
         <BenchSliders sliders={ACCENT_SLIDERS} values={tuning} onChange={onChange} />
       </BenchSettingsGroup>
       <BenchSettingsGroup title="Drag & snap">
-        <BenchChoice
+        <BenchRadio
           label="drag"
           value={dragEnabled ? "on" : "off"}
           options={["on", "off"] as const}
           onChange={(next) => onDragEnabledChange(next === "on")}
         />
         <BenchSliders sliders={DRAG_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+      <BenchSettingsGroup title="Chrome colors">
+        {CHROME_COLOR_ROWS.map(({ key, label }) => (
+          <BenchColor
+            key={key}
+            label={label}
+            // Untouched → the theme's own token, for display only (no override is
+            // written until the operator picks a colour). Touched → the override.
+            value={colors[key] ?? themeDefaults[key]}
+            onChange={(next) => onColorsChange({ ...colors, [key]: next })}
+          />
+        ))}
+        {/* Reset drops every override back to null, so the chrome falls back to
+            the theme; disabled while nothing is overridden. */}
+        <button
+          type="button"
+          className="tlc-color-reset"
+          disabled={!hasColorOverride(colors)}
+          onClick={() => onColorsChange(NO_CHROME_COLORS)}
+        >
+          reset to theme
+        </button>
       </BenchSettingsGroup>
     </BenchSettings>
   );
@@ -876,19 +1028,25 @@ export function ChromeLabSlide() {
   // the numeric Tuning rather than inside it (BenchSliders is number-only).
   const [dragEnabledA, setDragEnabledA] = useState(true);
   const [dragEnabledB, setDragEnabledB] = useState(true);
+  // Chrome-colour overrides — per pane, starting untouched (inherit the theme),
+  // bench state like dragEnabled rather than numeric Tuning.
+  const [colorsA, setColorsA] = useState<ChromeColors>(NO_CHROME_COLORS);
+  const [colorsB, setColorsB] = useState<ChromeColors>(NO_CHROME_COLORS);
 
   return (
     <BenchSlide
       slideId="the-lab-chrome"
       titlePrefix="Chrome Treatment"
-      paneA={<ChromeExperimentA tuning={tuningA} dragEnabled={dragEnabledA} />}
-      paneB={<ChromeExperimentB tuning={tuningB} dragEnabled={dragEnabledB} />}
+      paneA={<ChromeExperimentA tuning={tuningA} dragEnabled={dragEnabledA} colors={colorsA} />}
+      paneB={<ChromeExperimentB tuning={tuningB} dragEnabled={dragEnabledB} colors={colorsB} />}
       settingsA={
         <ChromeSettingsA
           tuning={tuningA}
           onChange={setTuningA}
           dragEnabled={dragEnabledA}
           onDragEnabledChange={setDragEnabledA}
+          colors={colorsA}
+          onColorsChange={setColorsA}
         />
       }
       settingsB={
@@ -897,6 +1055,8 @@ export function ChromeLabSlide() {
           onChange={setTuningB}
           dragEnabled={dragEnabledB}
           onDragEnabledChange={setDragEnabledB}
+          colors={colorsB}
+          onColorsChange={setColorsB}
         />
       }
     />

@@ -288,3 +288,33 @@
   font-size: 0.72rem;
   letter-spacing: 0.04em;
 }
+
+/* ── Chrome colors: the reset affordance ──────────────────────────────────
+   Sits in the bench settings drawer (Chrome colors group), so it wears the
+   frame's wash tone like the copy-to-clipboard action, not the chrome skin.
+   Clears every colour override back to the theme; disabled while there's
+   nothing to clear. */
+.tlc-color-reset {
+  justify-self: start;
+  margin-top: 2px;
+  appearance: none;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tl-bench-wash, #ffffff) 60%, #ffffff);
+  color: var(--tl-bench-wash-ink, inherit);
+  font: inherit;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.tlc-color-reset:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 12%, var(--tl-bench-wash, #ffffff));
+}
+
+.tlc-color-reset:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

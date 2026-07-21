@@ -382,6 +382,47 @@
   justify-self: start;
 }
 
+/* A radio-group row: label, then the options inline as radios — the dropdown's
+   twin, every choice on show at once. Label column matches the other rows; the
+   options take the rest of the width. */
+.tl-radio {
+  display: grid;
+  grid-template-columns: 86px 1fr;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-radio > span {
+  white-space: nowrap;
+}
+
+.tl-radio-group {
+  display: flex;
+  gap: 14px;
+  justify-self: start;
+}
+
+/* One option: the native radio plus its word, dimmed until it's the picked one
+   (the active word firms up to the wash ink) so the set reads at a glance. */
+.tl-radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  color: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 62%, transparent);
+}
+
+.tl-radio-option[data-active="true"] {
+  color: var(--tl-bench-wash-ink, inherit);
+  font-weight: 600;
+}
+
+.tl-radio-option input[type="radio"] {
+  margin: 0;
+  accent-color: var(--tl-bench-solid, #5b7c8d);
+  cursor: pointer;
+}
+
 /* A color-picker row: label, native swatch, live hex. Same grid as sliders. */
 .tl-color {
   display: grid;
