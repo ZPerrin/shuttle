@@ -7,11 +7,11 @@ updated: 2026-07-21
 
 ## Last Turn
 
-The chrome test-bed's carbon-copy chrome graduated into **ChromeSystem** (`ChromeSystem.tsx`) — a reusable, `--chr-*`-token-driven, four-edge-complete primitive set (rails, tabs, shelves; a **bank** mode and a ride-along **strip** mode; first-class **hotkey** binding with auto-derived mnemonics) with the open-tab→panel contiguity seam fixed. The bench frame consolidated its title/settings/theme into a **top-center title bar** with a cog Settings tab and a hover-gated `Z` theme key, and both A/B panes standardized onto one consolidated layout + shared initial settings, still independently tunable. Gate green throughout (379).
+The chrome bench's tabs became **draggable**: chrome placement is now per-pane **layout-as-data** (`chromeLayout.ts` rail specs + pure movers; the retired `standard`-variant branches pruned), and a grip-drag gesture (`useChromeDrag` + the pure `resolveDrop` geometry) joins a tab into a rail's run (merging converts the target to a ride-along strip, previewed by an accent outline + insertion spacer), docks it as a detached rail on any edge (dashed outline), or snaps it back home. Every tab is first-class — the zoom cluster left its float for its own rail, keeping its skin on every edge — and the settings drawers grew a Drag & snap group (thresholds + a drag on/off radio) and per-pane Chrome-color override pickers. A stale empty-route layout sidecar that silently killed the deck's slide navigation was removed and guarded against. Gate green throughout (422).
 
 ## Next Turn
 
-Suggested: **the final chrome-standardization pass (O10, M1)** — the operator named this as the next turn: settle the test-bed's now-complete ChromeSystem: reposition the per-pane experiment chrome off the center-seam collision, prune the retired `standard`-variant branches, and decide what graduates from the prototype back toward the app's real Rail & Shelf. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **codify URL pathing as the agent's review instrument (O11, M1)** — the operator named this after watching the drag session's agent burn most of its browser time on navigation: make canvas addresses a supported, documented way to land anywhere in the app (scene support included), so an agent reviews by deep link instead of by search-and-pan. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
@@ -44,8 +44,11 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 - **O9 (M1) — the-lab bench follow-ups.**
   Two threads left by the bench-standardization pass. (a) Stateful slides mount **twice** in the presentation scene — the canvas scene stays mounted under the presentation layer, so each bench renders a second, independent copy (its own settings/tint state); inert in practice (hover-gating silences the hidden copy, the presentation layer blocks its clicks) but it means state doesn't carry across the scene flip, and it affects any stateful slide, not just the-lab. Decide whether the canvas scene should unmount (or freeze) under presentation. (b) Bench identity tint and experiment tuning are session-only — reset on reload; candidate to make URL-addressable like the rest of canvas state, so a tuned prototype is shareable.
 
-- **O10 (M1) — Standardize the chrome prototype.**
-  The named next turn. The test-bed's **ChromeSystem** is four-edge-complete and both panes run one consolidated layout (a left-edge ride-along strip + a bottom bank), but the layout is placed literally, so pane B's left strip overlaps the center-seam title bar. Settle it: reposition the per-pane experiment chrome so it clears the seam, prune the retired `standard`-variant branches still carried in `ChromeEmulation`, and decide what graduates from the prototype back toward the app's real Rail & Shelf (`global.css`) — the point of a test-bed that emulates the real chrome value-for-value.
+- **O10 (M1) — Graduate the chrome prototype.**
+  What the drag pass left of standardization: the bench's ChromeSystem is now layout-as-data with drag/join/dock and full color/motion parameterization, so the remaining work is the graduation decision itself — pick the winning feel from the bench knobs (the settings copy-to-clipboard serializes a tuned state) and patch it back into the app's real Rail & Shelf (`global.css`), including whether the app's chrome adopts layout-as-data and the drag gesture or only the tuned skin.
+
+- **O11 (M1) — URL pathing as the agent's review instrument.**
+  Operator-named after the drag session: the agent spent much of its browser time on navigation because canvas addresses aren't a supported entry path — `?slide=` alone doesn't recenter, the `x`/`y`/`scale` translation semantics are underivable from outside, slide content virtualizes out unless the viewport frames it, and scene support (`view=presentation`) is unverified. Codify the address contract with a review lens: any slide/frame/scene reachable by one documented deep link that centers, mounts, and settles deterministically (animations skippable), documented in AGENTS.md as the standing way an agent gets where it needs to be.
 
 ## Milestones
 

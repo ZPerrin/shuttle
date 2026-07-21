@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-20
+updated: 2026-07-21
 ---
 # The Lab
 
@@ -45,8 +45,10 @@ experiment. The frame is shared code; the experiment is the slide.
   the swap points are unambiguous:
   - [slides/VisualAttentionSlide.tsx](slides/VisualAttentionSlide.tsx) — the
     attention-field bed (`tla-` styles).
-  - [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) — the carbon copy of
-    the app's rail/shelf chrome (`tlc-` styles).
+  - [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) — the draggable,
+    layout-as-data emulation of the app's rail/shelf chrome (`tlc-` styles;
+    built on the `chr-` ChromeSystem primitives plus `chromeLayout` /
+    `chromeDrag` / `useChromeDrag`).
 - **One stylesheet per owner, imported by its owner** — the file boundary is
   the encapsulation boundary: [slides/Bench.css](slides/Bench.css) (`tl-`,
   imported only by Bench.tsx),
