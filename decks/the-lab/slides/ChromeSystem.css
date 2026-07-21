@@ -28,6 +28,8 @@
      --chr-open-ms / --chr-close-ms / --chr-open-ease   drawer motion
      --chr-drawer                strip drawer depth
      --chr-icon-base             base icon size (scaled per tab by --chr-icon-scale)
+     --chr-grip-size             drag-grip nub length along the edge
+     --chr-ghost-opacity         opacity of the floating drag ghost
    Colors come from the ambient --shuttle-color-* app tokens.
    ───────────────────────────────────────────────────────────────────────── */
 
@@ -70,6 +72,23 @@
   top: 30%;
   flex-direction: column;
   align-items: flex-end;
+}
+
+/* Offset rails: a detached rail carries its along-edge fraction in
+   `--chr-rail-offset` (0..1) and positions from it, overriding the edge default
+   above. Side edges ride the fraction down their height; top/bottom rails ride
+   it across their width and drop the full-bleed inset so the run starts at the
+   fraction instead of spanning the edge. Non-offset callers keep the defaults
+   (notably the left rail's 30%). */
+.chr-rail[data-offset][data-edge="left"],
+.chr-rail[data-offset][data-edge="right"] {
+  top: calc(var(--chr-rail-offset) * 100%);
+}
+
+.chr-rail[data-offset][data-edge="top"],
+.chr-rail[data-offset][data-edge="bottom"] {
+  inset-inline: auto;
+  left: calc(var(--chr-rail-offset) * 100%);
 }
 
 /* ── Tab: the atom. A fixed-thickness lip wearing the chrome skin. The
@@ -191,10 +210,119 @@
 }
 
 /* An inert spacer wearing the tab's box — reserves the lip's slot in a bank so
-   lifting the slab out of flow leaves neighbours put. */
+   lifting the slab out of flow leaves neighbours put. Doubled as a drop-preview
+   gap: spliced into a rail at the prospective join index, its hidden box opens
+   the slot the dragged tab would take. */
 .chr-tab-spacer {
   visibility: hidden;
   pointer-events: none;
+}
+
+/* ── Drag affordance & feedback ─────────────────────────────────────────────
+      The grip is the hover-revealed handle every tab wears; the ghost is the
+      floating stand-in that tracks the pointer; `data-dragging` dims the source
+      tab; `chr-drop-hint` outlines a prospective detached (dock) rail. Visuals
+      only — the drag POLICY (what a drop does) lives with the consumer. */
+
+/* The grip: a dot-matrix nub at the tab's along-edge LEADING end, spanning the
+   full thickness. Absolutely positioned so it can never inflate the tab box
+   (the thickness contract). Hidden and click-through at rest; on tab hover it
+   fades in and takes the pointer, so a press on it starts a drag while clicks
+   anywhere else on the tab keep toggling. The dots are a tiled radial-gradient
+   mask punched out of a solid currentColor fill. */
+.chr-grip {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+  cursor: grab;
+  color: var(--shuttle-color-muted, #656b7a);
+  background-color: currentColor;
+  -webkit-mask-image: radial-gradient(circle at center, #000 0.9px, transparent 1.2px);
+  mask-image: radial-gradient(circle at center, #000 0.9px, transparent 1.2px);
+  -webkit-mask-size: 4px 4px;
+  mask-size: 4px 4px;
+  transition: opacity 120ms ease-out;
+}
+
+/* Leading end + full thickness, per edge: left end of a horizontal tab, top end
+   of a vertical one. */
+.chr-grip[data-edge="top"],
+.chr-grip[data-edge="bottom"] {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--chr-grip-size, 14px);
+}
+.chr-grip[data-edge="left"],
+.chr-grip[data-edge="right"] {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: var(--chr-grip-size, 14px);
+}
+
+.chr-tab:hover > .chr-grip,
+.chr-tab:focus-within > .chr-grip,
+.chr-grip:hover {
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+.chr-grip:active {
+  cursor: grabbing;
+}
+
+/* The dimmed source tab, held in place while its ghost rides the pointer. */
+.chr-tab[data-dragging="true"] {
+  opacity: 0.4;
+}
+
+/* The ghost: a floating simplified tab positioned in pane layout coordinates
+   (inline left/top/width/height), lifted above the rails, click-through, worn
+   at the tuned opacity. It reuses the tab skin but drops the per-edge peek/hover
+   transforms so its position is exactly the inline box. `left`/`top` carry a
+   transition only during the snap-back home (set inline by the consumer). */
+.chr-tab[data-ghost="true"] {
+  position: absolute;
+  z-index: 40;
+  pointer-events: none;
+  opacity: var(--chr-ghost-opacity, 0.85);
+  transform: none;
+  box-shadow: var(--shuttle-elevation-floating, 0 24px 80px rgba(21, 23, 31, 0.18));
+}
+
+/* The merging ghost: over a join, the ghost picks up an accent border and glow —
+   the visual pair of the join hint lighting up the target rail, so the merge
+   reads at the cursor as well as at the rail. */
+.chr-tab[data-ghost="true"][data-merging="true"] {
+  border-color: var(--shuttle-color-accent, #2962ff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 55%, transparent),
+    var(--shuttle-elevation-floating, 0 24px 80px rgba(21, 23, 31, 0.18));
+}
+
+/* The dock drop hint: a faint dashed outline where a detached single-item rail
+   would land. Positioned in pane layout coordinates by the consumer. */
+.chr-drop-hint {
+  position: absolute;
+  z-index: 39;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 1.5px dashed var(--shuttle-color-accent, #2962ff);
+  border-radius: var(--chr-corner, 8px);
+  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 8%, transparent);
+}
+
+/* The JOIN variant: a solid, brighter accent outline filling the TARGET rail's
+   tab-run box — the rail you'd merge into lights up. Solid (vs the dock's dash)
+   and more saturated so the two verdicts never read alike. */
+.chr-drop-hint[data-kind="join"] {
+  border-style: solid;
+  border-width: 2px;
+  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 22%, transparent);
 }
 
 /* ── Static tab: same skin & thickness, but hosts inline controls (a segmented

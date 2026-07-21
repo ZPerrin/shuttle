@@ -138,6 +138,41 @@ describe("applyDeckLayout", () => {
     expect(applyDeckLayout(deck, { version: 1 }).slideRoute).toEqual(["a", "b"]);
   });
 
+  it("warns and keeps the authored route when a routed deck's sidecar route is empty", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deck = makeDeck("demo", ["a", "b"]);
+
+    // A stale all-stops-removed sidecar must not silently kill navigation.
+    expect(applyDeckLayout(deck, { version: 1, slideRoute: [] }).slideRoute).toEqual(["a", "b"]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it("warns and keeps the authored route when every sidecar id went stale", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deck = makeDeck("demo", ["a", "b"]);
+
+    // Filtering drops every id — treat it like an emptied route, not an unroute.
+    expect(
+      applyDeckLayout(deck, { version: 1, slideRoute: ["ghost", "gone"] }).slideRoute,
+    ).toEqual(["a", "b"]);
+    expect(warn).toHaveBeenCalledOnce();
+    warn.mockRestore();
+  });
+
+  it("still passes a legitimate reorder through untouched", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const deck = makeDeck("demo", ["a", "b", "c"]);
+
+    expect(applyDeckLayout(deck, { version: 1, slideRoute: ["c", "b", "a"] }).slideRoute).toEqual([
+      "c",
+      "b",
+      "a",
+    ]);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
   it("warns and loads as authored for an unknown version", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const deck = makeDeck("demo", ["a", "b"]);

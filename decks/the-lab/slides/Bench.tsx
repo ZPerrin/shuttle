@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -510,8 +511,9 @@ export type BenchSliderDef<T> = {
 };
 
 /** Serialize a settings drawer's form controls into a paste-ready block, keyed
- *  by group heading and control label. Assumes the standard shell: every
- *  control is an `input`/`select` inside a `label` with a `span` name, inside a
+ *  by group heading and control label. Assumes the standard shell: every control
+ *  is an `input`/`select` inside a `label` with a `span` name (slider, choice,
+ *  color), OR a `.tl-radio` group row whose value is its checked radio, inside a
  *  `tl-bank-group`. Experiment-agnostic — it reads the rendered DOM, so new
  *  controls are captured with no extra wiring. */
 function serializeSettings(root: HTMLElement, heading: string): string {
@@ -519,9 +521,14 @@ function serializeSettings(root: HTMLElement, heading: string): string {
   root.querySelectorAll(".tl-bank-group").forEach((group) => {
     const groupTitle = group.querySelector(".tl-bank-group-title")?.textContent?.trim();
     lines.push("", groupTitle ? `[${groupTitle}]` : "[settings]");
-    group.querySelectorAll("label").forEach((row) => {
+    // A row is a control label or a radio-group div; the first `span` names it.
+    // A radio group's value is its checked option, not the first radio in DOM
+    // order, so prefer the checked one before falling back to the lone control.
+    group.querySelectorAll("label, .tl-radio").forEach((row) => {
       const name = row.querySelector("span")?.textContent?.trim();
-      const control = row.querySelector<HTMLInputElement | HTMLSelectElement>("input, select");
+      const control =
+        row.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
+        row.querySelector<HTMLInputElement | HTMLSelectElement>("input, select");
       if (name && control) {
         lines.push(`${name}: ${control.value}`);
       }
@@ -642,6 +649,57 @@ export function BenchChoice<V extends string>({
         ))}
       </select>
     </label>
+  );
+}
+
+/** A radio-group row in the same rhythm as BenchChoice — but the options sit
+ *  inline as radios rather than folded into a dropdown, so every choice shows at
+ *  once (an on/off or other small discrete swap the operator wants to eyeball as
+ *  a set). Same label/value/options/onChange contract as BenchChoice, so a bench
+ *  can trade one for the other. Not a `label` (its options carry the inputs), so
+ *  serializeSettings picks it up by its `.tl-radio` class and reads the checked
+ *  option's value. */
+export function BenchRadio<V extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: V;
+  options: readonly V[];
+  onChange: (next: V) => void;
+}) {
+  // One shared radio-group name per mounted row, so only one option checks at a
+  // time and A's row never fights B's (both panes mount this). useId is stable
+  // across renders and unique per instance.
+  const name = useId();
+  return (
+    <div className="tl-radio">
+      <span>{label}</span>
+      <div className="tl-radio-group" role="radiogroup" aria-label={label}>
+        {options.map((option) => (
+          // The whole segment is clickable: the styled radio answers a hit on
+          // the dot, the span's onClick answers a hit on the word. Both route to
+          // the same onChange, so the redundant path is an idempotent no-op.
+          <span
+            key={option}
+            className="tl-radio-option"
+            data-active={option === value ? "true" : undefined}
+            onClick={() => onChange(option)}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option}
+              checked={option === value}
+              onChange={() => onChange(option)}
+            />
+            {option}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

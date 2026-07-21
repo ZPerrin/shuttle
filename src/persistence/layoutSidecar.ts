@@ -48,7 +48,10 @@ export function serializeDeckLayout({
 /**
  * Merge a UI-owned sidecar over an authored deck. An unknown version or a
  * non-object sidecar warns and leaves the deck as authored; stale slide ids
- * drop silently; a missing route keeps the authored route.
+ * drop silently; a missing route keeps the authored route. A sidecar route
+ * that resolves to NO stops over a routed deck — an empty array, or one whose
+ * every id went stale — warns and keeps the authored route rather than
+ * silently killing navigation; remove the sidecar to genuinely unroute a deck.
  */
 export function applyDeckLayout(deck: Deck, sidecar: unknown): Deck {
   if (!isRecord(sidecar) || sidecar.version !== DECK_LAYOUT_VERSION) {
@@ -59,11 +62,22 @@ export function applyDeckLayout(deck: Deck, sidecar: unknown): Deck {
   }
 
   const slideIds = new Set(deck.slides.map((slide) => slide.id));
-  const route = Array.isArray(sidecar.slideRoute)
-    ? sidecar.slideRoute.filter(
-        (slideId): slideId is string => typeof slideId === "string" && slideIds.has(slideId),
-      )
-    : deck.slideRoute;
+  let route: string[];
+  if (Array.isArray(sidecar.slideRoute)) {
+    const filtered = sidecar.slideRoute.filter(
+      (slideId): slideId is string => typeof slideId === "string" && slideIds.has(slideId),
+    );
+    if (filtered.length === 0 && deck.slideRoute.length > 0) {
+      console.warn(
+        `[shuttle] ignoring empty slideRoute in deck.layout.json for "${deck.id}": keeping the authored route`,
+      );
+      route = deck.slideRoute;
+    } else {
+      route = filtered;
+    }
+  } else {
+    route = deck.slideRoute;
+  }
   const overrides = isRecord(sidecar.slides) ? sidecar.slides : {};
   const slides = deck.slides.map((slide): SlideDefinition => {
     const override = overrides[slide.id];
