@@ -1,46 +1,25 @@
-/* ChromeLabSlide.css — the chrome-motion experiment's styles (owned by
-   ChromeLabSlide.tsx). `tlc-` prefixed throughout. The frame's `tl-` styles
-   live in Bench.css and are off-limits here. */
+/* ChromeLabSlide.css — the Chrome Treatment experiment's CONTENT styling
+   (owned by ChromeLabSlide.tsx). The reusable rail/tab/shelf/strip system lives
+   in ChromeSystem.css under the `chr-` prefix and is off-limits here; this file
+   dresses only the pane host, the drawer bodies, the arrangement glyphs, and
+   the display cluster — the bits that are this experiment's content, not the
+   chrome system. `tlc-` prefixed throughout. */
 
-/* ─────────────────────────────────────────────────────────────────────────
-   Chrome Motion Testbed (2nd slide) — a CARBON COPY of the app's rail/shelf
-   chrome. Selectors mirror global.css's `.rail`/`.shelf` block with a `tlc-`
-   prefix and values are duplicated verbatim, except where noted:
-     • rails dock to the PANE, not the viewport (position absolute, pane-local
-       z-indexes, 30% instead of 30vh);
-     • the tuning custom properties below replace literals, each defaulting to
-       the production literal it replaces — an untouched pane IS the shipping
-       chrome, and a slider delta reads as a direct patch against global.css;
-     • a close animation path (data-closing) the app doesn't have — at the
-       default close of 0ms drawers unmount instantly, exactly like the app.
-   Nothing here is shared with the real `.rail`/`.shelf`; push it around.
-   ───────────────────────────────────────────────────────────────────────── */
-
+/* The pane: the experiment's full-bleed host inside a frame pane. The pane's
+   overflow:hidden is load-bearing — it clips the rising slab / rolling drawer so
+   they read as emerging from the pane edge, the way real chrome emerges from
+   the viewport edge. It also carries the app theme tokens so each pane themes
+   independently of the host. (The chrome system's own token contract is written
+   inline by the slide; see tokenStyle in ChromeLabSlide.tsx.) */
 .tlc-pane {
-  /* The chrome experiment's full-bleed host inside a frame pane. The frame
-     pane's overflow:hidden is load-bearing — it clips the rising slab so
-     drawers roll out of the pane edge the way the real chrome rolls out of
-     the viewport edge. */
   position: absolute;
   inset: 0;
-  --tlc-open-ms: 240ms; /* = --shuttle-motion-micro-duration */
-  --tlc-open-ease: ease-out;
-  --tlc-close-ms: 0ms; /* the app unmounts instantly */
-  --tlc-shelf-tab-h: 2rem; /* = --shelf-tab-h */
-  --tlc-shelf-tab-w: 1.7rem; /* = --shelf-tab-w */
-  --tlc-corner: 8px; /* tab radius; panel far corner = corner + 2 */
-  --tlc-tab-gap: -1px; /* the bank's border-merge overlap */
-  --tlc-hover-lift: 1px; /* the hover/expanded nudge */
-  --tlc-mnem-weight: 2px; /* mnemonic underline thickness */
-  --tlc-peek: 0px; /* closed-tab tuck; the app has none */
-  /* The pane paints its own canvas so the dark-theme stand-in below reads. */
   background: var(--shuttle-color-canvas, #f6f7fb);
 }
 
 /* Pane-scoped stand-ins for the app's theme token blocks (global.css :root and
-   :root[data-theme="dark"]), duplicated so each pane themes independently of
-   the host app — one pane can run dark against the other's light. Values
-   verbatim. */
+   :root[data-theme="dark"]), duplicated so each pane themes independently —
+   values verbatim. */
 .tlc-pane[data-theme="light"] {
   --shuttle-color-canvas: #f6f7fb;
   --shuttle-color-ink: #15171f;
@@ -71,418 +50,16 @@
   color: var(--shuttle-color-ink);
 }
 
-/* = .rail (app: position fixed, z-index 15 — pane-adapted here). */
-.tlc-rail {
-  position: absolute;
-  z-index: 2;
-  display: flex;
-  pointer-events: none;
-  /* Panels grow out of the rail's flow; never clip them at the rail edge. */
-  overflow: visible;
-}
-
-.tlc-rail > * {
-  pointer-events: auto;
-}
-
-/* = .rail-bottom. */
-.tlc-rail-bottom {
-  inset-inline: 0;
-  bottom: 0;
-  flex-direction: row;
-  align-items: flex-end;
-  /* Filing-cabinet bank: adjacent tabs read as one cohesive row — no gaps,
-     flush edges. The overlap (below) collapses touching borders into a single
-     shared hairline at the production -1px. */
-  gap: 0;
-  padding-inline: var(--shuttle-space-4, 1rem);
-}
-
-/* = .rail-bottom .shelf + .shelf { margin-left: -1px } with the knob riding
-   the margin (a negative flex gap is invalid CSS and silently ignored). */
-.tlc-rail-bottom .tlc-shelf + .tlc-shelf {
-  margin-left: var(--tlc-tab-gap);
-}
-
-/* Bench-only: the left-edge dock rail. Anchored 30% DOWN the pane (same 30%-down
-   the app gives its right rail) via `top` — height-relative, so the tab holds its
-   vertical spot when the seam drag changes the pane's width (a `padding` percent
-   resolves against width, which would slide the tab as the pane narrows). */
-.tlc-rail-left {
-  left: 0;
-  top: 30%;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-/* Bench-only: the right-edge dock rail — the left rail mirrored across the pane,
-   for pane B so its dock tab sits symmetric with pane A's. */
-.tlc-rail-right {
-  right: 0;
-  top: 30%;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-/*
- * = .shelf — one object: a tab that is the lip of a drawer, and the surface
- * that rises with it out of the pane edge. The container is the positioning
- * context the lifted slab anchors to and stays sized to the tab (via the
- * closed tab or, when open, an inert spacer) so the rail bank never shifts.
- */
-.tlc-shelf {
-  position: relative;
-  display: flex;
-}
-
-.tlc-shelf[data-edge="bottom"] {
-  align-items: flex-end;
-}
-
-/* = .shelf-tab. */
-.tlc-shelf-tab {
-  appearance: none;
-  box-sizing: border-box;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
-  background: var(--shuttle-color-panel, #ffffff);
-  color: var(--shuttle-color-muted, #656b7a);
-  font-family: var(--shuttle-type-mono-family, monospace);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    transform 120ms ease-out;
-}
-
-/* = .shelf-tab-spacer: inert placeholder reserving the tab's box in the rail. */
-.tlc-shelf-tab-spacer {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* = .app-brand-mark, sized as .shelf-tab[data-icon] sizes it. */
+/* The brand mark: body follows the chrome's ink; size comes from the tab's
+   icon-scale contract (.chr-tab-icon), never from here. */
 .tlc-brand-mark {
   flex: none;
-  color: var(--shuttle-color-ink, #15171f);
-}
-
-.tlc-shelf-tab[data-icon="true"] .tlc-brand-mark {
-  width: 18px;
-  height: 18px;
   color: inherit;
 }
 
-/* Every bottom tab is one fixed height so the bank's tops align and the brand
-   mark reads at the same height as the small-caps tabs. The rest-state
-   transform is the bench's peek tuck (production 0 = none). */
-.tlc-shelf-tab[data-edge="bottom"] {
-  height: var(--tlc-shelf-tab-h);
-  padding: 0 0.9rem;
-  border-bottom: none;
-  border-radius: var(--tlc-corner) var(--tlc-corner) 0 0;
-  transform: translateY(var(--tlc-peek));
-}
-
-.tlc-shelf-tab[data-icon="true"][data-edge="bottom"] {
-  padding-inline: 0.55rem;
-}
-
-/* Bench-only: the left-edge tab, .shelf-tab[data-edge="right"] mirrored (the
-   dropped border and rounding face the seam-away side, peek tucks leftward). */
-.tlc-shelf-tab[data-edge="left"] {
-  width: var(--tlc-shelf-tab-w);
-  padding-block: 0.9rem;
-  border-left: none;
-  border-radius: 0 var(--tlc-corner) var(--tlc-corner) 0;
-  writing-mode: vertical-rl;
-  transform: translateX(calc(-1 * var(--tlc-peek)));
-}
-
-/* Bench-only: the right-edge tab — the left tab mirrored (dropped border and
-   rounding face the seam-away side, peek tucks rightward). */
-.tlc-shelf-tab[data-edge="right"] {
-  width: var(--tlc-shelf-tab-w);
-  padding-block: 0.9rem;
-  border-right: none;
-  border-radius: var(--tlc-corner) 0 0 var(--tlc-corner);
-  writing-mode: vertical-rl;
-  transform: translateX(var(--tlc-peek));
-}
-
-.tlc-shelf-tab:hover,
-.tlc-shelf-tab[aria-expanded="true"] {
-  color: var(--shuttle-color-ink, inherit);
-}
-
-/* = the -1px hover/expanded nudge, with the lift on the knob. */
-.tlc-shelf-tab[data-edge="bottom"]:hover,
-.tlc-shelf-tab[data-edge="bottom"][aria-expanded="true"] {
-  transform: translateY(calc(-1 * var(--tlc-hover-lift)));
-}
-
-.tlc-shelf-tab[data-edge="left"]:hover,
-.tlc-shelf-tab[data-edge="left"][aria-expanded="true"] {
-  transform: translateX(var(--tlc-hover-lift));
-}
-
-.tlc-shelf-tab[data-edge="right"]:hover,
-.tlc-shelf-tab[data-edge="right"][aria-expanded="true"] {
-  transform: translateX(calc(-1 * var(--tlc-hover-lift)));
-}
-
-/* = .shelf-mnemonic, thickness on the knob (production 2px). */
-.tlc-shelf-mnemonic {
-  text-decoration: underline;
-  text-decoration-color: var(--shuttle-color-accent, #2962ff);
-  text-decoration-thickness: var(--tlc-mnem-weight);
-  text-underline-offset: 3px;
-}
-
-/*
- * = .shelf-slab — the tab + body as one column (bottom) or row (right), lifted
- * out of the rail flow and anchored to the pane edge. It rises so the body
- * clears the edge with the tab as its lip; the spacer left behind holds the
- * shelf's place in the bank.
- */
-.tlc-shelf-slab {
-  position: absolute;
-  z-index: 24;
-  display: flex;
-}
-
-.tlc-shelf-slab[data-edge="bottom"] {
-  bottom: 0;
-  left: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  animation: tlc-shelf-rise-up var(--tlc-open-ms) var(--tlc-open-ease) both;
-}
-
-/* Bench-only: the left-edge slab — row-reversed so the DOM's tab-then-panel
-   order puts the panel between the tab and the edge, like the other edges. */
-.tlc-shelf-slab[data-edge="left"] {
-  left: 0;
-  top: 0;
-  flex-direction: row-reverse;
-  align-items: flex-start;
-  animation: tlc-shelf-rise-right var(--tlc-open-ms) var(--tlc-open-ease) both;
-}
-
-/* Bench-only: the right-edge slab — the left slab mirrored. Normal row order so
-   the tab is the inward lip and the panel sits between it and the right edge. */
-.tlc-shelf-slab[data-edge="right"] {
-  right: 0;
-  top: 0;
-  flex-direction: row;
-  align-items: flex-start;
-  animation: tlc-shelf-rise-left var(--tlc-open-ms) var(--tlc-open-ease) both;
-}
-
-/* Bench-only close path: a distinct animation name so the swap reliably
-   restarts, easing mirrored, before the slab unmounts. */
-.tlc-shelf-slab[data-edge="bottom"][data-closing="true"] {
-  animation: tlc-shelf-set-down var(--tlc-close-ms) ease-in both;
-}
-
-.tlc-shelf-slab[data-edge="left"][data-closing="true"] {
-  animation: tlc-shelf-set-left var(--tlc-close-ms) ease-in both;
-}
-
-.tlc-shelf-slab[data-edge="right"][data-closing="true"] {
-  animation: tlc-shelf-set-right var(--tlc-close-ms) ease-in both;
-}
-
-/* = .shelf-slab .shelf-tab: the tab is the drawer's lip — stacked above the
-   body, ink-colored, and no longer nudged by hover. Its body-facing border is
-   already dropped, so the body merges into it with no seam. */
-.tlc-shelf-slab .tlc-shelf-tab {
-  z-index: 2;
-  color: var(--shuttle-color-ink, #15171f);
-  transform: none;
-}
-
-/*
- * = .shelf-panel — the revealed surface beneath the tab, between the lip and
- * the pane edge. It tucks 1px under the tab so the shared edge is a single
- * hairline; its far corner rounds at corner + 2 (production 10px).
- */
-.tlc-shelf-panel {
-  position: relative;
-  z-index: 1;
-  min-width: max-content;
-  background: var(--shuttle-color-panel, #ffffff);
-  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
-  box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
-}
-
-.tlc-shelf-panel[data-edge="bottom"] {
-  margin-top: -1px;
-  border-radius: 0 calc(var(--tlc-corner) + 2px) 0 0;
-}
-
-.tlc-shelf-panel[data-edge="left"] {
-  margin-right: -1px;
-  border-radius: 0 0 calc(var(--tlc-corner) + 2px) 0;
-}
-
-.tlc-shelf-panel[data-edge="right"] {
-  margin-left: -1px;
-  border-radius: 0 0 0 calc(var(--tlc-corner) + 2px);
-}
-
-@keyframes tlc-shelf-rise-up {
-  from {
-    transform: translateY(calc(100% - var(--tlc-shelf-tab-h)));
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes tlc-shelf-rise-right {
-  from {
-    transform: translateX(calc(-100% + var(--tlc-shelf-tab-w)));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes tlc-shelf-set-down {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(calc(100% - var(--tlc-shelf-tab-h)));
-  }
-}
-
-@keyframes tlc-shelf-set-left {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(-100% + var(--tlc-shelf-tab-w)));
-  }
-}
-
-@keyframes tlc-shelf-rise-left {
-  from {
-    transform: translateX(calc(100% - var(--tlc-shelf-tab-w)));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@keyframes tlc-shelf-set-right {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(calc(100% - var(--tlc-shelf-tab-w)));
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tlc-shelf-slab[data-edge="bottom"],
-  .tlc-shelf-slab[data-edge="left"],
-  .tlc-shelf-slab[data-edge="right"] {
-    animation: none;
-  }
-}
-
-/* = .rail-cluster: zoom + theme, contained as a bottom-edge tab (it never
-   opens a drawer) so it reads as part of the rail bank. In the app the
-   var(--shelf-tab-h) is scoped away and needs the 2rem fallback; here the
-   pane-level knob genuinely reaches it, so the cluster follows tab h. */
-.tlc-rail-cluster {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  height: var(--tlc-shelf-tab-h, 2rem);
-  padding: 0 0.6rem;
-  border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
-  border-bottom: none;
-  border-radius: var(--tlc-corner) var(--tlc-corner) 0 0;
-  background: var(--shuttle-color-panel, #ffffff);
-  pointer-events: auto;
-}
-
-.tlc-rail-cluster button {
-  appearance: none;
-  border: none;
-  background: transparent;
-  color: var(--shuttle-color-muted, #656b7a);
-  cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    transform 120ms ease-out;
-}
-
-.tlc-rail-cluster button:hover {
-  color: var(--shuttle-color-ink, inherit);
-  transform: translateY(-1px);
-}
-
-.tlc-rail-zoom-readout {
-  font-family: var(--shuttle-type-mono-family, monospace);
-  font-size: 0.72rem;
-  letter-spacing: 0.04em;
-}
-
-/* = .rail-arrange: the deck-arrangement segmented control — four glyph
-   buttons docked in the bottom rail, the active mode outlined. */
-.tlc-rail-arrange {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin-left: var(--shuttle-space-2, 0.5rem);
-  padding-left: var(--shuttle-space-2, 0.5rem);
-  border-left: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
-  pointer-events: auto;
-}
-
-.tlc-rail-arrange-button {
-  appearance: none;
-  display: inline-grid;
-  place-items: center;
-  width: 24px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--shuttle-color-muted, #656b7a);
-  cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    background-color 120ms ease-out,
-    border-color 120ms ease-out;
-}
-
-.tlc-rail-arrange-button:hover {
-  color: var(--shuttle-color-ink, inherit);
-}
-
-.tlc-rail-arrange-button[data-active="true"] {
-  color: var(--shuttle-color-ink, inherit);
-  border-color: var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
-  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 14%, transparent);
-}
-
 /* ── Drawer bodies — duplicated from the app's drawer-content styles so the
-      stand-in panels carry real bulk and typography. Widths that the app sets
-      in viewport units are pane-scaled here, noted per rule. ─────────────── */
+      stand-in panels carry real bulk and typography. ─────────────────────── */
 
-/* = .settings-drawer-body / .settings-drawer-row. */
 .tlc-settings-drawer-body {
   display: flex;
   flex-direction: column;
@@ -497,6 +74,36 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--shuttle-space-3, 0.75rem);
+}
+
+/* A clickable menu item (Preferences) — reads like the command-index rows:
+   full-width, clearly hoverable, goes nowhere yet. */
+.tlc-settings-drawer-item {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3, 0.75rem);
+  width: 100%;
+  padding: var(--shuttle-space-1, 0.25rem) var(--shuttle-space-2, 0.5rem);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--shuttle-color-ink, #15171f);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.tlc-settings-drawer-item:hover,
+.tlc-settings-drawer-item:focus-visible {
+  background: var(--shuttle-color-panel-alt, #eef3ff);
+  outline: none;
+}
+
+.tlc-settings-drawer-chevron {
+  color: var(--shuttle-color-muted, #656b7a);
 }
 
 /* = .command-index-body family. */
@@ -560,10 +167,107 @@
   font-family: var(--shuttle-type-mono-family, monospace);
   text-align: center;
 }
-/* Bench-only: the deliberately empty dock drawer body. */
+
+/* The deliberately empty dock drawer body. */
 .tlc-dock-drawer-body {
   width: 180px;
   padding: var(--shuttle-space-4, 1rem) var(--shuttle-space-3, 0.75rem);
   color: var(--shuttle-color-muted, #656b7a);
   font-size: 0.8rem;
+}
+
+/* Drawer bodies fill the strip drawer's fixed width (the bank drawers size to
+   their own content instead). */
+.chr-drawer .tlc-settings-drawer-body,
+.chr-drawer .tlc-dock-drawer-body {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Deck-arrangement glyphs: the same buttons in two homes — inline in the
+      bottom bank (horizontal set) or on a left-strip control tab (vertical
+      stack). ─────────────────────────────────────────────────────────────── */
+.tlc-arrange-glyph {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--shuttle-color-muted, #656b7a);
+  cursor: pointer;
+  transition:
+    color 120ms ease-out,
+    background-color 120ms ease-out;
+}
+
+.tlc-arrange-glyph:hover {
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tlc-arrange-glyph[data-active="true"] {
+  color: var(--shuttle-color-ink, inherit);
+  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 15%, transparent);
+}
+
+/* B's bottom-bank arrangement control — a static ChromeControlTab. The tab skin
+   supplies its box and the bank border-merge; this only spaces the glyphs in a
+   row. */
+.tlc-arrange-set {
+  gap: 2px;
+}
+
+/* Vertical stack on a left/right strip control tab: full-width glyphs, hairline
+   dividers between them ("slightly divided"). Scoped to the side edges so the
+   bottom-bank arrange set keeps its horizontal segmented layout. */
+.chr-tab[data-static][data-edge="left"] > .tlc-arrange-glyph,
+.chr-tab[data-static][data-edge="right"] > .tlc-arrange-glyph {
+  width: 100%;
+  height: auto;
+  padding: 5px 0;
+  border-radius: 4px;
+}
+
+.chr-tab[data-static][data-edge="left"] > .tlc-arrange-glyph + .tlc-arrange-glyph,
+.chr-tab[data-static][data-edge="right"] > .tlc-arrange-glyph + .tlc-arrange-glyph {
+  border-top: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
+}
+
+/* B's top-edge example: float the COMMAND tab to the top-right corner (the
+   shelf itself opens leftward via align="end"). */
+.tlc-top-command-rail {
+  justify-content: flex-end;
+}
+
+/* ── The display-only zoom + theme cluster: a static ChromeControlTab, so the
+      shared tab skin supplies its box, thickness, rounding, and hover-lift. This
+      only lays out the controls inside it and floats it to the far end of the
+      bank (the selector outweighs the bank's border-merge margin). ─────────── */
+.chr-rail[data-mode="bank"][data-edge="bottom"] .tlc-cluster {
+  margin-left: auto;
+  gap: 0.35rem;
+  padding-inline: 0.6rem;
+}
+
+.tlc-cluster button {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--shuttle-color-muted, #656b7a);
+  cursor: pointer;
+  transition: color 120ms ease-out;
+}
+
+/* The tab lifts as a whole on hover now; the buttons only shift ink. */
+.tlc-cluster button:hover {
+  color: var(--shuttle-color-ink, inherit);
+}
+
+.tlc-cluster-readout {
+  font-family: var(--shuttle-type-mono-family, monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
 }

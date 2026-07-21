@@ -17,10 +17,11 @@ import "./Bench.css";
  * The lab's shared A/B bench frame — the template half of the deck's
  * demo-and-template mandate. Every lab slide is a bench built from two layers:
  *
- *   FRAME (this file, `tl-*` styles): the two-pane split, the standardized
- *   "Prototype A/B" pane titles, the mirrored center-seam Settings tabs, the
- *   settings drawer that opens over the OPPOSING pane (titled "Prototype «X»
- *   Settings"), and the S / Escape keys that drive it.
+ *   FRAME (this file, `tl-*` styles): the two-pane split, and per pane a
+ *   top-center title bar — the "Prototype A/B" title with the Settings cog and
+ *   light/dark Theme tab attached — plus the settings drawer that opens over the
+ *   OPPOSING pane (titled "Prototype «X» Settings"), and the S / Escape keys that
+ *   drive it.
  *
  *   EXPERIMENT (the slide's own file, its own style prefix): everything else —
  *   the pane occupants and the settings contents, isolated in explicitly
@@ -150,10 +151,31 @@ type BenchSlideProps = {
 
 type PaneSectionProps = {
   pane: BenchPane;
-  /** Flip this pane's own theme (the seam Theme tab). */
+  /** Flip this pane's own theme (the title-bar Theme tab). */
   onToggleTheme: () => void;
   children: ReactNode;
 };
+
+/** A standard options cog — the Settings tab's mark now that it's shrunk to an
+ *  icon tab. The word and its S-mnemonic are retired; the S hotkey still toggles
+ *  it (see the frame's keydown handler). */
+function SettingsCog() {
+  return (
+    <svg
+      className="tl-cog"
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path
+        fill="currentColor"
+        d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+      />
+    </svg>
+  );
+}
 
 function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
   const { label, titlePrefix, tint, theme, settingsOpen, toggleSettings, settingsTabRef } = pane;
@@ -172,21 +194,15 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
       <PaneContext.Provider value={pane}>
         <BenchThemeContext.Provider value={theme}>{children}</BenchThemeContext.Provider>
       </PaneContext.Provider>
-      {/* The mirrored seam bank: pane A's tabs hug the seam from the left, pane
-          B's from the right. A small bench-owned Theme tab runs flush above the
-          Settings tab — same width, same seam edge, one envelope-tab bank — and
-          flips THIS pane's own light/dark theme as a first-order tool. */}
-      <div className="tl-settings-rail" data-edge={label === "A" ? "right" : "left"}>
-        <button
-          type="button"
-          className="tl-theme-tab"
-          aria-label={`Toggle light / dark theme — pane ${label}`}
-          aria-pressed={theme === "dark"}
-          onPointerDown={fenceGesture}
-          onClick={onToggleTheme}
-        >
-          {theme === "dark" ? "☀" : "☾"}
-        </button>
+      {/* The pane's title chrome: a bench-owned tab bank hugging the top-center
+          edge — the "«prefix» Prototype «X»" title, then the Settings cog and the
+          light/dark Theme tab attached flush to its right. It emulates the
+          testbed's rail/shelf tab look without sharing its code, and stays
+          unmistakably frame equipment (the pane's solid bench tone). */}
+      <div className="tl-title-bar">
+        <p className="tl-pane-title">
+          {titlePrefix} Prototype {label}
+        </p>
         <button
           type="button"
           className="tl-settings-tab"
@@ -197,12 +213,19 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
           onPointerDown={fenceGesture}
           onClick={toggleSettings}
         >
-          <span className="tl-tab-mnem">S</span>ettings
+          <SettingsCog />
+        </button>
+        <button
+          type="button"
+          className="tl-theme-tab"
+          aria-label={`Toggle light / dark theme — pane ${label}`}
+          aria-pressed={theme === "dark"}
+          onPointerDown={fenceGesture}
+          onClick={onToggleTheme}
+        >
+          {theme === "dark" ? "☀" : "☾"}
         </button>
       </div>
-      <p className="tl-pane-title">
-        {titlePrefix} Prototype {label}
-      </p>
     </section>
   );
 }
@@ -380,11 +403,20 @@ export function BenchSlide({
         } else {
           closeCurrent();
         }
+        return;
+      }
+      // Z flips the hovered pane's own light/dark — the same focus-based tool as
+      // S, but theme-only: it acts on the pane under the pointer and does nothing
+      // from over the open drawer.
+      if (event.key.toLowerCase() === "z" && pane) {
+        event.preventDefault();
+        event.stopPropagation();
+        (pane.label === "A" ? onToggleThemeA : onToggleThemeB)();
       }
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [paneCtxA, paneCtxB, closeCurrent]);
+  }, [paneCtxA, paneCtxB, closeCurrent, onToggleThemeA, onToggleThemeB]);
 
   return (
     <div className="tl-slide" data-slide-id={slideId} ref={slideRef}>

@@ -1,49 +1,52 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
   BenchSettings,
   BenchSettingsGroup,
   BenchSlide,
   BenchSliders,
-  isTextEntryTarget,
   useBenchPane,
   useBenchTheme,
 } from "./Bench";
 import type { BenchSliderDef } from "./Bench";
+import {
+  ChromeBankRail,
+  ChromeControlTab,
+  ChromeHotkey,
+  ChromeHotkeyScope,
+  ChromeShelf,
+  ChromeStripRail,
+  type ChromeEdge,
+  type ChromeStripItem,
+} from "./ChromeSystem";
 import { fenceGesture } from "./interaction";
 import "./ChromeLabSlide.css";
 
 /**
- * Chrome Motion Testbed — a bench (see Bench.tsx) whose experiment is a CARBON
- * COPY of the app's rail/shelf chrome: the markup below is duplicated
- * line-for-line from src/app/Shelf.tsx, BottomRail.tsx and ShuttleMark.tsx
- * (classes renamed `shelf-*` → `tlc-shelf-*` etc.), the hotkey table from
- * src/app/keymap.ts, and the tlc- styles in ChromeLabSlide.css mirror global.css's
- * rail/shelf block value-for-value. Nothing is imported from the app — the
- * copies are free to be pushed around — but an untouched pane IS the shipping
- * chrome, so any tuned delta reads directly as a patch against the source
- * files.
+ * Chrome Treatment bench — both panes now compose the SAME reusable CHROME
+ * SYSTEM (see ChromeSystem.tsx: rails, tabs, shelves, banks, strips) the SAME
+ * way, from an identical initial condition: a left-edge STRIP (brand/settings
+ * mark + arrange control, ride-along) and a bottom BANK (command + dock — two
+ * independent shelves — plus the display cluster).
  *
- * Two deliberate divergences from the app's composition: the right-rail
- * READOUT/SEARCH pair is retired from the bench (the bank mechanics they
- * exercised survive on the bottom rail), and a bench-only DOCK tab explores a
- * side edge the app doesn't use yet — mirrored per pane (A left, B right) so the
- * two panes stay symmetric. The rail's own ☀/☾ theme and zoom cluster is
- * display-only chrome now: theme is owned by the frame's seam Theme tab.
+ * Pane A and pane B start identical and stay INDEPENDENTLY tunable: each pane
+ * owns its own tuning state and settings drawer, so a slider moves only its own
+ * side. Both lay the chrome out exactly where pane A's did — so pane B's left
+ * strip overlaps the center seam by design, until a follow-up pass repositions
+ * the rails per pane.
+ *
+ * The bench's tuning (below) writes the system's whole token contract as CSS
+ * custom properties on the pane, so the sliders retune every rail in lockstep.
+ * Each token's source literal in the real app chrome is noted so a tuned delta
+ * lands in the right file.
  */
 
-/* ── The single-surface rule from src/app/useSurfaces.ts, over the bench's
-      own surface set. ──────────────────────────────────────────────────────── */
-
-type SurfaceId = "command" | "settings" | "dock";
-
-type ShelfEdge = "bottom" | "left" | "right";
+type SurfaceId = "command" | "settings" | "dock" | "pins";
 
 type Tuning = {
   openMs: number;
   closeMs: number;
   overshoot: number;
-  tabH: number;
-  tabW: number;
+  tabDepth: number;
   corner: number;
   tabGap: number;
   hoverLift: number;
@@ -51,8 +54,8 @@ type Tuning = {
   peek: number;
 };
 
-/** Production values, knob for knob — pane A at rest is the shipping chrome.
- *  The source of each literal is noted so a tuned delta lands in the right file. */
+/** Production values, knob for knob — the standard pane at rest is the shipping
+ *  chrome. The source of each literal is noted so a tuned delta lands right. */
 const DEFAULT_TUNING: Tuning = {
   // --shuttle-motion-micro-duration (global.css :root)
   openMs: 240,
@@ -60,12 +63,11 @@ const DEFAULT_TUNING: Tuning = {
   closeMs: 0,
   // 0 keeps the production `ease-out`; above 0 maps to a back-out bezier.
   overshoot: 0,
-  // --shelf-tab-h: 2rem (global.css .shelf)
-  tabH: 32,
-  // --shelf-tab-w: 1.7rem (global.css .shelf)
-  tabW: 27.2,
-  // Tab border-radius 8px; the panel's far corner rides along at corner + 2
-  // (production 10px).
+  // One depth for every edge — how far a tab protrudes from its rail. Unifies
+  // the app's split pair (--shelf-tab-h 2rem on horizontal rails, --shelf-tab-w
+  // 1.7rem on vertical) into a single knob; 30 splits the difference.
+  tabDepth: 30,
+  // Tab border-radius 8px; the panel's far corner rides along at corner + 2.
   corner: 8,
   // The bank's -1px border-merge overlap (.rail-bottom .shelf + .shelf).
   tabGap: -1,
@@ -85,8 +87,7 @@ const MOTION_SLIDERS: BenchSliderDef<Tuning>[] = [
 ];
 
 const GEOMETRY_SLIDERS: BenchSliderDef<Tuning>[] = [
-  { key: "tabH", label: "tab h", min: 24, max: 48, step: 1 },
-  { key: "tabW", label: "tab w", min: 20, max: 40, step: 0.2 },
+  { key: "tabDepth", label: "tab depth", min: 20, max: 48, step: 1 },
   { key: "corner", label: "corner r", min: 0, max: 18, step: 1 },
   { key: "tabGap", label: "tab gap", min: -2, max: 16, step: 1 },
   { key: "peek", label: "peek hide", min: 0, max: 20, step: 1 },
@@ -96,6 +97,10 @@ const ACCENT_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "hoverLift", label: "hover lift", min: 0, max: 8, step: 1 },
   { key: "mnemWeight", label: "mnem weight", min: 0, max: 4, step: 0.5 },
 ];
+
+/** The scale applied to the left-rail brand mark — a content treatment; the tab
+ *  box stays token-thick, so it can't drift the strip's protrusion. */
+const BRAND_MARK_SCALE = 1.22;
 
 /** Overshoot maps to a back-out cubic-bezier whose second control point rises
  *  past 1 — the drawer springs a touch beyond flush before settling. At 0 it
@@ -107,8 +112,24 @@ function easeOpen(overshoot: number): string {
   return `cubic-bezier(0.34, ${(1 + overshoot * 1.2).toFixed(3)}, 0.64, 1)`;
 }
 
+/** Map the bench's tuning to the chrome system's token contract on the pane. */
+function tokenStyle(tuning: Tuning): CSSProperties {
+  return {
+    "--chr-open-ms": `${tuning.openMs}ms`,
+    "--chr-close-ms": `${tuning.closeMs}ms`,
+    "--chr-open-ease": easeOpen(tuning.overshoot),
+    "--chr-tab-depth": `${tuning.tabDepth}px`,
+    "--chr-corner": `${tuning.corner}px`,
+    "--chr-tab-gap": `${tuning.tabGap}px`,
+    "--chr-hover-lift": `${tuning.hoverLift}px`,
+    "--chr-mnem-weight": `${tuning.mnemWeight}px`,
+    "--chr-peek": `${tuning.peek}px`,
+    "--chr-icon-base": "18px",
+    "--chr-drawer": "240px",
+  } as CSSProperties;
+}
 
-/* ── Duplicated from src/app/ShuttleMark.tsx ────────────────────────────── */
+/* ── Brand mark — duplicated from src/app/ShuttleMark.tsx ────────────────── */
 
 /** The brand mark: a boat shuttle in profile; body follows the chrome's ink. */
 function LabShuttleMark() {
@@ -133,153 +154,10 @@ function LabShuttleMark() {
   );
 }
 
-/* ── Duplicated from src/app/Shelf.tsx ──────────────────────────────────── */
-
-type LabShelfProps = {
-  /** "COMMAND" string OR an icon element. */
-  label: ReactNode;
-  /** Which letter gets the accent underline; undefined for icon tabs. */
-  mnemonicIndex?: number;
-  /** Required when label is an icon (the tab has no text to name it). */
-  ariaLabel?: string;
-  edge: ShelfEdge;
-  isOpen: boolean;
-  onToggle: () => void;
-  panelId: string;
-  /** aria-label for the panel dialog. */
-  panelLabel: string;
-  /** Bench-only: how long the close animation lingers before unmount (the app
-   *  unmounts instantly, i.e. 0). */
-  closeMs: number;
-  /** Panel content; unmounted while closed. */
-  children: ReactNode;
-};
-
-/** A text tab's mnemonic letter, underlined in accent. */
-function renderTabLabel(label: ReactNode, mnemonicIndex: number | undefined): ReactNode {
-  if (typeof label !== "string" || mnemonicIndex === undefined) {
-    return label;
-  }
-
-  const before = label.slice(0, mnemonicIndex);
-  const mnemonic = label.slice(mnemonicIndex, mnemonicIndex + 1);
-  const after = label.slice(mnemonicIndex + 1);
-
-  return (
-    <>
-      {before}
-      <span className="tlc-shelf-mnemonic">{mnemonic}</span>
-      {after}
-    </>
-  );
-}
-
-/**
- * A drawer pulled out of the viewport edge, seen from above. The tab is the
- * drawer's lip; the body is revealed beneath it, between the risen tab and the
- * edge. Closed, only the tab shows, sitting on the edge. Open, a slab (tab +
- * body) lifts out of flow and rises so the body clears the edge, while a
- * tab-sized spacer holds the shelf's place in the rail so neighbors never
- * shift. The body unmounts when closed — after the bench's close animation,
- * when one is dialed in.
- */
-function LabShelf({
-  label,
-  mnemonicIndex,
-  ariaLabel,
-  edge,
-  isOpen,
-  onToggle,
-  panelId,
-  panelLabel,
-  closeMs,
-  children,
-}: LabShelfProps) {
-  const isIcon = typeof label !== "string";
-
-  // Bench-only close path: on open→closed with a non-zero close time, keep the
-  // slab mounted under data-closing while the set-down animation runs, then
-  // unmount — which at closeMs 0 collapses to the app's instant unmount.
-  const [closing, setClosing] = useState(false);
-  const wasOpenRef = useRef(isOpen);
-  useEffect(() => {
-    const wasOpen = wasOpenRef.current;
-    wasOpenRef.current = isOpen;
-    if (isOpen) {
-      setClosing(false);
-      return;
-    }
-    if (wasOpen && closeMs > 0) {
-      setClosing(true);
-      const timer = window.setTimeout(() => setClosing(false), closeMs);
-      return () => window.clearTimeout(timer);
-    }
-  }, [isOpen, closeMs]);
-
-  const tab = (
-    <button
-      type="button"
-      className="tlc-shelf-tab"
-      data-edge={edge}
-      data-icon={isIcon ? "true" : undefined}
-      aria-expanded={isOpen}
-      aria-controls={panelId}
-      aria-label={ariaLabel}
-      onClick={onToggle}
-    >
-      {renderTabLabel(label, mnemonicIndex)}
-    </button>
-  );
-
-  return (
-    <div
-      className="tlc-shelf"
-      data-edge={edge}
-      data-open={isOpen ? "true" : undefined}
-      onPointerDown={fenceGesture}
-    >
-      {isOpen || closing ? (
-        <>
-          {/* Inert tab-sized spacer: keeps the shelf's width/height in the rail
-              flow so lifting the slab out of flow leaves neighbors put. */}
-          <span
-            className="tlc-shelf-tab tlc-shelf-tab-spacer"
-            data-edge={edge}
-            data-icon={isIcon ? "true" : undefined}
-            aria-hidden="true"
-          >
-            {renderTabLabel(label, mnemonicIndex)}
-          </span>
-          <div
-            className="tlc-shelf-slab"
-            data-edge={edge}
-            data-closing={closing && !isOpen ? "true" : undefined}
-          >
-            {tab}
-            <section
-              className="tlc-shelf-panel"
-              data-edge={edge}
-              id={panelId}
-              role="dialog"
-              aria-modal="false"
-              aria-label={panelLabel}
-            >
-              {children}
-            </section>
-          </div>
-        </>
-      ) : (
-        tab
-      )}
-    </div>
-  );
-}
-
-/* ── Duplicated from src/app/BottomRail.tsx ─────────────────────────────── */
+/* ── Deck-arrangement glyphs — duplicated from src/app/BottomRail.tsx ────── */
 
 type DeckArrangement = "stack" | "row" | "grid" | "free";
 
-/** The four deck arrangements, each a tiny glyph and its hotkey (1–4). */
 const ARRANGE_OPTIONS: {
   id: DeckArrangement;
   label: string;
@@ -337,28 +215,74 @@ const ARRANGE_OPTIONS: {
   },
 ];
 
-/* ── Drawer bodies — inert stand-ins wearing the real drawers' classes.
-      Typography/padding duplicate global.css's body styles; content is a small
-      representative sample (the real palettes are live app surfaces). ─────── */
+/** The arrangement segmented set — the four glyphs, each clickable with an
+ *  active state. Placed inline in a bank (horizontal) or on a control tab
+ *  (vertical); the container decides the axis, the buttons are the same. Each
+ *  glyph's number key (1–4) binds through the system's ChromeHotkey, the same
+ *  mechanism the shelves use — a control tab gets hotkeys with no bespoke code. */
+function ArrangeGlyphs({
+  arrangement,
+  onArrange,
+}: {
+  arrangement: DeckArrangement;
+  onArrange: (id: DeckArrangement) => void;
+}) {
+  return (
+    <>
+      {ARRANGE_OPTIONS.map((option) => (
+        <ChromeHotkey
+          key={`hk-${option.id}`}
+          hotkey={option.key}
+          onFire={() => onArrange(option.id)}
+        />
+      ))}
+      {ARRANGE_OPTIONS.map((option) => (
+        <button
+          key={option.id}
+          type="button"
+          className="tlc-arrange-glyph"
+          aria-label={`${option.label} (${option.key})`}
+          aria-pressed={arrangement === option.id}
+          data-active={arrangement === option.id ? "true" : undefined}
+          onClick={() => onArrange(option.id)}
+        >
+          {option.icon}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/* ── Drawer bodies — inert stand-ins wearing the real drawers' classes. ──── */
 
 function LabSettingsDrawer({
   theme,
   motionReduced,
   onToggleMotion,
+  autoSave = false,
+  onToggleAutoSave,
+  showDarkMode = true,
+  showExtras = false,
 }: {
-  theme: "light" | "dark";
+  theme?: "light" | "dark";
   motionReduced: boolean;
   onToggleMotion: () => void;
+  autoSave?: boolean;
+  onToggleAutoSave?: () => void;
+  /** The consolidated (pane A) experiment drops the dark-mode row entirely. */
+  showDarkMode?: boolean;
+  /** The consolidated experiment's extra stub: an Auto Save toggle. */
+  showExtras?: boolean;
 }) {
   return (
     <div className="tlc-settings-drawer-body">
       <h3 className="tlc-command-index-heading">Settings</h3>
-      {/* Display-only: theme is owned by the bench's seam Theme tab now; this row
-          just reflects it, mirroring the app's real settings drawer. */}
-      <div className="tlc-settings-drawer-row">
-        <span>Dark mode</span>
-        <input type="checkbox" checked={theme === "dark"} readOnly aria-label="Dark mode" />
-      </div>
+      {showDarkMode ? (
+        <div className="tlc-settings-drawer-row">
+          <span>Dark mode</span>
+          <input type="checkbox" checked={theme === "dark"} readOnly aria-label="Dark mode" />
+        </div>
+      ) : null}
       <div className="tlc-settings-drawer-row">
         <span>Reduce motion</span>
         <input
@@ -368,6 +292,18 @@ function LabSettingsDrawer({
           aria-label="Reduce motion"
         />
       </div>
+      {showExtras ? (
+        // Stubbed — the toggle flips, but nothing is wired behind it.
+        <div className="tlc-settings-drawer-row">
+          <span>Auto Save</span>
+          <input
+            type="checkbox"
+            checked={autoSave}
+            onChange={onToggleAutoSave}
+            aria-label="Auto Save"
+          />
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -408,80 +344,65 @@ function LabCommandIndex() {
   );
 }
 
-/** The left-edge DOCK drawer is deliberately empty — the tab exists to feel a
+/** The right-edge DOCK drawer is deliberately empty — the tab exists to feel a
  *  third edge's roll-out, not to hold anything yet. */
 function LabDockDrawer() {
   return <div className="tlc-dock-drawer-body">nothing docked yet</div>;
 }
 
-/* ── The emulation pane ─────────────────────────────────────────────────── */
-
-type BenchAction =
-  | { kind: "surface"; id: SurfaceId }
-  | { kind: "dismiss" }
-  | { kind: "arrange"; id: DeckArrangement };
-
-/** The chrome-relevant subset of src/app/keymap.ts, duplicated: COMMAND's C,
- *  arrangements 1–4, Escape for the open drawer. Plus the bench's own D for the
- *  DOCK tab. (S belongs to the frame — it opens the bench settings bank. The
- *  zoom cluster is display-only chrome here, so −/=/0 are not claimed.) */
-function benchActionForKey(event: KeyboardEvent): BenchAction | null {
-  if (event.key === "Escape") {
-    return { kind: "dismiss" };
-  }
-
-  if (isTextEntryTarget(event.target)) {
-    return null;
-  }
-
-  // Plain-key bindings must not shadow browser shortcuts like Cmd+R or Ctrl+-.
-  if (event.metaKey || event.ctrlKey || event.altKey) {
-    return null;
-  }
-
-  switch (event.key) {
-    case "1":
-      return { kind: "arrange", id: "stack" };
-    case "2":
-      return { kind: "arrange", id: "row" };
-    case "3":
-      return { kind: "arrange", id: "grid" };
-    case "4":
-      return { kind: "arrange", id: "free" };
-    case "c":
-    case "C":
-      return { kind: "surface", id: "command" };
-    case "d":
-    case "D":
-      return { kind: "surface", id: "dock" };
-    // No X here: the pane models exportAvailable=false (see the bottom rail).
-    default:
-      return null;
-  }
+/** PINS — a second inert dock drawer. It gives the right strip a neighbour so the
+ *  ride-along reads: opening DOCK slides PINS along, still visible, and vice
+ *  versa; only the open shelf is contiguous with the drawn-out drawer. */
+function LabPinsDrawer() {
+  return <div className="tlc-dock-drawer-body">nothing pinned yet</div>;
 }
 
-type ChromeEmulationProps = {
-  tuning: Tuning;
-};
+/** The display-only zoom + theme cluster — a static chrome tab (never opens), so
+ *  it wears the same skin and answers the same tokens (thickness, rounding,
+ *  hover-lift) as every other tab on the rail. */
+function LabCluster({ theme }: { theme: "light" | "dark" }) {
+  return (
+    <ChromeControlTab edge="bottom" label="View controls" className="tlc-cluster">
+      <button type="button" tabIndex={-1} aria-label="Zoom out (display only)">
+        −
+      </button>
+      <button type="button" className="tlc-cluster-readout" tabIndex={-1}>
+        100%
+      </button>
+      <button type="button" tabIndex={-1} aria-label="Zoom in (display only)">
+        +
+      </button>
+      <button type="button" tabIndex={-1} aria-label="Theme (display only)">
+        {theme === "dark" ? "☀" : "☾"}
+      </button>
+    </ChromeControlTab>
+  );
+}
 
-/** One pane's self-contained chrome emulation: the carbon bottom rail, the
- *  bench-only dock rail, and the pane-scoped app state they display. */
-function ChromeEmulation({ tuning }: ChromeEmulationProps) {
+/* ── The pane's chrome, composed from the system ────────────────────────── */
+
+/**
+ * "standard" is the carbon copy — a bottom bank (settings + command + arrange
+ * set + cluster) and a right-edge dock. "consolidated" is pane A's experiment —
+ * the brand/settings mark and the arrange control gather onto a left-edge strip
+ * (ride-along), the bottom bank keeps only command + cluster, dock retires.
+ */
+type ChromeVariant = "standard" | "consolidated";
+
+function ChromeEmulation({ tuning, variant }: { tuning: Tuning; variant: ChromeVariant }) {
   const bench = useBenchPane();
   const { label } = bench;
-  // Bench-only: the DOCK tab mirrors across the seam — pane A hugs the left
-  // edge, pane B the right — so the two panes read as a symmetric pair.
-  const dockEdge: ShelfEdge = label === "B" ? "right" : "left";
-  // One chrome surface open at a time; a surface's own summon toggles it away
-  // (duplicated single-surface rule from useSurfaces.ts).
+  const consolidated = variant === "consolidated";
+  const idPrefix = `tlc-${label}`;
+
+  // One chrome surface open at a time (duplicated single-surface rule from
+  // useSurfaces.ts).
   const [activeSurface, setActiveSurface] = useState<SurfaceId | null>(null);
-  // Pane-local stand-ins for the app state the real rails display.
   const [arrangement, setArrangement] = useState<DeckArrangement>("free");
-  // Theme is owned by this pane's seam Theme tab (see Bench.tsx). Read via
-  // context so a flip re-renders this pane (its `.tlc-pane` data-theme, and the
-  // display-only ☀/☾ glyph). The rail's own theme/zoom controls don't act.
   const theme = useBenchTheme();
   const [motionReduced, setMotionReduced] = useState(false);
+  // Stubbed pane-A setting — flips, but nothing rides behind it.
+  const [autoSave, setAutoSave] = useState(false);
   const activeSurfaceRef = useRef<SurfaceId | null>(null);
   activeSurfaceRef.current = activeSurface;
 
@@ -489,165 +410,194 @@ function ChromeEmulation({ tuning }: ChromeEmulationProps) {
     setActiveSurface((current) => (current === id ? null : id));
   }, []);
 
-  // The keyboard→chrome path, duplicated from CanvasScene's window keydown
-  // wiring — but capture-phase and gated to the hovered pane, stopping
-  // propagation so a bench key doesn't also summon the app's real chrome.
-  // Escape is claimed only while a drawer is open; otherwise it falls through
-  // to the frame (settings bank) and then the app.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!bench.isPointerInside()) {
-        return;
-      }
-      const action = benchActionForKey(event);
-      if (!action) {
-        return;
-      }
-      if (action.kind === "dismiss" && activeSurfaceRef.current === null) {
-        return;
-      }
-      event.preventDefault();
-      event.stopPropagation();
-      switch (action.kind) {
-        case "surface":
-          toggleSurface(action.id);
-          break;
-        case "dismiss":
-          setActiveSurface(null);
-          break;
-        case "arrange":
-          setArrangement(action.id);
-          break;
-      }
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [bench, toggleSurface]);
+  // Escape for the enclosing ChromeHotkeyScope: drop the open surface, and report
+  // whether there was one — so Escape is only fenced when it actually dismissed
+  // something (otherwise it falls through to the frame, then the app).
+  const dismiss = useCallback(() => {
+    if (activeSurfaceRef.current === null) {
+      return false;
+    }
+    setActiveSurface(null);
+    return true;
+  }, []);
 
-  // Chrome geometry and motion ride CSS custom properties so the sliders
-  // retune the live rails without a re-layout of the component tree.
-  const paneStyle = {
-    "--tlc-open-ms": `${tuning.openMs}ms`,
-    "--tlc-open-ease": easeOpen(tuning.overshoot),
-    "--tlc-close-ms": `${tuning.closeMs}ms`,
-    "--tlc-shelf-tab-h": `${tuning.tabH}px`,
-    "--tlc-shelf-tab-w": `${tuning.tabW}px`,
-    "--tlc-corner": `${tuning.corner}px`,
-    "--tlc-tab-gap": `${tuning.tabGap}px`,
-    "--tlc-hover-lift": `${tuning.hoverLift}px`,
-    "--tlc-mnem-weight": `${tuning.mnemWeight}px`,
-    "--tlc-peek": `${tuning.peek}px`,
-  } as React.CSSProperties;
+  const settingsDrawer = (extras: boolean) => (
+    <LabSettingsDrawer
+      theme={theme}
+      motionReduced={motionReduced}
+      onToggleMotion={() => setMotionReduced((current) => !current)}
+      autoSave={autoSave}
+      onToggleAutoSave={() => setAutoSave((current) => !current)}
+      showDarkMode={!extras}
+      showExtras={extras}
+    />
+  );
 
-  const shelfProps = { closeMs: tuning.closeMs };
+  // Pane A's left strip: settings shelf + arrange control, a connected
+  // ride-along set. openId is the shared surface state; the control tab is
+  // static (never opens).
+  const stripItems: ChromeStripItem[] = [
+    {
+      id: "settings",
+      kind: "shelf",
+      label: "Settings",
+      icon: <LabShuttleMark />,
+      iconScale: BRAND_MARK_SCALE,
+      panelLabel: "Settings",
+      panel: settingsDrawer(true),
+    },
+    {
+      id: "arrange",
+      kind: "control",
+      label: "Deck arrangement",
+      content: <ArrangeGlyphs arrangement={arrangement} onArrange={setArrangement} />,
+    },
+  ];
+
+  // Pane B's right strip: two stacked shelves (DOCK + PINS), the ride-along
+  // validated on the right edge — a mirror of pane A's left strip. Opening one
+  // slides the pair to that shelf's lip so its neighbour stays visible.
+  const rightStripItems: ChromeStripItem[] = [
+    {
+      id: "dock",
+      kind: "shelf",
+      label: "DOCK",
+      mnemonicIndex: 0,
+      panelLabel: "Dock",
+      panel: <LabDockDrawer />,
+    },
+    {
+      id: "pins",
+      kind: "shelf",
+      label: "PINS",
+      mnemonicIndex: 0,
+      panelLabel: "Pins",
+      panel: <LabPinsDrawer />,
+    },
+  ];
+
+  // COMMAND shelf — a bottom-bank member in A, but B lifts it to the top-right
+  // as a worked top-edge example: same shelf, different edge (it drops downward)
+  // and align "end" so the panel opens leftward into the pane, not past the edge.
+  const commandShelf = (edge: ChromeEdge, align: "start" | "end" = "start") => (
+    <ChromeShelf
+      edge={edge}
+      align={align}
+      label="COMMAND"
+      hotkey="c"
+      isOpen={activeSurface === "command"}
+      onToggle={() => toggleSurface("command")}
+      panelId={`${idPrefix}-command`}
+      panelLabel="Command index"
+      closeMs={tuning.closeMs}
+    >
+      <LabCommandIndex />
+    </ChromeShelf>
+  );
 
   return (
-    <div className="tlc-pane" data-theme={theme} style={paneStyle}>
-      {/* The bottom edge rail: settings mark tab, command tab, and a
-          right-aligned cluster (duplicated from BottomRail.tsx). */}
-      <nav className="tlc-rail tlc-rail-bottom" aria-label="Chrome rail">
-        <LabShelf
-          label={<LabShuttleMark />}
-          ariaLabel="Settings"
-          edge="bottom"
-          isOpen={activeSurface === "settings"}
-          onToggle={() => toggleSurface("settings")}
-          panelId={`tlc-${label}-settings-drawer`}
-          panelLabel="Settings"
-          {...shelfProps}
-        >
-          <LabSettingsDrawer
-            theme={theme}
-            motionReduced={motionReduced}
-            onToggleMotion={() => setMotionReduced((current) => !current)}
-          />
-        </LabShelf>
-        <LabShelf
-          label="COMMAND"
-          mnemonicIndex={0}
-          edge="bottom"
-          isOpen={activeSurface === "command"}
-          onToggle={() => toggleSurface("command")}
-          panelId={`tlc-${label}-command-index`}
-          panelLabel="Command index"
-          {...shelfProps}
-        >
-          <LabCommandIndex />
-        </LabShelf>
-        {/* The real rail mounts an EXPORT shelf only when the dev export
-            service answers (exportAvailable). The pane models the false
-            baseline — which also keeps the full bank inside its 423px width
-            (the app itself would clip identically in a viewport this narrow). */}
-        <div
-          className="tlc-rail-arrange"
-          role="group"
-          aria-label="Deck arrangement"
+    <div className="tlc-pane" data-theme={theme} style={tokenStyle(tuning)}>
+      {/* One hotkey scope per pane, gated to the hovered pane, so A and B never
+          both answer a key and the app's own keymap stays fenced. Every shelf
+          under it binds its own hotkey; Escape drops the open surface. */}
+      <ChromeHotkeyScope isActive={bench.isPointerInside} onDismiss={dismiss}>
+        {consolidated ? (
+          <ChromeStripRail
+            edge="left"
+            items={stripItems}
+          openId={activeSurface}
+          onToggle={(id) => toggleSurface(id as SurfaceId)}
+          ariaLabel="Chrome rail"
+          idPrefix={idPrefix}
+          openMs={tuning.openMs}
+          closeMs={tuning.closeMs}
+          openEase={easeOpen(tuning.overshoot)}
+          onPointerDown={fenceGesture}
+        />
+      ) : null}
+
+      {consolidated ? null : (
+        <ChromeBankRail
+          edge="top"
+          ariaLabel="Command rail"
+          className="tlc-top-command-rail"
           onPointerDown={fenceGesture}
         >
-          {ARRANGE_OPTIONS.map((option) => (
-            <button
-              key={option.id}
-              type="button"
-              className="tlc-rail-arrange-button"
-              aria-label={`${option.label} (${option.key})`}
-              aria-pressed={arrangement === option.id}
-              data-active={arrangement === option.id ? "true" : undefined}
-              onClick={() => setArrangement(option.id)}
-            >
-              {option.icon}
-            </button>
-          ))}
-        </div>
-        {/* Zoom + theme: display-only chrome, here to explore the cluster's look,
-            not to control anything. The bench's seam Theme tab owns the theme. */}
-        <div className="tlc-rail-cluster" onPointerDown={fenceGesture} aria-hidden="true">
-          <button type="button" tabIndex={-1} aria-label="Zoom out (display only)">
-            −
-          </button>
-          <button type="button" className="tlc-rail-zoom-readout" tabIndex={-1}>
-            100%
-          </button>
-          <button type="button" tabIndex={-1} aria-label="Zoom in (display only)">
-            +
-          </button>
-          <button type="button" tabIndex={-1} aria-label="Theme (display only)">
-            {theme === "dark" ? "☀" : "☾"}
-          </button>
-        </div>
-      </nav>
+          {commandShelf("top", "end")}
+        </ChromeBankRail>
+      )}
 
-      {/* The bench-only side dock rail: one DOCK tab, empty on purpose — it
-          exists to feel a drawer rolling out of an edge the app doesn't use.
-          Mirrored per pane (A left, B right) so the two panes stay symmetric. */}
-      <nav className={`tlc-rail tlc-rail-${dockEdge}`} aria-label="Dock rail">
-        <LabShelf
-          label="DOCK"
-          mnemonicIndex={0}
-          edge={dockEdge}
-          isOpen={activeSurface === "dock"}
-          onToggle={() => toggleSurface("dock")}
-          panelId={`tlc-${label}-dock-drawer`}
-          panelLabel="Dock"
-          {...shelfProps}
-        >
-          <LabDockDrawer />
-        </LabShelf>
-      </nav>
+      <ChromeBankRail edge="bottom" ariaLabel="Chrome rail" onPointerDown={fenceGesture}>
+        {consolidated ? null : (
+          <ChromeShelf
+            edge="bottom"
+            label="Settings"
+            icon={<LabShuttleMark />}
+            isOpen={activeSurface === "settings"}
+            onToggle={() => toggleSurface("settings")}
+            panelId={`${idPrefix}-settings`}
+            panelLabel="Settings"
+            closeMs={tuning.closeMs}
+          >
+            {settingsDrawer(false)}
+          </ChromeShelf>
+        )}
+        {consolidated ? commandShelf("bottom") : null}
+        {/* Pane A only: a second openable shelf banked beside COMMAND, so the
+            bottom rail shows two INDEPENDENT (not-connected) tabs — open one and
+            its neighbour stays put, the foil to the left strip's ride-along. */}
+        {consolidated ? (
+          <ChromeShelf
+            edge="bottom"
+            label="DOCK"
+            hotkey="d"
+            isOpen={activeSurface === "dock"}
+            onToggle={() => toggleSurface("dock")}
+            panelId={`${idPrefix}-dock`}
+            panelLabel="Dock"
+            closeMs={tuning.closeMs}
+          >
+            <LabDockDrawer />
+          </ChromeShelf>
+        ) : null}
+        {consolidated ? null : (
+          <ChromeControlTab edge="bottom" label="Deck arrangement" className="tlc-arrange-set">
+            <ArrangeGlyphs arrangement={arrangement} onArrange={setArrangement} />
+          </ChromeControlTab>
+        )}
+        <LabCluster theme={theme} />
+      </ChromeBankRail>
+
+      {consolidated ? null : (
+        <ChromeStripRail
+          edge="right"
+          items={rightStripItems}
+          openId={activeSurface}
+          onToggle={(id) => toggleSurface(id as SurfaceId)}
+          ariaLabel="Dock rail"
+          idPrefix={idPrefix}
+          openMs={tuning.openMs}
+          closeMs={tuning.closeMs}
+          openEase={easeOpen(tuning.overshoot)}
+          onPointerDown={fenceGesture}
+        />
+      )}
+      </ChromeHotkeyScope>
     </div>
   );
 }
 
 /* ── The experiments: what a new bench swaps out ────────────────────────── */
 
-/** Pane A's occupant — the shipping chrome, verbatim (every knob at its
- *  production value). */
-function ChromeExperimentA({ tuning }: ChromeEmulationProps) {
-  return <ChromeEmulation tuning={tuning} />;
+function ChromeExperimentA({ tuning }: { tuning: Tuning }) {
+  return <ChromeEmulation tuning={tuning} variant="consolidated" />;
 }
 
-/** Pane B's occupant — the same emulation at B's springier stance. */
-function ChromeExperimentB({ tuning }: ChromeEmulationProps) {
-  return <ChromeEmulation tuning={tuning} />;
+function ChromeExperimentB({ tuning }: { tuning: Tuning }) {
+  // Standardized: pane B now composes the SAME consolidated layout as pane A.
+  // (The "standard" variant path is retired — kept in ChromeEmulation for now,
+  // pending the chrome-repositioning pass.)
+  return <ChromeEmulation tuning={tuning} variant="consolidated" />;
 }
 
 type ChromeSettingsProps = {
@@ -672,29 +622,22 @@ function ChromeSettings({ tuning, onChange }: ChromeSettingsProps) {
   );
 }
 
-/** Pane A's settings bank. */
 function ChromeSettingsA(props: ChromeSettingsProps) {
   return <ChromeSettings {...props} />;
 }
 
-/** Pane B's settings bank. */
 function ChromeSettingsB(props: ChromeSettingsProps) {
   return <ChromeSettings {...props} />;
 }
 
 export function ChromeLabSlide() {
-  // A: the shipping chrome, verbatim. B: a springier stance — overshoot, a
-  // real close animation, roomier rounding — for the side-by-side. Same knob
-  // set, different start.
-  const [tuningA, setTuningA] = useState<Tuning>({ ...DEFAULT_TUNING });
-  const [tuningB, setTuningB] = useState<Tuning>({
-    ...DEFAULT_TUNING,
-    overshoot: 0.55,
-    closeMs: 200,
-    corner: 14,
-    tabGap: 6,
-    peek: 8,
-  });
+  // Standardized initial condition: both panes start from the SAME settings —
+  // production geometry, the drawer setting down as smoothly as it rises (close
+  // mirrors open). State stays per-pane, so each side remains independently
+  // tunable from its own settings drawer.
+  const INITIAL_TUNING: Tuning = { ...DEFAULT_TUNING, closeMs: DEFAULT_TUNING.openMs };
+  const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING);
+  const [tuningB, setTuningB] = useState<Tuning>(INITIAL_TUNING);
 
   return (
     <BenchSlide
