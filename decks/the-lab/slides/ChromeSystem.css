@@ -72,6 +72,23 @@
   align-items: flex-end;
 }
 
+/* Offset rails: a detached rail carries its along-edge fraction in
+   `--chr-rail-offset` (0..1) and positions from it, overriding the edge default
+   above. Side edges ride the fraction down their height; top/bottom rails ride
+   it across their width and drop the full-bleed inset so the run starts at the
+   fraction instead of spanning the edge. Non-offset callers keep the defaults
+   (notably the left rail's 30%). */
+.chr-rail[data-offset][data-edge="left"],
+.chr-rail[data-offset][data-edge="right"] {
+  top: calc(var(--chr-rail-offset) * 100%);
+}
+
+.chr-rail[data-offset][data-edge="top"],
+.chr-rail[data-offset][data-edge="bottom"] {
+  inset-inline: auto;
+  left: calc(var(--chr-rail-offset) * 100%);
+}
+
 /* ── Tab: the atom. A fixed-thickness lip wearing the chrome skin. The
       perpendicular size is ALWAYS the token; content sizes within it. ─────── */
 .chr-tab {

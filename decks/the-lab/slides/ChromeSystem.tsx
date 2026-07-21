@@ -393,20 +393,33 @@ export function ChromeShelf({
   );
 }
 
+/** An offset rail carries its along-edge fraction as an inline custom property;
+ *  the CSS turns it into a `top`/`left` position (see the `[data-offset]` rules).
+ *  A null/absent offset writes nothing, so the edge's default position stands. */
+function railOffsetStyle(offset: number | null | undefined): CSSProperties | undefined {
+  if (offset == null) {
+    return undefined;
+  }
+  return { "--chr-rail-offset": String(offset) } as CSSProperties;
+}
+
 /** A border-merged run of tabs/shelves/controls along one edge. Children are
  *  ordered — reordering is a data concern the consumer owns. An optional
  *  className lets a consumer place the run along its edge (e.g. justify it to the
- *  far end) without leaving the primitive. */
+ *  far end) without leaving the primitive. An optional `offset` (0..1 along the
+ *  edge) detaches the rail from its edge default; null keeps the default. */
 export function ChromeBankRail({
   edge,
   ariaLabel,
   className,
+  offset,
   onPointerDown,
   children,
 }: {
   edge: ChromeEdge;
   ariaLabel: string;
   className?: string;
+  offset?: number | null;
   onPointerDown?: PointerEventHandler;
   children: ReactNode;
 }) {
@@ -415,6 +428,8 @@ export function ChromeBankRail({
       className={className ? `chr-rail ${className}` : "chr-rail"}
       data-edge={edge}
       data-mode="bank"
+      data-offset={offset != null ? "true" : undefined}
+      style={railOffsetStyle(offset)}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
@@ -459,6 +474,7 @@ export function ChromeStripRail({
   onToggle,
   ariaLabel,
   idPrefix,
+  offset,
   openMs,
   closeMs,
   openEase,
@@ -470,6 +486,8 @@ export function ChromeStripRail({
   onToggle: (id: string) => void;
   ariaLabel: string;
   idPrefix: string;
+  /** Optional 0..1 along-edge fraction; null/absent keeps the edge default. */
+  offset?: number | null;
   openMs: number;
   closeMs: number;
   openEase: string;
@@ -506,6 +524,8 @@ export function ChromeStripRail({
       data-edge={edge}
       data-mode="strip"
       data-open={isOpen ? "true" : undefined}
+      data-offset={offset != null ? "true" : undefined}
+      style={railOffsetStyle(offset)}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
