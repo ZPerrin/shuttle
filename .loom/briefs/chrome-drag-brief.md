@@ -145,3 +145,41 @@ plus `npm run gate` before reporting.
 - Add drag vocabulary to the slide's `searchText` in `decks/the-lab/index.ts`
   (drag, reorder, snap, glom, grip, dock, detach).
 - Full gate green before reporting.
+
+## Unit 4 — join by proximity-to-items, merge=strip, merge treatment (operator feedback round)
+
+Three changes, one agent, all in decks/the-lab/slides/ unless noted.
+
+**A. Fix the bottom-edge join monopoly (chromeDrag.ts + chromeDrag.test.ts).**
+Diagnosed: the bottom bank's cluster floats to the rail's far end (margin-left
+auto), so the rail's UNION rect spans nearly the whole edge; `withinExpandedRect`
+against that union makes every bottom-edge point a `join` — the dock hint never
+shows and detached drops are impossible on that edge (operator-reported).
+Fix: a rail qualifies for join when the MIN point-to-rect distance across its
+`itemRects` is ≤ joinGapPx (point-to-rect = 0 inside, else Euclidean to nearest
+edge/corner — the metric already used for rail tie-breaks). Tie-break across
+qualifying rails by that same min distance. Keep `RailGeometry.rect` (the union)
+— the merge treatment below draws it. Add tests: a bottom rail with items at
+x 0–200 plus a far item at x 400–460, point mid-gap (x ~300, near edge) → `dock`;
+point near the run or near the far item → `join` with correct insertion index
+(the gap between run and far item maps to the index BETWEEN them).
+
+**B. Merge means ride-along (chromeLayout.ts + chromeLayout.test.ts).**
+A `join` now also sets the TARGET rail's `mode` to `"strip"` — merged tabs
+become one connected ride-along set (open one, the neighbours slide along).
+Dock keeps inheriting the source rail's mode. Update/extend the mover tests.
+Note: the default bottom rail's nav spans the full edge, so once it converts to
+strip its drawer spans the pane's width — accept that; it matches the strip
+primitive's semantics.
+
+**C. Merge treatment (ChromeSystem.css visuals, ChromeLabSlide.tsx wiring).**
+While the verdict is `join`, make the merge legible: (1) keep the spacer slot;
+(2) draw a join-variant drop hint — `chr-drop-hint` with `data-kind="join"` —
+outlining the TARGET rail's tab-run box (accent-tinted, visually distinct from
+the dock outline) so the rail you're merging into lights up; (3) give the ghost
+`data-merging` with an accent treatment (border/tint) while over a join. The
+drag state will need the target rail's run rect — extend ChromeDragState
+(e.g. carry the measured rails or a railId→rect lookup) rather than re-measuring.
+Visual tokens stay generic in ChromeSystem.css; policy stays in the slide.
+
+Gate green (baseline 55 files / 413 tests, plus what you add) before reporting.
