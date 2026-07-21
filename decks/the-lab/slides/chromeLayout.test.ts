@@ -40,6 +40,20 @@ describe("the-lab chrome layout — moveItem join", () => {
     expect(next.rails.find((r) => r.id === "left-strip")?.itemIds).toEqual(["x", "a", "y"]);
   });
 
+  it("flips the target rail to strip so the merged tabs ride along together", () => {
+    // Joining into the bottom BANK converts it to a strip — merged tabs become
+    // one connected ride-along set (open one, the neighbours slide).
+    const next = moveItem(fixture(), "x", { kind: "join", railId: "bottom-bank", index: 3 });
+    const target = next.rails.find((r) => r.id === "bottom-bank");
+    expect(target?.mode).toBe("strip");
+    expect(target?.itemIds).toEqual(["a", "b", "c", "x"]);
+  });
+
+  it("leaves an already-strip target rail in strip mode when joining", () => {
+    const next = moveItem(fixture(), "a", { kind: "join", railId: "left-strip", index: 1 });
+    expect(next.rails.find((r) => r.id === "left-strip")?.mode).toBe("strip");
+  });
+
   it("inserts before the first item at index 0", () => {
     const next = moveItem(fixture(), "a", { kind: "join", railId: "left-strip", index: 0 });
     expect(next.rails.find((r) => r.id === "left-strip")?.itemIds).toEqual(["a", "x", "y"]);

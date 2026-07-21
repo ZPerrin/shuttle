@@ -144,12 +144,14 @@ describe("resolveDrop", () => {
       {
         id: "left-strip",
         edge: "left",
-        rect: rect(0, 50, 20, 150),
+        rect: rect(0, 100, 20, 100),
         itemRects: [rect(0, 100, 20, 50), rect(0, 150, 20, 50)],
       },
     ];
 
-    expect(resolveDrop({ x: 5, y: 60 }, pane, rails, thresholds)).toEqual({
+    // 10px above the first item's top (within the 20px join gap), before its
+    // midpoint (y=125) — index 0.
+    expect(resolveDrop({ x: 5, y: 90 }, pane, rails, thresholds)).toEqual({
       kind: "join",
       railId: "left-strip",
       index: 0,
@@ -195,6 +197,97 @@ describe("resolveDrop", () => {
     expect(resolveDrop({ x: 90, y: 290 }, pane, rails, wideGap)).toEqual({
       kind: "join",
       railId: "near",
+      index: 1,
+    });
+  });
+
+  it("keeps the gap between a floated run and a far-drifted item dockable", () => {
+    // The bottom bank's cluster rides to the far end (margin auto), so its union
+    // rect spans nearly the whole edge with a wide gap in the middle. A point in
+    // that gap must reach the edge for a DOCK, not be swallowed by the union.
+    const widePane: PaneSize = { width: 500, height: 300 };
+    const rails: RailGeometry[] = [
+      {
+        id: "bottom-bank",
+        edge: "bottom",
+        rect: rect(0, 280, 460, 20), // the union — spans the run and the far item
+        itemRects: [rect(0, 280, 100, 20), rect(100, 280, 100, 20), rect(400, 280, 60, 20)],
+      },
+    ];
+
+    // Mid-gap (x ~300): 100px from the run's right edge and 100px from the far
+    // item's left edge — beyond the 20px join gap on both, so it docks.
+    expect(resolveDrop({ x: 300, y: 295 }, widePane, rails, thresholds)).toEqual({
+      kind: "dock",
+      edge: "bottom",
+      offset: 300 / 500,
+    });
+  });
+
+  it("joins near the run of a far-cluster rail, inserting before the far item", () => {
+    const widePane: PaneSize = { width: 500, height: 300 };
+    const rails: RailGeometry[] = [
+      {
+        id: "bottom-bank",
+        edge: "bottom",
+        rect: rect(0, 280, 460, 20),
+        itemRects: [rect(0, 280, 100, 20), rect(100, 280, 100, 20), rect(400, 280, 60, 20)],
+      },
+    ];
+
+    // Over the second run item (x 180): its midpoint is 150, the far item's is
+    // 430, so the point lands at index 2 — between the run and the far item.
+    expect(resolveDrop({ x: 180, y: 295 }, widePane, rails, thresholds)).toEqual({
+      kind: "join",
+      railId: "bottom-bank",
+      index: 2,
+    });
+  });
+
+  it("joins near the far-drifted item, mapping the gap to the index between run and it", () => {
+    const widePane: PaneSize = { width: 500, height: 300 };
+    const rails: RailGeometry[] = [
+      {
+        id: "bottom-bank",
+        edge: "bottom",
+        rect: rect(0, 280, 460, 20),
+        itemRects: [rect(0, 280, 100, 20), rect(100, 280, 100, 20), rect(400, 280, 60, 20)],
+      },
+    ];
+
+    // Just left of the far item (x 410, within 20px of its x=400 edge): still
+    // before its midpoint (430), so index 2 — the gap between the run and it.
+    expect(resolveDrop({ x: 410, y: 295 }, widePane, rails, thresholds)).toEqual({
+      kind: "join",
+      railId: "bottom-bank",
+      index: 2,
+    });
+  });
+
+  it("breaks a join tie across rails by nearest-item distance, not union distance", () => {
+    // Two bottom rails: a compact one and a wide-union one whose nearest item is
+    // farther off. The point sits closer to the compact rail's item.
+    const widePane: PaneSize = { width: 500, height: 300 };
+    const rails: RailGeometry[] = [
+      {
+        id: "compact",
+        edge: "bottom",
+        rect: rect(100, 280, 40, 20),
+        itemRects: [rect(100, 280, 40, 20)],
+      },
+      {
+        id: "wide",
+        edge: "bottom",
+        rect: rect(0, 280, 460, 20), // union brushes the point, but its items don't
+        itemRects: [rect(0, 280, 40, 20), rect(420, 280, 40, 20)],
+      },
+    ];
+
+    // x 150 is 10px from "compact"'s item, 110px from "wide"'s nearest item.
+    const wideGap = { edgeSnapPx: 40, joinGapPx: 120 };
+    expect(resolveDrop({ x: 150, y: 295 }, widePane, rails, wideGap)).toEqual({
+      kind: "join",
+      railId: "compact",
       index: 1,
     });
   });

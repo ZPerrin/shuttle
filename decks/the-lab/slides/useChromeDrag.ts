@@ -38,6 +38,10 @@ export type ChromeDragState = {
   ghostRect: LayoutRect;
   /** The pane's layout size, for positioning a dock hint. */
   paneSize: { width: number; height: number };
+  /** Each rail's tab-run box (union of its item lips), keyed by rail id — measured
+   *  once at grip-down. The merge treatment reads the target rail's run rect from
+   *  here to light it up, rather than re-measuring mid-drag. */
+  railRects: Record<string, LayoutRect>;
   /** The live drop resolution, driving the preview (join spacer / dock hint). */
   verdict: DropVerdict;
   /** True through the snap-back animation home (a `none` drop or same-slot). */
@@ -420,6 +424,14 @@ export function useChromeDrag({
       window.addEventListener("pointercancel", upListener);
       window.addEventListener("keydown", keyListener, true);
 
+      // The rail run rects, keyed by id — a stable lookup for the whole drag (rail
+      // geometry is captured at grip-down), so the merge treatment can outline the
+      // target rail's run without re-measuring.
+      const railRects: Record<string, LayoutRect> = {};
+      for (const rail of measured.rails) {
+        railRects[rail.id] = rail.rect;
+      }
+
       setDrag({
         itemId,
         edge: measured.edge,
@@ -427,6 +439,7 @@ export function useChromeDrag({
         // Start the ghost over the grabbed tab (raw), not its resting slot.
         ghostRect: measured.originRectRaw,
         paneSize: measured.paneSize,
+        railRects,
         verdict: { kind: "none" },
         snapping: false,
       });

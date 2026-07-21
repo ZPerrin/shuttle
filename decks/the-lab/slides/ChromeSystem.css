@@ -293,6 +293,16 @@
   box-shadow: var(--shuttle-elevation-floating, 0 24px 80px rgba(21, 23, 31, 0.18));
 }
 
+/* The merging ghost: over a join, the ghost picks up an accent border and glow —
+   the visual pair of the join hint lighting up the target rail, so the merge
+   reads at the cursor as well as at the rail. */
+.chr-tab[data-ghost="true"][data-merging="true"] {
+  border-color: var(--shuttle-color-accent, #2962ff);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 55%, transparent),
+    var(--shuttle-elevation-floating, 0 24px 80px rgba(21, 23, 31, 0.18));
+}
+
 /* The dock drop hint: a faint dashed outline where a detached single-item rail
    would land. Positioned in pane layout coordinates by the consumer. */
 .chr-drop-hint {
@@ -303,6 +313,16 @@
   border: 1.5px dashed var(--shuttle-color-accent, #2962ff);
   border-radius: var(--chr-corner, 8px);
   background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 8%, transparent);
+}
+
+/* The JOIN variant: a solid, brighter accent outline filling the TARGET rail's
+   tab-run box — the rail you'd merge into lights up. Solid (vs the dock's dash)
+   and more saturated so the two verdicts never read alike. */
+.chr-drop-hint[data-kind="join"] {
+  border-style: solid;
+  border-width: 2px;
+  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 22%, transparent);
 }
 
 /* ── Static tab: same skin & thickness, but hosts inline controls (a segmented

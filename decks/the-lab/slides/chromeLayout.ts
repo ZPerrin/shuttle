@@ -66,9 +66,11 @@ function dockRailId(edge: ChromeEdge, itemId: string): string {
 /**
  * Pure mover — returns a NEW state, never mutates. Removes the item from its
  * source rail; a rail left empty is dropped. `join` inserts at the target index
- * (adjusting it when source === target and the removal shifts the run left);
- * `dock` mints a fresh single-item rail on the edge at the offset, inheriting the
- * SOURCE rail's mode. An item that isn't found is a no-op (the input is returned).
+ * (adjusting it when source === target and the removal shifts the run left) AND
+ * flips the target rail to "strip" mode — merged tabs become one connected
+ * ride-along set (open one, the neighbours slide along). `dock` mints a fresh
+ * single-item rail on the edge at the offset, inheriting the SOURCE rail's mode.
+ * An item that isn't found is a no-op (the input is returned).
  */
 export function moveItem(
   layout: ChromeLayoutState,
@@ -113,7 +115,9 @@ export function moveItem(
       }
       const next = rail.itemIds.slice();
       next.splice(Math.max(0, Math.min(index, next.length)), 0, itemId);
-      return { ...rail, itemIds: next };
+      // Merging tabs makes them one ride-along set — force the target to strip.
+      const strip: ChromeRailMode = "strip";
+      return { ...rail, mode: strip, itemIds: next };
     });
     return { rails: joined.filter((rail) => rail.itemIds.length > 0) };
   }

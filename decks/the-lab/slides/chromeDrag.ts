@@ -36,14 +36,13 @@ function distanceToRect(point: { x: number; y: number }, rect: LayoutRect): numb
   return Math.hypot(dx, dy);
 }
 
-/** True when the point falls within `rect` expanded by `gap` on every side. */
-function withinExpandedRect(point: { x: number; y: number }, rect: LayoutRect, gap: number): boolean {
-  return (
-    point.x >= rect.x - gap &&
-    point.x <= rect.x + rect.width + gap &&
-    point.y >= rect.y - gap &&
-    point.y <= rect.y + rect.height + gap
-  );
+/** The nearest point-to-item distance across a rail's item lips. A rail whose
+ *  run floats to one end of the edge (the bottom bank's cluster rides to the far
+ *  end via margin auto) leaves a wide GAP in its union rect; qualifying join on
+ *  the union would let that gap monopolize the whole edge, so we measure to the
+ *  ITEMS themselves — the nearest lip is what "close enough to join" really means. */
+function minItemDistance(point: { x: number; y: number }, itemRects: LayoutRect[]): number {
+  return itemRects.reduce((best, item) => Math.min(best, distanceToRect(point, item)), Infinity);
 }
 
 /** The along-edge axis is horizontal for top/bottom rails, vertical for left/right. */
@@ -85,15 +84,25 @@ export function resolveDrop(
     return { kind: "none" };
   }
 
-  const candidates = rails.filter(
-    (rail) => rail.edge === winningEdge && withinExpandedRect(point, rail.rect, thresholds.joinGapPx),
-  );
+  // A rail qualifies to join when the point is within joinGapPx of its NEAREST
+  // item lip — not its union rect. The union spans any gap between a floated run
+  // and a far-drifted item (the bottom cluster), so union-qualifying would make
+  // every point on that edge a join and starve the dock; item-distance keeps the
+  // gap dockable. Tie-break qualifying rails by that same nearest-item distance.
+  const candidates = rails
+    .filter((rail) => rail.edge === winningEdge)
+    .map((rail) => ({ rail, distance: minItemDistance(point, rail.itemRects) }))
+    .filter((candidate) => candidate.distance <= thresholds.joinGapPx);
 
   if (candidates.length > 0) {
-    const nearest = candidates.reduce((best, rail) =>
-      distanceToRect(point, rail.rect) < distanceToRect(point, best.rect) ? rail : best,
+    const nearest = candidates.reduce((best, candidate) =>
+      candidate.distance < best.distance ? candidate : best,
     );
-    return { kind: "join", railId: nearest.id, index: insertionIndex(point, winningEdge, nearest.itemRects) };
+    return {
+      kind: "join",
+      railId: nearest.rail.id,
+      index: insertionIndex(point, winningEdge, nearest.rail.itemRects),
+    };
   }
 
   const offset = isHorizontalEdge(winningEdge) ? point.x / pane.width : point.y / pane.height;

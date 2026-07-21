@@ -1,5 +1,13 @@
-import { useCallback, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import {
+  useCallback,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
+import {
+  BenchChoice,
   BenchSettings,
   BenchSettingsGroup,
   BenchSlide,
@@ -446,8 +454,11 @@ function ChromeGhost({
   def: ChromeItemDef;
   snapBackMs: number;
 }) {
-  const { ghostRect, edge, snapping } = drag;
+  const { ghostRect, edge, snapping, verdict } = drag;
   const hasIcon = def.kind === "shelf" && def.icon !== undefined;
+  // Over a join, the ghost wears an accent treatment — the visual pair of the
+  // join hint lighting up the target rail, so the merge reads at both ends.
+  const merging = verdict.kind === "join";
   const style: CSSProperties = {
     left: `${ghostRect.x}px`,
     top: `${ghostRect.y}px`,
@@ -459,7 +470,14 @@ function ChromeGhost({
     (style as Record<string, string>)["--chr-icon-scale"] = String(def.iconScale);
   }
   return (
-    <div className="chr-tab" data-edge={edge} data-ghost="true" data-icon={hasIcon ? "true" : undefined} style={style}>
+    <div
+      className="chr-tab"
+      data-edge={edge}
+      data-ghost="true"
+      data-merging={merging ? "true" : undefined}
+      data-icon={hasIcon ? "true" : undefined}
+      style={style}
+    >
       {hasIcon && def.kind === "shelf" ? (
         <span className="chr-tab-icon">{def.icon}</span>
       ) : (
@@ -494,9 +512,23 @@ function dockHintStyle(drag: ChromeDragState): CSSProperties | null {
   }
 }
 
+/** Place a join drop-hint around the TARGET rail's tab-run box, read from the
+ *  drag's railId→rect lookup (measured once at grip-down — no re-measure). The
+ *  rail you'd merge into lights up, distinct from the dock outline. */
+function joinHintStyle(drag: ChromeDragState): CSSProperties | null {
+  if (drag.verdict.kind !== "join") {
+    return null;
+  }
+  const rect = drag.railRects[drag.verdict.railId];
+  if (!rect) {
+    return null;
+  }
+  return { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` };
+}
+
 /* ── The pane's chrome, rendered from layout data ───────────────────────── */
 
-function ChromeEmulation({ tuning }: { tuning: Tuning }) {
+function ChromeEmulation({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
   const bench = useBenchPane();
   const { label } = bench;
   const idPrefix = `tlc-${label}`;
@@ -534,6 +566,22 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
     snapBackMs: tuning.snapBackMs,
     closeSurface,
   });
+
+  // The drag-enabled toggle (Drag & snap settings): when OFF, no grip is wired
+  // onto any tab (so the affordance disappears with the capability), and this
+  // guard is the backstop — a stray grip-down can't start a drag. Passing an
+  // undefined handler is what actually suppresses the grip (ChromeSystem renders
+  // a grip only when it has a handler), keeping the primitives drag-agnostic.
+  const onGripPointerDown = useCallback(
+    (itemId: string, event: ReactPointerEvent) => {
+      if (!dragEnabled) {
+        return;
+      }
+      startDrag(itemId, event);
+    },
+    [dragEnabled, startDrag],
+  );
+  const gripHandler = dragEnabled ? onGripPointerDown : undefined;
 
   // Escape for the enclosing ChromeHotkeyScope: drop the open surface, and report
   // whether there was one — so Escape is only fenced when it actually dismissed
@@ -648,7 +696,7 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
           offset={rail.offset}
           railId={rail.id}
           draggingId={drag?.itemId ?? null}
-          onItemGripPointerDown={startDrag}
+          onItemGripPointerDown={gripHandler}
           items={items}
           openId={activeSurface}
           onToggle={(id) => toggleSurface(id as SurfaceId)}
@@ -681,7 +729,7 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
             closeMs={tuning.closeMs}
             itemId={def.id}
             dragging={drag?.itemId === def.id}
-            onGripPointerDown={(event) => startDrag(def.id, event)}
+            onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
           >
             {def.panel}
           </ChromeShelf>
@@ -695,7 +743,7 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
           className={def.className}
           itemId={def.id}
           dragging={drag?.itemId === def.id}
-          onGripPointerDown={(event) => startDrag(def.id, event)}
+          onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
         >
           {def.content}
         </ChromeControlTab>
@@ -730,6 +778,7 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
   };
 
   const dockHint = drag ? dockHintStyle(drag) : null;
+  const joinHint = drag ? joinHintStyle(drag) : null;
 
   return (
     <div className="tlc-pane" data-theme={theme} style={tokenStyle(tuning)} ref={paneRef}>
@@ -740,9 +789,11 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
         {layout.rails.map(renderRail)}
       </ChromeHotkeyScope>
       {/* Drag feedback, lifted above the rails in the pane's own coordinate box:
-          the dock hint outlines a prospective detached rail; the ghost tracks the
-          pointer. Both live only while a drag is in flight. */}
+          the dock hint outlines a prospective detached rail; the join hint lights
+          up the target rail you'd merge into; the ghost tracks the pointer. All
+          live only while a drag is in flight. */}
       {dockHint ? <div className="chr-drop-hint" style={dockHint} /> : null}
+      {joinHint ? <div className="chr-drop-hint" data-kind="join" style={joinHint} /> : null}
       {drag && draggedDef ? (
         <ChromeGhost drag={drag} def={draggedDef} snapBackMs={tuning.snapBackMs} />
       ) : null}
@@ -752,24 +803,28 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
 
 /* ── The experiments: what a new bench swaps out ────────────────────────── */
 
-function ChromeExperimentA({ tuning }: { tuning: Tuning }) {
-  return <ChromeEmulation tuning={tuning} />;
+function ChromeExperimentA({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
+  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} />;
 }
 
-function ChromeExperimentB({ tuning }: { tuning: Tuning }) {
+function ChromeExperimentB({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled: boolean }) {
   // Both panes render the same layout-driven component from an identical initial
   // ChromeLayoutState; each owns its own state, so they diverge only once a
   // slider (or, later, a drag) moves one side.
-  return <ChromeEmulation tuning={tuning} />;
+  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} />;
 }
 
 type ChromeSettingsProps = {
   tuning: Tuning;
   onChange: (next: Tuning) => void;
+  dragEnabled: boolean;
+  onDragEnabledChange: (next: boolean) => void;
 };
 
-/** The shared settings: the frame's shell around this experiment's groups. */
-function ChromeSettings({ tuning, onChange }: ChromeSettingsProps) {
+/** The shared settings: the frame's shell around this experiment's groups. The
+ *  Drag & snap group carries the thresholds AND the on/off drag toggle — drag is
+ *  a per-pane capability, so a "off" row here disarms just this side. */
+function ChromeSettings({ tuning, onChange, dragEnabled, onDragEnabledChange }: ChromeSettingsProps) {
   return (
     <BenchSettings>
       <BenchSettingsGroup title="Drawer motion">
@@ -782,6 +837,12 @@ function ChromeSettings({ tuning, onChange }: ChromeSettingsProps) {
         <BenchSliders sliders={ACCENT_SLIDERS} values={tuning} onChange={onChange} />
       </BenchSettingsGroup>
       <BenchSettingsGroup title="Drag & snap">
+        <BenchChoice
+          label="drag"
+          value={dragEnabled ? "on" : "off"}
+          options={["on", "off"] as const}
+          onChange={(next) => onDragEnabledChange(next === "on")}
+        />
         <BenchSliders sliders={DRAG_SLIDERS} values={tuning} onChange={onChange} />
       </BenchSettingsGroup>
     </BenchSettings>
@@ -804,15 +865,33 @@ export function ChromeLabSlide() {
   const INITIAL_TUNING: Tuning = { ...DEFAULT_TUNING, closeMs: DEFAULT_TUNING.openMs };
   const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING);
   const [tuningB, setTuningB] = useState<Tuning>(INITIAL_TUNING);
+  // Drag is a per-pane capability (default on) — a boolean, so it rides beside
+  // the numeric Tuning rather than inside it (BenchSliders is number-only).
+  const [dragEnabledA, setDragEnabledA] = useState(true);
+  const [dragEnabledB, setDragEnabledB] = useState(true);
 
   return (
     <BenchSlide
       slideId="the-lab-chrome"
       titlePrefix="Chrome Treatment"
-      paneA={<ChromeExperimentA tuning={tuningA} />}
-      paneB={<ChromeExperimentB tuning={tuningB} />}
-      settingsA={<ChromeSettingsA tuning={tuningA} onChange={setTuningA} />}
-      settingsB={<ChromeSettingsB tuning={tuningB} onChange={setTuningB} />}
+      paneA={<ChromeExperimentA tuning={tuningA} dragEnabled={dragEnabledA} />}
+      paneB={<ChromeExperimentB tuning={tuningB} dragEnabled={dragEnabledB} />}
+      settingsA={
+        <ChromeSettingsA
+          tuning={tuningA}
+          onChange={setTuningA}
+          dragEnabled={dragEnabledA}
+          onDragEnabledChange={setDragEnabledA}
+        />
+      }
+      settingsB={
+        <ChromeSettingsB
+          tuning={tuningB}
+          onChange={setTuningB}
+          dragEnabled={dragEnabledB}
+          onDragEnabledChange={setDragEnabledB}
+        />
+      }
     />
   );
 }
