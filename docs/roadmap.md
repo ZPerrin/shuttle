@@ -7,7 +7,7 @@ updated: 2026-07-20
 
 ## Last Turn
 
-A UI polish & animation pass landed across all six fronts: a Lab chrome test-bed slide and a refactored attention prototype (mirrored centre **Settings** tab, frosted titles); winnowed clockwork/freight copy, with Freight rebuilt as a progressive media showcase around a real ~20 s fractal-zoom reel and an ethereal score; the full navigation suite (hover redirects E/F, a column/row/grid/free **deck-arrange** control keyed 1–4, non-cyclic cross-deck arrow-nav, presentation-scene nav, first-deck-on-load framing, and expand-occlusion clearance); the rails restructured (search and export into rail drawers, zoom/theme a contained tab); and **honest** collapsed-deck stacking. An adversarial review workflow hardened the chrome changes; the gate stayed green throughout.
+The-lab became a true demo-and-template deck: the shared A/B **Bench** frame extracted into `Bench.tsx` (two-pane split, standardized `«prefix» Prototype A/B` titles, mirrored seam Settings, opposing-pane drawer, `S`/`Esc`), each slide reduced to a thin swappable **experiment** with its own CSS prefix, per-owner stylesheets, and a `README` spin-up recipe. The chrome test-bed became a carbon copy of the real rail/shelf chrome; settings standardized into titled control groups with a live two-tone **bench identity** (solid + wash, per-pane color pickers) marking frame equipment, opaque drawers, and a copy-settings-to-clipboard action. The chrome slide's own A/B panes served as the bench for choosing those treatments. Gate green throughout (379).
 
 ## Next Turn
 
@@ -40,6 +40,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 - **O8 (M3) — Finish the UI-polish subjective tail.**
   The pass landed functionally; what wants operator-eyes iteration on the live server: ⑤(b)'s active-slide / active-deck indicator styling (nothing glaring, tied to routes and global position), the search/export drawer widths and the two-tab right rail, the winnowed copy's voice, and the freight ethereal score. Plus one decision: a surface persists (hidden) through the presentation scene, so Escape peels the invisible surface before exiting — keep, or make Escape jump straight out of presentation.
+
+- **O9 (M1) — the-lab bench follow-ups.**
+  Two threads left by the bench-standardization pass. (a) Stateful slides mount **twice** in the presentation scene — the canvas scene stays mounted under the presentation layer, so each bench renders a second, independent copy (its own settings/tint state); inert in practice (hover-gating silences the hidden copy, the presentation layer blocks its clicks) but it means state doesn't carry across the scene flip, and it affects any stateful slide, not just the-lab. Decide whether the canvas scene should unmount (or freeze) under presentation. (b) Bench identity tint and experiment tuning are session-only — reset on reload; candidate to make URL-addressable like the rest of canvas state, so a tuned prototype is shareable.
 
 ## Milestones
 

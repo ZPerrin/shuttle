@@ -1,0 +1,331 @@
+/* Bench.css — the lab's shared A/B bench FRAME (owned by Bench.tsx).
+   Everything here is `tl-` prefixed and belongs to the frame: the split, the
+   pane titles, the seam Settings tabs, the drawer over the opposing pane, and
+   the slider bank. Experiments never add rules here — each slide owns its own
+   stylesheet under its own prefix (see README.md). */
+
+.tl-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--shuttle-color-canvas);
+  font-family: var(--shuttle-type-mono-family, monospace);
+}
+
+.tl-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  height: 100%;
+}
+
+.tl-pane {
+  position: relative;
+  overflow: hidden;
+  /* A hairline divider down the middle, on the right pane's left edge. */
+}
+
+.tl-pane + .tl-pane {
+  border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.35));
+}
+
+/* The one piece of edge chrome: a vertical "Settings" tab on each pane's inner
+   (center) edge. The two panes' tabs mirror at the seam. */
+.tl-settings-rail {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+}
+
+.tl-settings-rail[data-edge="right"] {
+  right: 0;
+}
+
+.tl-settings-rail[data-edge="left"] {
+  left: 0;
+}
+
+/* The seam tab wears the pane's solid bench tone — it is frame equipment,
+   never part of the experiment beside it. Tones come from per-pane CSS vars
+   the frame sets inline (--tl-bench-solid / -wash and their ink); fallbacks
+   keep the tab legible if a pane ever renders without them. */
+.tl-settings-tab {
+  appearance: none;
+  writing-mode: vertical-rl;
+  padding: 14px 5px;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
+  background: var(--tl-bench-solid, #5b7c8d);
+  color: var(--tl-bench-solid-ink, #fff);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: filter 120ms ease-out;
+}
+
+/* Pane A's tab hugs the center seam on its right edge; pane B's on its left. The
+   seam-side border is dropped so each tab reads as growing out of the divider.
+   Pane A's text runs bottom-to-top (sideways-lr) against pane B's top-to-bottom,
+   so the pair reads as a true mirror around the seam, not a translation. */
+.tl-settings-rail[data-edge="right"] .tl-settings-tab {
+  border-right: none;
+  border-radius: 8px 0 0 8px;
+  writing-mode: sideways-lr;
+}
+
+.tl-settings-rail[data-edge="left"] .tl-settings-tab {
+  border-left: none;
+  border-radius: 0 8px 8px 0;
+}
+
+.tl-settings-tab:hover,
+.tl-settings-tab[data-open="true"] {
+  filter: brightness(1.12);
+}
+
+.tl-tab-mnem {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 2px;
+}
+
+/* The control drawer — rolls out over the OPPOSING half so the tuned pane stays
+   visible; occupies exactly one pane's width. It undraws from the center tab: a
+   clip-path wipe sweeping from the seam across the opposite pane on open. */
+.tl-drawer {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  /* Fully opaque, in the pane's lighter bench tone — the occluded pane should
+     not read through the controls, and the wash marks the whole panel as frame
+     equipment. */
+  background: var(--tl-bench-wash, #e7eef1);
+  color: var(--tl-bench-wash-ink, #15171f);
+  border-left: 1px solid color-mix(in srgb, var(--tl-bench-wash, #e7eef1) 72%, black);
+  border-right: 1px solid color-mix(in srgb, var(--tl-bench-wash, #e7eef1) 72%, black);
+  animation-duration: 260ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Pane A's drawer covers the right half, wiping rightward from the seam. */
+.tl-drawer-over-b {
+  right: 0;
+  animation-name: tl-drawer-wipe-right;
+}
+
+/* Pane B's drawer covers the left half, wiping leftward from the seam. */
+.tl-drawer-over-a {
+  left: 0;
+  animation-name: tl-drawer-wipe-left;
+}
+
+@keyframes tl-drawer-wipe-right {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes tl-drawer-wipe-left {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+.tl-bank {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 8px 12px 10px;
+  color: var(--tl-bench-wash-ink, #15171f);
+  font: 500 9px/1.4 var(--shuttle-type-mono-family, monospace);
+}
+
+/* The standardized "Prototype «X» Settings" title — a solid bench-tone bar
+   bleeding to the drawer edges, marking the whole panel as frame equipment.
+   Carries the copy-to-clipboard action on its trailing edge. */
+.tl-bank-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: -8px -12px 8px;
+  padding: 6px 12px;
+  background: var(--tl-bench-solid, #5b7c8d);
+  color: var(--tl-bench-solid-ink, #fff);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* Copy the drawer's controls to the clipboard as a paste-ready block. */
+.tl-bank-copy {
+  flex: none;
+  appearance: none;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 45%, transparent);
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 12%, transparent);
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.tl-bank-copy:hover {
+  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 22%, transparent);
+}
+
+/* The scrolling column of control groups, top-to-bottom in both panes. */
+.tl-bank-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.tl-bank-group {
+  display: block;
+}
+
+/* The group heading — says what the controls control, command-index style.
+   Reads as a quieter shade of the wash ink so it recedes under the title. */
+.tl-bank-group-title {
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 22%, transparent);
+  color: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 62%, transparent);
+  font-size: inherit;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.tl-bank-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 3px 12px;
+  align-content: start;
+}
+
+/* A dropdown row in the slider rows' rhythm. */
+.tl-choice {
+  display: grid;
+  grid-template-columns: 86px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-choice span {
+  white-space: nowrap;
+}
+
+.tl-choice select {
+  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--tl-bench-wash, #ffffff) 60%, #ffffff);
+  color: var(--tl-bench-wash-ink, inherit);
+  font: inherit;
+  padding: 2px 6px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+/* A color-picker row: label, native swatch, live hex. Same grid as sliders. */
+.tl-color {
+  display: grid;
+  grid-template-columns: 86px 1fr 60px;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-color span {
+  white-space: nowrap;
+}
+
+.tl-color input[type="color"] {
+  width: 100%;
+  height: 18px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.tl-color em {
+  font-style: normal;
+  text-align: right;
+  text-transform: uppercase;
+  color: var(--tl-bench-wash-ink, inherit);
+}
+
+.tl-slider {
+  display: grid;
+  grid-template-columns: 86px 1fr 34px;
+  align-items: center;
+  gap: 6px;
+}
+
+.tl-slider span {
+  white-space: nowrap;
+}
+
+.tl-slider em {
+  font-style: normal;
+  text-align: right;
+  color: var(--tl-bench-wash-ink, inherit);
+}
+
+.tl-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--tl-bench-solid, #5b7c8d);
+}
+
+/* Per-pane title, top-left — the whole chip wears the pane's solid bench tone
+   (matching the seam tab and settings title), so it reads unmistakably as
+   frame equipment rather than experiment content. */
+.tl-pane-title {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 4px 9px;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
+  border-radius: 7px;
+  background: var(--tl-bench-solid, #5b7c8d);
+  color: var(--tl-bench-solid-ink, #fff);
+  font: 600 10px/1 var(--shuttle-type-mono-family, monospace);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* At two columns the control grid gets roomier when the pane is wide. */
+@media (min-width: 900px) {
+  .tl-bank-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* The drawer's sweep is motion; respect the OS reduced-motion preference. */
+@media (prefers-reduced-motion: reduce) {
+  .tl-drawer {
+    animation: none;
+  }
+}

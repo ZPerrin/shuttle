@@ -1,0 +1,78 @@
+---
+kind: readme
+status: living
+updated: 2026-07-20
+---
+# The Lab
+
+A deck with a dual mandate: every slide is a working **demo** of a UI/UX
+experiment, and the deck itself is a **template** for spinning the next one up.
+Each slide is a *bench*: a standardized two-pane A/B frame around a swappable
+experiment. The frame is shared code; the experiment is the slide.
+
+## Anatomy of a bench
+
+- [slides/Bench.tsx](slides/Bench.tsx) — the frame. `BenchSlide` renders the
+  two-pane split, the standardized **«prefix» Prototype A / B** pane titles
+  (the shared prefix is the `titlePrefix` prop), the mirrored center-seam
+  **Settings** tabs (pane A's reads bottom-to-top — a true mirror), and the
+  settings drawer that opens over the *opposing* pane, titled **«prefix»
+  Prototype «X» Settings**. It owns the `S` hotkey (toggle the hovered pane's
+  drawer) and `Escape` (close it), both hover-gated and fenced from the app's
+  global keymap. `useBenchPane()` hands experiment code its pane contract:
+  `label`, `titlePrefix`, `tint`/`setTint`, `settingsOpen`, `toggleSettings`,
+  `isPointerInside()` (the gate for any hotkey an experiment adds), and
+  `settingsTabRef`.
+- **Bench identity** — all frame equipment (seam tab, pane title, settings
+  title bar) wears the pane's solid bench tone; the settings panel wears its
+  lighter wash. The two tones are live per pane, picked in the auto-prepended
+  **Bench identity** group, so bench chrome never reads as the experiment's
+  UI — even when the experiment IS chrome. Defaults are `DEFAULT_TINT_A/B`;
+  pane A cool, pane B warm-neutral, both off the product palette.
+- **Settings convention** — compose `BenchSettings` › `BenchSettingsGroup` ›
+  `BenchSliders` / `BenchChoice` / `BenchColor`. `BenchSettings` supplies the
+  titled shell, the copy-to-clipboard action (serializes every form control by
+  group + label — no per-slide wiring), and the Bench-identity group; the
+  experiment adds its own groups after. Every control sits in a group whose
+  title says what it controls (command-index style: "Drawer motion", "Tail",
+  …); discrete swaps are `BenchChoice` dropdown rows inside their group. A and
+  B use the same groups, top-to-bottom in both panes.
+- **The experiments** — everything else, isolated per slide file in explicitly
+  named per-pane components (`«Thing»ExperimentA/B`, `«Thing»SettingsA/B`) so
+  the swap points are unambiguous:
+  - [slides/VisualAttentionSlide.tsx](slides/VisualAttentionSlide.tsx) — the
+    attention-field bed (`tla-` styles).
+  - [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) — the carbon copy of
+    the app's rail/shelf chrome (`tlc-` styles).
+- **One stylesheet per owner, imported by its owner** — the file boundary is
+  the encapsulation boundary: [slides/Bench.css](slides/Bench.css) (`tl-`,
+  imported only by Bench.tsx),
+  [slides/VisualAttentionSlide.css](slides/VisualAttentionSlide.css) (`tla-`),
+  [slides/ChromeLabSlide.css](slides/ChromeLabSlide.css) (`tlc-`). A slide
+  imports its own stylesheet and never adds rules to another's; nothing but
+  Bench.css touches `tl-`.
+
+## Spinning up a new bench
+
+1. Copy [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) as the worked
+   example (or start from its skeleton): slide-level tuning state, an
+   `ExperimentA`/`ExperimentB` pair, a `SettingsA`/`SettingsB` pair, all handed
+   to `<BenchSlide slideId=… title=… />`.
+2. Your experiment's pane root is a full-bleed `position: absolute; inset: 0`
+   element inside the frame pane. Create `«YourSlide».css` next to your slide
+   file, import it from the slide, and keep every rule under a fresh prefix —
+   your styles live only there, and Bench.css is off-limits.
+3. Register the slide in [index.ts](index.ts) — id, `searchText`, and content;
+   the row layout and viewport targets derive automatically from array order.
+4. Add the new id to `EXPECTED_IDS` in `src/decks/the-lab.test.ts`, and bump
+   the global-search total in `src/App.test.tsx` (the `"«N» results"`
+   assertion) — every registered slide counts toward it.
+5. Pane-scoped hotkeys follow the chrome slide's pattern: window listener,
+   capture phase, gated on `useBenchPane().isPointerInside()`, and
+   `preventDefault()` + `stopPropagation()` when claimed so the app's keymap
+   (src/app/keymap.ts) never double-answers. Check that file for taken keys —
+   the frame already owns `S` and `Escape`.
+6. Pointer interactions that must not drag the canvas get `fenceGesture` from
+   [slides/interaction.ts](slides/interaction.ts).
+7. `npm run gate`, then eyeball both the canvas scene and the presentation
+   scene (`?presentation=the-lab&slide=<id>&view=presentation`).

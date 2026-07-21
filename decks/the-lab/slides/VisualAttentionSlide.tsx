@@ -7,19 +7,31 @@ import {
   type AttentionWell,
 } from "./AttentionLayer";
 import { clientPointInLayout, descendantRectInLayout, fenceGesture } from "./interaction";
-import "./the-lab.css";
+import {
+  BenchChoice,
+  BenchSettings,
+  BenchSettingsGroup,
+  BenchSlide,
+  BenchSliders,
+  useBenchPane,
+} from "./Bench";
+import type { BenchSliderDef } from "./Bench";
+import "./VisualAttentionSlide.css";
 
 /**
- * Visual Attention Prototype — a two-pane A/B testbed for the generalized
- * attention field, ported from the dev lab into a shareable deck slide. Both
- * panes run the real AttentionField + AttentionLayer with independent live
- * tuning; a per-pane control drawer opens OVER the opposing pane, so the bed
- * you are not tuning is occluded while the one you are stays fully visible and
- * interactable. Reach for this slide when prototyping any visual material.
+ * Visual Attention Prototype — a bench (see Bench.tsx) whose experiment is the
+ * generalized attention field, ported from the dev lab into a shareable deck
+ * slide. Both panes run the real AttentionField + AttentionLayer with
+ * independent live tuning; the frame's settings drawer opens OVER the opposing
+ * pane, so the bed you are not tuning is occluded while the one you are stays
+ * fully visible and interactable. Reach for this slide when prototyping any
+ * visual material.
  *
  * The field model itself (comet tail, contour-hugging box lobes, temperature
  * color, pond-style waves) lives in src/canvas; this slide is the harness — a
- * worked example of iterating on a slide with the agent.
+ * worked example of iterating on a slide with the agent. The frame's seam
+ * Settings tab is measured live as a field source, so the chrome itself sits
+ * inside the experiment.
  */
 
 type Variant = "capsule" | "ribbon";
@@ -79,7 +91,8 @@ const DEFAULT_TUNING: Tuning = {
   solidity: 1,
 };
 
-const SLIDERS: { key: keyof Tuning; label: string; min: number; max: number; step: number }[] = [
+/* The knobs, grouped by what they control (the settings-drawer convention). */
+const MATERIAL_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "solidity", label: "solidity", min: 0, max: 1, step: 0.05 },
   { key: "coolDist", label: "cool dist", min: 0.3, max: 3, step: 0.05 },
   { key: "coolPeriod", label: "cool period s", min: 0.5, max: 10, step: 0.25 },
@@ -88,17 +101,26 @@ const SLIDERS: { key: keyof Tuning; label: string; min: number; max: number; ste
   { key: "waveFreq", label: "wave freq", min: 2, max: 20, step: 0.5 },
   { key: "waveAmp", label: "wave amp", min: 0, max: 1.2, step: 0.05 },
   { key: "shimmer", label: "shimmer", min: 0, max: 0.4, step: 0.01 },
-  { key: "objectGlow", label: "object glow px", min: 20, max: 160, step: 5 },
+];
+
+const COMET_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "headRadius", label: "head radius", min: 16, max: 140, step: 2 },
   { key: "headHalfLifeMs", label: "half-life ms", min: 200, max: 4000, step: 50 },
   { key: "enterSeed", label: "enter seed", min: 0, max: 1, step: 0.05 },
   { key: "attackMs", label: "attack ms", min: 0, max: 500, step: 10 },
+];
+
+const TAIL_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "tailMs", label: "tail ms", min: 100, max: 2500, step: 50 },
   { key: "tailMaxPx", label: "tail max px", min: 60, max: 800, step: 10 },
   { key: "tailEndRadius", label: "end radius ×", min: 0.1, max: 1, step: 0.05 },
   { key: "tailEndStrength", label: "end strength ×", min: 0, max: 1, step: 0.02 },
   { key: "tailStrengthScale", label: "strength ×", min: 0.2, max: 1.5, step: 0.05 },
   { key: "joints", label: "joints", min: 2, max: 9, step: 1 },
+];
+
+const OBJECT_SLIDERS: BenchSliderDef<Tuning>[] = [
+  { key: "objectGlow", label: "object glow px", min: 20, max: 160, step: 5 },
   { key: "objectSustain", label: "hover sustain", min: 0, max: 1, step: 0.05 },
   { key: "reachPx", label: "reach px", min: 0, max: 300, step: 10 },
   { key: "bridgeMs", label: "bridge ms", min: 50, max: 1200, step: 25 },
@@ -176,16 +198,16 @@ function useDocumentTheme(): string {
   return theme;
 }
 
-type LabPaneProps = {
-  label: string;
+type AttentionBedProps = {
   tuning: Tuning;
   variant: Variant;
   theme: string;
-  onToggleTune: () => void;
-  tuningOpen: boolean;
 };
 
-function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: LabPaneProps) {
+/** One pane's occupant: the live field, its interactable cards, and the
+ *  measurement that folds the frame's Settings tab in as a source. */
+function AttentionBed({ tuning, variant, theme }: AttentionBedProps) {
+  const bench = useBenchPane();
   const rootRef = useRef<HTMLElement | null>(null);
   const sizeRef = useRef({ width: 1, height: 1 });
   // Object attention rides the real field model — the canvas's exact physics.
@@ -211,9 +233,6 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
   const lastMoveRef = useRef(0);
   const [activeId, setActiveId] = useState<string | null>(null);
   const activeRef = useRef<string | null>(null);
-  // The Settings tab element, measured live so the field treats it as a source.
-  const settingsElRef = useRef<HTMLElement | null>(null);
-  const pointerInsideRef = useRef(false);
   // Sliders update live: the sample closures read this mirror every frame.
   const tuningRef = useRef(tuning);
   tuningRef.current = tuning;
@@ -293,7 +312,6 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
   );
 
   const handlePointerEnter = useCallback(() => {
-    pointerInsideRef.current = true; // gates this pane's mnemonic hotkeys
     refreshHead(tuningRef.current.enterSeed);
     setWakeTick((tick) => tick + 1);
   }, [refreshHead]);
@@ -402,24 +420,23 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
     [hoverRamp, refreshHead],
   );
 
-  // The S hotkey — only the pane the pointer is over responds — rolls this pane's
-  // tuning drawer out across the opposite half, mirroring a click on its tab.
-  // Capture phase + stopImmediatePropagation so it pre-empts the app's global
-  // S=search binding while the pointer is inside a pane (and only then).
+  // The frame owns the Settings tab (and its S hotkey); this experiment folds
+  // that tab back into the field as a hoverable source by listening on the
+  // frame-owned element directly.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (!pointerInsideRef.current || event.metaKey || event.ctrlKey || event.altKey) {
-        return;
-      }
-      if (event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        onToggleTune();
-      }
+    const tab = bench.settingsTabRef.current;
+    if (!tab) {
+      return;
+    }
+    const enter = () => objectEnter(SETTINGS_ID);
+    const leave = () => objectLeave(SETTINGS_ID);
+    tab.addEventListener("pointerenter", enter);
+    tab.addEventListener("pointerleave", leave);
+    return () => {
+      tab.removeEventListener("pointerenter", enter);
+      tab.removeEventListener("pointerleave", leave);
     };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [onToggleTune]);
+  }, [bench, objectEnter, objectLeave]);
 
   /** Objects as contour-hugging rounded-box lobes; only the pointer is round. */
   const sampleBoxes = useCallback(
@@ -488,10 +505,10 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
         );
       }
 
-      // The Settings tab, measured live from the DOM as a single edge source so
-      // the field reacts to it just like a card.
+      // The frame's Settings tab, measured live from the DOM as a single edge
+      // source so the field reacts to it just like a card.
       const root = rootRef.current;
-      const settingsEl = settingsElRef.current;
+      const settingsEl = bench.settingsTabRef.current;
       if (root && settingsEl) {
         const rect = descendantRectInLayout(root, settingsEl);
         buildBox(
@@ -507,7 +524,7 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
 
       return boxes;
     },
-    [hoverRamp, wakeTick],
+    [bench, hoverRamp, wakeTick],
   );
 
   /** The proximity bridge: cursor and the nearest charged object reach for each
@@ -706,13 +723,12 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
   );
 
   return (
-    <section
-      className="tl-pane"
-      ref={rootRef}
-      onPointerEnter={handlePointerEnter}
-      onPointerLeave={() => {
-        pointerInsideRef.current = false;
+    <div
+      className="tla-field"
+      ref={(el) => {
+        rootRef.current = el;
       }}
+      onPointerEnter={handlePointerEnter}
       onPointerMove={handlePointerMove}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
@@ -744,7 +760,7 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
         <button
           key={object.id}
           type="button"
-          className={`tl-object${activeId === object.id ? " active" : ""}`}
+          className={`tla-object${activeId === object.id ? " active" : ""}`}
           style={{
             left: `${object.x * 100}%`,
             top: `${object.y * 100}%`,
@@ -759,161 +775,98 @@ function LabPane({ label, tuning, variant, theme, onToggleTune, tuningOpen }: La
           {object.id}
         </button>
       ))}
-      {/* One vertical "Settings" tab on the pane's inner (center) edge — the two
-          panes' tabs mirror at the seam. Click or the S hotkey rolls this pane's
-          tuning drawer across the opposite half. Measured live as a field source. */}
-      <div className="tl-settings-rail" data-edge={label === "A" ? "right" : "left"}>
-        <button
-          type="button"
-          className="tl-settings-tab"
-          ref={(el) => {
-            settingsElRef.current = el;
-          }}
-          aria-label={`Settings — pane ${label}`}
-          aria-expanded={tuningOpen}
-          data-open={tuningOpen ? "true" : undefined}
-          onPointerDown={fenceGesture}
-          onPointerEnter={() => objectEnter(SETTINGS_ID)}
-          onPointerLeave={() => objectLeave(SETTINGS_ID)}
-          onClick={onToggleTune}
-        >
-          <span className="tl-tab-mnem">S</span>ettings
-        </button>
-      </div>
-      <p className="tl-pane-title">Visual Attention Prototype {label}</p>
-    </section>
+    </div>
   );
 }
 
-function SliderBank({
-  label,
-  tuning,
-  variant,
-  onChange,
-  onVariant,
-  onCopy,
-  onClose,
-}: {
-  label: string;
+/* ── The experiments: what a new bench swaps out ────────────────────────── */
+
+/** Pane A's occupant — the unified model: a persistent glow hugging the
+ *  element PLUS waves, sharing one cool-distance ramp. */
+function AttentionExperimentA(props: AttentionBedProps) {
+  return <AttentionBed {...props} />;
+}
+
+/** Pane B's occupant — the pure pulse (no standing glow), for the
+ *  side-by-side. */
+function AttentionExperimentB(props: AttentionBedProps) {
+  return <AttentionBed {...props} />;
+}
+
+type AttentionSettingsProps = {
   tuning: Tuning;
   variant: Variant;
   onChange: (next: Tuning) => void;
   onVariant: (next: Variant) => void;
-  onCopy: () => void;
-  onClose: () => void;
-}) {
-  // Pane A mirrors pane B: its bank reads bottom-to-top to complete the mirror.
-  const reversed = label === "A";
-  const rows = reversed ? [...SLIDERS].reverse() : SLIDERS;
+};
+
+/** The shared settings: the frame's shell around this experiment's groups.
+ *  The tail's discrete shape swap rides inside its group as a dropdown row. */
+function AttentionSettings({ tuning, variant, onChange, onVariant }: AttentionSettingsProps) {
   return (
-    <div className="tl-bank" onPointerDown={fenceGesture}>
-      <header className="tl-bank-head">
-        <strong>pane {label}</strong>
-        <select
+    <BenchSettings>
+      <BenchSettingsGroup title="Material & waves">
+        <BenchSliders sliders={MATERIAL_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+      <BenchSettingsGroup title="Cursor comet">
+        <BenchSliders sliders={COMET_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+      <BenchSettingsGroup title="Tail">
+        <BenchChoice
+          label="tail shape"
           value={variant}
-          aria-label="Tail variant"
-          onChange={(event) => onVariant(event.target.value as Variant)}
-        >
-          <option value="capsule">capsule</option>
-          <option value="ribbon">ribbon</option>
-        </select>
-        <button type="button" onClick={onCopy}>
-          copy →
-        </button>
-        <button type="button" onClick={onClose}>
-          ✕
-        </button>
-      </header>
-      <div className={`tl-bank-grid${reversed ? " tl-bank-grid-reversed" : ""}`}>
-        {rows.map(({ key, label: sliderLabel, min, max, step }) => (
-          <label key={key} className="tl-slider">
-            <span>{sliderLabel}</span>
-            <input
-              type="range"
-              min={min}
-              max={max}
-              step={step}
-              value={tuning[key]}
-              onChange={(event) => onChange({ ...tuning, [key]: Number(event.target.value) })}
-            />
-            <em>{tuning[key]}</em>
-          </label>
-        ))}
-      </div>
-    </div>
+          options={["capsule", "ribbon"] as const}
+          onChange={onVariant}
+        />
+        <BenchSliders sliders={TAIL_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+      <BenchSettingsGroup title="Objects & bridge">
+        <BenchSliders sliders={OBJECT_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+    </BenchSettings>
   );
+}
+
+/** Pane A's settings bank. */
+function AttentionSettingsA(props: AttentionSettingsProps) {
+  return <AttentionSettings {...props} />;
+}
+
+/** Pane B's settings bank. */
+function AttentionSettingsB(props: AttentionSettingsProps) {
+  return <AttentionSettings {...props} />;
 }
 
 export function VisualAttentionSlide() {
   const theme = useDocumentTheme();
-  // A: unified model — a persistent glow hugging the element PLUS waves, both
-  // sharing one cool-distance ramp. B: pure pulse (no standing glow), for the
-  // side-by-side. Same fixed hue ramp in both.
+  // A: unified model. B: pure pulse. Same fixed hue ramp in both.
   const [tuningA, setTuningA] = useState<Tuning>({ ...DEFAULT_TUNING, solidity: 0.8, coolDist: 1 });
   const [tuningB, setTuningB] = useState<Tuning>({ ...DEFAULT_TUNING, solidity: 0 });
   const [variantA, setVariantA] = useState<Variant>("capsule");
   const [variantB, setVariantB] = useState<Variant>("capsule");
-  // Which pane's control drawer is open; it renders OVER the opposing pane.
-  const [openDrawer, setOpenDrawer] = useState<"A" | "B" | null>(null);
-
-  const toggle = useCallback((side: "A" | "B") => {
-    setOpenDrawer((current) => (current === side ? null : side));
-  }, []);
 
   return (
-    <div className="tl-slide" data-slide-id="the-lab-attention">
-      <div className="tl-split">
-        <LabPane
-          label="A"
+    <BenchSlide
+      slideId="the-lab-attention"
+      titlePrefix="Visual Attention"
+      paneA={<AttentionExperimentA tuning={tuningA} variant={variantA} theme={theme} />}
+      paneB={<AttentionExperimentB tuning={tuningB} variant={variantB} theme={theme} />}
+      settingsA={
+        <AttentionSettingsA
           tuning={tuningA}
           variant={variantA}
-          theme={theme}
-          onToggleTune={() => toggle("A")}
-          tuningOpen={openDrawer === "A"}
+          onChange={setTuningA}
+          onVariant={setVariantA}
         />
-        <LabPane
-          label="B"
+      }
+      settingsB={
+        <AttentionSettingsB
           tuning={tuningB}
           variant={variantB}
-          theme={theme}
-          onToggleTune={() => toggle("B")}
-          tuningOpen={openDrawer === "B"}
+          onChange={setTuningB}
+          onVariant={setVariantB}
         />
-      </div>
-
-      {/* Each drawer covers the OPPOSING half, so the tuned pane stays visible. */}
-      {openDrawer === "A" ? (
-        <div className="tl-drawer tl-drawer-over-b">
-          <SliderBank
-            label="A"
-            tuning={tuningA}
-            variant={variantA}
-            onChange={setTuningA}
-            onVariant={setVariantA}
-            onCopy={() => {
-              setTuningB(tuningA);
-              setVariantB(variantA);
-            }}
-            onClose={() => setOpenDrawer(null)}
-          />
-        </div>
-      ) : null}
-      {openDrawer === "B" ? (
-        <div className="tl-drawer tl-drawer-over-a">
-          <SliderBank
-            label="B"
-            tuning={tuningB}
-            variant={variantB}
-            onChange={setTuningB}
-            onVariant={setVariantB}
-            onCopy={() => {
-              setTuningA(tuningB);
-              setVariantA(variantB);
-            }}
-            onClose={() => setOpenDrawer(null)}
-          />
-        </div>
-      ) : null}
-    </div>
+      }
+    />
   );
 }
