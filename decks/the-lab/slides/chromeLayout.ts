@@ -29,7 +29,18 @@ export type ChromeLayoutState = { rails: ChromeRailSpec[] };
 
 /** The bench's starting arrangement — both panes, matching today's consolidated
  *  variant exactly: a left-edge STRIP (settings mark + arrange, ride-along) at
- *  30% down, and a bottom BANK (command + dock + the display cluster). */
+ *  30% down, a bottom BANK (command + dock, flush inline at the left), and the
+ *  display cluster on its OWN bottom rail floated toward the right.
+ *
+ *  The cluster gets its own rail so the space between it and the command/dock
+ *  bank is REAL dockable gap between two rails — the drag UI can hint a detached
+ *  drop there — instead of a `margin-left:auto` float inside a single rail (which
+ *  made the whole rail's union span the edge and swallowed every bottom drop).
+ *  Its offset lands the tab where the old float did: right edge ~1rem inside the
+ *  pane. Derived for the bench's measured pane layout width of 431px (canonical
+ *  960x540 slide, two panes) — the 136px-wide cluster tab sits 1rem (16px) from
+ *  the right, so its left edge wants x≈279; a bottom bank rail insets its content
+ *  1rem from the offset, so offset = (279 − 16) / 431 ≈ 0.61. */
 export function initialChromeLayout(): ChromeLayoutState {
   return {
     rails: [
@@ -45,7 +56,14 @@ export function initialChromeLayout(): ChromeLayoutState {
         edge: "bottom",
         mode: "bank",
         offset: null,
-        itemIds: ["command", "dock", "cluster"],
+        itemIds: ["command", "dock"],
+      },
+      {
+        id: "bottom-cluster",
+        edge: "bottom",
+        mode: "bank",
+        offset: 0.61,
+        itemIds: ["cluster"],
       },
     ],
   };

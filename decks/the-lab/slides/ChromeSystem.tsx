@@ -528,6 +528,9 @@ export type ChromeStripItem =
       id: string;
       kind: "control";
       label: string;
+      /** Optional content-layout class the control tab wears (e.g. the cluster),
+       *  so a control carried into a strip keeps the skin the bank path gave it. */
+      className?: string;
       content: ReactNode;
     }
   | {
@@ -672,6 +675,7 @@ export function ChromeStripRail({
               key={it.id}
               edge={edge}
               label={it.label}
+              className={it.className}
               itemId={it.id}
               dragging={draggingId === it.id}
               onGripPointerDown={grip}

@@ -41,8 +41,9 @@ import "./ChromeLabSlide.css";
  * the rail supplying each item's edge at render time.
  *
  * The starting layout (both panes, identical) is a left-edge STRIP (brand/
- * settings mark + arrange control, ride-along, 30% down) and a bottom BANK
- * (command + dock — two independent shelves — plus the display cluster).
+ * settings mark + arrange control, ride-along, 30% down), a bottom BANK (command
+ * + dock — two independent shelves), and the display cluster on its own bottom
+ * rail floated toward the right (see initialChromeLayout for why it's split off).
  *
  * Pane A and pane B stay INDEPENDENTLY stateful: each owns its own tuning and
  * layout state and its own settings drawer, so a slider — or, later, a drag —
@@ -677,7 +678,13 @@ function ChromeEmulation({ tuning, dragEnabled }: { tuning: Tuning; dragEnabled:
             panel: def.panel,
           };
         }
-        return { id: def.id, kind: "control", label: def.label, content: def.content };
+        return {
+          id: def.id,
+          kind: "control",
+          label: def.label,
+          className: def.className,
+          content: def.content,
+        };
       });
       const previewIndex = joinIndexFor(rail.id);
       if (previewIndex !== null && draggedDef) {

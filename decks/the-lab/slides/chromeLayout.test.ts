@@ -20,7 +20,10 @@ describe("the-lab chrome layout — initial state", () => {
     expect(initialChromeLayout()).toEqual({
       rails: [
         { id: "left-strip", edge: "left", mode: "strip", offset: 0.3, itemIds: ["settings", "arrange"] },
-        { id: "bottom-bank", edge: "bottom", mode: "bank", offset: null, itemIds: ["command", "dock", "cluster"] },
+        { id: "bottom-bank", edge: "bottom", mode: "bank", offset: null, itemIds: ["command", "dock"] },
+        // The cluster rides its own bottom rail, offset toward the right, so the
+        // gap before it is real dockable space between two rails.
+        { id: "bottom-cluster", edge: "bottom", mode: "bank", offset: 0.61, itemIds: ["cluster"] },
       ],
     });
   });
