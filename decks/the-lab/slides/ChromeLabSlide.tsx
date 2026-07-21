@@ -15,10 +15,12 @@ import {
   ChromeHotkeyScope,
   ChromeShelf,
   ChromeStripRail,
+  ChromeTab,
   type ChromeStripItem,
 } from "./ChromeSystem";
 import { initialChromeLayout, type ChromeLayoutState, type ChromeRailSpec } from "./chromeLayout";
 import { fenceGesture } from "./interaction";
+import { useChromeDrag, type ChromeDragState } from "./useChromeDrag";
 import "./ChromeLabSlide.css";
 
 /**
@@ -57,6 +59,11 @@ type Tuning = {
   hoverLift: number;
   mnemWeight: number;
   peek: number;
+  // Drag & snap — the thresholds and feedback for the tab-drag gesture (Unit 3).
+  edgeSnapPx: number;
+  joinGapPx: number;
+  snapBackMs: number;
+  ghostOpacity: number;
 };
 
 /** Production values, knob for knob — the standard pane at rest is the shipping
@@ -82,6 +89,12 @@ const DEFAULT_TUNING: Tuning = {
   mnemWeight: 2,
   // The app's closed tabs sit fully on the edge — no tuck.
   peek: 0,
+  // Drag & snap defaults (brief): how near an edge a drop snaps, how near a rail
+  // it joins, how long a nowhere-drop rides home, and the ghost's opacity.
+  edgeSnapPx: 48,
+  joinGapPx: 64,
+  snapBackMs: 200,
+  ghostOpacity: 0.85,
 };
 
 /* The knobs, grouped by what they control (the settings-drawer convention). */
@@ -101,6 +114,13 @@ const GEOMETRY_SLIDERS: BenchSliderDef<Tuning>[] = [
 const ACCENT_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "hoverLift", label: "hover lift", min: 0, max: 8, step: 1 },
   { key: "mnemWeight", label: "mnem weight", min: 0, max: 4, step: 0.5 },
+];
+
+const DRAG_SLIDERS: BenchSliderDef<Tuning>[] = [
+  { key: "edgeSnapPx", label: "edge snap px", min: 8, max: 120, step: 1 },
+  { key: "joinGapPx", label: "join gap px", min: 8, max: 200, step: 1 },
+  { key: "snapBackMs", label: "snap back ms", min: 0, max: 600, step: 20 },
+  { key: "ghostOpacity", label: "ghost opacity", min: 0.3, max: 1, step: 0.05 },
 ];
 
 /** The scale applied to the left-rail brand mark — a content treatment; the tab
@@ -131,6 +151,7 @@ function tokenStyle(tuning: Tuning): CSSProperties {
     "--chr-peek": `${tuning.peek}px`,
     "--chr-icon-base": "18px",
     "--chr-drawer": "240px",
+    "--chr-ghost-opacity": String(tuning.ghostOpacity),
   } as CSSProperties;
 }
 
@@ -407,6 +428,72 @@ type ChromeItemDef =
       content: ReactNode;
     };
 
+/* ── Drag feedback: ghost + dock hint (drawn from the controller's state) ── */
+
+/**
+ * The floating ghost: a simplified stand-in wearing the `chr-tab` skin, pinned
+ * in pane layout coordinates under the pointer. It reuses the tab's edge box
+ * (so a side-rail ghost reads vertical, a bottom ghost horizontal) and shows the
+ * item's icon or label. Non-interactive; `left`/`top` carry a transition only
+ * during the snap-back home.
+ */
+function ChromeGhost({
+  drag,
+  def,
+  snapBackMs,
+}: {
+  drag: ChromeDragState;
+  def: ChromeItemDef;
+  snapBackMs: number;
+}) {
+  const { ghostRect, edge, snapping } = drag;
+  const hasIcon = def.kind === "shelf" && def.icon !== undefined;
+  const style: CSSProperties = {
+    left: `${ghostRect.x}px`,
+    top: `${ghostRect.y}px`,
+    width: `${ghostRect.width}px`,
+    height: `${ghostRect.height}px`,
+    transition: snapping ? `left ${snapBackMs}ms ease-out, top ${snapBackMs}ms ease-out` : "none",
+  };
+  if (hasIcon && def.kind === "shelf" && def.iconScale && def.iconScale !== 1) {
+    (style as Record<string, string>)["--chr-icon-scale"] = String(def.iconScale);
+  }
+  return (
+    <div className="chr-tab" data-edge={edge} data-ghost="true" data-icon={hasIcon ? "true" : undefined} style={style}>
+      {hasIcon && def.kind === "shelf" ? (
+        <span className="chr-tab-icon">{def.icon}</span>
+      ) : (
+        def.label
+      )}
+    </div>
+  );
+}
+
+/** Place a dock drop-hint outline at the prospective detached rail: sized to the
+ *  dragged tab (its origin rect), positioned by edge + along-edge fraction. */
+function dockHintStyle(drag: ChromeDragState): CSSProperties | null {
+  if (drag.verdict.kind !== "dock") {
+    return null;
+  }
+  const { edge, offset } = drag.verdict;
+  const { paneSize, originRect } = drag;
+  // A tab is thin on one axis (its depth) and long on the other (its content).
+  // Derive both from the origin's short/long side so the hint reads correctly
+  // even for a cross-axis dock (a horizontal tab landing on a vertical edge).
+  const thick = Math.min(originRect.width, originRect.height);
+  const along = Math.max(originRect.width, originRect.height);
+  switch (edge) {
+    case "bottom":
+      return { left: `${offset * paneSize.width}px`, bottom: 0, width: `${along}px`, height: `${thick}px` };
+    case "top":
+      return { left: `${offset * paneSize.width}px`, top: 0, width: `${along}px`, height: `${thick}px` };
+    case "left":
+      return { top: `${offset * paneSize.height}px`, left: 0, width: `${thick}px`, height: `${along}px` };
+    case "right":
+      return { top: `${offset * paneSize.height}px`, right: 0, width: `${thick}px`, height: `${along}px` };
+  }
+}
+
 /* ── The pane's chrome, rendered from layout data ───────────────────────── */
 
 function ChromeEmulation({ tuning }: { tuning: Tuning }) {
@@ -423,14 +510,30 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
   // Stubbed pane-A setting — flips, but nothing rides behind it.
   const [autoSave, setAutoSave] = useState(false);
   // The chrome arrangement as data — bench-lifetime (resets on remount), per
-  // pane, so each side stays independent. Movers (a later unit) rewrite it.
-  const [layout] = useState<ChromeLayoutState>(initialChromeLayout);
+  // pane, so each side stays independent. The drag controller rewrites it.
+  const [layout, setLayout] = useState<ChromeLayoutState>(initialChromeLayout);
   const activeSurfaceRef = useRef<SurfaceId | null>(null);
   activeSurfaceRef.current = activeSurface;
+  // The pane element is the layout-coordinate root every drag measurement and
+  // projection runs against (the bench sits on a zoomed canvas).
+  const paneRef = useRef<HTMLDivElement>(null);
 
   const toggleSurface = useCallback((id: SurfaceId) => {
     setActiveSurface((current) => (current === id ? null : id));
   }, []);
+  const closeSurface = useCallback(() => setActiveSurface(null), []);
+
+  // The tab-drag gesture: grip-down measures the rails, a move resolves a drop,
+  // an up applies it through moveItem (or snaps the ghost home). Thresholds and
+  // snap-back come live from the Drag & snap tuning group; grip-down closes any
+  // open surface so a drawer doesn't hang open through the drag.
+  const { drag, startDrag } = useChromeDrag({
+    paneRef,
+    setLayout,
+    thresholds: { edgeSnapPx: tuning.edgeSnapPx, joinGapPx: tuning.joinGapPx },
+    snapBackMs: tuning.snapBackMs,
+    closeSurface,
+  });
 
   // Escape for the enclosing ChromeHotkeyScope: drop the open surface, and report
   // whether there was one — so Escape is only fenced when it actually dismissed
@@ -498,9 +601,17 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
     },
   };
 
+  // The item being dragged, and — for the rail it would join — the preview slot.
+  // The spacer that opens the gap wears the dragged tab's box (icon/label), so
+  // the gap reads as its size. `dock` shows no in-rail spacer (see the hint).
+  const draggedDef = drag ? registry[drag.itemId] : undefined;
+  const joinIndexFor = (railId: string): number | null =>
+    drag && drag.verdict.kind === "join" && drag.verdict.railId === railId ? drag.verdict.index : null;
+
   // Render one rail: a strip drives the ride-along primitive from a rebuilt item
   // list; a bank generates a ChromeShelf / ChromeControlTab child per item. Both
-  // take the rail's edge and offset — the item registry supplies the rest.
+  // take the rail's edge and offset — the item registry supplies the rest — plus
+  // the drag wiring: a per-item grip, the source dim, and a preview spacer.
   const renderRail = (rail: ChromeRailSpec) => {
     if (rail.mode === "strip") {
       const items: ChromeStripItem[] = rail.itemIds.map((itemId) => {
@@ -520,11 +631,24 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
         }
         return { id: def.id, kind: "control", label: def.label, content: def.content };
       });
+      const previewIndex = joinIndexFor(rail.id);
+      if (previewIndex !== null && draggedDef) {
+        items.splice(previewIndex, 0, {
+          id: "__drop-spacer",
+          kind: "spacer",
+          label: draggedDef.label,
+          icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
+          iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
+        });
+      }
       return (
         <ChromeStripRail
           key={rail.id}
           edge={rail.edge}
           offset={rail.offset}
+          railId={rail.id}
+          draggingId={drag?.itemId ?? null}
+          onItemGripPointerDown={startDrag}
           items={items}
           openId={activeSurface}
           onToggle={(id) => toggleSurface(id as SurfaceId)}
@@ -537,54 +661,91 @@ function ChromeEmulation({ tuning }: { tuning: Tuning }) {
         />
       );
     }
+    const previewIndex = joinIndexFor(rail.id);
+    const children = rail.itemIds.map((itemId) => {
+      const def = registry[itemId];
+      if (def.kind === "shelf") {
+        return (
+          <ChromeShelf
+            key={def.id}
+            edge={rail.edge}
+            label={def.label}
+            icon={def.icon}
+            iconScale={def.iconScale}
+            mnemonicIndex={def.mnemonicIndex}
+            hotkey={def.hotkey}
+            isOpen={activeSurface === def.id}
+            onToggle={() => toggleSurface(def.id)}
+            panelId={`${idPrefix}-${def.id}`}
+            panelLabel={def.panelLabel}
+            closeMs={tuning.closeMs}
+            itemId={def.id}
+            dragging={drag?.itemId === def.id}
+            onGripPointerDown={(event) => startDrag(def.id, event)}
+          >
+            {def.panel}
+          </ChromeShelf>
+        );
+      }
+      return (
+        <ChromeControlTab
+          key={def.id}
+          edge={rail.edge}
+          label={def.label}
+          className={def.className}
+          itemId={def.id}
+          dragging={drag?.itemId === def.id}
+          onGripPointerDown={(event) => startDrag(def.id, event)}
+        >
+          {def.content}
+        </ChromeControlTab>
+      );
+    });
+    if (previewIndex !== null && draggedDef) {
+      children.splice(
+        previewIndex,
+        0,
+        <ChromeTab
+          key="__drop-spacer"
+          edge={rail.edge}
+          label={draggedDef.label}
+          icon={draggedDef.kind === "shelf" ? draggedDef.icon : undefined}
+          iconScale={draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined}
+          spacer
+        />,
+      );
+    }
     return (
       <ChromeBankRail
         key={rail.id}
         edge={rail.edge}
         offset={rail.offset}
+        railId={rail.id}
         ariaLabel="Chrome rail"
         onPointerDown={fenceGesture}
       >
-        {rail.itemIds.map((itemId) => {
-          const def = registry[itemId];
-          if (def.kind === "shelf") {
-            return (
-              <ChromeShelf
-                key={def.id}
-                edge={rail.edge}
-                label={def.label}
-                icon={def.icon}
-                iconScale={def.iconScale}
-                mnemonicIndex={def.mnemonicIndex}
-                hotkey={def.hotkey}
-                isOpen={activeSurface === def.id}
-                onToggle={() => toggleSurface(def.id)}
-                panelId={`${idPrefix}-${def.id}`}
-                panelLabel={def.panelLabel}
-                closeMs={tuning.closeMs}
-              >
-                {def.panel}
-              </ChromeShelf>
-            );
-          }
-          return (
-            <ChromeControlTab key={def.id} edge={rail.edge} label={def.label} className={def.className}>
-              {def.content}
-            </ChromeControlTab>
-          );
-        })}
+        {children}
       </ChromeBankRail>
     );
   };
 
+  const dockHint = drag ? dockHintStyle(drag) : null;
+
   return (
-    <div className="tlc-pane" data-theme={theme} style={tokenStyle(tuning)}>
+    <div className="tlc-pane" data-theme={theme} style={tokenStyle(tuning)} ref={paneRef}>
       {/* One hotkey scope per pane, gated to the hovered pane, so A and B never
           both answer a key and the app's own keymap stays fenced. Every shelf
           under it binds its own hotkey; Escape drops the open surface. */}
       <ChromeHotkeyScope isActive={bench.isPointerInside} onDismiss={dismiss}>
         {layout.rails.map(renderRail)}
       </ChromeHotkeyScope>
+      {/* Drag feedback, lifted above the rails in the pane's own coordinate box:
+          the dock hint outlines a prospective detached rail; the ghost tracks the
+          pointer. Both live only while a drag is in flight. */}
+      {dockHint ? <div className="chr-drop-hint" style={dockHint} /> : null}
+      {drag && draggedDef ? (
+        <ChromeGhost drag={drag} def={draggedDef} snapBackMs={tuning.snapBackMs} />
+      ) : null}
     </div>
   );
 }
@@ -619,6 +780,9 @@ function ChromeSettings({ tuning, onChange }: ChromeSettingsProps) {
       </BenchSettingsGroup>
       <BenchSettingsGroup title="Hover & accents">
         <BenchSliders sliders={ACCENT_SLIDERS} values={tuning} onChange={onChange} />
+      </BenchSettingsGroup>
+      <BenchSettingsGroup title="Drag & snap">
+        <BenchSliders sliders={DRAG_SLIDERS} values={tuning} onChange={onChange} />
       </BenchSettingsGroup>
     </BenchSettings>
   );

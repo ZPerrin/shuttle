@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type PointerEventHandler,
   type ReactNode,
 } from "react";
@@ -157,6 +158,33 @@ function mnemonicForHotkey(label: string, hotkey?: string): number | undefined {
   return index >= 0 ? index : undefined;
 }
 
+/**
+ * The drag AFFORDANCE: a hover-revealed dot-matrix nub at a tab's along-edge
+ * leading end, spanning the full thickness. It is the visible nod that tabs are
+ * draggable — nothing more. The system owns the grip's LOOK (dots, placement,
+ * the `--chr-grip-size` token); it stays agnostic about what a drag DOES, which
+ * the consumer wires through `onPointerDown`. Absolutely positioned so it can
+ * never inflate the tab's token thickness (the cohesion contract), and it
+ * swallows its own click so grabbing it never toggles the tab it rides.
+ */
+function ChromeGrip({
+  edge,
+  onPointerDown,
+}: {
+  edge: ChromeEdge;
+  onPointerDown: PointerEventHandler;
+}) {
+  return (
+    <span
+      className="chr-grip"
+      data-edge={edge}
+      aria-hidden="true"
+      onPointerDown={onPointerDown}
+      onClick={(event) => event.stopPropagation()}
+    />
+  );
+}
+
 /** A text label with one mnemonic letter underlined in accent. */
 function TabLabel({ label, mnemonicIndex }: { label: string; mnemonicIndex?: number }) {
   if (mnemonicIndex === undefined) {
@@ -190,6 +218,14 @@ type ChromeTabProps = {
   controlsId?: string;
   /** Render as an inert placeholder reserving the lip's slot in a bank. */
   spacer?: boolean;
+  /** Stamp the tab `data-chrome-item` so a drag controller can measure it per
+   *  item; the value is the layout's item id. Never set on a spacer. */
+  itemId?: string;
+  /** Dim the tab as the live drag source (`data-dragging`). */
+  dragging?: boolean;
+  /** When set, the tab grows a drag grip whose pointer-down runs this handler
+   *  (drag policy is the consumer's — the system only draws the grip). */
+  onGripPointerDown?: PointerEventHandler;
 };
 
 /** The atom: a fixed-thickness lip. Content sizes within a box the token owns. */
@@ -204,6 +240,9 @@ export function ChromeTab({
   onToggle,
   controlsId,
   spacer,
+  itemId,
+  dragging,
+  onGripPointerDown,
 }: ChromeTabProps) {
   const isIcon = icon !== undefined;
   const style =
@@ -234,6 +273,8 @@ export function ChromeTab({
       className="chr-tab"
       data-edge={edge}
       data-icon={isIcon ? "true" : undefined}
+      data-chrome-item={itemId}
+      data-dragging={dragging ? "true" : undefined}
       aria-label={isIcon ? label : undefined}
       aria-expanded={controlsId ? Boolean(isOpen) : undefined}
       aria-controls={controlsId}
@@ -242,6 +283,7 @@ export function ChromeTab({
       onClick={onToggle}
       style={style}
     >
+      {onGripPointerDown ? <ChromeGrip edge={edge} onPointerDown={onGripPointerDown} /> : null}
       {inner}
     </button>
   );
@@ -256,20 +298,32 @@ export function ChromeControlTab({
   label,
   className,
   children,
+  itemId,
+  dragging,
+  onGripPointerDown,
 }: {
   edge: ChromeEdge;
   label: string;
   className?: string;
   children: ReactNode;
+  /** Stamp the tab `data-chrome-item` for per-item drag measurement. */
+  itemId?: string;
+  /** Dim the tab as the live drag source (`data-dragging`). */
+  dragging?: boolean;
+  /** When set, the tab grows a drag grip whose pointer-down runs this handler. */
+  onGripPointerDown?: PointerEventHandler;
 }) {
   return (
     <div
       className={className ? `chr-tab ${className}` : "chr-tab"}
       data-static="true"
       data-edge={edge}
+      data-chrome-item={itemId}
+      data-dragging={dragging ? "true" : undefined}
       role="group"
       aria-label={label}
     >
+      {onGripPointerDown ? <ChromeGrip edge={edge} onPointerDown={onGripPointerDown} /> : null}
       {children}
     </div>
   );
@@ -295,6 +349,12 @@ type ChromeShelfProps = {
    *  start (default) or its end. Use "end" for a tab near the far edge so the
    *  panel opens into the available space instead of past the edge. */
   align?: "start" | "end";
+  /** Stamp the lip `data-chrome-item` for per-item drag measurement. */
+  itemId?: string;
+  /** Dim the lip as the live drag source (`data-dragging`). */
+  dragging?: boolean;
+  /** When set, the lip grows a drag grip whose pointer-down runs this handler. */
+  onGripPointerDown?: PointerEventHandler;
   /** Drawer contents; unmounted while closed. */
   children: ReactNode;
 };
@@ -319,6 +379,9 @@ export function ChromeShelf({
   panelLabel,
   closeMs,
   align = "start",
+  itemId,
+  dragging,
+  onGripPointerDown,
   children,
 }: ChromeShelfProps) {
   // The shelf's hotkey toggles it, bound through the enclosing scope.
@@ -352,6 +415,9 @@ export function ChromeShelf({
       isOpen={isOpen}
       controlsId={panelId}
       onToggle={onToggle}
+      itemId={itemId}
+      dragging={dragging}
+      onGripPointerDown={onGripPointerDown}
     />
   );
 
@@ -413,6 +479,7 @@ export function ChromeBankRail({
   ariaLabel,
   className,
   offset,
+  railId,
   onPointerDown,
   children,
 }: {
@@ -420,6 +487,9 @@ export function ChromeBankRail({
   ariaLabel: string;
   className?: string;
   offset?: number | null;
+  /** Stamp the rail `data-rail-id` so a drag controller can group and measure
+   *  its items, and address it as a `join` target. */
+  railId?: string;
   onPointerDown?: PointerEventHandler;
   children: ReactNode;
 }) {
@@ -429,6 +499,7 @@ export function ChromeBankRail({
       data-edge={edge}
       data-mode="bank"
       data-offset={offset != null ? "true" : undefined}
+      data-rail-id={railId}
       style={railOffsetStyle(offset)}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
@@ -458,6 +529,16 @@ export type ChromeStripItem =
       kind: "control";
       label: string;
       content: ReactNode;
+    }
+  | {
+      /** An inert placeholder the consumer splices in to preview a drop's landing
+       *  slot — reserves a dragged tab's gap in the run without a control of its
+       *  own. Never draggable, never measured. */
+      id: string;
+      kind: "spacer";
+      label: string;
+      icon?: ReactNode;
+      iconScale?: number;
     };
 
 /**
@@ -475,6 +556,9 @@ export function ChromeStripRail({
   ariaLabel,
   idPrefix,
   offset,
+  railId,
+  draggingId,
+  onItemGripPointerDown,
   openMs,
   closeMs,
   openEase,
@@ -488,6 +572,13 @@ export function ChromeStripRail({
   idPrefix: string;
   /** Optional 0..1 along-edge fraction; null/absent keeps the edge default. */
   offset?: number | null;
+  /** Stamp the rail `data-rail-id` for drag grouping / `join` addressing. */
+  railId?: string;
+  /** The item id currently being dragged out of this rail, dimmed in place. */
+  draggingId?: string | null;
+  /** Start a drag from an item's grip (the id is the item's, drag policy the
+   *  consumer's). When absent, the strip's tabs grow no grips. */
+  onItemGripPointerDown?: (id: string, event: ReactPointerEvent) => void;
   openMs: number;
   closeMs: number;
   openEase: string;
@@ -525,6 +616,7 @@ export function ChromeStripRail({
       data-mode="strip"
       data-open={isOpen ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
+      data-rail-id={railId}
       style={railOffsetStyle(offset)}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
@@ -547,25 +639,47 @@ export function ChromeStripRail({
         ) : null,
       )}
       <div className="chr-strip" style={motion}>
-        {items.map((it) =>
-          it.kind === "shelf" ? (
-            <ChromeTab
+        {items.map((it) => {
+          // A drop-preview spacer: an inert lip reserving the landing slot.
+          if (it.kind === "spacer") {
+            return (
+              <ChromeTab key={it.id} edge={edge} label={it.label} icon={it.icon} iconScale={it.iconScale} spacer />
+            );
+          }
+          const grip = onItemGripPointerDown
+            ? (event: ReactPointerEvent) => onItemGripPointerDown(it.id, event)
+            : undefined;
+          if (it.kind === "shelf") {
+            return (
+              <ChromeTab
+                key={it.id}
+                edge={edge}
+                label={it.label}
+                icon={it.icon}
+                iconScale={it.iconScale}
+                mnemonicIndex={it.mnemonicIndex ?? mnemonicForHotkey(it.label, it.hotkey)}
+                isOpen={openId === it.id}
+                controlsId={`${idPrefix}-${it.id}`}
+                onToggle={() => onToggle(it.id)}
+                itemId={it.id}
+                dragging={draggingId === it.id}
+                onGripPointerDown={grip}
+              />
+            );
+          }
+          return (
+            <ChromeControlTab
               key={it.id}
               edge={edge}
               label={it.label}
-              icon={it.icon}
-              iconScale={it.iconScale}
-              mnemonicIndex={it.mnemonicIndex ?? mnemonicForHotkey(it.label, it.hotkey)}
-              isOpen={openId === it.id}
-              controlsId={`${idPrefix}-${it.id}`}
-              onToggle={() => onToggle(it.id)}
-            />
-          ) : (
-            <ChromeControlTab key={it.id} edge={edge} label={it.label}>
+              itemId={it.id}
+              dragging={draggingId === it.id}
+              onGripPointerDown={grip}
+            >
               {it.content}
             </ChromeControlTab>
-          ),
-        )}
+          );
+        })}
       </div>
     </nav>
   );
