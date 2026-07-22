@@ -51,7 +51,7 @@ import type { SlideDefinition } from "../slides/types";
 import {
   parseCanvasAddress,
   type CanvasAddress,
-  type CanvasViewMode,
+  type CanvasSceneAddress,
 } from "../app/canvasAddress";
 import {
   arrangeDeckGroupAsRow,
@@ -128,17 +128,7 @@ type CanvasSubject = {
  * The scene's current address, reported upward on every subject, layout, or
  * viewport change. The host (App) owns turning it into a URL.
  */
-export type CanvasSceneAddress = {
-  presentationId: string;
-  deckId: string;
-  slideId: string;
-  frameId?: string;
-  viewMode?: CanvasViewMode;
-  deckLayoutMode: DeckLayoutMode;
-  x: number;
-  y: number;
-  scale: number;
-};
+export type { CanvasSceneAddress } from "../app/canvasAddress";
 
 type CanvasSceneProps = {
   deck: Deck;

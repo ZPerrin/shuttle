@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { parseCanvasAddress } from "./app/canvasAddress";
+import { parseCanvasAddress, serializeCanvasAddress, type CanvasSceneAddress } from "./app/canvasAddress";
 import { applyTheme, loadTheme } from "./app/theme";
 import { composeCanvasScene } from "./decks/canvasScene";
 import {
@@ -9,7 +9,7 @@ import {
   getRegisteredDecks,
 } from "./decks/registry";
 import type { Deck } from "./decks/types";
-import { CanvasScene, type CanvasSceneAddress } from "./scenes/CanvasScene";
+import { CanvasScene } from "./scenes/CanvasScene";
 import { NoticeLayer } from "./app/notices";
 
 // A drag emits a viewport change per pointer tick. Writing history on each one
@@ -38,24 +38,7 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const urlSyncTimerRef = useRef<number | null>(null);
 
   const syncAddressToUrl = useCallback((address: CanvasSceneAddress) => {
-    const params = new URLSearchParams();
-    params.set("presentation", address.presentationId);
-    params.set("deck", address.deckId);
-    params.set("slide", address.slideId);
-
-    if (address.frameId) {
-      params.set("frame", address.frameId);
-    }
-
-    if (address.viewMode) {
-      params.set("view", address.viewMode);
-    }
-
-    params.set("layout", address.deckLayoutMode);
-    params.set("x", String(Math.round(address.x)));
-    params.set("y", String(Math.round(address.y)));
-    params.set("scale", String(Math.round(address.scale * 100) / 100));
-    const nextUrl = `${window.location.pathname}?${params.toString()}`;
+    const nextUrl = `${window.location.pathname}?${serializeCanvasAddress(address)}`;
 
     if (urlSyncTimerRef.current !== null) {
       window.clearTimeout(urlSyncTimerRef.current);

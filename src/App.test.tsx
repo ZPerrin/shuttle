@@ -154,7 +154,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides3/3");
     await waitFor(() => {
-      expect(window.location.search).toContain("deck=spectra");
+      expect(window.location.search).not.toContain("deck=");
       expect(window.location.search).toContain("slide=spectra-life");
     });
   });
@@ -572,7 +572,7 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("layout=stack");
       expect(window.location.search).toContain("x=120");
       expect(window.location.search).toContain("y=-80");
-      expect(window.location.search).toContain("deck=fixture");
+      expect(window.location.search).not.toContain("deck=");
     });
   });
 
