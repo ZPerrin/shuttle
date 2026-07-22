@@ -945,6 +945,19 @@ describe("App canvas-native controls", () => {
     expect(readCanvasPlane().scale).toBeCloseTo(fit, 2);
   });
 
+  it("centers a stack-addressed frame at its target scale, not the boot zoom", async () => {
+    window.history.replaceState(null, "", "/?frame=clockwork-title-frame-001");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("frame=clockwork-title-frame-001");
+    });
+
+    // The frame's own target scale (clockwork-title-frame-001 aims at 1),
+    // not whatever zoom the viewport booted with.
+    expect(readCanvasPlane().scale).toBe(1);
+  });
+
   it("boots an addressed unstacked deck with true row geometry, not a restacked pile", async () => {
     // A reload of an expanded-deck session boots via `slide=X&layout=unstacked`.
     // The boot effect commits the row layout first; the focus helpers' closures

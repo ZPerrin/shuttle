@@ -1832,7 +1832,12 @@ export function CanvasScene({
     }
 
     if (action.kind === "frame") {
-      focusFrameById(action.frameId, action.scale, { immediate: true });
+      // Same contract default as slides below: an addressed frame lands at
+      // its target's fit scale unless the address says otherwise —
+      // focusFrameById's stack path would keep the boot viewport's zoom.
+      const frameScale = action.scale ?? framesById.get(action.frameId)?.target.scale;
+
+      focusFrameById(action.frameId, frameScale, { immediate: true });
       restoreAddressViewMode();
       return;
     }
