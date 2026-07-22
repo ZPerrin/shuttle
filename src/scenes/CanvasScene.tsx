@@ -53,6 +53,7 @@ import {
   type CanvasAddress,
   type CanvasSceneAddress,
 } from "../app/canvasAddress";
+import { resolveAddressIntent } from "../app/addressIntent";
 import {
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
@@ -1733,90 +1734,81 @@ export function CanvasScene({
     }
 
     hasAppliedInitialAddress.current = true;
-    const address = initialAddress;
-    const addressedFrame = address.frameId ? framesById.get(address.frameId) : undefined;
-    const nextActiveSlideId = addressedFrame?.slideId ?? address.slideId;
-    const nextPresentedSlideId =
-      address.viewMode === "presentation"
-        ? nextActiveSlideId ?? activeSlideId
-        : undefined;
-    const nextRouteIndex = address.frameId ? routeFrameIds.indexOf(address.frameId) : -1;
-    const size = viewportSize();
+    const intent = resolveAddressIntent(initialAddress, {
+      slides,
+      framesById,
+      routeFrameIds,
+      activeSlideId,
+    });
     let nextSlides = slides;
 
-    const addressedSlideDeckId = nextActiveSlideId
-      ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
-      : undefined;
-
     function restoreAddressViewMode() {
-      if (nextPresentedSlideId) {
-        patchSubject({ presentedSlideId: nextPresentedSlideId });
+      if (intent.presentedSlideId) {
+        patchSubject({ presentedSlideId: intent.presentedSlideId });
       }
     }
 
-    patchSubject({
-      ...(nextActiveSlideId ? { slideId: nextActiveSlideId } : {}),
-      ...(addressedSlideDeckId ? { sourceDeckId: addressedSlideDeckId } : {}),
-      ...(addressedFrame ? { frameId: addressedFrame.id } : {}),
-      ...(nextRouteIndex >= 0 ? { routeIndex: nextRouteIndex } : {}),
-    });
-
+    patchSubject(intent.subjectPatch);
     restoreAddressViewMode();
 
-    if (address.deckLayoutMode) {
+    if (intent.deckLayoutMode) {
       const routeSlideIds = routeFrameIds.flatMap(
         (frameId) => framesById.get(frameId)?.slideId ?? [],
       );
 
       nextSlides = layoutSlidesForDeckMode({
         slides,
-        mode: address.deckLayoutMode,
-        leadSlideId: nextActiveSlideId,
+        mode: intent.deckLayoutMode,
+        leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
 
       commitLayout(nextSlides);
       if (activeDeck.id === CANVAS_SCENE_ID) {
         setExpandedDeckId(
-          address.deckLayoutMode === "unstacked" ? addressedSlideDeckId ?? null : null,
+          intent.deckLayoutMode === "unstacked"
+            ? intent.subjectPatch.sourceDeckId ?? null
+            : null,
         );
       } else {
-        setDeckLayoutMode(address.deckLayoutMode);
+        setDeckLayoutMode(intent.deckLayoutMode);
       }
     }
 
-    if (address.x !== undefined || address.y !== undefined) {
+    const action = intent.viewportAction;
+
+    if (action.kind === "coordinates") {
       setViewportImmediately({
-        x: address.x ?? viewport.x,
-        y: address.y ?? viewport.y,
-        scale: address.scale ?? viewport.scale,
+        x: action.x ?? viewport.x,
+        y: action.y ?? viewport.y,
+        scale: action.scale ?? viewport.scale,
       });
       return;
     }
 
-    if (address.deckLayoutMode === "stack" && nextActiveSlideId) {
-      const slide = nextSlides.find((candidate) => candidate.id === nextActiveSlideId);
+    if (action.kind === "slide" && intent.deckLayoutMode === "stack") {
+      const slide = nextSlides.find((candidate) => candidate.id === action.slideId);
 
       if (slide) {
         setViewportImmediately(
           viewportForSlideAtScale({
             slide,
-            scale: address.scale ?? viewport.scale,
-            viewportSize: size,
+            scale: action.scale ?? viewport.scale,
+            viewportSize: viewportSize(),
           }),
         );
         return;
       }
     }
 
-    if (address.frameId) {
-      focusFrameById(address.frameId, address.scale, { immediate: true });
+    if (action.kind === "frame") {
+      focusFrameById(action.frameId, action.scale, { immediate: true });
       restoreAddressViewMode();
       return;
     }
 
-    if (address.slideId) {
-      focusSlideById(address.slideId, address.scale, { immediate: true });
+    if (action.kind === "slide") {
+      focusSlideById(action.slideId, action.scale, { immediate: true });
       restoreAddressViewMode();
     }
   }, [

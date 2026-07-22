@@ -441,8 +441,38 @@ describe("App canvas-native controls", () => {
     ).toBeInTheDocument();
     // The readout drawer unmounts while a slide is presented (rails hide with
     // it), so the restored viewport is verified through the canvas plane
-    // transform instead of the readout.
-    expect(readCanvasPlane()).toEqual({ x: -2880, y: -46, scale: 0.93 });
+    // transform instead of the readout. The frame target wins over the raw
+    // x/y in the address, so the plane centers the frame at the given scale.
+    expect(readCanvasPlane()).toEqual({ x: -2892, y: -16, scale: 0.93 });
+  });
+
+  it("slide address beats stale coordinates", async () => {
+    window.history.replaceState(null, "", "/?slide=custom&x=99999&y=99999&scale=1");
+    render(<App deck={fixtureDeck} />);
+
+    const plane = readCanvasPlane();
+
+    // A raw coordinate restore would park the plane at 99999-magnitude
+    // offsets; the semantic slide target wins instead and centers custom.
+    expect(plane.scale).toBe(1);
+    expect(plane.x).not.toBe(99999);
+    expect(plane.y).not.toBe(99999);
+    expect(plane.x).toBeLessThan(0);
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=custom");
+      expect(window.location.search).not.toContain("x=99999");
+    });
+  });
+
+  it("a stale slide id degrades to the default boot view", async () => {
+    window.history.replaceState(null, "", "/?slide=does-not-exist");
+    render(<App deck={fixtureDeck} />);
+
+    expect(screen.getByLabelText("Shuttle app")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=origin");
+      expect(window.location.search).not.toContain("does-not-exist");
+    });
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
@@ -565,13 +595,16 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("Layoutstack");
-    expect(readout).toHaveTextContent("X120");
-    expect(readout).toHaveTextContent("Y-80");
+    // The frame target beats the raw x/y in the address: the stacked deck is
+    // centered around media at the addressed scale, and the URL re-reports
+    // that focused viewport instead of the stale coordinates.
+    expect(readout).toHaveTextContent("X-5124");
+    expect(readout).toHaveTextContent("Y-278");
     expect(readout).toHaveTextContent("Scale1.54");
     await waitFor(() => {
       expect(window.location.search).toContain("layout=stack");
-      expect(window.location.search).toContain("x=120");
-      expect(window.location.search).toContain("y=-80");
+      expect(window.location.search).toContain("x=-5124");
+      expect(window.location.search).toContain("y=-278");
       expect(window.location.search).not.toContain("deck=");
     });
   });
