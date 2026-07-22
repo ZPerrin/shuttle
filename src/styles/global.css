@@ -1009,291 +1009,68 @@ select {
   pointer-events: none;
 }
 
-.rail {
-  position: fixed;
-  z-index: 15;
-  display: flex;
-  pointer-events: none;
-  /* Panels grow out of the rail's flow; never clip them at the rail edge. */
-  overflow: visible;
-}
-
-.rail > * {
-  pointer-events: auto;
-}
-
-.rail-bottom {
-  inset-inline: 0;
-  bottom: 0;
-  flex-direction: row;
-  align-items: flex-end;
-  /* Filing-cabinet bank: adjacent tabs read as one cohesive row — no gaps,
-     flush edges. The 1px overlap (below) collapses the touching borders into a
-     single shared hairline. */
-  gap: 0;
-  padding-inline: var(--shuttle-space-4);
-}
-
-/* Each subsequent shelf in the bank pulls 1px into its neighbor so the two
-   tab borders become one hairline. Applies whether the shelf is open (spacer
-   in flow) or closed (tab in flow), so toggling never shifts the bank. */
-.rail-bottom .shelf + .shelf {
-  margin-left: -1px;
-}
-
-.rail-right {
-  right: 0;
-  top: 0;
-  bottom: 0;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: flex-end;
-  padding-block-start: 30vh;
-}
-
-/* READOUT + SEARCH read as one vertical bank: the 1px overlap collapses their
-   touching borders into a single hairline (the column analogue of the bottom
-   rail's `.shelf + .shelf` merge). */
-.rail-right .shelf + .shelf {
-  margin-top: -1px;
-}
-
-/*
- * A shelf is one object: a tab that is the lip of a drawer, and the surface
- * that rises with it out of the viewport edge. The container is the positioning
- * context the lifted slab anchors to and stays sized to the tab (via the closed
- * tab or, when open, an inert spacer) so the rail bank never shifts.
- */
-.shelf {
-  /* The lip size, in one place: it sets the tab's fixed extent AND the closed
-     drawer's translate, so the two can never drift apart. */
-  --shelf-tab-h: 2rem;
-  --shelf-tab-w: 1.7rem;
-  position: relative;
-  display: flex;
-}
-
-.shelf[data-edge="bottom"] {
-  align-items: flex-end;
-}
-
-.shelf-tab {
-  appearance: none;
-  box-sizing: border-box;
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--shuttle-color-grid);
-  background: var(--shuttle-color-panel);
-  color: var(--shuttle-color-muted);
-  font-family: var(--shuttle-type-mono-family);
-  font-size: 0.72rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    transform 120ms ease-out;
-}
-
-/* Inert placeholder that reserves the tab's box in the rail flow. */
-.shelf-tab-spacer {
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.shelf-tab[data-icon="true"] .app-brand-mark {
-  width: 18px;
-  height: 18px;
+/* The brand mark inside a chrome tab sizes by the system's icon contract
+   (out-specifying .app-brand-mark's standalone 22px box). */
+.chr-tab-icon > .app-brand-mark {
+  width: calc(var(--chr-icon-base, 18px) * var(--chr-icon-scale, 1));
+  height: calc(var(--chr-icon-base, 18px) * var(--chr-icon-scale, 1));
   color: inherit;
 }
 
-/* Every bottom tab is one fixed height so the bank's tops align and the brand
-   mark reads at the same height as the small-caps tabs. */
-.shelf-tab[data-edge="bottom"] {
-  height: var(--shelf-tab-h);
-  padding: 0 0.9rem;
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-}
+/* ── Control-tab CONTENT for the graduated chrome. The ChromeControlTab box,
+      skin, thickness, and hover pull-out come from the system; these rules lay
+      out only what rides inside, on every edge and in both rail modes. ────── */
 
-.shelf-tab[data-icon="true"][data-edge="bottom"] {
-  padding-inline: 0.55rem;
-}
-
-.shelf-tab[data-edge="right"] {
-  width: var(--shelf-tab-w);
-  padding-block: 0.9rem;
-  border-right: none;
-  border-radius: 8px 0 0 8px;
-  writing-mode: vertical-rl;
-}
-
-.shelf-tab:hover,
-.shelf-tab[aria-expanded="true"] {
-  color: var(--shuttle-color-ink);
-}
-
-.shelf-tab[data-edge="bottom"]:hover,
-.shelf-tab[data-edge="bottom"][aria-expanded="true"] {
-  transform: translateY(-1px);
-}
-
-.shelf-tab[data-edge="right"]:hover,
-.shelf-tab[data-edge="right"][aria-expanded="true"] {
-  transform: translateX(-1px);
-}
-
-.shelf-mnemonic {
-  text-decoration: underline;
-  text-decoration-color: var(--shuttle-color-accent);
-  text-decoration-thickness: 2px;
-  text-underline-offset: 3px;
-}
-
-/*
- * Open drawer — the slab is the tab + body as one column (bottom) or row
- * (right), lifted out of the rail flow and anchored to the viewport edge. It
- * rises so the body clears the edge with the tab as its lip; the spacer left
- * behind holds the shelf's place in the bank.
- */
-.shelf-slab {
-  position: absolute;
-  z-index: 24;
-  display: flex;
-}
-
-.shelf-slab[data-edge="bottom"] {
-  bottom: 0;
-  left: 0;
-  flex-direction: column;
-  align-items: flex-start;
-  animation: shelf-rise-up var(--shuttle-motion-micro-duration) ease-out both;
-}
-
-.shelf-slab[data-edge="right"] {
-  right: 0;
-  top: 0;
-  flex-direction: row;
-  align-items: flex-start;
-  animation: shelf-rise-left var(--shuttle-motion-micro-duration) ease-out both;
-}
-
-/* The tab is the drawer's lip: stacked above the body, ink-colored, and no
-   longer nudged by hover. Its body-facing border is already dropped (no
-   border-bottom / border-right), so the body merges into it with no seam. */
-.shelf-slab .shelf-tab {
-  z-index: 2;
-  color: var(--shuttle-color-ink);
-  transform: none;
-}
-
-/*
- * The revealed surface — it sits beneath the tab, between the lip and the
- * viewport edge, and extends away from the tab. It tucks 1px under the tab so
- * the shared edge is a single hairline (the tab, on top, covers the body's edge
- * border where they overlap); its far corners round.
- */
-.shelf-panel {
-  position: relative;
-  z-index: 1;
-  min-width: max-content;
-  background: var(--shuttle-color-panel);
-  border: 1px solid var(--shuttle-color-grid);
-  box-shadow: var(--shuttle-elevation-panel);
-}
-
-.shelf-panel[data-edge="bottom"] {
-  margin-top: -1px;
-  border-radius: 0 10px 0 0;
-}
-
-.shelf-panel[data-edge="right"] {
-  margin-left: -1px;
-  border-radius: 0 0 0 10px;
-}
-
-@keyframes shelf-rise-up {
-  from {
-    transform: translateY(calc(100% - var(--shelf-tab-h)));
-  }
-  to {
-    transform: translateY(0);
-  }
-}
-
-@keyframes shelf-rise-left {
-  from {
-    transform: translateX(calc(100% - var(--shelf-tab-w)));
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .shelf-slab[data-edge="bottom"],
-  .shelf-slab[data-edge="right"] {
-    animation: none;
-  }
-}
-
-/* Zoom + theme, contained as a bottom-edge tab (it never opens a drawer) so it
-   reads as part of the rail bank rather than a control island floating off the
-   right edge. Matches the shelf-tab treatment: rail height, rounded top, panel
-   fill flush to the edge. */
-.rail-cluster {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
+/* Zoom + theme cluster. */
+.chr-tab[data-static="true"][data-edge].app-chrome-cluster {
   gap: 0.35rem;
-  /* --shelf-tab-h is scoped to .shelf and does not inherit to this sibling, so
-     it needs an explicit fallback to match the tab-bank height. */
-  height: var(--shelf-tab-h, 2rem);
-  padding: 0 0.6rem;
-  border: 1px solid var(--shuttle-color-grid);
-  border-bottom: none;
-  border-radius: 8px 8px 0 0;
-  background: var(--shuttle-color-panel);
-  pointer-events: auto;
+  padding-inline: 0.6rem;
 }
 
-.rail-cluster button {
+.chr-tab[data-static="true"][data-edge="left"].app-chrome-cluster,
+.chr-tab[data-static="true"][data-edge="right"].app-chrome-cluster {
+  padding-inline: 0;
+  padding-block: 0.6rem;
+}
+
+.app-chrome-cluster button {
   appearance: none;
   border: none;
   background: transparent;
   color: var(--shuttle-color-muted);
   cursor: pointer;
-  transition:
-    color 120ms ease-out,
-    transform 120ms ease-out;
+  transition: color 120ms ease-out;
 }
 
-.rail-cluster button:hover {
+.app-chrome-cluster button:hover {
   color: var(--shuttle-color-ink);
-  transform: translateY(-1px);
 }
 
-.rail-zoom-readout {
+.chr-tab[data-static="true"][data-edge="left"].app-chrome-cluster > button,
+.chr-tab[data-static="true"][data-edge="right"].app-chrome-cluster > button {
+  width: 100%;
+  text-align: center;
+}
+
+.app-chrome-zoom-readout {
   font-family: var(--shuttle-type-mono-family);
   font-size: 0.72rem;
   letter-spacing: 0.04em;
 }
 
-/* Deck-arrangement segmented control: four glyph buttons (column/row/grid/free)
-   docked in the bottom rail, the active mode outlined. */
-.rail-arrange {
-  display: flex;
-  align-items: center;
+/* Deck-arrangement segmented control: four glyph buttons, active outlined. */
+.chr-tab[data-static="true"][data-edge].app-chrome-arrange {
   gap: 2px;
-  margin-left: var(--shuttle-space-2);
-  padding-left: var(--shuttle-space-2);
-  border-left: 1px solid var(--shuttle-color-grid);
-  pointer-events: auto;
+  padding-inline: 0.5rem;
 }
 
-.rail-arrange-button {
+.chr-tab[data-static="true"][data-edge="left"].app-chrome-arrange,
+.chr-tab[data-static="true"][data-edge="right"].app-chrome-arrange {
+  padding-inline: 0;
+  padding-block: 0.5rem;
+}
+
+.app-chrome-arrange-button {
   appearance: none;
   display: inline-grid;
   place-items: center;
@@ -1311,14 +1088,29 @@ select {
     border-color 120ms ease-out;
 }
 
-.rail-arrange-button:hover {
+.app-chrome-arrange-button:hover {
   color: var(--shuttle-color-ink);
 }
 
-.rail-arrange-button[data-active="true"] {
+.app-chrome-arrange-button[data-active="true"] {
   color: var(--shuttle-color-ink);
   border-color: var(--shuttle-color-grid);
   background: color-mix(in srgb, var(--shuttle-color-accent) 14%, transparent);
+}
+
+/* On a side rail the static tab flips to a column — glyphs go full-width with
+   hairline dividers, mirroring the bench's arrange treatment. */
+.chr-tab[data-static="true"][data-edge="left"] > .app-chrome-arrange-button,
+.chr-tab[data-static="true"][data-edge="right"] > .app-chrome-arrange-button {
+  width: 100%;
+  height: auto;
+  padding: 5px 0;
+  border-radius: 4px;
+}
+
+.chr-tab[data-static="true"][data-edge="left"] > .app-chrome-arrange-button + .app-chrome-arrange-button,
+.chr-tab[data-static="true"][data-edge="right"] > .app-chrome-arrange-button + .app-chrome-arrange-button {
+  border-top: 1px solid var(--shuttle-color-grid);
 }
 
 .settings-drawer-body {
