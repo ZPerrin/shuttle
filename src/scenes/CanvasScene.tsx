@@ -1838,7 +1838,21 @@ export function CanvasScene({
     }
 
     if (action.kind === "slide") {
-      focusSlideById(action.slideId, action.scale, { immediate: true });
+      const addressedSlide = slides.find((candidate) => candidate.id === action.slideId);
+      // The contract centers an addressed slide at fit scale unless the
+      // address says otherwise; focusSlideById's stack path would keep the
+      // boot viewport's zoom instead.
+      const scale =
+        action.scale ??
+        (addressedSlide
+          ? viewportTargetForSlideFrame({
+              slide: addressedSlide,
+              viewportSize: viewportSize(),
+              padding: 64,
+            }).scale
+          : undefined);
+
+      focusSlideById(action.slideId, scale, { immediate: true });
       restoreAddressViewMode();
     }
   }, [

@@ -920,6 +920,31 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("centers a stack-addressed slide at fit scale, not the boot zoom", async () => {
+    window.history.replaceState(null, "", "/?slide=spectra-bounce");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=spectra-bounce");
+    });
+
+    const node = document.querySelector(
+      'article[data-slide-id="spectra-bounce"]',
+    ) as HTMLElement;
+    const width = Number.parseFloat(node.style.width);
+    const height = Number.parseFloat(node.style.height);
+    // Fit-frame math from viewportTargetForSlideFrame at padding 64.
+    const fit =
+      Math.round(
+        Math.min(
+          (window.innerWidth - 128) / width,
+          (window.innerHeight - 128) / height,
+        ) * 100,
+      ) / 100;
+
+    expect(readCanvasPlane().scale).toBeCloseTo(fit, 2);
+  });
+
   it("boots an addressed unstacked deck with true row geometry, not a restacked pile", async () => {
     // A reload of an expanded-deck session boots via `slide=X&layout=unstacked`.
     // The boot effect commits the row layout first; the focus helpers' closures
