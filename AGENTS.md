@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-18
+updated: 2026-07-21
 ---
 # AGENTS
 
@@ -40,7 +40,10 @@ updated: 2026-07-18
 
 Semantic beats coordinates: when `slide=`/`frame=` is present, `x`/`y` are ignored. Coordinate params are the operator's copied resume-state, not something an agent authors. Addresses parse at boot only (see the taxonomy's Canvas Address) — renavigate to change state, don't expect pushState.
 
-`window.__shuttle` (dev-only) is the standing verification readout: `.census()` for one JSON snapshot (scene, active slide/frame/deck, layout mode, mounted slide ids, viewport), `.address()` for the current canonical address string, `.addressFor(id)` for a semantic deep link to any slide/frame id. Use it first; build ad-hoc in-page probes only for what it doesn't cover — install one reusable probe per session (a window-scoped function returning a single JSON readout) and reuse it per addressed state instead of ad-hoc pokes. Wrap evidence scripts in async IIFEs (top-level `await` fails), and synthetic Enter never implicit-submits a form — click the submit control. Synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
-- In the hidden Browser pane, CSS animations freeze alongside rAF — run `document.getAnimations().forEach(a => a.finish())` before reading layout (infinite animations throw on `finish()`; fall back to `pause()`), and judge WebGL by `gl.isContextLost() === false`, never by context presence. Media playback freezes too: `play()` resolves but `currentTime` never advances — prove a bundled video by seeking and sampling `drawImage` pixel variance, and audio by `readyState`/`duration`.
+`window.__shuttle` (dev-only) is the standing verification readout: `.census()` for one JSON snapshot (scene, active slide/frame/deck, layout mode, mounted slide ids, viewport), `.address()` for the current canonical address string, `.addressFor(id)` for a semantic deep link to any slide/frame id. Use it first; build an ad-hoc in-page probe only for what it doesn't cover.
+
+- Evidence-script mechanics: wrap in async IIFEs (top-level `await` fails); synthetic Enter never implicit-submits a form — click the submit control; synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.
+- The automation pane mounts fresh navigations in a 0×0 window. The address boot defers until the window has size, but any other mount-time measurement (the addressless default framing included) computes degenerate values — take a screenshot after navigating to force sizing, then judge geometry.
+- In the hidden Browser pane, CSS animations freeze alongside rAF — the whole animation timeline can stop, so "wait for the transition to settle" waits forever; verify transition-dependent geometry by element-anchored rects and unit-tested math instead. Run `document.getAnimations().forEach(a => a.finish())` before reading layout (infinite animations throw on `finish()`; fall back to `pause()`), and judge WebGL by `gl.isContextLost() === false`, never by context presence. Media playback freezes too: `play()` resolves but `currentTime` never advances — prove a bundled video by seeking and sampling `drawImage` pixel variance, and audio by `readyState`/`duration`.
 - The pane backgrounds a non-fronted tab (`document.hidden` flips true between tool calls), so anything gated on visibility pauses mid-verification and JS-side spies see zero frames. For time-decaying visuals, don't race the live decay across tool round-trips: drop a pinned-state harness page into the worktree's `public/` (dev server serves it) that renders the exact shader/animation at fixed parameter values, and judge screenshots of that. Delete the harness at weave.
 - StrictMode double-effects exist only in dev, so effects that own resources (GL contexts, observers, listeners) must be verified on the dev surface — exported-artifact checks structurally cannot catch that class of bug.
