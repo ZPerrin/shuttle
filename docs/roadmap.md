@@ -11,7 +11,7 @@ The canvas address became the agent's **deterministic control substrate** (O11 l
 
 ## Next Turn
 
-Suggested: **graduate the chrome prototype (O10, M1)** — the bench work is done and parameterized; what remains is the decision itself: pick the winning feel from the bench knobs and patch it into the app's real Rail & Shelf, deciding how much of layout-as-data and the drag gesture comes along. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **the hidden canvas-scene copy under presentation (O9a, M1)** — get to the bottom of the double-mount: the canvas scene stays mounted (and rendering) beneath the presentation layer, so every stateful slide runs a second live copy. Promoted 2026-07-21 after it bit an agent live (a drag gesture landed on the hidden copy first); beyond the correctness question (unmount vs freeze) there are likely rendering/perf optimizations to harvest. Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 

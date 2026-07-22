@@ -46,9 +46,11 @@ experiment. The frame is shared code; the experiment is the slide.
   - [slides/VisualAttentionSlide.tsx](slides/VisualAttentionSlide.tsx) — the
     attention-field bed (`tla-` styles).
   - [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) — the draggable,
-    layout-as-data emulation of the app's rail/shelf chrome (`tlc-` styles;
-    built on the `chr-` ChromeSystem primitives plus `chromeLayout` /
-    `chromeDrag` / `useChromeDrag`).
+    layout-as-data emulation of the app's rail/shelf chrome (`tlc-` styles).
+    The `chr-` ChromeSystem primitives plus `chromeLayout` / `chromeDrag` /
+    `useChromeDrag` GRADUATED to [src/chrome/](../../src/chrome/)
+    (2026-07-21) — the app's real chrome and this bench now compose the same
+    system; the bench imports it from there.
 - **One stylesheet per owner, imported by its owner** — the file boundary is
   the encapsulation boundary: [slides/Bench.css](slides/Bench.css) (`tl-`,
   imported only by Bench.tsx),
