@@ -1788,16 +1788,31 @@ export function CanvasScene({
       return;
     }
 
-    if (action.kind === "slide" && intent.deckLayoutMode === "stack") {
-      const slide = nextSlides.find((candidate) => candidate.id === action.slideId);
+    // A layout was just committed above: every focus helper's closure (targets,
+    // frames, layout mode) predates that commit, and focusSlideById would restack
+    // the stale slides over it. Derive the viewport from nextSlides directly.
+    if (intent.deckLayoutMode && (action.kind === "slide" || action.kind === "frame")) {
+      const targetSlideId =
+        action.kind === "slide" ? action.slideId : framesById.get(action.frameId)?.slideId;
+      const slide = nextSlides.find((candidate) => candidate.id === targetSlideId);
 
       if (slide) {
+        const size = viewportSize();
+
         setViewportImmediately(
-          viewportForSlideAtScale({
-            slide,
-            scale: action.scale ?? viewport.scale,
-            viewportSize: viewportSize(),
-          }),
+          action.scale !== undefined || intent.deckLayoutMode === "stack"
+            ? viewportForSlideAtScale({
+                slide,
+                scale: action.scale ?? viewport.scale,
+                viewportSize: size,
+              })
+            : focusViewportTarget(
+                {
+                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: 64 }),
+                  id: slide.id,
+                },
+                size,
+              ),
         );
         return;
       }

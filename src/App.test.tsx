@@ -636,15 +636,17 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("Layoutstack");
     // The frame target beats the raw x/y in the address: the stacked deck is
-    // centered around media at the addressed scale, and the URL re-reports
-    // that focused viewport instead of the stale coordinates.
-    expect(readout).toHaveTextContent("X-5124");
-    expect(readout).toHaveTextContent("Y-278");
+    // centered around media's POST-layout seat at the addressed scale (the
+    // stack anchors at the origin, so media's center is (480, 270):
+    // x = 512 - 480 * 1.54 = -227, y = 384 - 270 * 1.54 = -32), and the URL
+    // re-reports that focused viewport instead of the stale coordinates.
+    expect(readout).toHaveTextContent("X-227");
+    expect(readout).toHaveTextContent("Y-32");
     expect(readout).toHaveTextContent("Scale1.54");
     await waitFor(() => {
       expect(window.location.search).toContain("layout=stack");
-      expect(window.location.search).toContain("x=-5124");
-      expect(window.location.search).toContain("y=-278");
+      expect(window.location.search).toContain("x=-227");
+      expect(window.location.search).toContain("y=-32");
       expect(window.location.search).not.toContain("deck=");
     });
   });
@@ -878,6 +880,48 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("frame=media-frame-001");
       expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.44");
+    });
+  });
+
+  it("boots an addressed unstacked deck with true row geometry, not a restacked pile", async () => {
+    // A reload of an expanded-deck session boots via `slide=X&layout=unstacked`.
+    // The boot effect commits the row layout first; the focus helpers' closures
+    // predate that commit, so falling into focusSlideById would restack the
+    // STALE slides into a pile over the just-committed row. The second slide's
+    // position is the geometry proof: 1280px row stride (same as the passing
+    // click-to-expand test above), not the 28px/22px pile stride.
+    window.history.replaceState(null, "", "/?slide=spectra-bounce&layout=unstacked");
+    render(<App />);
+
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveAttribute(
+      "data-deck-layout",
+      "unstacked",
+    );
+    expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
+      transform: "translate3d(1280px, 3000px, 0)",
+    });
+    await waitFor(() => {
+      expect(window.location.search).toContain("layout=unstacked");
+      expect(window.location.search).toContain("slide=spectra-bounce");
+    });
+  });
+
+  it("centers an addressed slide on its post-layout position when the address carries a layout", async () => {
+    // `layout=unstacked` moves media from x=3180 to its row seat before the
+    // viewport resolves; centering must track the committed row, not the
+    // pre-layout viewport target baked into the boot effect's stale closures.
+    window.history.replaceState(null, "", "/?slide=media&layout=unstacked");
+    render(<App deck={fixtureDeck} />);
+
+    // Row layout (deckLayout.ts): stride = slide width 960 + DECK_ROW_GAP 320
+    // = 1280; media is 4th on the route, so its center lands at
+    // (3 * 1280 + 480, 270) = (4320, 270). Fit scale with padding 64 in the
+    // 1024x768 jsdom viewport = (1024 - 128) / 960 = 0.9333, so the plane
+    // sits at x = 512 - 4320 * 0.9333 = -3520, y = 384 - 270 * 0.9333 = 132.
+    expect(readCanvasPlane()).toEqual({ x: -3520, y: 132, scale: 0.93 });
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=media");
+      expect(window.location.search).toContain("layout=unstacked");
     });
   });
 
