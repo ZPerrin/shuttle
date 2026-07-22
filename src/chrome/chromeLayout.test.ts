@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  initialChromeLayout,
-  moveItem,
-  type ChromeLayoutState,
-} from "./chromeLayout";
+import { moveItem, type ChromeLayoutState } from "./chromeLayout";
 
 /** A small two-rail fixture: a bottom bank of three, a left strip of two. */
 function fixture(): ChromeLayoutState {
@@ -15,28 +11,7 @@ function fixture(): ChromeLayoutState {
   };
 }
 
-describe("the-lab chrome layout — initial state", () => {
-  it("mints today's consolidated arrangement", () => {
-    expect(initialChromeLayout()).toEqual({
-      rails: [
-        { id: "left-strip", edge: "left", mode: "strip", offset: 0.3, itemIds: ["settings", "arrange"] },
-        { id: "bottom-bank", edge: "bottom", mode: "bank", offset: null, itemIds: ["command", "dock"] },
-        // The cluster rides its own bottom rail, offset toward the right, so the
-        // gap before it is real dockable space between two rails.
-        { id: "bottom-cluster", edge: "bottom", mode: "bank", offset: 0.61, itemIds: ["cluster"] },
-      ],
-    });
-  });
-
-  it("returns a fresh state each call (no shared references)", () => {
-    const a = initialChromeLayout();
-    const b = initialChromeLayout();
-    expect(a).not.toBe(b);
-    expect(a.rails[0]).not.toBe(b.rails[0]);
-  });
-});
-
-describe("the-lab chrome layout — moveItem join", () => {
+describe("chrome layout — moveItem join", () => {
   it("inserts at the target index in another rail and removes from the source", () => {
     const next = moveItem(fixture(), "a", { kind: "join", railId: "left-strip", index: 1 });
     expect(next.rails.find((r) => r.id === "bottom-bank")?.itemIds).toEqual(["b", "c"]);
@@ -94,7 +69,7 @@ describe("the-lab chrome layout — moveItem join", () => {
   });
 });
 
-describe("the-lab chrome layout — moveItem dock", () => {
+describe("chrome layout — moveItem dock", () => {
   it("mints a fresh single-item rail on the target edge, inheriting the source mode", () => {
     const next = moveItem(fixture(), "x", { kind: "dock", edge: "right", offset: 0.5 });
     const docked = next.rails.find((r) => r.itemIds.length === 1 && r.itemIds[0] === "x");
@@ -120,7 +95,7 @@ describe("the-lab chrome layout — moveItem dock", () => {
   });
 });
 
-describe("the-lab chrome layout — purity", () => {
+describe("chrome layout — purity", () => {
   it("never mutates the input state", () => {
     const before = fixture();
     const snapshot = JSON.stringify(before);

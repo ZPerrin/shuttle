@@ -25,11 +25,13 @@ import {
   ChromeShelf,
   ChromeStripRail,
   ChromeTab,
+  type ChromeEdge,
   type ChromeStripItem,
-} from "./ChromeSystem";
-import { initialChromeLayout, type ChromeLayoutState, type ChromeRailSpec } from "./chromeLayout";
-import { fenceGesture } from "./interaction";
-import { useChromeDrag, type ChromeDragState } from "./useChromeDrag";
+} from "../../../src/chrome/ChromeSystem";
+import { type ChromeLayoutState, type ChromeRailSpec } from "../../../src/chrome/chromeLayout";
+import { ChromeGhost, dockHintStyle, joinHintStyle } from "../../../src/chrome/ChromeDragFeedback";
+import { fenceGesture } from "../../../src/chrome/interaction";
+import { useChromeDrag, type ChromeDragState } from "../../../src/chrome/useChromeDrag";
 import "./ChromeLabSlide.css";
 
 /**
@@ -58,6 +60,49 @@ import "./ChromeLabSlide.css";
  */
 
 type SurfaceId = "command" | "settings" | "dock";
+
+/** The bench's starting arrangement — both panes, matching the pre-graduation
+ *  consolidated variant exactly: a left-edge STRIP (settings mark + arrange,
+ *  ride-along) at 30% down, a bottom BANK (command + dock, flush inline at the
+ *  left), and the display cluster on its OWN bottom rail floated toward the
+ *  right.
+ *
+ *  The cluster gets its own rail so the space between it and the command/dock
+ *  bank is REAL dockable gap between two rails — the drag UI can hint a detached
+ *  drop there — instead of a `margin-left:auto` float inside a single rail (which
+ *  made the whole rail's union span the edge and swallowed every bottom drop).
+ *  Its offset lands the tab where the old float did: right edge ~1rem inside the
+ *  pane. Derived for the bench's measured pane layout width of 431px (canonical
+ *  960x540 slide, two panes) — the 136px-wide cluster tab sits 1rem (16px) from
+ *  the right, so its left edge wants x≈279; a bottom bank rail insets its content
+ *  1rem from the offset, so offset = (279 − 16) / 431 ≈ 0.61. */
+function initialChromeLayout(): ChromeLayoutState {
+  return {
+    rails: [
+      {
+        id: "left-strip",
+        edge: "left",
+        mode: "strip",
+        offset: 0.3,
+        itemIds: ["settings", "arrange"],
+      },
+      {
+        id: "bottom-bank",
+        edge: "bottom",
+        mode: "bank",
+        offset: null,
+        itemIds: ["command", "dock"],
+      },
+      {
+        id: "bottom-cluster",
+        edge: "bottom",
+        mode: "bank",
+        offset: 0.61,
+        itemIds: ["cluster"],
+      },
+    ],
+  };
+}
 
 type Tuning = {
   openMs: number;
@@ -467,7 +512,25 @@ function LabCommandIndex() {
 /** The DOCK drawer is deliberately empty — the tab exists to feel a second
  *  bottom-bank shelf roll out, not to hold anything yet. */
 function LabDockDrawer() {
-  return <div className="tlc-dock-drawer-body">nothing docked yet</div>;
+  // Deliberately taller than any drawer depth or pane, so the containment
+  // floor's scroll (thin, tokened — ChromeSystem.css "Chrome scroll") is always
+  // on show here: vertically in a strip's fixed-depth bottom drawer, and against
+  // the pane-height clamp everywhere else.
+  const stubs = Array.from({ length: 24 }, (_, i) => {
+    const decks = ["clockwork", "spectra", "freight", "service"];
+    return `${decks[i % decks.length]}-slide-${String(i + 1).padStart(2, "0")}`;
+  });
+  return (
+    <div className="tlc-dock-drawer-body">
+      <h3 className="tlc-command-index-heading">Docked</h3>
+      {stubs.map((stub, i) => (
+        <button type="button" className="tlc-command-index-row" key={stub}>
+          <span className="tlc-command-index-label">{stub}</span>
+          <kbd>{i + 1}</kbd>
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** The display-only zoom + theme cluster's contents — the buttons that ride
@@ -501,7 +564,7 @@ function LabClusterContent({ theme }: { theme: "light" | "dark" }) {
  * wherever it's docked. A shelf's id is also its surface id (the single-surface
  * key it toggles); a control is static (never opens).
  */
-type ChromeItemDef =
+type ChromeItemDef = (
   | {
       id: SurfaceId;
       kind: "shelf";
@@ -520,97 +583,12 @@ type ChromeItemDef =
       /** Optional content-layout class the control tab wears (e.g. the cluster). */
       className?: string;
       content: ReactNode;
-    };
-
-/* ── Drag feedback: ghost + dock hint (drawn from the controller's state) ── */
-
-/**
- * The floating ghost: a simplified stand-in wearing the `chr-tab` skin, pinned
- * in pane layout coordinates under the pointer. It reuses the tab's edge box
- * (so a side-rail ghost reads vertical, a bottom ghost horizontal) and shows the
- * item's icon or label. Non-interactive; `left`/`top` carry a transition only
- * during the snap-back home.
- */
-function ChromeGhost({
-  drag,
-  def,
-  snapBackMs,
-}: {
-  drag: ChromeDragState;
-  def: ChromeItemDef;
-  snapBackMs: number;
-}) {
-  const { ghostRect, edge, snapping, verdict } = drag;
-  const hasIcon = def.kind === "shelf" && def.icon !== undefined;
-  // Over a join, the ghost wears an accent treatment — the visual pair of the
-  // join hint lighting up the target rail, so the merge reads at both ends.
-  const merging = verdict.kind === "join";
-  const style: CSSProperties = {
-    left: `${ghostRect.x}px`,
-    top: `${ghostRect.y}px`,
-    width: `${ghostRect.width}px`,
-    height: `${ghostRect.height}px`,
-    transition: snapping ? `left ${snapBackMs}ms ease-out, top ${snapBackMs}ms ease-out` : "none",
-  };
-  if (hasIcon && def.kind === "shelf" && def.iconScale && def.iconScale !== 1) {
-    (style as Record<string, string>)["--chr-icon-scale"] = String(def.iconScale);
-  }
-  return (
-    <div
-      className="chr-tab"
-      data-edge={edge}
-      data-ghost="true"
-      data-merging={merging ? "true" : undefined}
-      data-icon={hasIcon ? "true" : undefined}
-      style={style}
-    >
-      {hasIcon && def.kind === "shelf" ? (
-        <span className="chr-tab-icon">{def.icon}</span>
-      ) : (
-        def.label
-      )}
-    </div>
-  );
-}
-
-/** Place a dock drop-hint outline at the prospective detached rail: sized to the
- *  dragged tab (its origin rect), positioned by edge + along-edge fraction. */
-function dockHintStyle(drag: ChromeDragState): CSSProperties | null {
-  if (drag.verdict.kind !== "dock") {
-    return null;
-  }
-  const { edge, offset } = drag.verdict;
-  const { paneSize, originRect } = drag;
-  // A tab is thin on one axis (its depth) and long on the other (its content).
-  // Derive both from the origin's short/long side so the hint reads correctly
-  // even for a cross-axis dock (a horizontal tab landing on a vertical edge).
-  const thick = Math.min(originRect.width, originRect.height);
-  const along = Math.max(originRect.width, originRect.height);
-  switch (edge) {
-    case "bottom":
-      return { left: `${offset * paneSize.width}px`, bottom: 0, width: `${along}px`, height: `${thick}px` };
-    case "top":
-      return { left: `${offset * paneSize.width}px`, top: 0, width: `${along}px`, height: `${thick}px` };
-    case "left":
-      return { top: `${offset * paneSize.height}px`, left: 0, width: `${thick}px`, height: `${along}px` };
-    case "right":
-      return { top: `${offset * paneSize.height}px`, right: 0, width: `${thick}px`, height: `${along}px` };
-  }
-}
-
-/** Place a join drop-hint around the TARGET rail's tab-run box, read from the
- *  drag's railId→rect lookup (measured once at grip-down — no re-measure). The
- *  rail you'd merge into lights up, distinct from the dock outline. */
-function joinHintStyle(drag: ChromeDragState): CSSProperties | null {
-  if (drag.verdict.kind !== "join") {
-    return null;
-  }
-  const rect = drag.railRects[drag.verdict.railId];
-  if (!rect) {
-    return null;
-  }
-  return { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.width}px`, height: `${rect.height}px` };
-}
+    }
+) & {
+  /** The edges this item may be dragged to (the escape hatch for content that
+   *  can't reflow — see resolveDrop). Absent means every edge. */
+  allowedEdges?: ChromeEdge[];
+};
 
 /* ── The pane's chrome, rendered from layout data ───────────────────────── */
 
@@ -659,6 +637,9 @@ function ChromeEmulation({
     thresholds: { edgeSnapPx: tuning.edgeSnapPx, joinGapPx: tuning.joinGapPx },
     snapBackMs: tuning.snapBackMs,
     closeSurface,
+    // Read at grip-down (never during render), so closing over the registry
+    // declared below is safe — by then the const is long initialized.
+    allowedEdgesFor: (itemId) => registry[itemId]?.allowedEdges,
   });
 
   // The drag-enabled toggle (Drag & snap settings): when OFF, no grip is wired
@@ -740,6 +721,10 @@ function ChromeEmulation({
       label: "View controls",
       className: "tlc-cluster",
       content: <LabClusterContent theme={theme} />,
+      // No allowedEdges: the cluster reflows to a vertical stack on side rails
+      // (the static-tab side-edge rules), so constraining it would retire a
+      // capability the styling already supports. `allowedEdges` stays reserved
+      // for content that truly can't reflow.
     },
   };
 
@@ -900,7 +885,15 @@ function ChromeEmulation({
       {dockHint ? <div className="chr-drop-hint" style={dockHint} /> : null}
       {joinHint ? <div className="chr-drop-hint" data-kind="join" style={joinHint} /> : null}
       {drag && draggedDef ? (
-        <ChromeGhost drag={drag} def={draggedDef} snapBackMs={tuning.snapBackMs} />
+        <ChromeGhost
+          drag={drag}
+          content={{
+            label: draggedDef.label,
+            icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
+            iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
+          }}
+          snapBackMs={tuning.snapBackMs}
+        />
       ) : null}
     </div>
   );
@@ -1022,7 +1015,11 @@ export function ChromeLabSlide() {
   // mirrors open). State stays per-pane, so each side remains independently
   // tunable from its own settings drawer.
   const INITIAL_TUNING: Tuning = { ...DEFAULT_TUNING, closeMs: DEFAULT_TUNING.openMs };
-  const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING);
+  // Pane A carries the operator-promoted tuning (2026-07-21 taste pass): the
+  // serialized delta against the shared initial is hoverLift 3 and the teal
+  // accent below — every other knob matched the standard pane at rest.
+  const INITIAL_TUNING_A: Tuning = { ...INITIAL_TUNING, hoverLift: 3 };
+  const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING_A);
   const [tuningB, setTuningB] = useState<Tuning>(INITIAL_TUNING);
   // Drag is a per-pane capability (default on) — a boolean, so it rides beside
   // the numeric Tuning rather than inside it (BenchSliders is number-only).
@@ -1030,7 +1027,10 @@ export function ChromeLabSlide() {
   const [dragEnabledB, setDragEnabledB] = useState(true);
   // Chrome-colour overrides — per pane, starting untouched (inherit the theme),
   // bench state like dragEnabled rather than numeric Tuning.
-  const [colorsA, setColorsA] = useState<ChromeColors>(NO_CHROME_COLORS);
+  // Only the accent is a true override in the promoted set — the serialized
+  // fill/seams/inks matched the dark theme's inherited values exactly, so they
+  // stay null (inherit) and the pane still themes correctly in light.
+  const [colorsA, setColorsA] = useState<ChromeColors>({ ...NO_CHROME_COLORS, accent: "#1599b4" });
   const [colorsB, setColorsB] = useState<ChromeColors>(NO_CHROME_COLORS);
 
   return (

@@ -6,7 +6,7 @@ import {
   type AttentionSegment,
   type AttentionWell,
 } from "./AttentionLayer";
-import { clientPointInLayout, descendantRectInLayout, fenceGesture } from "./interaction";
+import { clientPointInLayout, descendantRectInLayout, fenceGesture } from "../../../src/chrome/interaction";
 import {
   BenchChoice,
   BenchSettings,

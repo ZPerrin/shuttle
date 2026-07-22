@@ -14,6 +14,11 @@
 .tlc-pane {
   position: absolute;
   inset: 0;
+  /* The pane is the chrome system's scope, and also its size CONTAINER: the
+     system's containment floor (ChromeSystem.css) clamps drawers/panels in
+     container units, so the pane — not the viewport — is the bound the bench's
+     chrome can never paint past. */
+  container: tlc-pane / size;
   background: var(--shuttle-color-canvas, #f6f7fb);
 }
 
@@ -113,6 +118,16 @@
   padding: var(--shuttle-space-4, 1rem);
 }
 
+/* Orientation contract (ChromeSystem README): shelf content renders sanely in
+   both drawer geometries. Bottom/top drawers are wide and shallow — groups run
+   in a row; side drawers are narrow and tall — the same groups stack, one
+   column fitting the drawer's fixed depth. */
+.chr-rail[data-edge="left"] .tlc-command-index-body,
+.chr-rail[data-edge="right"] .tlc-command-index-body {
+  flex-direction: column;
+  gap: var(--shuttle-space-4, 1rem);
+}
+
 .tlc-command-index-group {
   display: flex;
   flex-direction: column;
@@ -168,9 +183,13 @@
   text-align: center;
 }
 
-/* The deliberately empty dock drawer body. */
+/* The dock drawer body — the containment-floor exemplar: a single tall column
+   (rows reuse the command-index row family) that always outgrows its drawer,
+   keeping the chrome scroll on show. */
 .tlc-dock-drawer-body {
-  width: 180px;
+  display: flex;
+  flex-direction: column;
+  width: 200px;
   padding: var(--shuttle-space-4, 1rem) var(--shuttle-space-3, 0.75rem);
   color: var(--shuttle-color-muted, #656b7a);
   font-size: 0.8rem;

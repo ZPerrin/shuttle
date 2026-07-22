@@ -65,6 +65,8 @@ type DragSession = {
   /** The item's source rail + index, for the same-slot no-op guard. */
   srcRailId: string;
   srcIndex: number;
+  /** The item's edge constraint, captured at grip-down (undefined = all). */
+  allowedEdges: ChromeEdge[] | undefined;
   /** Pointer-to-origin offset (from the as-grabbed rect), so the ghost stays
    *  pinned under the grab point. */
   grab: { x: number; y: number };
@@ -83,6 +85,9 @@ type UseChromeDragArgs = {
   snapBackMs: number;
   /** Drop any open surface at grip-down, so a drawer doesn't hang open. */
   closeSurface: () => void;
+  /** Per-item edge constraint (the layer-3 escape hatch): the edges this item
+   *  may live on, undefined meaning all. Read once at grip-down. */
+  allowedEdgesFor?: (itemId: string) => ChromeEdge[] | undefined;
 };
 
 /** The union bounding box of a set of rects — a rail's tab-run box. */
@@ -146,7 +151,7 @@ function prefersReducedMotion(): boolean {
 function measurePane(
   paneEl: HTMLElement,
   draggedId: string,
-): Omit<DragSession, "itemId" | "pointerId" | "gripEl" | "grab" | "verdict"> | null {
+): Omit<DragSession, "itemId" | "pointerId" | "gripEl" | "grab" | "verdict" | "allowedEdges"> | null {
   const railEls = Array.from(paneEl.querySelectorAll<HTMLElement>("[data-rail-id]"));
   const rails: RailGeometry[] = [];
   let originRect: LayoutRect | null = null;
@@ -231,6 +236,7 @@ export function useChromeDrag({
   thresholds,
   snapBackMs,
   closeSurface,
+  allowedEdgesFor,
 }: UseChromeDragArgs): {
   drag: ChromeDragState | null;
   startDrag: (itemId: string, event: ReactPointerEvent) => void;
@@ -246,6 +252,8 @@ export function useChromeDrag({
   snapBackMsRef.current = snapBackMs;
   const closeSurfaceRef = useRef(closeSurface);
   closeSurfaceRef.current = closeSurface;
+  const allowedEdgesForRef = useRef(allowedEdgesFor);
+  allowedEdgesForRef.current = allowedEdgesFor;
   const snapTimerRef = useRef<number | null>(null);
 
   // The window handlers, held in refs so the registered wrappers keep one stable
@@ -319,7 +327,13 @@ export function useChromeDrag({
       return;
     }
     const point = clientPointInLayout(paneEl, { x: event.clientX, y: event.clientY });
-    const verdict = resolveDrop(point, session.paneSize, session.rails, thresholdsRef.current);
+    const verdict = resolveDrop(
+      point,
+      session.paneSize,
+      session.rails,
+      thresholdsRef.current,
+      session.allowedEdges,
+    );
     session.verdict = verdict;
     const ghostRect: LayoutRect = {
       x: point.x - session.grab.x,
@@ -412,6 +426,7 @@ export function useChromeDrag({
         edge: measured.edge,
         srcRailId: measured.srcRailId,
         srcIndex: measured.srcIndex,
+        allowedEdges: allowedEdgesForRef.current?.(itemId),
         // Anchor to the AS-GRABBED rect so the ghost sits under the cursor even
         // when the source strip was open (displaced); snap-back still targets the
         // resting originRect.

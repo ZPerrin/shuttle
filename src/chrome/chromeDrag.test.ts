@@ -310,4 +310,50 @@ describe("resolveDrop", () => {
     expect(resolveDrop({ x: 5, y: 150 }, pane, [], thresholds).kind).toBe("dock");
     expect(resolveDrop({ x: 395, y: 150 }, pane, [], thresholds).kind).toBe("dock");
   });
+
+  it("refuses a disallowed edge: a point at the left edge resolves none for a bottom/top-only item", () => {
+    // 5px from left — but left isn't allowed, and the nearest allowed edge
+    // (top/bottom at 150px) is far past edgeSnapPx.
+    expect(resolveDrop({ x: 5, y: 150 }, pane, [], thresholds, ["bottom", "top"])).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("still docks on an allowed edge under a constraint", () => {
+    expect(resolveDrop({ x: 200, y: 295 }, pane, [], thresholds, ["bottom", "top"])).toEqual({
+      kind: "dock",
+      edge: "bottom",
+      offset: 0.5,
+    });
+  });
+
+  it("redirects a corner point to the allowed edge even when a disallowed one is nearer", () => {
+    // (5, 10): left is 5px, top is 10px — left is disallowed, top allowed and
+    // within snap, so top wins instead of the drop dying at the corner.
+    expect(resolveDrop({ x: 5, y: 10 }, pane, [], thresholds, ["bottom", "top"])).toEqual({
+      kind: "dock",
+      edge: "top",
+      offset: 5 / 400,
+    });
+  });
+
+  it("never joins a rail on a disallowed edge", () => {
+    const rails: RailGeometry[] = [
+      {
+        id: "left-strip",
+        edge: "left",
+        rect: rect(0, 90, 20, 80),
+        itemRects: [rect(0, 90, 20, 80)],
+      },
+    ];
+    expect(resolveDrop({ x: 5, y: 120 }, pane, rails, thresholds, ["bottom", "top"])).toEqual({
+      kind: "none",
+    });
+  });
+
+  it("treats an absent or empty constraint as unconstrained", () => {
+    expect(resolveDrop({ x: 5, y: 150 }, pane, [], thresholds, [])).toEqual(
+      resolveDrop({ x: 5, y: 150 }, pane, [], thresholds),
+    );
+  });
 });

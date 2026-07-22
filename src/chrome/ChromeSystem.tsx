@@ -24,6 +24,12 @@ import "./ChromeSystem.css";
  *   • `edge` is a free parameter; `mode` is orthogonal to it.
  *   • A rail renders an ordered set, so future reordering / edge-snapping is a
  *     data concern, not a markup rewrite.
+ *   • Shelf content never paints outside its panel, and a panel never exceeds
+ *     the chrome scope — past that, content scrolls (the tokened thin bar).
+ *     Content must render sanely in both drawer geometries (wide-shallow on
+ *     top/bottom, narrow-tall on the sides), branching on the rail's
+ *     `data-edge`; an item whose content truly can't reflow declares
+ *     `allowedEdges` and the drag refuses the rest.
  *
  * Every dimension and motion is a CSS custom property, so a consumer tunes the
  * whole system live by setting the token contract on an ancestor scope.
