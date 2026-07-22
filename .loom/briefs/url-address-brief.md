@@ -662,3 +662,23 @@ git commit -m "docs(address): AGENTS.md deep-link contract + taxonomy Canvas Add
 ### Task 7 (orchestrator): live browser matrix — the review lens
 
 Not a subagent task. Orchestrator boots the dev server (launch.json worktree entries per warp.md) and walks every supported form from the spec table against the real deck set, asserting center (element-anchored `getBoundingClientRect` math, immune to the timeline-freeze quirk), mount (addressed slide's content in DOM via `window.__shuttle.census()`), settle. Record the matrix result for weave.
+
+---
+
+## Live browser matrix — result (2026-07-21, orchestrator)
+
+Dev server `dev-url-address-agent` (:5195), automation pane 1280×720. Discipline: navigate → screenshot (forces the pane to size the 0×0 mount) → probe via `window.__shuttle` + element-anchored rects (immune to the pane's frozen CSS timeline).
+
+| Address form | Result |
+|---|---|
+| `?slide=spectra-bounce` | PASS — centered (Δ0,0), mounted, fit scale (110%) |
+| `?slide=spectra-bounce&x=99999&y=99999&scale=1` | PASS — coordinates ignored, centered at scale 1 |
+| `?slide=spectra-bounce&layout=unstacked` | PASS — true row geometry (0/1280/2560 @ y3000), centered, fit 1.0963 |
+| `?frame=clockwork-title-frame-001` | PASS — centered on the frame's aim at its target scale (1.0) |
+| `?view=presentation&slide=spectra-life` | PASS — presentation scene mounted on the addressed slide |
+| `?x=500&y=-200&scale=0.4` (coordinate-only) | PASS — exact viewport restore |
+| `?slide=does-not-exist&frame=phantom` | PASS — no crash, default boot view, URL settles on real state, `addressFor("nope")` → null |
+
+Three defects found live and fixed during the matrix (commits `dc2a483`, `c33309c`, `57f3d25`): slide-addressed boots left a foreign boot-default `frame=` in the rewritten URL (reload hijack under frame-beats-slide); the one-shot boot consumed itself in the pane's 0×0 mount (now deferred until the window has size); slide/frame boots inherited the boot zoom instead of fit/target scale.
+
+Known non-blocker: with no applicable address, the *default* boot framing still computes at the pane's 0×0 mount (initial-viewport memo) — pre-existing, O3 resize-staleness territory, not part of the address contract.
