@@ -1,28 +1,31 @@
-import type { CommandId } from "./commands";
+import { useState } from "react";
 import type { MotionPreference } from "../canvas/motion";
-import type { ThemePreference } from "./theme";
 
 type SettingsDrawerProps = {
-  theme: ThemePreference;
   motion: MotionPreference;
-  onCommand: (id: CommandId) => void;
   onToggleMotion: () => void;
+  /** The "Movable chrome" preference (src/chrome/movableChrome). */
+  movableChrome: boolean;
+  onToggleMovableChrome: () => void;
 };
 
-/** The settings body carrying chrome-wide preferences: theme and motion. */
-export function SettingsDrawer({ theme, motion, onCommand, onToggleMotion }: SettingsDrawerProps) {
+/**
+ * The settings body carrying chrome-wide preferences. Dark mode moved out with
+ * the chrome graduation (2026-07-21) — theme lives on the cluster's ☀/☾
+ * button. Auto save is a wanted-on-the-surface row: it flips, and nothing
+ * rides behind it yet.
+ */
+export function SettingsDrawer({
+  motion,
+  onToggleMotion,
+  movableChrome,
+  onToggleMovableChrome,
+}: SettingsDrawerProps) {
+  const [autoSave, setAutoSave] = useState(true);
+
   return (
     <div className="settings-drawer-body">
       <h3 className="command-index-heading">Settings</h3>
-      <div className="settings-drawer-row">
-        <span>Dark mode</span>
-        <input
-          type="checkbox"
-          checked={theme === "dark"}
-          onChange={() => onCommand("chrome.theme.toggle")}
-          aria-label="Dark mode"
-        />
-      </div>
       <div className="settings-drawer-row">
         <span>Reduce motion</span>
         <input
@@ -30,6 +33,24 @@ export function SettingsDrawer({ theme, motion, onCommand, onToggleMotion }: Set
           checked={motion === "reduced"}
           onChange={onToggleMotion}
           aria-label="Reduce motion"
+        />
+      </div>
+      <div className="settings-drawer-row">
+        <span>Auto save</span>
+        <input
+          type="checkbox"
+          checked={autoSave}
+          onChange={() => setAutoSave((current) => !current)}
+          aria-label="Auto save"
+        />
+      </div>
+      <div className="settings-drawer-row">
+        <span>Movable chrome</span>
+        <input
+          type="checkbox"
+          checked={movableChrome}
+          onChange={onToggleMovableChrome}
+          aria-label="Movable chrome"
         />
       </div>
     </div>

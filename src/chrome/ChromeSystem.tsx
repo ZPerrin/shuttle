@@ -60,6 +60,17 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
   );
 }
 
+/** The JS half of the reduced-motion seam: the CSS side (the @media block in
+ *  ChromeSystem.css) kills the slide animations; this collapses the matching
+ *  close-linger timers so a closed drawer unmounts synchronously too. */
+function reducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+}
+
 type ChromeHotkeyRegistry = {
   register: (key: string, handler: () => void) => () => void;
 };
@@ -404,7 +415,7 @@ export function ChromeShelf({
       setClosing(false);
       return;
     }
-    if (prev && closeMs > 0) {
+    if (prev && closeMs > 0 && !reducedMotion()) {
       setClosing(true);
       const timer = window.setTimeout(() => setClosing(false), closeMs);
       return () => window.clearTimeout(timer);
@@ -606,7 +617,7 @@ export function ChromeStripRail({
       setShown(openShelf);
       return;
     }
-    if (closeMs > 0) {
+    if (closeMs > 0 && !reducedMotion()) {
       const timer = window.setTimeout(() => setShown(undefined), closeMs);
       return () => window.clearTimeout(timer);
     }

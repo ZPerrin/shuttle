@@ -999,6 +999,16 @@ select {
  * pointer, so the empty rail never shadows the canvas. Design brief: minimal,
  * upscale — hairlines, small caps, no heavy shadow on the tabs themselves.
  */
+/* The graduated chrome root: the fixed full-viewport scope the system's rails
+   position within (and the drag gesture's layout-coordinate box). Inert
+   itself; the rails re-enable pointer events on their tabs. */
+.app-chrome {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
 .rail {
   position: fixed;
   z-index: 15;

@@ -241,6 +241,31 @@ describe("App canvas-native controls", () => {
     );
   });
 
+  it("carries the graduated settings rows: motion, auto save, and movable chrome", () => {
+    render(<App deck={fixtureDeck} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const drawer = screen.getByRole("dialog", { name: "Settings" });
+    expect(within(drawer).getByRole("checkbox", { name: "Reduce motion" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("checkbox", { name: "Auto save" })).toBeChecked();
+    expect(within(drawer).getByRole("checkbox", { name: "Movable chrome" })).toBeChecked();
+    // Dark mode moved out with the graduation — theme lives on the cluster.
+    expect(within(drawer).queryByRole("checkbox", { name: "Dark mode" })).not.toBeInTheDocument();
+  });
+
+  it("removes every drag grip when Movable chrome is unchecked", () => {
+    render(<App deck={fixtureDeck} />);
+
+    expect(document.querySelectorAll(".chr-grip").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Movable chrome" }));
+    expect(document.querySelectorAll(".chr-grip").length).toBe(0);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Movable chrome" }));
+    expect(document.querySelectorAll(".chr-grip").length).toBeGreaterThan(0);
+  });
+
   it("installs the dev automation probe with a working census and address lookup", async () => {
     render(<App deck={fixtureDeck} />);
 
