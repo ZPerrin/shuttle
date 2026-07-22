@@ -241,6 +241,17 @@ describe("App canvas-native controls", () => {
     );
   });
 
+  it("installs the dev automation probe with a working census and address lookup", async () => {
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(window.__shuttle).toBeDefined());
+
+    expect(window.__shuttle!.addressFor("custom")).toBe("?slide=custom");
+
+    const census = window.__shuttle!.census();
+    expect(census.mountedSlideIds).toContain(census.activeSlideId);
+  });
+
   it("keeps the export command out of the palette when the dev service is absent", async () => {
     render(<App deck={fixtureDeck} />);
 

@@ -50,9 +50,11 @@ import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
   parseCanvasAddress,
+  serializeCanvasAddress,
   type CanvasAddress,
   type CanvasSceneAddress,
 } from "../app/canvasAddress";
+import { installDevProbe } from "../app/devProbe";
 import { resolveAddressIntent } from "../app/addressIntent";
 import {
   arrangeDeckGroupAsRow,
@@ -1849,6 +1851,59 @@ export function CanvasScene({
     viewport.x,
     viewport.y,
   ]);
+
+  useEffect(
+    () =>
+      installDevProbe({
+        census: () => ({
+          scene: presentedSlideId ? "presentation" : "canvas",
+          activeSlideId,
+          activeFrameId: activeFrameId ?? null,
+          activeDeckId: activeSourceDeckId,
+          layoutMode: contextualLayoutMode,
+          mountedSlideIds: Array.from(
+            document.querySelectorAll("article[data-slide-id]"),
+          )
+            .filter((node) => node.childElementCount > 0)
+            .map((node) => node.getAttribute("data-slide-id") ?? ""),
+          viewport: { x: viewport.x, y: viewport.y, scale: viewport.scale },
+        }),
+        address: () =>
+          `?${serializeCanvasAddress({
+            presentationId: activeDeck.id,
+            deckId: activeSourceDeckId,
+            slideId: activeSlideId,
+            frameId: activeFrameId,
+            viewMode: presentedSlideId ? "presentation" : undefined,
+            deckLayoutMode: contextualLayoutMode,
+            x: viewport.x,
+            y: viewport.y,
+            scale: viewport.scale,
+          })}`,
+        addressFor: (id) => {
+          if (framesById.has(id)) {
+            return `?frame=${encodeURIComponent(id)}`;
+          }
+
+          return slides.some((slide) => slide.id === id)
+            ? `?slide=${encodeURIComponent(id)}`
+            : null;
+        },
+      }),
+    [
+      activeDeck.id,
+      activeFrameId,
+      activeSlideId,
+      activeSourceDeckId,
+      contextualLayoutMode,
+      framesById,
+      presentedSlideId,
+      slides,
+      viewport.scale,
+      viewport.x,
+      viewport.y,
+    ],
+  );
 
   const grid = gridForViewport(viewport);
 
