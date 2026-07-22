@@ -446,6 +446,35 @@ describe("App canvas-native controls", () => {
     expect(readCanvasPlane()).toEqual({ x: -2892, y: -16, scale: 0.93 });
   });
 
+  it("boots straight into the presentation scene from a semantic-only address and Escapes back to the canvas", async () => {
+    window.history.replaceState(null, "", "/?view=presentation&slide=custom");
+    render(<App deck={fixtureDeck} />);
+
+    // The addressed slide's content mounts in the presentation scene on boot —
+    // no coordinates in the address, the semantic target alone carries it.
+    await waitFor(() => {
+      const scene = screen.getByTestId("presentation-scene");
+      expect(scene).toHaveAttribute("data-slide-id", "custom");
+      expect(
+        within(scene).getByText(
+          "This placeholder reserves space for expressive bespoke work.",
+        ),
+      ).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(window.location.search).toContain("view=presentation");
+      expect(window.location.search).toContain("slide=custom");
+    });
+
+    // Escape peels the presentation scene and lands back on the canvas scene.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Infinite canvas" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.location.search).not.toContain("view=presentation");
+    });
+  });
+
   it("slide address beats stale coordinates", async () => {
     window.history.replaceState(null, "", "/?slide=custom&x=99999&y=99999&scale=1");
     render(<App deck={fixtureDeck} />);
