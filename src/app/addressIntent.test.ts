@@ -19,6 +19,12 @@ describe("resolveAddressIntent", () => {
     expect(intent.subjectPatch).toEqual({ slideId: "b1", sourceDeckId: "beta" });
   });
 
+  it("a slide address without a frame explicitly clears the frame", () => {
+    const patch = resolveAddressIntent({ slideId: "b1" }, context).subjectPatch;
+    expect("frameId" in patch).toBe(true);
+    expect(patch.frameId).toBeUndefined();
+  });
+
   it("slide beats coordinates", () => {
     const intent = resolveAddressIntent({ slideId: "b1", x: 10, y: 20, scale: 2 }, context);
     expect(intent.viewportAction).toEqual({ kind: "slide", slideId: "b1", scale: 2 });

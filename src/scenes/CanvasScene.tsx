@@ -254,6 +254,9 @@ export function CanvasScene({
   // The last cursor position (screen px) — where a newly created slide lands.
   const pointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
+  // Bumped by the boot effect when it declines to apply the address into a
+  // zero-size window, so the sized retry re-runs it.
+  const [bootSizeTick, setBootSizeTick] = useState(0);
   const previousOverviewScaleRef = useRef<number | null>(null);
   const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
   // deckId -> serialized layout at connect time or last handed to the writer,
@@ -1735,6 +1738,16 @@ export function CanvasScene({
       return;
     }
 
+    // Automation panes can mount the app before the window has laid out;
+    // consuming the one-shot at zero size would center the address into a
+    // degenerate viewport. Hold the shot until the first real resize.
+    if (viewportSize().width <= 1 || viewportSize().height <= 1) {
+      const nudge = () => setBootSizeTick((tick) => tick + 1);
+
+      window.addEventListener("resize", nudge, { once: true });
+      return () => window.removeEventListener("resize", nudge);
+    }
+
     hasAppliedInitialAddress.current = true;
     const intent = resolveAddressIntent(initialAddress, {
       slides,
@@ -1830,6 +1843,7 @@ export function CanvasScene({
     }
   }, [
     activeSlideId,
+    bootSizeTick,
     commitLayout,
     focusFrameById,
     focusSlideById,

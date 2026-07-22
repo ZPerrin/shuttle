@@ -62,7 +62,10 @@ export function resolveAddressIntent(
     subjectPatch: {
       ...(resolvedSlideId ? { slideId: resolvedSlideId } : {}),
       ...(sourceDeckId ? { sourceDeckId } : {}),
-      ...(addressedFrame ? { frameId: addressedFrame.id } : {}),
+      // A slide addressed without a frame must clear the boot-default frame:
+      // the URL writer would otherwise pair the slide with a foreign frame=
+      // that hijacks the next reload (frame beats slide).
+      ...(resolvedSlideId ? { frameId: addressedFrame?.id } : {}),
       ...(routeIndex >= 0 ? { routeIndex } : {}),
     },
     presentedSlideId:

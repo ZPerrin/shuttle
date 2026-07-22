@@ -504,6 +504,43 @@ describe("App canvas-native controls", () => {
     });
   });
 
+  it("never pairs a slide-addressed boot with a leftover foreign frame", async () => {
+    // The writer emits ?slide=X&layout=... on refresh; if the boot leaves the
+    // subject's default frame in place, the rewritten URL pairs X with another
+    // deck's frame= — and the NEXT reload teleports there (frame beats slide).
+    window.history.replaceState(null, "", "/?slide=custom&layout=stack");
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=custom");
+    });
+    expect(window.location.search).not.toContain("frame=");
+  });
+
+  it("holds the address boot until the window has real size", async () => {
+    // Automation panes can mount the app in a 0x0 window; consuming the
+    // one-shot there centers into a degenerate viewport. The boot must wait
+    // for the first resize and then apply the address at true dimensions.
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+
+    window.innerWidth = 0;
+    window.innerHeight = 0;
+    window.history.replaceState(null, "", "/?x=123&y=456&scale=1");
+    render(<App deck={fixtureDeck} />);
+
+    // Unapplied: the coordinate restore has not landed.
+    expect(readCanvasPlane().x).not.toBe(123);
+
+    window.innerWidth = originalWidth;
+    window.innerHeight = originalHeight;
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => {
+      expect(readCanvasPlane()).toEqual({ x: 123, y: 456, scale: 1 });
+    });
+  });
+
   it("a stale slide id degrades to the default boot view", async () => {
     window.history.replaceState(null, "", "/?slide=does-not-exist");
     render(<App deck={fixtureDeck} />);
