@@ -1,8 +1,14 @@
+---
+kind: plan
+status: living
+updated: 2026-07-21
+---
+
 # URL Address Contract Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Make canvas addresses a deterministic control substrate — semantic params (`slide`/`frame`) win over coordinates, addressed slides mount, `view=presentation` boots verified, and a dev-only `window.__shuttle` probe reports state — per the spec in `docs/design/url-address-contract.md`.
+**Goal:** Make canvas addresses a deterministic control substrate — semantic params (`slide`/`frame`) win over coordinates, addressed slides mount, `view=presentation` boots verified, and a dev-only `window.__shuttle` probe reports state — per the spec in `docs/specs/2026-07-21-url-address-contract-spec.md`.
 
 **Architecture:** Extract the boot address-apply logic from `CanvasScene.tsx` into a pure `resolveAddressIntent` in `src/app/`, flip precedence so semantic targets beat `x`/`y`, centralize URL serialization in `canvasAddress.ts` (dropping the write-only `deck=` param), and install a dev-only probe from CanvasScene. Docs land in AGENTS.md + taxonomy.
 
@@ -644,11 +650,11 @@ git commit -m "feat(address): dev-only window.__shuttle probe — census, addres
 
 - [ ] **Step 1: AGENTS.md**
 
-Replace the scattered per-session address advice (keep the presentation-scene-first doctrine sentence) with a compact "Getting anywhere by address" subsection containing: the supported-forms table from `docs/design/url-address-contract.md` (condensed to one line per form), the precedence rule (semantic beats coordinates; coordinate params are operator resume-state, never author them), the boot-only/renavigate model, and the probe (`window.__shuttle.census() / .address() / .addressFor(id)`, dev-only) as the standing verification readout — superseding the "install one reusable in-page probe per session" instruction, which should now say to use `window.__shuttle` first and only build ad-hoc probes for what it doesn't cover.
+Replace the scattered per-session address advice (keep the presentation-scene-first doctrine sentence) with a compact "Getting anywhere by address" subsection containing: the supported-forms table from `docs/specs/2026-07-21-url-address-contract-spec.md` (condensed to one line per form), the precedence rule (semantic beats coordinates; coordinate params are operator resume-state, never author them), the boot-only/renavigate model, and the probe (`window.__shuttle.census() / .address() / .addressFor(id)`, dev-only) as the standing verification readout — superseding the "install one reusable in-page probe per session" instruction, which should now say to use `window.__shuttle` first and only build ad-hoc probes for what it doesn't cover.
 
 - [ ] **Step 2: taxonomy.md**
 
-Update the Canvas Address row: semantic params win over coordinates; `slide=`/`frame=` center, mount (stack-lead restack) and settle immediately; coordinates are operator resume-state; parsed at boot only (unchanged); pointer to `docs/design/url-address-contract.md` and the dev probe. Update the Jump row's parenthetical if it contradicts nothing — otherwise leave.
+Update the Canvas Address row: semantic params win over coordinates; `slide=`/`frame=` center, mount (stack-lead restack) and settle immediately; coordinates are operator resume-state; parsed at boot only (unchanged); pointer to `docs/specs/2026-07-21-url-address-contract-spec.md` and the dev probe. Update the Jump row's parenthetical if it contradicts nothing — otherwise leave.
 
 - [ ] **Step 3: Commit**
 
