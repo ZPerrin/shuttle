@@ -438,8 +438,38 @@ export function ChromeShelf({
     />
   );
 
+  // The containment floor's MEASURED clamp: the rail-offset-derived CSS
+  // fallback can't see items earlier in a multi-shelf rail, so a shelf partway
+  // down a bank would over-allow its panel past the scope. Measure the shelf's
+  // real remaining run (scope extent minus the shelf's resting position) once
+  // per open — settled, in-flow geometry — and hand it to the CSS clamp as
+  // `--chr-shelf-remaining`.
+  const shelfRef = useRef<HTMLDivElement | null>(null);
+  const [remainingPx, setRemainingPx] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const shelfEl = shelfRef.current;
+    const railEl = shelfEl?.parentElement;
+    const scopeEl = railEl?.offsetParent as HTMLElement | null;
+    if (!shelfEl || !railEl || !scopeEl) {
+      setRemainingPx(null);
+      return;
+    }
+    const along =
+      edge === "left" || edge === "right"
+        ? scopeEl.clientHeight - (railEl.offsetTop + shelfEl.offsetTop)
+        : scopeEl.clientWidth - (railEl.offsetLeft + shelfEl.offsetLeft);
+    setRemainingPx(Number.isFinite(along) && along > 0 ? along : null);
+  }, [isOpen, edge]);
+  const slabStyle =
+    remainingPx !== null
+      ? ({ "--chr-shelf-remaining": `${remainingPx}px` } as CSSProperties)
+      : undefined;
+
   return (
-    <div className="chr-shelf" data-edge={edge}>
+    <div className="chr-shelf" data-edge={edge} ref={shelfRef}>
       {isOpen || closing ? (
         <>
           <ChromeTab
@@ -455,6 +485,7 @@ export function ChromeShelf({
             data-edge={edge}
             data-align={align === "end" ? "end" : undefined}
             data-closing={closing && !isOpen ? "true" : undefined}
+            style={slabStyle}
           >
             {lip}
             <section

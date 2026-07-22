@@ -28,8 +28,9 @@ describe("chrome system CSS contract", () => {
     expect(css).toContain('max-width: calc(100cqw * (1 - var(--chr-rail-offset, 0)));');
   });
 
-  it("clamps bank panels position-aware, minus the bank rail inset", () => {
+  it("clamps bank panels by the measured remaining run, offset-derived as fallback", () => {
     const sidePanelBlock = blockFor('.chr-rail[data-edge="left"] .chr-shelf-panel,');
+    expect(sidePanelBlock).toContain("--chr-shelf-remaining");
     expect(sidePanelBlock).toContain("100cqh * (1 - var(--chr-rail-offset, 0.3)) - var(--shuttle-space-4, 1rem)");
   });
 

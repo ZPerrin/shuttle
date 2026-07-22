@@ -701,16 +701,21 @@
    would put its overflow somewhere no pointer can reach. Same per-edge offset
    defaults as the rail positions (side 30%, top/bottom 0). These out-specify
    the base .chr-shelf-panel clamps above. */
+/* The measured remaining run (`--chr-shelf-remaining`, written by ChromeShelf
+   at open time) is exact for any slot in any rail; the offset-derived calc is
+   the no-JS fallback and can't see items earlier in the rail. */
 .chr-rail[data-edge="left"] .chr-shelf-panel,
 .chr-rail[data-edge="right"] .chr-shelf-panel {
-  max-height: calc(
-    100cqh * (1 - var(--chr-rail-offset, 0.3)) - var(--shuttle-space-4, 1rem)
+  max-height: var(
+    --chr-shelf-remaining,
+    calc(100cqh * (1 - var(--chr-rail-offset, 0.3)) - var(--shuttle-space-4, 1rem))
   );
 }
 .chr-rail[data-edge="top"] .chr-shelf-panel,
 .chr-rail[data-edge="bottom"] .chr-shelf-panel {
-  max-width: calc(
-    100cqw * (1 - var(--chr-rail-offset, 0)) - var(--shuttle-space-4, 1rem)
+  max-width: var(
+    --chr-shelf-remaining,
+    calc(100cqw * (1 - var(--chr-rail-offset, 0)) - var(--shuttle-space-4, 1rem))
   );
 }
 
