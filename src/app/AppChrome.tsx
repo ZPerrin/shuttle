@@ -11,6 +11,7 @@ import {
   ChromeShelf,
   ChromeStripRail,
   ChromeTab,
+  type ChromePanelSize,
   type ChromeStripItem,
 } from "../chrome/ChromeSystem";
 import type { ChromeLayoutState, ChromeRailSpec } from "../chrome/chromeLayout";
@@ -134,6 +135,9 @@ type AppChromeItemDef =
       mnemonicIndex?: number;
       panelId: string;
       panelLabel: string;
+      /** Preferred panel size (system clamps still win) — the per-tab knob for
+       *  content that wants more room than its intrinsic size asks for. */
+      panelSize?: ChromePanelSize;
       panel: ReactNode;
     }
   | {
@@ -219,6 +223,7 @@ export function AppChrome({
             label: "EXPORT",
             panelId: "export-drawer",
             panelLabel: "Export palette",
+            panelSize: { width: "min(32rem, 80vw)", height: "min(36rem, 70vh)" },
             panel: exportPanel,
           },
         }
@@ -239,6 +244,7 @@ export function AppChrome({
       mnemonicIndex: 0,
       panelId: "search-drawer",
       panelLabel: "Global slide search",
+      panelSize: { width: "min(30rem, 60vw)", height: "min(36rem, 70vh)" },
       panel: searchPanel,
     },
     arrange: {
@@ -323,6 +329,7 @@ export function AppChrome({
               iconScale: def.iconScale,
               mnemonicIndex: def.mnemonicIndex,
               panelLabel: def.panelLabel,
+              panelSize: def.panelSize,
               panel: def.panel,
             }
           : {
@@ -378,6 +385,7 @@ export function AppChrome({
             onToggle={() => onToggleSurface(def.id)}
             panelId={def.panelId}
             panelLabel={def.panelLabel}
+            panelSize={def.panelSize}
             closeMs={APP_CLOSE_MS}
             itemId={def.id}
             dragging={drag?.itemId === def.id}

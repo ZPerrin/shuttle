@@ -46,15 +46,19 @@
   pointer-events: auto;
 }
 
+/* Horizontal rails anchor at the edge start and shrink to their tab run —
+   NOT the full edge. The rail box is the drawer's 100% reference, so a
+   full-edge box would make every strip drawer span the whole edge no matter
+   how short its run (the "joined two tabs, got a viewport-wide drawer" bug). */
 .chr-rail[data-edge="bottom"] {
-  inset-inline: 0;
+  left: 0;
   bottom: 0;
   flex-direction: row;
   align-items: flex-end;
 }
 
 .chr-rail[data-edge="top"] {
-  inset-inline: 0;
+  left: 0;
   top: 0;
   flex-direction: row;
   align-items: flex-start;

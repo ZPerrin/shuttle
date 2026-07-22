@@ -68,10 +68,9 @@ function buildSettings(values: KindValues, toggles: KindToggles): ExportSettings
 
 type ExportPaletteProps = {
   deckId: string;
-  onDismiss: () => void;
 };
 
-export function ExportPalette({ deckId, onDismiss }: ExportPaletteProps) {
+export function ExportPalette({ deckId }: ExportPaletteProps) {
   const [selectedDeckId, setSelectedDeckId] = useState(deckId);
   const [status, setStatus] = useState<ExportServiceStatus | null>(null);
   const [values, setValues] = useState<KindValues>(KIND_DEFAULTS);
@@ -344,15 +343,6 @@ export function ExportPalette({ deckId, onDismiss }: ExportPaletteProps) {
             </div>
           ) : null}
         </div>
-        <button
-          type="button"
-          className="export-palette-close"
-          aria-label="Close export"
-          onPointerDown={fence}
-          onClick={onDismiss}
-        >
-          Close
-        </button>
       </header>
 
       <div className="export-palette-controls">

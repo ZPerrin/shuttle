@@ -346,6 +346,14 @@ export function ChromeControlTab({
   );
 }
 
+/** A shelf's PREFERRED panel size (CSS lengths). Optional per item — content
+ *  sizing is the default — and always subordinate to the containment floor:
+ *  the panel clamps still win, so a generous preference degrades to scroll,
+ *  never to painting outside the scope. In a strip, the depth-axis dimension
+ *  (width on side rails, height on top/bottom) re-drives `--chr-drawer` for
+ *  that shelf, so the drawer and the ride-along slide match it. */
+export type ChromePanelSize = { width?: string; height?: string };
+
 type ChromeShelfProps = {
   edge: ChromeEdge;
   label: string;
@@ -366,6 +374,8 @@ type ChromeShelfProps = {
    *  start (default) or its end. Use "end" for a tab near the far edge so the
    *  panel opens into the available space instead of past the edge. */
   align?: "start" | "end";
+  /** Preferred panel size; the containment clamps still win (see the type). */
+  panelSize?: ChromePanelSize;
   /** Stamp the lip `data-chrome-item` for per-item drag measurement. */
   itemId?: string;
   /** Dim the lip as the live drag source (`data-dragging`). */
@@ -396,6 +406,7 @@ export function ChromeShelf({
   panelLabel,
   closeMs,
   align = "start",
+  panelSize,
   itemId,
   dragging,
   onGripPointerDown,
@@ -495,6 +506,11 @@ export function ChromeShelf({
               role="dialog"
               aria-modal="false"
               aria-label={panelLabel}
+              style={
+                panelSize
+                  ? { width: panelSize.width, height: panelSize.height }
+                  : undefined
+              }
             >
               {children}
             </section>
@@ -570,6 +586,9 @@ export type ChromeStripItem =
        *  also lights the mnemonic when the label contains its letter. */
       hotkey?: string;
       panelLabel: string;
+      /** Preferred panel size; the depth-axis dimension re-drives the strip's
+       *  drawer depth while this shelf is open (see ChromePanelSize). */
+      panelSize?: ChromePanelSize;
       panel: ReactNode;
     }
   | {
@@ -660,6 +679,30 @@ export function ChromeStripRail({
     transitionTimingFunction: isOpen ? openEase : "ease-in",
   } as CSSProperties;
 
+  // A shown shelf's preferred panel size maps onto the strip's two axes: the
+  // depth dimension (width on side rails, height on top/bottom) re-drives
+  // --chr-drawer on the rail scope, so the drawer's cross-axis AND the
+  // ride-along translate both follow it; the along dimension floors the
+  // drawer's run-spanning min size. The containment clamps still cap both.
+  const sideEdge = edge === "left" || edge === "right";
+  const shownDepth = shown?.panelSize
+    ? sideEdge
+      ? shown.panelSize.width
+      : shown.panelSize.height
+    : undefined;
+  const shownAlong = shown?.panelSize
+    ? sideEdge
+      ? shown.panelSize.height
+      : shown.panelSize.width
+    : undefined;
+  const railStyle: CSSProperties | undefined =
+    shownDepth !== undefined
+      ? ({ ...railOffsetStyle(offset), "--chr-drawer": shownDepth } as CSSProperties)
+      : railOffsetStyle(offset);
+  const drawerStyle: CSSProperties = shownAlong
+    ? { ...motion, ...(sideEdge ? { minHeight: shownAlong } : { minWidth: shownAlong }) }
+    : motion;
+
   return (
     <nav
       className="chr-rail"
@@ -668,13 +711,13 @@ export function ChromeStripRail({
       data-open={isOpen ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
       data-rail-id={railId}
-      style={railOffsetStyle(offset)}
+      style={railStyle}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
       <div
         className="chr-drawer"
-        style={motion}
+        style={drawerStyle}
         id={shown ? `${idPrefix}-${shown.id}` : undefined}
         role="dialog"
         aria-modal="false"

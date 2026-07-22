@@ -2017,12 +2017,7 @@ export function CanvasScene({
               onToggleMovableChrome={toggleMovableChrome}
             />
           }
-          exportPanel={
-            <ExportPalette
-              deckId={activeSourceDeckId}
-              onDismiss={() => surfaces.close("export")}
-            />
-          }
+          exportPanel={<ExportPalette deckId={activeSourceDeckId} />}
           readoutPanel={
             <ReadoutDrawer
               presentationId={activeDeck.id}
