@@ -32,6 +32,23 @@
   /* Legacy composite alias for the card glide, now built from the tokens above
      so its use sites (transform/width/height/opacity transitions) stay terse. */
   --shuttle-motion-smooth: var(--shuttle-motion-glide-duration) var(--shuttle-motion-glide-ease);
+  /* Chrome system token contract (src/chrome/ChromeSystem.css) — the promoted
+     prototype A skin, 2026-07-21 taste pass. Colors come from the ambient
+     --shuttle-color-* tokens above; these set geometry, motion, and drag
+     feedback for every rail, tab, shelf, and strip. */
+  --chr-tab-depth: 30px;
+  --chr-corner: 8px;
+  --chr-tab-gap: -1px;
+  --chr-hover-lift: 3px;
+  --chr-peek: 0px;
+  --chr-open-ms: 240ms;
+  --chr-close-ms: 240ms;
+  --chr-open-ease: ease-out;
+  --chr-drawer: 240px;
+  --chr-mnem-weight: 2px;
+  --chr-icon-base: 18px;
+  --chr-grip-size: 22px;
+  --chr-ghost-opacity: 0.85;
   color: var(--shuttle-color-ink);
   background: var(--shuttle-color-canvas);
   font-family: var(--shuttle-type-display-family);
@@ -44,7 +61,9 @@
   --shuttle-color-muted: #9aa1b5;
   --shuttle-color-panel: #1d2029;
   --shuttle-color-panel-alt: #232a3d;
-  --shuttle-color-accent: #5b8cff;
+  /* Promoted with the prototype A chrome skin (tuned in dark); light keeps
+     its own accent pending a light-theme taste pass. */
+  --shuttle-color-accent: #1599b4;
   --shuttle-color-accent-warm: #ff8f61;
   --shuttle-color-grid: rgba(232, 234, 242, 0.08);
   --shuttle-color-shadow: rgba(0, 0, 0, 0.5);
