@@ -50,9 +50,12 @@ import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
   parseCanvasAddress,
+  serializeCanvasAddress,
   type CanvasAddress,
-  type CanvasViewMode,
+  type CanvasSceneAddress,
 } from "../app/canvasAddress";
+import { installDevProbe } from "../app/devProbe";
+import { resolveAddressIntent } from "../app/addressIntent";
 import {
   arrangeDeckGroupAsRow,
   arrangeDeckGroupAsStack,
@@ -128,17 +131,7 @@ type CanvasSubject = {
  * The scene's current address, reported upward on every subject, layout, or
  * viewport change. The host (App) owns turning it into a URL.
  */
-export type CanvasSceneAddress = {
-  presentationId: string;
-  deckId: string;
-  slideId: string;
-  frameId?: string;
-  viewMode?: CanvasViewMode;
-  deckLayoutMode: DeckLayoutMode;
-  x: number;
-  y: number;
-  scale: number;
-};
+export type { CanvasSceneAddress } from "../app/canvasAddress";
 
 type CanvasSceneProps = {
   deck: Deck;
@@ -261,6 +254,9 @@ export function CanvasScene({
   // The last cursor position (screen px) — where a newly created slide lands.
   const pointRef = useRef(viewportCenter());
   const hasAppliedInitialAddress = useRef(false);
+  // Bumped by the boot effect when it declines to apply the address into a
+  // zero-size window, so the sized retry re-runs it.
+  const [bootSizeTick, setBootSizeTick] = useState(0);
   const previousOverviewScaleRef = useRef<number | null>(null);
   const persistStatus = useSyncExternalStore(subscribeWriteBackStatus, getWriteBackStatus);
   // deckId -> serialized layout at connect time or last handed to the writer,
@@ -1742,95 +1738,131 @@ export function CanvasScene({
       return;
     }
 
+    // Automation panes can mount the app before the window has laid out;
+    // consuming the one-shot at zero size would center the address into a
+    // degenerate viewport. Hold the shot until the first real resize.
+    if (viewportSize().width <= 1 || viewportSize().height <= 1) {
+      const nudge = () => setBootSizeTick((tick) => tick + 1);
+
+      window.addEventListener("resize", nudge, { once: true });
+      return () => window.removeEventListener("resize", nudge);
+    }
+
     hasAppliedInitialAddress.current = true;
-    const address = initialAddress;
-    const addressedFrame = address.frameId ? framesById.get(address.frameId) : undefined;
-    const nextActiveSlideId = addressedFrame?.slideId ?? address.slideId;
-    const nextPresentedSlideId =
-      address.viewMode === "presentation"
-        ? nextActiveSlideId ?? activeSlideId
-        : undefined;
-    const nextRouteIndex = address.frameId ? routeFrameIds.indexOf(address.frameId) : -1;
-    const size = viewportSize();
+    const intent = resolveAddressIntent(initialAddress, {
+      slides,
+      framesById,
+      routeFrameIds,
+      activeSlideId,
+    });
     let nextSlides = slides;
 
-    const addressedSlideDeckId = nextActiveSlideId
-      ? slides.find((slide) => slide.id === nextActiveSlideId)?.deckId
-      : undefined;
-
     function restoreAddressViewMode() {
-      if (nextPresentedSlideId) {
-        patchSubject({ presentedSlideId: nextPresentedSlideId });
+      if (intent.presentedSlideId) {
+        patchSubject({ presentedSlideId: intent.presentedSlideId });
       }
     }
 
-    patchSubject({
-      ...(nextActiveSlideId ? { slideId: nextActiveSlideId } : {}),
-      ...(addressedSlideDeckId ? { sourceDeckId: addressedSlideDeckId } : {}),
-      ...(addressedFrame ? { frameId: addressedFrame.id } : {}),
-      ...(nextRouteIndex >= 0 ? { routeIndex: nextRouteIndex } : {}),
-    });
-
+    patchSubject(intent.subjectPatch);
     restoreAddressViewMode();
 
-    if (address.deckLayoutMode) {
+    if (intent.deckLayoutMode) {
       const routeSlideIds = routeFrameIds.flatMap(
         (frameId) => framesById.get(frameId)?.slideId ?? [],
       );
 
       nextSlides = layoutSlidesForDeckMode({
         slides,
-        mode: address.deckLayoutMode,
-        leadSlideId: nextActiveSlideId,
+        mode: intent.deckLayoutMode,
+        leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
 
       commitLayout(nextSlides);
       if (activeDeck.id === CANVAS_SCENE_ID) {
         setExpandedDeckId(
-          address.deckLayoutMode === "unstacked" ? addressedSlideDeckId ?? null : null,
+          intent.deckLayoutMode === "unstacked"
+            ? intent.subjectPatch.sourceDeckId ?? null
+            : null,
         );
       } else {
-        setDeckLayoutMode(address.deckLayoutMode);
+        setDeckLayoutMode(intent.deckLayoutMode);
       }
     }
 
-    if (address.x !== undefined || address.y !== undefined) {
+    const action = intent.viewportAction;
+
+    if (action.kind === "coordinates") {
       setViewportImmediately({
-        x: address.x ?? viewport.x,
-        y: address.y ?? viewport.y,
-        scale: address.scale ?? viewport.scale,
+        x: action.x ?? viewport.x,
+        y: action.y ?? viewport.y,
+        scale: action.scale ?? viewport.scale,
       });
       return;
     }
 
-    if (address.deckLayoutMode === "stack" && nextActiveSlideId) {
-      const slide = nextSlides.find((candidate) => candidate.id === nextActiveSlideId);
+    // A layout was just committed above: every focus helper's closure (targets,
+    // frames, layout mode) predates that commit, and focusSlideById would restack
+    // the stale slides over it. Derive the viewport from nextSlides directly.
+    if (intent.deckLayoutMode && (action.kind === "slide" || action.kind === "frame")) {
+      const targetSlideId =
+        action.kind === "slide" ? action.slideId : framesById.get(action.frameId)?.slideId;
+      const slide = nextSlides.find((candidate) => candidate.id === targetSlideId);
 
       if (slide) {
+        const size = viewportSize();
+
         setViewportImmediately(
-          viewportForSlideAtScale({
-            slide,
-            scale: address.scale ?? viewport.scale,
-            viewportSize: size,
-          }),
+          action.scale !== undefined || intent.deckLayoutMode === "stack"
+            ? viewportForSlideAtScale({
+                slide,
+                scale: action.scale ?? viewport.scale,
+                viewportSize: size,
+              })
+            : focusViewportTarget(
+                {
+                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: 64 }),
+                  id: slide.id,
+                },
+                size,
+              ),
         );
         return;
       }
     }
 
-    if (address.frameId) {
-      focusFrameById(address.frameId, address.scale, { immediate: true });
+    if (action.kind === "frame") {
+      // Same contract default as slides below: an addressed frame lands at
+      // its target's fit scale unless the address says otherwise —
+      // focusFrameById's stack path would keep the boot viewport's zoom.
+      const frameScale = action.scale ?? framesById.get(action.frameId)?.target.scale;
+
+      focusFrameById(action.frameId, frameScale, { immediate: true });
       restoreAddressViewMode();
       return;
     }
 
-    if (address.slideId) {
-      focusSlideById(address.slideId, address.scale, { immediate: true });
+    if (action.kind === "slide") {
+      const addressedSlide = slides.find((candidate) => candidate.id === action.slideId);
+      // The contract centers an addressed slide at fit scale unless the
+      // address says otherwise; focusSlideById's stack path would keep the
+      // boot viewport's zoom instead.
+      const scale =
+        action.scale ??
+        (addressedSlide
+          ? viewportTargetForSlideFrame({
+              slide: addressedSlide,
+              viewportSize: viewportSize(),
+              padding: 64,
+            }).scale
+          : undefined);
+
+      focusSlideById(action.slideId, scale, { immediate: true });
       restoreAddressViewMode();
     }
   }, [
     activeSlideId,
+    bootSizeTick,
     commitLayout,
     focusFrameById,
     focusSlideById,
@@ -1867,6 +1899,59 @@ export function CanvasScene({
     viewport.x,
     viewport.y,
   ]);
+
+  useEffect(
+    () =>
+      installDevProbe({
+        census: () => ({
+          scene: presentedSlideId ? "presentation" : "canvas",
+          activeSlideId,
+          activeFrameId: activeFrameId ?? null,
+          activeDeckId: activeSourceDeckId,
+          layoutMode: contextualLayoutMode,
+          mountedSlideIds: Array.from(
+            document.querySelectorAll("article[data-slide-id]"),
+          )
+            .filter((node) => node.childElementCount > 0)
+            .map((node) => node.getAttribute("data-slide-id") ?? ""),
+          viewport: { x: viewport.x, y: viewport.y, scale: viewport.scale },
+        }),
+        address: () =>
+          `?${serializeCanvasAddress({
+            presentationId: activeDeck.id,
+            deckId: activeSourceDeckId,
+            slideId: activeSlideId,
+            frameId: activeFrameId,
+            viewMode: presentedSlideId ? "presentation" : undefined,
+            deckLayoutMode: contextualLayoutMode,
+            x: viewport.x,
+            y: viewport.y,
+            scale: viewport.scale,
+          })}`,
+        addressFor: (id) => {
+          if (framesById.has(id)) {
+            return `?frame=${encodeURIComponent(id)}`;
+          }
+
+          return slides.some((slide) => slide.id === id)
+            ? `?slide=${encodeURIComponent(id)}`
+            : null;
+        },
+      }),
+    [
+      activeDeck.id,
+      activeFrameId,
+      activeSlideId,
+      activeSourceDeckId,
+      contextualLayoutMode,
+      framesById,
+      presentedSlideId,
+      slides,
+      viewport.scale,
+      viewport.x,
+      viewport.y,
+    ],
+  );
 
   const grid = gridForViewport(viewport);
 

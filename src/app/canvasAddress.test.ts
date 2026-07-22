@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCanvasAddress } from "./canvasAddress";
+import { parseCanvasAddress, serializeCanvasAddress } from "./canvasAddress";
 
 describe("canvasAddress", () => {
   it("parses a URL-oriented canvas address", () => {
@@ -29,6 +29,33 @@ describe("canvasAddress", () => {
       x: undefined,
       y: undefined,
       scale: undefined,
+    });
+  });
+
+  it("serialize→parse round-trips semantic fields and never emits deck=", () => {
+    const search = serializeCanvasAddress({
+      presentationId: "canvas-scene",
+      deckId: "spectra",
+      slideId: "spectra-life",
+      frameId: "spectra-life-frame-001",
+      viewMode: "presentation",
+      deckLayoutMode: "stack",
+      x: -120.4,
+      y: 84.6,
+      scale: 0.854,
+    });
+
+    expect(search).not.toContain("deck=");
+    expect(search.indexOf("slide=")).toBeLessThan(search.indexOf("x="));
+    expect(parseCanvasAddress(search)).toMatchObject({
+      presentationId: "canvas-scene",
+      slideId: "spectra-life",
+      frameId: "spectra-life-frame-001",
+      viewMode: "presentation",
+      deckLayoutMode: "stack",
+      x: -120,
+      y: 85,
+      scale: 0.85,
     });
   });
 });

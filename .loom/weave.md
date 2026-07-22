@@ -1,18 +1,17 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-19
+updated: 2026-07-21
 ---
 # weave - how we close work here
 
 A weave into master means the operator is done with the work unit entirely. Close-out owns retiring the worktree — the operator reviews in an IDE and runs a dev server pointed at the worktree, and neither should block removal.
 
 - Before merging, confirm the target checkout (the main working tree on master) is clean; whitespace-only diffs on managed docs are clearable noise (confirm once, discard) rather than a merge blocker. Check it early, not at merge time.
-- Stop any dev server whose process cwd or `--prefix` junction resolves to the worktree: enumerate listening ports, resolve each PID, kill the tree.
-- Delete any port-junction (`C:\Users\Zebulon\shuttle-wt-*`) pointing at the worktree.
+- Stop any dev server whose process cwd resolves to the worktree: enumerate listening ports (`lsof -iTCP -sTCP:LISTEN`), resolve each PID's cwd (`lsof -p <pid> -a -d cwd`), kill the tree.
 - If the worktree is dirty, show the operator exactly what is uncommitted (`git status` + a short diff summary) and ask once to confirm discard. On confirmation — or on a clean tree — remove without further ceremony.
-- Remove with `git worktree remove --force` so IDE-held file locks and untracked build output don't block; retry once after killing node processes whose CommandLine matches the worktree path. If the final directory handle is held by the session itself, `git worktree prune` the registry and leave the empty husk — it clears when the session ends. This deliberately overrides the skill's never-remove default.
-- Prune the worktree's preview bridge: delete from the main checkout's `.claude/launch.json` any entry whose `cwd` no longer exists.
+- Remove with `git worktree remove --force` so IDE-held file locks and untracked build output don't block; retry once after killing node processes whose command line matches the worktree path (`pgrep -lf`). If the final directory handle is held by the session itself, `git worktree prune` the registry and leave the empty husk — it clears when the session ends. This deliberately overrides the skill's never-remove default.
+- Revert the worktree-local launch.json scaffold (the `dev-<slug>-*` entries) before the weave commit; prune from the main checkout's `.claude/launch.json` any entry pointing at a worktree that no longer exists.
 - Then delete the merged branch (`cleanup = always`).
 
 ## Vocabulary harvest

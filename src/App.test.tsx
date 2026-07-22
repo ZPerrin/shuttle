@@ -154,7 +154,7 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides3/3");
     await waitFor(() => {
-      expect(window.location.search).toContain("deck=spectra");
+      expect(window.location.search).not.toContain("deck=");
       expect(window.location.search).toContain("slide=spectra-life");
     });
   });
@@ -239,6 +239,17 @@ describe("App canvas-native controls", () => {
     expect(screen.getByRole("dialog", { name: "Command index" })).not.toHaveTextContent(
       "Set motion",
     );
+  });
+
+  it("installs the dev automation probe with a working census and address lookup", async () => {
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(window.__shuttle).toBeDefined());
+
+    expect(window.__shuttle!.addressFor("custom")).toBe("?slide=custom");
+
+    const census = window.__shuttle!.census();
+    expect(census.mountedSlideIds).toContain(census.activeSlideId);
   });
 
   it("keeps the export command out of the palette when the dev service is absent", async () => {
@@ -441,8 +452,104 @@ describe("App canvas-native controls", () => {
     ).toBeInTheDocument();
     // The readout drawer unmounts while a slide is presented (rails hide with
     // it), so the restored viewport is verified through the canvas plane
-    // transform instead of the readout.
-    expect(readCanvasPlane()).toEqual({ x: -2880, y: -46, scale: 0.93 });
+    // transform instead of the readout. The frame target wins over the raw
+    // x/y in the address, so the plane centers the frame at the given scale.
+    expect(readCanvasPlane()).toEqual({ x: -2892, y: -16, scale: 0.93 });
+  });
+
+  it("boots straight into the presentation scene from a semantic-only address and Escapes back to the canvas", async () => {
+    window.history.replaceState(null, "", "/?view=presentation&slide=custom");
+    render(<App deck={fixtureDeck} />);
+
+    // The addressed slide's content mounts in the presentation scene on boot —
+    // no coordinates in the address, the semantic target alone carries it.
+    await waitFor(() => {
+      const scene = screen.getByTestId("presentation-scene");
+      expect(scene).toHaveAttribute("data-slide-id", "custom");
+      expect(
+        within(scene).getByText(
+          "This placeholder reserves space for expressive bespoke work.",
+        ),
+      ).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(window.location.search).toContain("view=presentation");
+      expect(window.location.search).toContain("slide=custom");
+    });
+
+    // Escape peels the presentation scene and lands back on the canvas scene.
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Infinite canvas" })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.location.search).not.toContain("view=presentation");
+    });
+  });
+
+  it("slide address beats stale coordinates", async () => {
+    window.history.replaceState(null, "", "/?slide=custom&x=99999&y=99999&scale=1");
+    render(<App deck={fixtureDeck} />);
+
+    const plane = readCanvasPlane();
+
+    // A raw coordinate restore would park the plane at 99999-magnitude
+    // offsets; the semantic slide target wins instead and centers custom.
+    expect(plane.scale).toBe(1);
+    expect(plane.x).not.toBe(99999);
+    expect(plane.y).not.toBe(99999);
+    expect(plane.x).toBeLessThan(0);
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=custom");
+      expect(window.location.search).not.toContain("x=99999");
+    });
+  });
+
+  it("never pairs a slide-addressed boot with a leftover foreign frame", async () => {
+    // The writer emits ?slide=X&layout=... on refresh; if the boot leaves the
+    // subject's default frame in place, the rewritten URL pairs X with another
+    // deck's frame= — and the NEXT reload teleports there (frame beats slide).
+    window.history.replaceState(null, "", "/?slide=custom&layout=stack");
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=custom");
+    });
+    expect(window.location.search).not.toContain("frame=");
+  });
+
+  it("holds the address boot until the window has real size", async () => {
+    // Automation panes can mount the app in a 0x0 window; consuming the
+    // one-shot there centers into a degenerate viewport. The boot must wait
+    // for the first resize and then apply the address at true dimensions.
+    const originalWidth = window.innerWidth;
+    const originalHeight = window.innerHeight;
+
+    window.innerWidth = 0;
+    window.innerHeight = 0;
+    window.history.replaceState(null, "", "/?x=123&y=456&scale=1");
+    render(<App deck={fixtureDeck} />);
+
+    // Unapplied: the coordinate restore has not landed.
+    expect(readCanvasPlane().x).not.toBe(123);
+
+    window.innerWidth = originalWidth;
+    window.innerHeight = originalHeight;
+    fireEvent(window, new Event("resize"));
+
+    await waitFor(() => {
+      expect(readCanvasPlane()).toEqual({ x: 123, y: 456, scale: 1 });
+    });
+  });
+
+  it("a stale slide id degrades to the default boot view", async () => {
+    window.history.replaceState(null, "", "/?slide=does-not-exist");
+    render(<App deck={fixtureDeck} />);
+
+    expect(screen.getByLabelText("Shuttle app")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=origin");
+      expect(window.location.search).not.toContain("does-not-exist");
+    });
   });
 
   it("toggles the deck between stack and horizontal unstack without changing scale", () => {
@@ -565,14 +672,19 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("media");
     expect(readout).toHaveTextContent("media-frame-001");
     expect(readout).toHaveTextContent("Layoutstack");
-    expect(readout).toHaveTextContent("X120");
-    expect(readout).toHaveTextContent("Y-80");
+    // The frame target beats the raw x/y in the address: the stacked deck is
+    // centered around media's POST-layout seat at the addressed scale (the
+    // stack anchors at the origin, so media's center is (480, 270):
+    // x = 512 - 480 * 1.54 = -227, y = 384 - 270 * 1.54 = -32), and the URL
+    // re-reports that focused viewport instead of the stale coordinates.
+    expect(readout).toHaveTextContent("X-227");
+    expect(readout).toHaveTextContent("Y-32");
     expect(readout).toHaveTextContent("Scale1.54");
     await waitFor(() => {
       expect(window.location.search).toContain("layout=stack");
-      expect(window.location.search).toContain("x=120");
-      expect(window.location.search).toContain("y=-80");
-      expect(window.location.search).toContain("deck=fixture");
+      expect(window.location.search).toContain("x=-227");
+      expect(window.location.search).toContain("y=-32");
+      expect(window.location.search).not.toContain("deck=");
     });
   });
 
@@ -805,6 +917,86 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("frame=media-frame-001");
       expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("scale=0.44");
+    });
+  });
+
+  it("centers a stack-addressed slide at fit scale, not the boot zoom", async () => {
+    window.history.replaceState(null, "", "/?slide=spectra-bounce");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=spectra-bounce");
+    });
+
+    const node = document.querySelector(
+      'article[data-slide-id="spectra-bounce"]',
+    ) as HTMLElement;
+    const width = Number.parseFloat(node.style.width);
+    const height = Number.parseFloat(node.style.height);
+    // Fit-frame math from viewportTargetForSlideFrame at padding 64.
+    const fit =
+      Math.round(
+        Math.min(
+          (window.innerWidth - 128) / width,
+          (window.innerHeight - 128) / height,
+        ) * 100,
+      ) / 100;
+
+    expect(readCanvasPlane().scale).toBeCloseTo(fit, 2);
+  });
+
+  it("centers a stack-addressed frame at its target scale, not the boot zoom", async () => {
+    window.history.replaceState(null, "", "/?frame=clockwork-title-frame-001");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("frame=clockwork-title-frame-001");
+    });
+
+    // The frame's own target scale (clockwork-title-frame-001 aims at 1),
+    // not whatever zoom the viewport booted with.
+    expect(readCanvasPlane().scale).toBe(1);
+  });
+
+  it("boots an addressed unstacked deck with true row geometry, not a restacked pile", async () => {
+    // A reload of an expanded-deck session boots via `slide=X&layout=unstacked`.
+    // The boot effect commits the row layout first; the focus helpers' closures
+    // predate that commit, so falling into focusSlideById would restack the
+    // STALE slides into a pile over the just-committed row. The second slide's
+    // position is the geometry proof: 1280px row stride (same as the passing
+    // click-to-expand test above), not the 28px/22px pile stride.
+    window.history.replaceState(null, "", "/?slide=spectra-bounce&layout=unstacked");
+    render(<App />);
+
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveAttribute(
+      "data-deck-layout",
+      "unstacked",
+    );
+    expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
+      transform: "translate3d(1280px, 3000px, 0)",
+    });
+    await waitFor(() => {
+      expect(window.location.search).toContain("layout=unstacked");
+      expect(window.location.search).toContain("slide=spectra-bounce");
+    });
+  });
+
+  it("centers an addressed slide on its post-layout position when the address carries a layout", async () => {
+    // `layout=unstacked` moves media from x=3180 to its row seat before the
+    // viewport resolves; centering must track the committed row, not the
+    // pre-layout viewport target baked into the boot effect's stale closures.
+    window.history.replaceState(null, "", "/?slide=media&layout=unstacked");
+    render(<App deck={fixtureDeck} />);
+
+    // Row layout (deckLayout.ts): stride = slide width 960 + DECK_ROW_GAP 320
+    // = 1280; media is 4th on the route, so its center lands at
+    // (3 * 1280 + 480, 270) = (4320, 270). Fit scale with padding 64 in the
+    // 1024x768 jsdom viewport = (1024 - 128) / 960 = 0.9333, so the plane
+    // sits at x = 512 - 4320 * 0.9333 = -3520, y = 384 - 270 * 0.9333 = 132.
+    expect(readCanvasPlane()).toEqual({ x: -3520, y: 132, scale: 0.93 });
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=media");
+      expect(window.location.search).toContain("layout=unstacked");
     });
   });
 
