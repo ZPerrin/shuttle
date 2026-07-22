@@ -40,7 +40,7 @@ When `slide=` or `frame=` is present, `x`/`y` are **ignored**. `scale=` remains 
 ## Implementation shape
 
 - **`resolveAddressIntent(address, context) → intent`** — extract the boot-apply block (currently `CanvasScene.tsx` ~1740) into a pure function in `src/app/`, returning a declarative intent (subject patch, layout action, lead promotion, viewport action). CanvasScene executes the intent. Precedence becomes unit-testable and the 1800-line scene shrinks.
-- **Stack-lead promotion is a threaded override, not a layout mutation.** Scene state gains an `addressedLeadId` (set during address apply, cleared on the next user-driven lead change); `DomSlideRenderer`'s `stackLeadByDeck` honors it above its min-position pick, below an active drag.
+- **Stack-lead promotion reuses the existing idiom.** `focusSlideById` already calls `restackAroundSlide` (→ `layoutSlidesForDeckMode` with a `leadSlideId`) when the target is stacked — the addressed slide becomes the pile's lead and mounts. No new mechanism; the fix is making the semantic path actually run (precedence) and covering it with tests.
 - **Presentation-scene path**: verify `restoreAddressViewMode` end-to-end in the browser; repair whatever breaks the `view=presentation&slide=X` boot.
 
 ## The probe (dev-only)
