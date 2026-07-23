@@ -2,6 +2,21 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
+import { GLOBAL_DECK_STRIDE } from "./decks/canvasScene";
+import { getRegisteredDecks } from "./decks/registry";
+
+// The canvas scene stacks each registered deck at `deckIndex * GLOBAL_DECK_STRIDE`
+// (see composeCanvasScene), so a deck's row offset — and the total slide count
+// used by global search — shifts whenever a deck is added/reordered upstream.
+// Deriving both from the live registry here keeps these assertions honest
+// without hardcoding a deck-set snapshot that registry changes would break.
+function deckRowY(deckId: string) {
+  return getRegisteredDecks().findIndex((deck) => deck.id === deckId) * GLOBAL_DECK_STRIDE;
+}
+
+function totalRegisteredSlideCount() {
+  return getRegisteredDecks().reduce((sum, deck) => sum + deck.slides.length, 0);
+}
 
 const writeBackMocks = vi.hoisted(() => ({
   initWriteBack: vi.fn(async (): Promise<boolean> => false),
@@ -110,10 +125,10 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
     expect(screen.getByTestId("slide-node-freight-doctrine")).toHaveStyle({
-      transform: "translate3d(0px, 6000px, 0)",
+      transform: `translate3d(0px, ${deckRowY("freight")}px, 0)`,
     });
     expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
-      transform: "translate3d(0px, 3000px, 0)",
+      transform: `translate3d(0px, ${deckRowY("spectra")}px, 0)`,
     });
     expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
@@ -132,7 +147,7 @@ describe("App canvas-native controls", () => {
       "unstacked",
     );
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: "translate3d(1280px, 3000px, 0)",
+      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
     });
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
@@ -183,7 +198,7 @@ describe("App canvas-native controls", () => {
     );
     expect(spectra).toHaveAttribute("data-deck-layout", "unstacked");
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: "translate3d(1280px, 3000px, 0)",
+      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
     });
     expect(
       [...document.querySelectorAll(".route-graph-edge")].map(
@@ -781,7 +796,7 @@ describe("App canvas-native controls", () => {
 
     expect(search).toBeInTheDocument();
     expect(input).toHaveFocus();
-    expect(search).toHaveTextContent("16 results");
+    expect(search).toHaveTextContent(`${totalRegisteredSlideCount()} results`);
 
     fireEvent.change(input, { target: { value: "screensaver" } });
     expect(search).toHaveTextContent("1 results");
@@ -1031,7 +1046,7 @@ describe("App canvas-native controls", () => {
       "unstacked",
     );
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: "translate3d(1280px, 3000px, 0)",
+      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
     });
     await waitFor(() => {
       expect(window.location.search).toContain("layout=unstacked");

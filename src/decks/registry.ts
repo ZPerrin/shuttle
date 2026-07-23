@@ -11,6 +11,7 @@ const FALLBACK_DECK_ID = "clockwork";
 const CANVAS_DECK_ORDER = [
   "clockwork",
   "service-overview",
+  "drawn-overview",
   "spectra",
   "the-lab",
   "freight",
