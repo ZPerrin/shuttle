@@ -124,7 +124,7 @@
 .diagram-slide-view-controls {
   position: absolute;
   left: 16px;
-  bottom: 12px;
+  bottom: 16px;
   display: flex;
   align-items: center;
   gap: 4px;

@@ -2,6 +2,7 @@
 .drawing-surface {
   position: fixed;
   inset: 0;
+  z-index: 60; /* above .presentation-scene (50) so slide cards/rails don't paint over it */
   display: flex;
 }
 
@@ -66,6 +67,45 @@
 
 .drawing-surface-theme-button:hover {
   background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
+}
+
+/* Dev authoring doesn't use the community library; hiding its trigger keeps
+   the top-right cluster (bindings trigger + Preview chip) flush against the
+   corner, matching the preview's Author button geometry. The default
+   trigger's inner div carries Excalidraw's own "default-sidebar-trigger"
+   class (see DefaultSidebar.tsx) — :has() targets only ITS <label> wrapper,
+   never ours (which carries drawing-surface-bindings-trigger instead). */
+.drawing-surface label.sidebar-trigger__label-element:has(.default-sidebar-trigger) {
+  display: none;
+}
+
+/* Footer layout: .App-menu_bottom is a 3-item flex row (footer-left, our
+   .footer-center, footer-right) laid out with justify-content: space-between
+   (see components/LayerUI.tsx + Actions.scss in the installed package) — the
+   large gap that creates is what pushed our theme button away from the
+   zoom/undo-redo cluster. Ordering footer-center directly after footer-left
+   removes that gap so the toolbar reads as one continuous strip. Note: the
+   zoom island and undo/redo buttons are NOT siblings of footer-center (both
+   live two levels deeper, inside footer-left's own Stack/Section wrapper),
+   so CSS order cannot interleave our button between them — this is the
+   closest achievable arrangement without forking Excalidraw's footer markup.
+   Undo/redo runs immediately before our button, forming one strip. */
+.drawing-surface .layer-ui__wrapper__footer {
+  justify-content: flex-start;
+}
+
+.drawing-surface .layer-ui__wrapper__footer-left {
+  order: 1;
+}
+
+.drawing-surface .footer-center {
+  order: 2;
+  margin-left: 0.5rem;
+}
+
+.drawing-surface .layer-ui__wrapper__footer-right {
+  order: 3;
+  margin-left: auto;
 }
 
 .drawing-surface-savestate {

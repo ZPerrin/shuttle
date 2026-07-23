@@ -272,6 +272,13 @@ export function DrawingSurface({
   const renderTopRightUI = useCallback(() => {
     return (
       <div className="drawing-surface-toprightui">
+        <Sidebar.Trigger
+          name="bindings"
+          title="Slide bindings"
+          className="drawing-surface-bindings-trigger"
+        >
+          ⇢ Bindings
+        </Sidebar.Trigger>
         {saveState === "saving" && (
           <span className="drawing-surface-savestate">Saving…</span>
         )}
@@ -345,9 +352,6 @@ export function DrawingSurface({
               {editorTheme === "dark" ? "☼" : "◐"}
             </button>
           </Footer>
-          <Sidebar.Trigger name="bindings" title="Slide bindings">
-            ⇢ Bindings
-          </Sidebar.Trigger>
           <Sidebar name="bindings" docked={sidebarDocked} onDock={setSidebarDocked}>
             <Sidebar.Header>Slide bindings</Sidebar.Header>
             <div className="drawing-surface-sidebar-body">
