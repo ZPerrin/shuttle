@@ -23,12 +23,19 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" && event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        return;
+      }
+      // The modal owns these keys while open: capture-phase + stopPropagation
+      // keeps the app keymap (bubble listener on window) from also acting —
+      // Escape must close the modal, not exit the presentation scene.
+      event.stopPropagation();
       if (event.key === "Escape") onClose();
       if (event.key === "ArrowRight") move(1);
       if (event.key === "ArrowLeft") move(-1);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [slides.length, onClose]);
 
   useEffect(() => {
