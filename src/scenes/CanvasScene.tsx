@@ -67,7 +67,7 @@ import {
   type DeckArrangement,
   type DeckLayoutMode,
 } from "../canvas/deckLayout";
-import { deckCentroids, neighborDeck, type Direction } from "../canvas/deckNeighbors";
+import { deckSpans, neighborDeck, type Direction } from "../canvas/deckNeighbors";
 import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
 import {
   slideAtScreenPoint,
@@ -818,7 +818,7 @@ export function CanvasScene({
       // direction rather than cycling; with no neighbor there, clamp (stay put).
       if (nextLocalIndex < 0 || nextLocalIndex >= total) {
         const neighbor = neighborDeck(
-          deckCentroids(slides),
+          deckSpans(slides),
           activeSourceDeckId,
           delta === 1 ? "right" : "left",
         );
@@ -1599,7 +1599,7 @@ export function CanvasScene({
           ) {
             const direction: Direction = delta === 1 ? "right" : "left";
             const next = neighborDeck(
-              deckCentroids(slides),
+              deckSpans(slides),
               focusedDeckId ?? activeSourceDeckId,
               direction,
             );
@@ -1624,7 +1624,7 @@ export function CanvasScene({
           // Presentation: cross to the vertical-neighbor deck and present its
           // matching-index slide (positional, non-cyclic — stay if there is none).
           if (presentedSlideId && activeSourceDeckId) {
-            const next = neighborDeck(deckCentroids(slides), activeSourceDeckId, direction);
+            const next = neighborDeck(deckSpans(slides), activeSourceDeckId, direction);
 
             if (next) {
               const orderedByX = (deckId: string) =>
@@ -1648,7 +1648,7 @@ export function CanvasScene({
           if (expandedDeckId === null) {
             // Deck-focus mode: move the cue vertically, camera stays.
             const next = neighborDeck(
-              deckCentroids(slides),
+              deckSpans(slides),
               focusedDeckId ?? activeSourceDeckId,
               direction,
             );
@@ -1662,7 +1662,7 @@ export function CanvasScene({
           // Slide mode: hop to the neighbor deck and expand it in place,
           // preserving zoom (the camera pans along the path, no reframe) and
           // landing on the same slide index in the destination.
-          const next = neighborDeck(deckCentroids(slides), expandedDeckId, direction);
+          const next = neighborDeck(deckSpans(slides), expandedDeckId, direction);
 
           if (next) {
             const currentDeckSlides = slides

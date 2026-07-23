@@ -1,0 +1,269 @@
+/* src/drawing/DrawingSurface.css */
+.drawing-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* above .presentation-scene (50) so slide cards/rails don't paint over it */
+  display: flex;
+}
+
+.drawing-surface-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.drawing-surface-missing {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* Top-right chips: blend into Excalidraw's own small/rounded/neutral look
+   (island background, default border/text colors) rather than importing
+   its internal button classes, which aren't part of the public API. */
+.drawing-surface-toprightui {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Shares geometry with the preview's .diagram-slide-author-toggle so the
+   Author/Preview button sits at the same top-right offset with the same
+   box metrics across both surfaces. */
+.drawing-surface-chip {
+  height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
+  border-radius: 0.5rem;
+  background: var(--island-bg-color, transparent);
+  color: var(--text-primary-color, inherit);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.drawing-surface-chip:hover {
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
+}
+
+.drawing-surface-chip-primary {
+  border-color: var(--color-primary, #6965db);
+  color: var(--color-primary, #6965db);
+  font-weight: 600;
+}
+
+/* Dev authoring doesn't use the community library; hiding its trigger keeps
+   the top-right cluster (bindings trigger + Preview chip) flush against the
+   corner, matching the preview's Author button geometry. The default
+   trigger's inner div carries Excalidraw's own "default-sidebar-trigger"
+   class (see DefaultSidebar.tsx) — :has() targets only ITS <label> wrapper,
+   never ours (which carries drawing-surface-bindings-trigger instead). */
+.drawing-surface label.sidebar-trigger__label-element:has(.default-sidebar-trigger) {
+  display: none;
+}
+
+/* Excalidraw's own zoom island is redundant with our shared
+   ViewControlsIsland (below) and would otherwise double up the zoom
+   controls bottom-left. Hide it and shift undo/redo right to clear the
+   space our island now occupies. Measured live against the rendered
+   island (four buttons + gaps + padding = 167.79px) at 16px inset: island
+   right edge sits at 183.79px, so an 8px gap wants undo/redo starting at
+   ~192px — solved empirically for margin-left since it stacks with
+   Excalidraw's own footer-left flex gap/offsets ahead of this element.
+   Dev-only surface, so an upstream Excalidraw layout change breaks
+   visibly here, never in an artifact. */
+.drawing-surface .zoom-actions {
+  display: none;
+}
+
+.drawing-surface .undo-redo-buttons {
+  margin-left: 176px;
+}
+
+/* Embedded mode: DiagramSlide's persistent mode island sits beside the zoom
+   island, widening the bottom-left cluster to 314.95px (measured live via
+   getBoundingClientRect against the drawn-overview deck's presentation
+   stage). At 16px inset that puts its right edge at 330.95px; matching the
+   standalone 8px-gap convention wants undo/redo starting at ~339px. Source
+   order matters: this must follow the base rule above since both match an
+   embedded root (it still carries plain .drawing-surface too) at equal
+   specificity. */
+.drawing-surface--embedded .undo-redo-buttons {
+  margin-left: 323px;
+}
+
+/* Same bottom-left inset as the preview's island, sitting above Excalidraw's
+   own footer-left island (whose zoom cluster is hidden above). This wrapper
+   is the one positioned box; ViewControlsIsland's own .diagram-slide-view-
+   controls rule ALSO carries position:absolute+inset (it needs that when
+   DiagramSlide renders it as a bare sibling of .diagram-slide), so it's
+   neutralized back to static here — otherwise the two absolute insets stack
+   and the island lands 16px further right/up than intended. */
+.drawing-surface-island {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 4;
+}
+
+.drawing-surface-island .diagram-slide-view-controls {
+  position: static;
+}
+
+.drawing-surface-savestate {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.drawing-surface-ok { color: #4caf78; }
+.drawing-surface-err { color: #e05555; }
+
+/* Sidebar content */
+.drawing-surface-sidebar-body {
+  padding: 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.drawing-surface-deck-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+
+.drawing-surface-deck-id {
+  opacity: 0.5;
+  font-size: 11px;
+}
+
+.drawing-surface-hint {
+  opacity: 0.7;
+  margin: 0;
+}
+
+.drawing-surface-slides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawing-surface-run {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-surface-run-empty {
+  opacity: 0.6;
+  font-size: 12px;
+  padding: 4px 0;
+}
+
+.drawing-surface-run-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+}
+
+.drawing-surface-run-row:hover {
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.12));
+}
+
+.drawing-surface-run-index {
+  opacity: 0.5;
+  font-size: 11px;
+  width: 1.4em;
+  text-align: right;
+  flex: none;
+}
+
+.drawing-surface-run-slide {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawing-surface-run-row button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit; /* UA default is black — invisible on the dark editor theme */
+  cursor: pointer;
+  border-radius: 4px;
+  opacity: 0.75;
+}
+
+.drawing-surface-run-row button:hover:not(:disabled) {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.2));
+}
+
+.drawing-surface-run-row button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.drawing-surface-add-slide {
+  border-top: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.25));
+  padding-top: 8px;
+}
+
+.drawing-surface-add-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-surface-add-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.drawing-surface-add-list li:hover {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.12));
+}
+
+.drawing-surface-add-list button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: inherit; /* UA default is black — invisible on the dark editor theme */
+  cursor: pointer;
+  border-radius: 4px;
+  opacity: 0.75;
+}
+
+.drawing-surface-add-list button:hover {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.2));
+}
