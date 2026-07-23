@@ -9,7 +9,6 @@ import {
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { getDeck } from "../decks/registry";
-import { loadTheme } from "../app/theme";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
 import "./DrawingSurface.css";
@@ -29,9 +28,6 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: () => void }) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
-  // Read once at mount: the surface remounts per visit, so a live theme
-  // subscription isn't needed to stay in sync with the app.
-  const themeRef = useRef(loadTheme());
   const [initialData, setInitialData] = useState<
     { elements: unknown[] } | null | "loading" | "load-error"
   >("loading");
@@ -190,7 +186,6 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
       <div className="drawing-surface-editor">
         <Excalidraw
           excalidrawAPI={handleApi}
-          theme={themeRef.current}
           initialData={(initialData ?? undefined) as ExcalidrawInitialData}
           onChange={(_elements, appState) => {
             const next = Object.keys(appState.selectedElementIds ?? {});

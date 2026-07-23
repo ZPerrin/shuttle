@@ -47,6 +47,8 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
   const [authoring, setAuthoring] = useState(false);
+  // Slide-local light/dark, independent of shuttle's global theme.
+  const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
   const canvasRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number; viewX: number; viewY: number } | null>(null);
   // Set when a pan gesture moves past the click-noise threshold; consumed by
@@ -60,6 +62,19 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   );
 
   const clampScale = (scale: number) => Math.min(2.5, Math.max(0.55, scale));
+  const resetView = () => setView({ x: 0, y: 0, scale: 1 });
+  const zoomAtCenter = (factor: number) =>
+    setView((current) => {
+      const nextScale = clampScale(current.scale * factor);
+      const ratio = nextScale / current.scale;
+      const centerX = fit.width / 2;
+      const centerY = fit.height / 2;
+      return {
+        scale: nextScale,
+        x: centerX - fit.left - (centerX - fit.left - current.x) * ratio,
+        y: centerY - fit.top - (centerY - fit.top - current.y) * ratio,
+      };
+    });
 
   const openDrilldown = (group: Element) => {
     const boundIds = (group.getAttribute("data-bound-slides") ?? "").split(" ").filter(Boolean);
@@ -150,7 +165,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   }, [world]);
 
   return (
-    <div className="diagram-slide">
+    <div className="diagram-slide" data-diagram-theme={diagramTheme}>
       <div
         ref={canvasRef}
         className="diagram-slide-canvas"
@@ -176,6 +191,26 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
       <div className="diagram-slide-hints" aria-hidden="true">
         <span>Drag to move · scroll to zoom</span>
         <span>Click a drawn box to go deeper</span>
+      </div>
+      <div
+        className="diagram-slide-view-controls"
+        aria-label="Diagram view controls"
+        onPointerDown={keepLocal}
+        onClick={keepLocal}
+      >
+        <button onClick={() => zoomAtCenter(0.8)} aria-label="Zoom out">−</button>
+        <button className="diagram-slide-zoom-readout" onClick={resetView} aria-label="Reset diagram view">
+          {Math.round(view.scale * 100)}%
+        </button>
+        <button onClick={() => zoomAtCenter(1.25)} aria-label="Zoom in">+</button>
+        <button
+          className="diagram-slide-theme-toggle"
+          onClick={() => setDiagramTheme((current) => (current === "dark" ? "light" : "dark"))}
+          aria-label={`Switch diagram to ${diagramTheme === "dark" ? "light" : "dark"} theme`}
+          aria-pressed={diagramTheme === "light"}
+        >
+          {diagramTheme === "dark" ? "☼" : "◐"}
+        </button>
       </div>
       {AuthorSurface !== null && deckId && !authoring && (
         <button

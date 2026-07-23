@@ -51,13 +51,12 @@ describe("DiagramSlide", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("clamps backward at the first slide", () => {
+  it("pops back to the diagram when paging backward from the first slide", () => {
     const { container } = renderSlide();
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
     fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(screen.getByText("Detail one")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("closes on Escape", () => {
@@ -172,5 +171,33 @@ describe("DiagramSlide", () => {
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
     expect(screen.getByText("Detail one")).toBeInTheDocument();
+  });
+
+  it("diagram theme toggles locally without touching the document theme", () => {
+    const { container } = renderSlide();
+    const root = container.querySelector(".diagram-slide")!;
+    expect(root.getAttribute("data-diagram-theme")).toBe("dark");
+
+    const toggle = screen.getByRole("button", { name: /^Switch diagram to light/ });
+    fireEvent.click(toggle);
+
+    expect(root.getAttribute("data-diagram-theme")).toBe("light");
+    expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("zoom controls change the world transform and reset restores it", () => {
+    const { container } = renderSlide();
+    const world = container.querySelector(".diagram-slide-world") as HTMLElement;
+    const initialTransform = world.style.transform;
+
+    // jsdom lays the canvas out at 0x0, so fit is degenerate and the
+    // translate/scale numbers stay 0 regardless of view.scale — the zoom
+    // readout (driven directly by view.scale) is the observable signal here.
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    expect(screen.getByRole("button", { name: "Reset diagram view" })).toHaveTextContent("125%");
+
+    fireEvent.click(screen.getByRole("button", { name: "Reset diagram view" }));
+    expect(screen.getByRole("button", { name: "Reset diagram view" })).toHaveTextContent("100%");
+    expect(world.style.transform).toBe(initialTransform);
   });
 });

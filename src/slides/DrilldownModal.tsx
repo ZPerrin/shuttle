@@ -34,12 +34,12 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
   const move = (delta: number) =>
     setIndex((current) => {
       const next = current + delta;
-      if (next >= slides.length) {
-        // The run is finished: pop back out to the diagram, like Escape.
+      if (next >= slides.length || next < 0) {
+        // Past either end of the run: pop back out to the diagram, like Escape.
         onClose();
         return current;
       }
-      return Math.max(0, next);
+      return next;
     });
 
   useEffect(() => {
