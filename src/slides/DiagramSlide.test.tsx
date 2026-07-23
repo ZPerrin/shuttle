@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DiagramSlide } from "./DiagramSlide";
 import type { SlideDefinition } from "./types";
 
@@ -41,14 +41,23 @@ describe("DiagramSlide", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("pages with arrow keys and wraps", () => {
+  it("pages forward and pops back to the diagram at the end of the run", () => {
     const { container } = renderSlide();
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(screen.getByText("Detail two")).toBeInTheDocument();
     fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("clamps backward at the first slide", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
     expect(screen.getByText("Detail one")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("closes on Escape", () => {
@@ -123,6 +132,23 @@ describe("DiagramSlide", () => {
 
     const world = container.querySelector(".diagram-slide-world") as HTMLElement;
     expect(world.style.transform).toContain("translate(30px, 20px)");
+  });
+
+  it("lets background clicks bubble so the canvas can present the slide", () => {
+    const spy = vi.fn();
+    const { container } = render(
+      <div onClick={spy}>
+        <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+      </div>,
+    );
+
+    fireEvent.click(container.querySelector(".diagram-slide-world")!);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("shows the author toggle only when a deckId is provided", () => {

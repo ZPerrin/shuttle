@@ -49,6 +49,10 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [authoring, setAuthoring] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number; viewX: number; viewY: number } | null>(null);
+  // Set when a pan gesture moves past the click-noise threshold; consumed by
+  // the very next click so its release doesn't drill down or bubble to the
+  // canvas's click-to-present.
+  const suppressClick = useRef(false);
 
   const slidesById = useMemo(
     () => new Map(slides.map((slide) => [slide.id, slide])),
@@ -67,9 +71,21 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   };
 
   const onCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
-    keepLocal(event);
+    if (suppressClick.current) {
+      // A pan just ended; its release click must neither drill down nor
+      // bubble to the canvas's click-to-present.
+      suppressClick.current = false;
+      keepLocal(event);
+      return;
+    }
     const group = (event.target as Element).closest("[data-bound-slides]");
-    if (group) openDrilldown(group);
+    if (!group) {
+      // Background clicks bubble: the canvas scene presents the slide,
+      // exactly like every other deck's card.
+      return;
+    }
+    keepLocal(event);
+    openDrilldown(group);
   };
 
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
@@ -97,6 +113,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
+    suppressClick.current = false;
     event.currentTarget.classList.add("is-panning");
   };
 
@@ -104,6 +121,9 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
     event.stopPropagation();
     const origin = drag.current;
+    if (Math.abs(event.clientX - origin.x) + Math.abs(event.clientY - origin.y) > 4) {
+      suppressClick.current = true;
+    }
     setView((current) => ({
       ...current,
       x: origin.viewX + event.clientX - origin.x,

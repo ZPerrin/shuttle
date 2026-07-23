@@ -32,7 +32,15 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
   const slide = slides[index];
 
   const move = (delta: number) =>
-    setIndex((current) => (current + delta + slides.length) % slides.length);
+    setIndex((current) => {
+      const next = current + delta;
+      if (next >= slides.length) {
+        // The run is finished: pop back out to the diagram, like Escape.
+        onClose();
+        return current;
+      }
+      return Math.max(0, next);
+    });
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
