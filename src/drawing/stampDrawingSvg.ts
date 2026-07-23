@@ -77,10 +77,25 @@ export function stampDrawingSvg(
     if (binding && binding.slideIds.length > 0) {
       group.setAttribute("data-bound-slides", binding.slideIds.join(" "));
 
+      // A CSS transform on this group would REPLACE its positioning
+      // transform attribute (translate/rotate) and teleport the shape —
+      // measured live, see DiagramSlide.css. So the group's original
+      // artwork is moved into an inner <g data-content=""> wrapper that
+      // carries no transform attribute: CSS can animate that wrapper
+      // freely in the group's local space without touching positioning.
+      const content = doc.createElementNS("http://www.w3.org/2000/svg", "g");
+      content.setAttribute("data-content", "");
+      while (group.firstChild) {
+        content.appendChild(group.firstChild);
+      }
+      group.appendChild(content);
+
       // Transparent-fill shapes render as open stroke paths; SVG's default
       // pointer-events (visiblePainted) leaves the interior unclickable.
       // Give every bound group a full-bbox hit surface so interior
-      // clicks/hovers resolve via closest("[data-bound-slides]").
+      // clicks/hovers resolve via closest("[data-bound-slides]"). It stays
+      // a direct child of the group, outside the animated wrapper, so the
+      // hit target never moves under the cursor mid-hover.
       const element = byId.get(elementId);
       if (element) {
         const hit = doc.createElementNS("http://www.w3.org/2000/svg", "rect");

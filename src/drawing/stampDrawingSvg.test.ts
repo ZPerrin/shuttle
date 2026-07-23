@@ -65,20 +65,45 @@ describe("stampDrawingSvg", () => {
     const stamped = stampDrawingSvg(svgMarkup, baseElements, { rectB: { slideIds: ["s1"] } });
     const groups = parseGroups(stamped);
 
-    const rectBGroup = groups.find((g) => g.querySelector('path[d^="M200 "]'));
-    const hit = rectBGroup?.querySelector("rect[data-hit-surface]");
+    const rectBGroup = groups.find((g) => g.querySelector('g[data-content] path[d^="M200 "]'));
+    const hit = rectBGroup?.querySelector(":scope > rect[data-hit-surface]");
     expect(hit).toBeTruthy();
     expect(hit?.getAttribute("width")).toBe("340");
     expect(hit?.getAttribute("height")).toBe("150");
     expect(hit?.getAttribute("pointer-events")).toBe("all");
-    // Must paint above the shape's own strokes within the group, else the
-    // shape's own path (painted first) would still shadow the hit surface.
+    // Must be a direct child of the bound group — NOT inside [data-content]
+    // — so the hit target never moves under the cursor mid-hover, and must
+    // paint above the shape's own strokes, else the shape's own path
+    // (painted first) would still shadow the hit surface.
+    expect(hit?.parentElement).toBe(rectBGroup);
     expect(rectBGroup?.lastElementChild).toBe(hit);
 
     const unboundGroups = groups.filter((g) => g !== rectBGroup);
     for (const g of unboundGroups) {
       expect(g.querySelector("[data-hit-surface]")).toBeNull();
     }
+  });
+
+  it("wraps a bound group's artwork in [data-content], outside which the hit rect sits", () => {
+    const stamped = stampDrawingSvg(svgMarkup, baseElements, { rectB: { slideIds: ["s1"] } });
+    const groups = parseGroups(stamped);
+
+    const rectBGroup = groups.find((g) => g.querySelector('g[data-content] path[d^="M200 "]'));
+    expect(rectBGroup).toBeTruthy();
+
+    const content = rectBGroup?.querySelector(":scope > g[data-content]");
+    expect(content).toBeTruthy();
+    // The original artwork (path) now lives inside the wrapper.
+    expect(content?.querySelector('path[d^="M200 "]')).toBeTruthy();
+    // The wrapper is the first child; the hit rect is the second/last,
+    // outside the wrapper, as a direct child of the bound group.
+    expect(rectBGroup?.firstElementChild).toBe(content);
+    expect(content?.contains(rectBGroup!.querySelector("[data-hit-surface]")!)).toBe(false);
+
+    // Unbound groups (no binding, e.g. arrowC) get no wrapper at all.
+    const arrowGroup = groups.find((g) => g.querySelector('path[d^="M400 "]'));
+    expect(arrowGroup?.querySelector("g[data-content]")).toBeNull();
+    expect(arrowGroup?.querySelector('path[d^="M400 "]')?.parentElement).toBe(arrowGroup);
   });
 
   it("ignores bindings whose element no longer exists", () => {

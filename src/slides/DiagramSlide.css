@@ -43,25 +43,35 @@
   height: 100%;
 }
 
-/* Bound shapes read as buttons: tinted fill + accent edge on the hit surface,
-   all transitioned. Colors sit close to mid-luminance so the dark theme's
-   invert/hue-rotate keeps them legible.
-   No transform lift here: CSS transform would REPLACE the group's
-   positioning transform attribute and teleport the shape on hover. */
+/* Bound shapes read as buttons. Motion animates the inner [data-content]
+   wrapper — it carries no transform attribute, so CSS transform is safe
+   there; the outer group's transform attribute (position/rotation) must
+   never be overridden by CSS, and the hit rect stays outside the wrapper
+   so the hover target never moves under the cursor. */
 .diagram-slide-world [data-bound-slides] {
   cursor: pointer;
-  transition: filter 160ms ease;
+  transition: filter 0.18s ease;
+}
+
+.diagram-slide-world [data-bound-slides] [data-content] {
+  transition: transform 0.18s ease;
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .diagram-slide-world [data-bound-slides] [data-hit-surface] {
-  transition: fill 160ms ease, stroke 160ms ease;
+  transition: fill 0.18s ease, stroke 0.18s ease;
   stroke: transparent;
   stroke-width: 2;
   rx: 6;
 }
 
 .diagram-slide-world [data-bound-slides]:hover {
-  filter: drop-shadow(0 3px 8px rgba(64, 110, 220, 0.35));
+  filter: drop-shadow(0 4px 10px rgba(64, 110, 220, 0.4));
+}
+
+.diagram-slide-world [data-bound-slides]:hover [data-content] {
+  transform: translateY(-2px) scale(1.012);
 }
 
 .diagram-slide-world [data-bound-slides]:hover [data-hit-surface] {
