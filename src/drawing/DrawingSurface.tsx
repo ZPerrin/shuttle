@@ -9,8 +9,7 @@ import {
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { getDeck } from "../decks/registry";
-import { DECK_DRAWING_ENDPOINT } from "../build/deckDrawingDevPlugin";
-import { parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
+import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
 import "./DrawingSurface.css";
 

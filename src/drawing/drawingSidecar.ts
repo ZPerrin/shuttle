@@ -12,6 +12,9 @@ export type DeckDrawing = {
   bindings: DrawingBindings;
 };
 
+/** Dev-server endpoint for reading/writing a deck's drawing sidecars. */
+export const DECK_DRAWING_ENDPOINT = "/__shuttle/deck-drawing";
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

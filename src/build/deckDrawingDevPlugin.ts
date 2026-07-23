@@ -3,10 +3,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { validateDeckDrawing } from "../drawing/drawingSidecar";
+import { DECK_DRAWING_ENDPOINT, validateDeckDrawing } from "../drawing/drawingSidecar";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
-
-export const DECK_DRAWING_ENDPOINT = "/__shuttle/deck-drawing";
 
 const DECK_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 
