@@ -1,5 +1,5 @@
 // src/drawing/DrawingSurface.tsx
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import {
   Excalidraw,
@@ -27,7 +27,7 @@ type ExcalidrawAPI = Parameters<
 // component's own props rather than importing Excalidraw's internal type.
 type ExcalidrawInitialData = ComponentProps<typeof Excalidraw>["initialData"];
 
-type SaveState = "idle" | "saving" | "saved" | "error";
+export type SaveState = "idle" | "saving" | "saved" | "error";
 
 // exportToSvg's own default (constants.ts DEFAULT_EXPORT_PADDING) — not
 // re-exported from the package root, so pinned here and passed explicitly
@@ -46,12 +46,31 @@ export type DrawingHandoff = {
   theme: "light" | "dark";
 };
 
+/**
+ * Imperative surface handed up to an embedding host (DiagramSlide's mode
+ * island) so it can drive zoom/theme/bindings/exit without this component
+ * needing to render its own top-right chip cluster or bottom-left island —
+ * the host owns that chrome instead, persistently, across the Author/
+ * Preview flip.
+ */
+export type EditorControls = {
+  zoomIn: () => void;
+  zoomOut: () => void;
+  reset: () => void;
+  toggleBindings: () => void;
+  setTheme: (theme: "light" | "dark") => void;
+  done: () => Promise<void>;
+};
+
 /** Dev-only Excalidraw authoring surface for one deck's drawing sidecars. */
 export function DrawingSurface({
   deckId,
   onExit,
   initialTheme = "dark",
   initialAnchor,
+  onControls,
+  onZoomPercent,
+  onSaveState,
 }: {
   deckId: string;
   onExit?: (handoff: DrawingHandoff | null) => void;
@@ -59,7 +78,20 @@ export function DrawingSurface({
   /** Viewport anchor to open on, in svg coordinates — the entry-side mirror
    * of DrawingHandoff's exit anchor, applied once the scene is ready. */
   initialAnchor?: { x: number; y: number; zoom: number };
+  /**
+   * Presence of `onControls` switches this component to embedded mode: the
+   * host (DiagramSlide) owns all chrome — no internal zoom/theme island, no
+   * top-right Preview chip or save-state text, no Bindings trigger in
+   * renderTopRightUI (the Sidebar itself still mounts; it's opened via
+   * `controls.toggleBindings`). Registered on mount, nulled on unmount.
+   */
+  onControls?: (controls: EditorControls | null) => void;
+  /** Fed from onChange, embedded mode only; bails out on an unchanged value. */
+  onZoomPercent?: (pct: number) => void;
+  /** Mirrors internal saveState, embedded mode only. */
+  onSaveState?: (state: SaveState) => void;
 }) {
+  const embedded = onControls !== undefined;
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
   const [initialData, setInitialData] = useState<
@@ -72,6 +104,12 @@ export function DrawingSurface({
   const [editorTheme, setEditorTheme] = useState<"light" | "dark">(initialTheme);
   const [zoomPercent, setZoomPercent] = useState(100);
   const appliedAnchorRef = useRef(false);
+
+  // Embedded mode only: mirror saveState up to the host (its mode island
+  // shows the save-state text now, not renderTopRightUI).
+  useEffect(() => {
+    onSaveState?.(saveState);
+  }, [saveState, onSaveState]);
 
   // Always edit the committed file, never a stale in-memory copy.
   useEffect(() => {
@@ -138,10 +176,16 @@ export function DrawingSurface({
           scrollY: appState.height / 2 / zoom - sceneY,
         },
       });
-      setZoomPercent(Math.round(zoom * 100));
+      // Set directly (not left to the next onChange): this call's own
+      // internal-state update would otherwise make the follow-up onChange's
+      // nextZoomPercent === zoomPercent comparison find no diff, silently
+      // swallowing the notification embedded mode depends on.
+      const pct = Math.round(zoom * 100);
+      setZoomPercent(pct);
+      onZoomPercent?.(pct);
       return true;
     },
-    [initialAnchor],
+    [initialAnchor, onZoomPercent],
   );
 
   const save = useCallback(async (): Promise<DrawingHandoff | null> => {
@@ -249,12 +293,14 @@ export function DrawingSurface({
     applyInitialAnchorRef.current(api.getSceneElements());
   }, []);
 
-  // Wired to the shared ViewControlsIsland below — the author-mode twin of
-  // DiagramSlide's zoomAtCenter/resetView, driving Excalidraw's own
-  // scroll/zoom appState instead of the preview's local view transform.
+  // Wired to the shared ViewControlsIsland — standalone mode renders it
+  // directly below; embedded mode exposes these same actions via
+  // `controls` instead, for the host's persistent island to call. Stable
+  // identity (empty deps): each only ever reads apiRef.current fresh at
+  // call time, so there's no state to close over.
   // zoomPercent itself updates via the onChange handler below, which fires
   // for programmatic updateScene calls the same as for user interaction.
-  const zoomAtCenterEditor = (factor: number) => {
+  const zoomAtCenterEditor = useCallback((factor: number) => {
     const api = apiRef.current;
     if (!api) return;
     const s = api.getAppState();
@@ -268,13 +314,40 @@ export function DrawingSurface({
         scrollY: cy / next - (cy / s.zoom.value - s.scrollY),
       },
     });
-  };
+  }, []);
 
-  const resetEditorView = () => {
+  const resetEditorView = useCallback(() => {
     const api = apiRef.current;
     if (!api) return;
     api.scrollToContent(api.getSceneElements(), { fitToViewport: true });
-  };
+  }, []);
+
+  const toggleBindingsSidebar = useCallback(() => {
+    apiRef.current?.toggleSidebar({ name: "bindings" });
+  }, []);
+
+  // Embedded mode: hand this up so the host's persistent mode island can
+  // drive zoom/theme/bindings/exit without this component rendering any of
+  // its own top-right or bottom-left chrome. Identity changes whenever
+  // `done` does (i.e. whenever save's own deps change) — harmless, just a
+  // re-registration; the host only ever stores the latest one in a ref.
+  const controls = useMemo<EditorControls>(
+    () => ({
+      zoomIn: () => zoomAtCenterEditor(1.25),
+      zoomOut: () => zoomAtCenterEditor(0.8),
+      reset: resetEditorView,
+      toggleBindings: toggleBindingsSidebar,
+      setTheme: setEditorTheme,
+      done,
+    }),
+    [zoomAtCenterEditor, resetEditorView, toggleBindingsSidebar, done],
+  );
+
+  useEffect(() => {
+    if (!onControls) return;
+    onControls(controls);
+    return () => onControls(null);
+  }, [controls, onControls]);
 
   // Multi-selection quick-toggle: in/out of ALL selected elements' runs,
   // appending at the end on add. Single-selection editing (order-aware)
@@ -355,6 +428,9 @@ export function DrawingSurface({
   }, [save]);
 
   const renderTopRightUI = useCallback(() => {
+    // Embedded: the host's persistent mode island owns Bindings/Preview/
+    // save-state entirely now — nothing to render up here.
+    if (embedded) return null;
     return (
       <div className="drawing-surface-toprightui">
         <Sidebar.Trigger
@@ -381,7 +457,7 @@ export function DrawingSurface({
         </button>
       </div>
     );
-  }, [saveState, done]);
+  }, [embedded, saveState, done]);
 
   if (!deck) {
     return <div className="drawing-surface-missing">Unknown deck “{deckId}”.</div>;
@@ -404,7 +480,7 @@ export function DrawingSurface({
     : [];
 
   return (
-    <div className="drawing-surface">
+    <div className={embedded ? "drawing-surface drawing-surface--embedded" : "drawing-surface"}>
       <div className="drawing-surface-editor">
         <Excalidraw
           excalidrawAPI={handleApi}
@@ -423,7 +499,10 @@ export function DrawingSurface({
             // (already scheduled) carries the post-anchor zoom instead.
             if (!justApplied) {
               const nextZoomPercent = Math.round(appState.zoom.value * 100);
-              setZoomPercent((current) => (current === nextZoomPercent ? current : nextZoomPercent));
+              if (nextZoomPercent !== zoomPercent) {
+                setZoomPercent(nextZoomPercent);
+                onZoomPercent?.(nextZoomPercent);
+              }
             }
           }}
           renderTopRightUI={renderTopRightUI}
@@ -528,16 +607,21 @@ export function DrawingSurface({
           </Sidebar>
         </Excalidraw>
       </div>
-      <div className="drawing-surface-island">
-        <ViewControlsIsland
-          zoomPercent={zoomPercent}
-          theme={editorTheme}
-          onZoomOut={() => zoomAtCenterEditor(0.8)}
-          onZoomIn={() => zoomAtCenterEditor(1.25)}
-          onReset={resetEditorView}
-          onToggleTheme={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
-        />
-      </div>
+      {/* Embedded: the host renders its own persistent island wired to
+          `controls` instead — rendering this one too would double the
+          zoom/theme chrome. */}
+      {!embedded && (
+        <div className="drawing-surface-island">
+          <ViewControlsIsland
+            zoomPercent={zoomPercent}
+            theme={editorTheme}
+            onZoomOut={() => zoomAtCenterEditor(0.8)}
+            onZoomIn={() => zoomAtCenterEditor(1.25)}
+            onReset={resetEditorView}
+            onToggleTheme={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
+          />
+        </div>
+      )}
     </div>
   );
 }

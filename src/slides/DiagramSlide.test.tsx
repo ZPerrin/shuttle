@@ -151,13 +151,23 @@ describe("DiagramSlide", () => {
   });
 
   it("shows the author toggle only when a deckId is provided", () => {
-    const { rerender } = renderSlide(); // no deckId
+    const { rerender, container } = renderSlide(); // no deckId
     expect(screen.queryByRole("button", { name: "Author this diagram" })).toBeNull();
 
     rerender(
       <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" deckId="demo" />,
     );
-    expect(screen.getByRole("button", { name: "Author this diagram" })).toBeInTheDocument();
+    const modeIsland = container.querySelector(".diagram-slide-mode-island") as HTMLElement;
+    expect(modeIsland).not.toBeNull();
+    expect(
+      within(modeIsland).getByRole("button", { name: "Author this diagram" }),
+    ).toBeInTheDocument();
+  });
+
+  it("mode island is absent entirely when no deckId is provided, but the view controls island still renders", () => {
+    const { container } = renderSlide(); // no deckId
+    expect(container.querySelector(".diagram-slide-mode-island")).toBeNull();
+    expect(container.querySelector(".diagram-slide-view-controls")).not.toBeNull();
   });
 
   it("drops bound slide ids that don't resolve to a slide", () => {

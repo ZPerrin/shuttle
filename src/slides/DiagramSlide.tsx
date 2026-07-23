@@ -13,7 +13,7 @@ import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type World
 import { DrilldownModal } from "./DrilldownModal";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
-import type { DrawingHandoff } from "../drawing/DrawingSurface";
+import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
 import "./DiagramSlide.css";
 
 type DiagramSlideProps = {
@@ -61,6 +61,15 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [authorAnchor, setAuthorAnchor] = useState<
     { x: number; y: number; zoom: number } | undefined
   >();
+  // The slide owns the bottom-left chrome permanently — it never remounts
+  // across an Author/Preview flip (that unmount/remount was the flicker).
+  // While authoring, these three proxy to whichever DrawingSurface instance
+  // is currently registered via onControls; while previewing, the view
+  // controls read `view`/`fit` directly instead (see the island wiring
+  // below).
+  const editorControls = useRef<EditorControls | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [editorZoomPercent, setEditorZoomPercent] = useState(100);
   // Slide-local light/dark, independent of shuttle's global theme.
   const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -217,36 +226,76 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
           dangerouslySetInnerHTML={{ __html: activeSvg }}
         />
       </div>
-      <ViewControlsIsland
-        zoomPercent={absoluteZoomPercent(fit.scale, view.scale)}
-        theme={diagramTheme}
-        onZoomOut={() => zoomAtCenter(0.8)}
-        onZoomIn={() => zoomAtCenter(1.25)}
-        onReset={resetView}
-        onToggleTheme={() => setDiagramTheme((current) => (current === "dark" ? "light" : "dark"))}
-      />
-      {AuthorSurface !== null && deckId && !authoring && (
-        <button
-          className="diagram-slide-author-toggle"
-          onClick={(event) => {
-            event.stopPropagation();
-            setAuthorAnchor(enterAnchor());
-            setAuthoring(true);
+      {/* Persistent bottom-left chrome: neither island unmounts across an
+          Author/Preview flip — only DrawingSurface itself (heavy, behind
+          Suspense) does. keepLocal on the wrapper covers both islands so
+          the canvas-scene's click-to-present never fires from in here. */}
+      <div className="diagram-slide-islands" onPointerDown={keepLocal} onClick={keepLocal}>
+        <ViewControlsIsland
+          zoomPercent={authoring ? editorZoomPercent : absoluteZoomPercent(fit.scale, view.scale)}
+          theme={diagramTheme}
+          onZoomOut={() => (authoring ? editorControls.current?.zoomOut() : zoomAtCenter(0.8))}
+          onZoomIn={() => (authoring ? editorControls.current?.zoomIn() : zoomAtCenter(1.25))}
+          onReset={() => (authoring ? editorControls.current?.reset() : resetView())}
+          onToggleTheme={() => {
+            const next = diagramTheme === "dark" ? "light" : "dark";
+            setDiagramTheme(next);
+            if (authoring) editorControls.current?.setTheme(next);
           }}
-          onPointerDown={keepLocal}
-          aria-label="Author this diagram"
-        >
-          ✎ Author
-        </button>
-      )}
+        />
+        {AuthorSurface !== null && deckId && (
+          <div className="diagram-slide-view-controls diagram-slide-mode-island" data-theme={diagramTheme}>
+            <button
+              onClick={() => {
+                if (authoring) {
+                  void editorControls.current?.done();
+                } else {
+                  setAuthorAnchor(enterAnchor());
+                  setAuthoring(true);
+                }
+              }}
+              aria-label={authoring ? "Preview this diagram" : "Author this diagram"}
+            >
+              {authoring ? "Preview" : "✎ Author"}
+            </button>
+            {authoring && (
+              <button
+                onClick={() => editorControls.current?.toggleBindings()}
+                aria-label="Slide bindings"
+              >
+                Bindings
+              </button>
+            )}
+            {authoring && saveState !== "idle" && (
+              <span
+                className={`drawing-surface-savestate${
+                  saveState === "saved"
+                    ? " drawing-surface-ok"
+                    : saveState === "error"
+                      ? " drawing-surface-err"
+                      : ""
+                }`}
+              >
+                {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Committed ✓" : "Save failed"}
+              </span>
+            )}
+          </div>
+        )}
+      </div>
       {AuthorSurface !== null && deckId && authoring && (
         <Suspense fallback={null}>
           <AuthorSurface
             deckId={deckId}
             initialTheme={diagramTheme}
             initialAnchor={authorAnchor}
+            onControls={(controls) => {
+              editorControls.current = controls;
+            }}
+            onZoomPercent={setEditorZoomPercent}
+            onSaveState={setSaveState}
             onExit={(handoff: DrawingHandoff | null) => {
               setAuthoring(false);
+              setSaveState("idle");
               if (!handoff) return;
               // The stale module graph is acceptable: the NEXT full
               // navigation recomposes the registry from the committed

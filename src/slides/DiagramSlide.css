@@ -59,25 +59,16 @@
   transform-origin: center;
 }
 
-.diagram-slide-world [data-bound-slides] [data-hit-surface] {
-  transition: stroke 0.18s ease;
-  stroke: transparent;
-  stroke-width: 2;
-  rx: 6;
-}
-
 .diagram-slide-world [data-bound-slides]:hover {
   /* Neutral shadow: reads as soft depth in light theme, and the dark theme's
-     invert filter turns it into a chalk-white glow — never a color wash. */
+     invert filter turns it into a chalk-white glow — never a color wash.
+     Hover affordance is lift/scale + this shadow ONLY — no stroke accent
+     (the hit surface keeps only its inline fill=none/pointer-events=all). */
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
 .diagram-slide-world [data-bound-slides]:hover [data-content] {
   transform: translateY(-2px) scale(1.012);
-}
-
-.diagram-slide-world [data-bound-slides]:hover [data-hit-surface] {
-  stroke: rgba(96, 140, 235, 0.75);
 }
 
 /* Labels and decorations paint above the shapes they annotate; only bound
@@ -86,25 +77,27 @@
   pointer-events: none;
 }
 
-/* Shares the editor's top-right offset and box metrics so the button
-   doesn't move when Author/Preview swap the two surfaces. */
-.diagram-slide-author-toggle {
+/* Persistent bottom-left chrome: the slide owns both islands permanently
+   (never remounted across an Author/Preview flip — that unmount/remount
+   was the flicker's root cause), wiring each to whichever mode is live.
+   The mode island reuses .diagram-slide-view-controls's own box/button
+   styling by carrying that class alongside .diagram-slide-mode-island, so
+   no separate look needs restating here. */
+.diagram-slide-islands {
   position: absolute;
-  right: 16px;
-  top: 16px;
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  font-size: 0.75rem;
-  border: 1px solid currentColor;
-  border-radius: 0.5rem;
-  background: transparent;
-  color: inherit;
-  opacity: 0.55;
-  cursor: pointer;
+  left: 16px;
+  bottom: 16px;
+  z-index: 61;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
 }
 
-.diagram-slide-author-toggle:hover {
-  opacity: 1;
+/* Neutralize ViewControlsIsland's own absolute positioning once it's
+   nested in here — same fix as DrawingSurface.css's standalone case,
+   otherwise the two absolute insets stack. */
+.diagram-slide-islands .diagram-slide-view-controls {
+  position: static;
 }
 
 .drilldown-modal {

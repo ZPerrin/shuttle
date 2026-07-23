@@ -79,6 +79,18 @@
   margin-left: 176px;
 }
 
+/* Embedded mode: DiagramSlide's persistent mode island sits beside the zoom
+   island, widening the bottom-left cluster to 314.95px (measured live via
+   getBoundingClientRect against the drawn-overview deck's presentation
+   stage). At 16px inset that puts its right edge at 330.95px; matching the
+   standalone 8px-gap convention wants undo/redo starting at ~339px. Source
+   order matters: this must follow the base rule above since both match an
+   embedded root (it still carries plain .drawing-surface too) at equal
+   specificity. */
+.drawing-surface--embedded .undo-redo-buttons {
+  margin-left: 323px;
+}
+
 /* Same bottom-left inset as the preview's island, sitting above Excalidraw's
    own footer-left island (whose zoom cluster is hidden above). This wrapper
    is the one positioned box; ViewControlsIsland's own .diagram-slide-view-
