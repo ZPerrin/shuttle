@@ -80,6 +80,7 @@ experiment. The frame is shared code; the experiment is the slide.
    (src/app/keymap.ts) never double-answers. Check that file for taken keys —
    the frame already owns `S` and `Escape`.
 6. Pointer interactions that must not drag the canvas get `fenceGesture` from
-   [slides/interaction.ts](slides/interaction.ts).
+   [src/chrome/interaction.ts](../../src/chrome/interaction.ts) (graduated there
+   with the chrome system).
 7. `npm run gate`, then eyeball both the canvas scene and the presentation
    scene (`?presentation=the-lab&slide=<id>&view=presentation`).
