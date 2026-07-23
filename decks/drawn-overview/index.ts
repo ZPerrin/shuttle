@@ -2,7 +2,9 @@ import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { SlideDefinition } from "../../src/slides/types";
 import { CANVAS_SLIDE_SIZE } from "../../src/canvas/deckLayout";
+import { DiagramSlide } from "../../src/slides/DiagramSlide";
 import { ClassesSlide, ExtractionSlide, RoutingSlide } from "./slides/DetailSlides";
+import svgMarkup from "./deck.drawing.svg?raw";
 
 const GAP = 160;
 const { width, height } = CANVAS_SLIDE_SIZE;
@@ -37,8 +39,6 @@ const detailSlides: SlideDefinition[] = [
   },
 ];
 
-// Interim diagram slide: replaced by the DiagramSlide wiring once the
-// drawing sidecars are authored (same task, later step).
 const diagramSlide: SlideDefinition = {
   id: "drawn-overview-diagram",
   searchText: "drawn overview excalidraw diagram architecture drill down template",
@@ -46,7 +46,11 @@ const diagramSlide: SlideDefinition = {
   y: 0,
   width,
   height,
-  content: createElement("div", null, "Drawing pending — author via ?draw=drawn-overview"),
+  content: createElement(DiagramSlide, {
+    svgMarkup,
+    slides: detailSlides,
+    title: "Drawn Overview",
+  }),
 };
 
 const slides = [diagramSlide, ...detailSlides];
