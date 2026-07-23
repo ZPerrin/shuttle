@@ -119,7 +119,9 @@ export const darkTokens: ShuttleTokens = {
     muted: "#9aa1b5",
     panel: "#1d2029",
     panelAlt: "#232a3d",
-    accent: "#5b8cff",
+    // Promoted with the prototype A chrome skin (2026-07-21 taste pass, tuned
+    // in dark); light keeps its own accent pending a light-theme pass.
+    accent: "#1599b4",
     accentWarm: "#ff8f61",
     grid: "rgba(232, 234, 242, 0.08)",
     shadow: "rgba(0, 0, 0, 0.5)",

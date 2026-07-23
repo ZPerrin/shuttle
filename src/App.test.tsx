@@ -44,7 +44,7 @@ function readTransformDelta(before: string, after: string) {
 // surface open at a time) instead of always-on chrome, so every assertion
 // against it must open the drawer first.
 function openReadout() {
-  fireEvent.keyDown(window, { key: "r" });
+  fireEvent.keyDown(window, { key: "m" });
   return screen.getByTestId("canvas-state-readout");
 }
 
@@ -66,6 +66,9 @@ function readCanvasPlane() {
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
+    // Each test boots from a clean slate — no persisted chrome layout, theme,
+    // or preference leaking in from a prior test.
+    window.localStorage.clear();
     // Run the suite under reduced motion so viewport flights land in one step
     // and canvas positions can be asserted synchronously.
     vi.spyOn(window, "matchMedia").mockImplementation(
@@ -239,6 +242,61 @@ describe("App canvas-native controls", () => {
     expect(screen.getByRole("dialog", { name: "Command index" })).not.toHaveTextContent(
       "Set motion",
     );
+  });
+
+  it("carries the graduated settings rows: motion, auto save, and movable chrome", () => {
+    render(<App deck={fixtureDeck} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    const drawer = screen.getByRole("dialog", { name: "Settings" });
+    expect(within(drawer).getByRole("checkbox", { name: "Reduce motion" })).toBeInTheDocument();
+    expect(within(drawer).getByRole("checkbox", { name: "Auto save" })).toBeChecked();
+    expect(within(drawer).getByRole("checkbox", { name: "Movable chrome" })).toBeChecked();
+    // Dark mode moved out with the graduation — theme lives on the cluster.
+    expect(within(drawer).queryByRole("checkbox", { name: "Dark mode" })).not.toBeInTheDocument();
+  });
+
+  it("removes every drag grip when Movable chrome is unchecked", () => {
+    render(<App deck={fixtureDeck} />);
+
+    expect(document.querySelectorAll(".chr-grip").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Movable chrome" }));
+    expect(document.querySelectorAll(".chr-grip").length).toBe(0);
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Movable chrome" }));
+    expect(document.querySelectorAll(".chr-grip").length).toBeGreaterThan(0);
+  });
+
+  it("restores the default chrome arrangement from the Settings reset", () => {
+    // Seed a stored layout with the cluster dragged off to a lone top rail (the
+    // rest intact, so Settings is still reachable) — the recovery case.
+    window.localStorage.setItem(
+      "shuttle.chromeLayout",
+      JSON.stringify({
+        rails: [
+          { id: "bottom-bank", edge: "bottom", mode: "bank", offset: null, itemIds: ["settings", "command", "export"] },
+          { id: "right-rail", edge: "right", mode: "bank", offset: null, itemIds: ["map", "search"] },
+          { id: "dock-top-cluster", edge: "top", mode: "bank", offset: 0.5, itemIds: ["cluster", "arrange"] },
+        ],
+      }),
+    );
+    render(<App deck={fixtureDeck} />);
+
+    // The stored layout is honored: cluster is off on the stray top rail.
+    expect(
+      document.querySelector('[data-rail-id="dock-top-cluster"] [data-chrome-item="cluster"]'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset chrome layout" }));
+
+    // Default restored: the stray rail is gone, the cluster is back on the
+    // default bottom strip, storage cleared.
+    expect(document.querySelector('[data-rail-id="dock-top-cluster"]')).toBeNull();
+    expect(document.querySelector('[data-rail-id="bottom-strip"] [data-chrome-item="cluster"]')).toBeInTheDocument();
+    expect(window.localStorage.getItem("shuttle.chromeLayout")).toBeNull();
   });
 
   it("installs the dev automation probe with a working census and address lookup", async () => {
@@ -806,12 +864,12 @@ describe("App canvas-native controls", () => {
   it("dismisses the open surface before the presentation scene on Escape", async () => {
     render(<App deck={fixtureDeck} />);
 
-    // A canvas surface (readout) takes Escape first, staying on the canvas scene.
-    fireEvent.keyDown(window, { key: "r" });
-    expect(screen.getByRole("dialog", { name: "Canvas readout" })).toBeInTheDocument();
+    // A canvas surface (map) takes Escape first, staying on the canvas scene.
+    fireEvent.keyDown(window, { key: "m" });
+    expect(screen.getByRole("dialog", { name: "Canvas map" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Canvas readout" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Canvas map" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
 
     // With no surface open, Escape peels the presentation scene.

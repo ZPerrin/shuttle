@@ -42,7 +42,7 @@ describe("ExportPalette", () => {
       ],
     });
 
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
 
     // Export now renders as in-drawer content (the shelf panel is the dialog);
     // scope assertions to the palette container.
@@ -71,7 +71,7 @@ describe("ExportPalette", () => {
       })),
     });
 
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
 
     await screen.findByText(/asset-0\.png/);
     // The rows live in the fixed-height, self-scrolling container.
@@ -94,7 +94,7 @@ describe("ExportPalette", () => {
       ],
     });
 
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
 
     // Export now renders as in-drawer content (the shelf panel is the dialog);
     // scope assertions to the palette container.
@@ -116,7 +116,7 @@ describe("ExportPalette", () => {
       settings: null,
     });
 
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
     await act(async () => {});
 
     clientMocks.requestTranscode.mockClear();
@@ -146,7 +146,7 @@ describe("ExportPalette", () => {
       settings: null,
     });
 
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
     await act(async () => {});
 
     const quality = await screen.findByLabelText("Image quality");
@@ -164,7 +164,7 @@ describe("ExportPalette", () => {
   });
 
   it("omits an unchecked kind from the saved settings and disables its controls", async () => {
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
     await act(async () => {});
 
     const videoToggle = screen.getByLabelText("compress video");
@@ -192,7 +192,7 @@ describe("ExportPalette", () => {
   });
 
   it("type-selects a different deck and re-probes it", async () => {
-    render(<ExportPalette deckId="fixture" onDismiss={() => {}} />);
+    render(<ExportPalette deckId="fixture" />);
     await act(async () => {});
 
     clientMocks.fetchExportStatus.mockClear();
@@ -221,7 +221,7 @@ describe("ExportPalette", () => {
   it("posts an export-success notice instead of an inline result line", async () => {
     render(
       <>
-        <ExportPalette deckId="fixture" onDismiss={() => {}} />
+        <ExportPalette deckId="fixture" />
         <NoticeLayer />
       </>,
     );

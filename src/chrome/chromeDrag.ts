@@ -69,15 +69,23 @@ function insertionIndex(point: { x: number; y: number }, edge: ChromeEdge, itemR
  * Resolve where a dropped chrome tab lands: joining a rail's run, docking a
  * fresh rail on an edge, or snapping back home. All inputs are pane layout
  * coordinates (see `clientPointInLayout` / `descendantRectInLayout`).
+ *
+ * `allowedEdges` is the item's edge constraint (the layer-3 escape hatch for
+ * content that can't reflow): only listed edges can win, so a drop toward a
+ * disallowed edge resolves `none` — the preview never hints it and the tab
+ * snaps home. Omitted (or empty) means every edge is fair game.
  */
 export function resolveDrop(
   point: { x: number; y: number },
   pane: PaneSize,
   rails: RailGeometry[],
   thresholds: DragThresholds,
+  allowedEdges?: ChromeEdge[],
 ): DropVerdict {
   const distances = edgeDistances(point, pane);
-  const edges = Object.keys(distances) as ChromeEdge[];
+  const edges = (Object.keys(distances) as ChromeEdge[]).filter(
+    (edge) => !allowedEdges || allowedEdges.length === 0 || allowedEdges.includes(edge),
+  );
   const winningEdge = edges.reduce((best, edge) => (distances[edge] < distances[best] ? edge : best));
 
   if (distances[winningEdge] > thresholds.edgeSnapPx) {

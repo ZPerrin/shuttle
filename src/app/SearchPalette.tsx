@@ -183,7 +183,9 @@ export function SearchPalette({
             className={`search-palette-item${
               index === activeIndex ? " search-palette-item-active" : ""
             }`}
-            onPointerEnter={() => previewIndex(index)}
+            // No hover preview: hovering a result must not move the camera, so
+            // the list can be scrolled without the canvas flying around.
+            // Selection is by click (below) or the ↑/↓ hotkeys.
             onClick={() => {
               onPreview(slide.slideId);
               onAccept(slide.slideId);

@@ -1,17 +1,18 @@
 import type { ChromeEdge, ChromeRailMode } from "./ChromeSystem";
 
 /**
- * chromeLayout — the bench chrome as DATA (owned by ChromeLabSlide).
+ * chromeLayout — chrome arrangement as DATA.
  *
- * A pane's chrome is a set of RAILS, each pinned to one edge in one mode, each
- * holding an ordered run of item ids. The item ids resolve against the slide's
- * ITEM REGISTRY (see ChromeLabSlide.tsx) at render time; this module knows only
- * the arrangement, never the content — so moving a tab between edges is a pure
- * data edit here, not a markup rewrite (the cohesion contract ChromeSystem
- * already promises: "a rail renders an ordered set").
+ * A scope's chrome is a set of RAILS, each pinned to one edge in one mode, each
+ * holding an ordered run of item ids. The item ids resolve against the
+ * consumer's ITEM REGISTRY (AppChrome for the app, ChromeLabSlide for the
+ * bench) at render time; this module knows only the arrangement, never the
+ * content — so moving a tab between edges is a pure data edit here, not a
+ * markup rewrite (the cohesion contract ChromeSystem already promises: "a rail
+ * renders an ordered set"). Each consumer supplies its own initial arrangement.
  *
  * The movers are PURE: they never mutate their input, always return a fresh
- * state. The drag controller (a later unit) turns a resolved drop into one
+ * state. The drag controller (useChromeDrag) turns a resolved drop into one
  * moveItem call; this module is unit-tested on its own (chromeLayout.test.ts).
  */
 
@@ -26,48 +27,6 @@ export type ChromeRailSpec = {
 };
 
 export type ChromeLayoutState = { rails: ChromeRailSpec[] };
-
-/** The bench's starting arrangement — both panes, matching today's consolidated
- *  variant exactly: a left-edge STRIP (settings mark + arrange, ride-along) at
- *  30% down, a bottom BANK (command + dock, flush inline at the left), and the
- *  display cluster on its OWN bottom rail floated toward the right.
- *
- *  The cluster gets its own rail so the space between it and the command/dock
- *  bank is REAL dockable gap between two rails — the drag UI can hint a detached
- *  drop there — instead of a `margin-left:auto` float inside a single rail (which
- *  made the whole rail's union span the edge and swallowed every bottom drop).
- *  Its offset lands the tab where the old float did: right edge ~1rem inside the
- *  pane. Derived for the bench's measured pane layout width of 431px (canonical
- *  960x540 slide, two panes) — the 136px-wide cluster tab sits 1rem (16px) from
- *  the right, so its left edge wants x≈279; a bottom bank rail insets its content
- *  1rem from the offset, so offset = (279 − 16) / 431 ≈ 0.61. */
-export function initialChromeLayout(): ChromeLayoutState {
-  return {
-    rails: [
-      {
-        id: "left-strip",
-        edge: "left",
-        mode: "strip",
-        offset: 0.3,
-        itemIds: ["settings", "arrange"],
-      },
-      {
-        id: "bottom-bank",
-        edge: "bottom",
-        mode: "bank",
-        offset: null,
-        itemIds: ["command", "dock"],
-      },
-      {
-        id: "bottom-cluster",
-        edge: "bottom",
-        mode: "bank",
-        offset: 0.61,
-        itemIds: ["cluster"],
-      },
-    ],
-  };
-}
 
 /** Where a moved item lands: onto an existing rail at an index (`join`), or as a
  *  fresh detached rail on an edge at a fraction (`dock`). */

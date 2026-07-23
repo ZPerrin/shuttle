@@ -46,15 +46,19 @@
   pointer-events: auto;
 }
 
+/* Horizontal rails anchor at the edge start and shrink to their tab run —
+   NOT the full edge. The rail box is the drawer's 100% reference, so a
+   full-edge box would make every strip drawer span the whole edge no matter
+   how short its run (the "joined two tabs, got a viewport-wide drawer" bug). */
 .chr-rail[data-edge="bottom"] {
-  inset-inline: 0;
+  left: 0;
   bottom: 0;
   flex-direction: row;
   align-items: flex-end;
 }
 
 .chr-rail[data-edge="top"] {
-  inset-inline: 0;
+  left: 0;
   top: 0;
   flex-direction: row;
   align-items: flex-start;
@@ -111,7 +115,9 @@
   cursor: pointer;
   transition:
     color 120ms ease-out,
-    transform 120ms ease-out;
+    transform 120ms ease-out,
+    width 120ms ease-out,
+    height 120ms ease-out;
 }
 
 /* Thickness contract: horizontal edges fix HEIGHT, vertical edges fix WIDTH —
@@ -184,22 +190,30 @@
   color: var(--shuttle-color-ink, inherit);
 }
 
-/* Hover / expanded nudge, per edge (the lift rides the knob). */
+/* Hover / expanded pull-out, per edge (the lift rides the knob). The tab GROWS
+   along its protrusion axis instead of translating: its seated edge stays flush
+   with the viewport, so the lift reads as the tab sliding further out of its
+   shelf — never floating off the edge with a gap behind it. The zeroed
+   transform also clears any peek tuck on hover. */
 .chr-tab[data-edge="bottom"]:hover,
 .chr-tab[data-edge="bottom"][aria-expanded="true"] {
-  transform: translateY(calc(-1 * var(--chr-hover-lift, 1px)));
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  transform: translateY(0);
 }
 .chr-tab[data-edge="top"]:hover,
 .chr-tab[data-edge="top"][aria-expanded="true"] {
-  transform: translateY(var(--chr-hover-lift, 1px));
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  transform: translateY(0);
 }
 .chr-tab[data-edge="left"]:hover,
 .chr-tab[data-edge="left"][aria-expanded="true"] {
-  transform: translateX(var(--chr-hover-lift, 1px));
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  transform: translateX(0);
 }
 .chr-tab[data-edge="right"]:hover,
 .chr-tab[data-edge="right"][aria-expanded="true"] {
-  transform: translateX(calc(-1 * var(--chr-hover-lift, 1px)));
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  transform: translateX(0);
 }
 
 .chr-tab-mnemonic {
@@ -353,6 +367,17 @@
   padding: 0 4px;
 }
 
+/* Static tabs join the hover pull-out (their sizing rules above would
+   otherwise out-cascade the shared hover growth at equal specificity). */
+.chr-tab[data-static="true"][data-edge="bottom"]:hover,
+.chr-tab[data-static="true"][data-edge="top"]:hover {
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+}
+.chr-tab[data-static="true"][data-edge="left"]:hover,
+.chr-tab[data-static="true"][data-edge="right"]:hover {
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+}
+
 /* ── Bank: adjacent tabs read as one cohesive run — flush, borders merged to a
       single hairline at the token overlap. ───────────────────────────────── */
 .chr-rail[data-mode="bank"][data-edge="bottom"],
@@ -411,9 +436,10 @@
   align-items: flex-start;
   animation: chr-rise-down var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
 }
-/* Side slabs run the lip and panel along the rail. `stretch` makes the shorter
-   of the two grow to the taller — so the shelf always reaches the full extent of
-   its tab (and vice-versa) and the two bottom-align instead of one overhanging. */
+/* Side slabs run the lip and panel along the rail. `stretch` grows a SHORT
+   panel to the lip's full extent so the shelf always reaches its tab — but the
+   lip itself stays a tab (align-self below): a tall panel must never inflate
+   the lip to its height. */
 .chr-shelf-slab[data-edge="left"] {
   left: 0;
   top: 0;
@@ -427,6 +453,12 @@
   flex-direction: row;
   align-items: stretch;
   animation: chr-rise-left var(--chr-open-ms, 240ms) var(--chr-open-ease, ease-out) both;
+}
+/* The lip keeps its own (tab-sized) length at the slab's start; only the panel
+   takes the stretch. [data-edge] keeps this ahead of the per-edge tab rules. */
+.chr-shelf-slab[data-edge="left"] .chr-tab[data-edge],
+.chr-shelf-slab[data-edge="right"] .chr-tab[data-edge] {
+  align-self: flex-start;
 }
 
 /* Close path: a distinct name so the swap restarts, mirrored easing, then the
@@ -463,33 +495,66 @@
 .chr-shelf-slab .chr-tab[data-edge]:hover {
   transform: none;
 }
+/* The pull-out growth stays suppressed too — a grown lip would rise off the
+   panel's shared edge exactly like the old translate did. */
+.chr-shelf-slab .chr-tab[data-edge="bottom"],
+.chr-shelf-slab .chr-tab[data-edge="bottom"]:hover,
+.chr-shelf-slab .chr-tab[data-edge="top"],
+.chr-shelf-slab .chr-tab[data-edge="top"]:hover {
+  height: var(--chr-tab-depth, 30px);
+}
+.chr-shelf-slab .chr-tab[data-edge="left"],
+.chr-shelf-slab .chr-tab[data-edge="left"]:hover,
+.chr-shelf-slab .chr-tab[data-edge="right"],
+.chr-shelf-slab .chr-tab[data-edge="right"]:hover {
+  width: var(--chr-tab-depth, 30px);
+}
 
 .chr-shelf-panel {
   position: relative;
   z-index: 1;
-  min-width: max-content;
+  box-sizing: border-box;
+  /* Containment floor: the panel wants its content's size but may never exceed
+     the chrome scope (the pane; container units fall back to the viewport when
+     the scope isn't a container — the right bound for viewport-pinned chrome).
+     Explicit min 0 because a flex-item panel's `min-width: auto` would floor at
+     min-content and beat the clamp. Past the clamp, content scrolls (see the
+     chrome-scroll rules below) instead of painting outside the panel. */
+  width: max-content;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100cqw;
+  max-height: 100cqh;
   background: var(--shuttle-color-panel, #ffffff);
   border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
   box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
 }
 
+/* Tab-aware rounding: round ONLY the panel corner diagonally opposite the lip
+   — the one far corner that is neither at the viewport edge the drawer emerges
+   from nor adjacent to the lip. The lip sits at the START of the panel's near/
+   shared edge (top-left for a bottom drawer, the top corner for the side
+   drawers), so rounding any corner it touches curves the panel away from it and
+   opens a gap. The lip's own rounding carries the profile at its end. */
 .chr-shelf-panel[data-edge="bottom"] {
   margin-top: -1px;
+  /* lip at top-left → round top-right */
   border-radius: 0 calc(var(--chr-corner, 8px) + 2px) 0 0;
 }
 .chr-shelf-panel[data-edge="top"] {
   margin-bottom: -1px;
+  /* lip at bottom-left → round bottom-right */
   border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
 }
 .chr-shelf-panel[data-edge="left"] {
   margin-right: -1px;
+  /* lip at top-right → round bottom-right */
   border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
 }
 .chr-shelf-panel[data-edge="right"] {
   margin-left: -1px;
-  /* Bounded by the lip on the left and the viewport on the right, so it stays a
-     clean rectangle — the lip's own rounded corners carry the profile. */
-  border-radius: 0;
+  /* lip at top-left → round bottom-left (the mirror of the left edge) */
+  border-radius: 0 0 0 calc(var(--chr-corner, 8px) + 2px);
 }
 
 /* End-aligned horizontal slab: the lip sits at the rail's far end and the panel
@@ -557,12 +622,21 @@
   will-change: transform;
 }
 
-/* Tabs run ALONG the edge: a column on the side rails, a row on top/bottom, each
-   aligned to sit on its own edge. */
+/* Tabs run ALONG the edge: a column on the side rails, a row on top/bottom.
+   The cross-axis alignment must pin the tabs to the VIEWPORT edge (not the
+   strip's start), so a hovered tab growing thicker pulls out toward the canvas
+   while its neighbours stay flush — the same `flex-end`/`flex-start` the bank
+   rails use per edge. (Left-aligning the right strip let a widened neighbour
+   drag the shorter tabs off the right edge.) */
 .chr-rail[data-edge="left"] .chr-strip,
 .chr-rail[data-edge="right"] .chr-strip {
   flex-direction: column;
+}
+.chr-rail[data-edge="left"] .chr-strip {
   align-items: flex-start;
+}
+.chr-rail[data-edge="right"] .chr-strip {
+  align-items: flex-end;
 }
 .chr-rail[data-edge="top"] .chr-strip {
   flex-direction: row;
@@ -605,6 +679,10 @@
   border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
   box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
   pointer-events: auto;
+  /* Only the transform animates — the DEPTH (width/height) is set at its final
+     value one frame before the slide (the prime in ChromeStripRail), so the
+     drawer slides out at a fixed size revealing fixed content, never resizing
+     it mid-flight (which reflowed the content and flashed scrollbars). */
   transition-property: transform;
   will-change: transform;
 }
@@ -624,6 +702,57 @@
   left: 0;
   height: var(--chr-drawer, 240px);
   min-width: 100%;
+}
+
+/* Containment floor: a drawer may grow along its edge with content, but never
+   past the chrome scope — an offset rail starts its drawer at the offset
+   fraction, so the clamp is the remaining run of the edge. The per-edge offset
+   defaults mirror the rail-position defaults above (side rails sit at 30%,
+   top/bottom span from 0). Container units fall back to the viewport when the
+   scope isn't a container. Content past the fixed cross-axis depth (or past the
+   clamp) scrolls inside the drawer instead of painting outside it. */
+.chr-rail[data-edge="left"] .chr-drawer,
+.chr-rail[data-edge="right"] .chr-drawer {
+  max-height: calc(100cqh * (1 - var(--chr-rail-offset, 0.3)));
+}
+.chr-rail[data-edge="top"] .chr-drawer,
+.chr-rail[data-edge="bottom"] .chr-drawer {
+  max-width: calc(100cqw * (1 - var(--chr-rail-offset, 0)));
+}
+
+/* Bank panels get the same position-aware clamp as drawers: a rail partway
+   along its edge leaves only the remaining run for its panel, so the whole
+   scrollable region stays inside the pane — a panel that ran past the pane
+   would put its overflow somewhere no pointer can reach. Same per-edge offset
+   defaults as the rail positions (side 30%, top/bottom 0). These out-specify
+   the base .chr-shelf-panel clamps above. */
+/* The measured remaining run (`--chr-shelf-remaining`, written by ChromeShelf
+   at open time) is exact for any slot in any rail; the offset-derived calc is
+   the no-JS fallback and can't see items earlier in the rail. */
+.chr-rail[data-edge="left"] .chr-shelf-panel,
+.chr-rail[data-edge="right"] .chr-shelf-panel {
+  max-height: var(
+    --chr-shelf-remaining,
+    calc(100cqh * (1 - var(--chr-rail-offset, 0.3)) - var(--shuttle-space-4, 1rem))
+  );
+}
+.chr-rail[data-edge="top"] .chr-shelf-panel,
+.chr-rail[data-edge="bottom"] .chr-shelf-panel {
+  max-width: var(
+    --chr-shelf-remaining,
+    calc(100cqw * (1 - var(--chr-rail-offset, 0)) - var(--shuttle-space-4, 1rem))
+  );
+}
+
+/* Chrome scroll: the escape hatch when content exceeds its panel. Understated
+   on purpose — a thin, track-less bar in the ambient muted tone, so overflow
+   reads as a quiet affordance rather than system chrome. */
+.chr-drawer,
+.chr-shelf-panel {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--shuttle-color-muted, #656b7a) 40%, transparent)
+    transparent;
 }
 
 /* The drawer-facing edge stays square and borderless — the tabs line it end to
@@ -671,10 +800,14 @@
 .chr-rail[data-mode="strip"][data-edge="left"] .chr-strip .chr-tab[aria-expanded="true"] {
   border-left-color: transparent;
   transform: translateX(-1px);
+  /* Keep the open tab token-sized: the pull-out growth would push it past its
+     precise 1px lap onto the drawer. */
+  width: var(--chr-tab-depth, 30px);
 }
 .chr-rail[data-mode="strip"][data-edge="right"] .chr-strip .chr-tab[aria-expanded="true"] {
   border-right-color: transparent;
   transform: translateX(1px);
+  width: var(--chr-tab-depth, 30px);
 }
 .chr-rail[data-mode="strip"][data-edge="top"] .chr-strip .chr-tab {
   border-top: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
@@ -685,10 +818,12 @@
 .chr-rail[data-mode="strip"][data-edge="top"] .chr-strip .chr-tab[aria-expanded="true"] {
   border-top-color: transparent;
   transform: translateY(-1px);
+  height: var(--chr-tab-depth, 30px);
 }
 .chr-rail[data-mode="strip"][data-edge="bottom"] .chr-strip .chr-tab[aria-expanded="true"] {
   border-bottom-color: transparent;
   transform: translateY(1px);
+  height: var(--chr-tab-depth, 30px);
 }
 
 .chr-rail[data-mode="strip"][data-open="true"] .chr-drawer {

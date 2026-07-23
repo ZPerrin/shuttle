@@ -112,6 +112,29 @@ describe("global canvas CSS", () => {
     expect(controlsBlock).toContain("transition: opacity");
   });
 
+  it("declares the chrome system token contract at :root with the promoted skin", () => {
+    const rootBlock = blockFor(":root {");
+    const promoted: Record<string, string> = {
+      "--chr-tab-depth": "30px",
+      "--chr-corner": "8px",
+      "--chr-tab-gap": "-1px",
+      "--chr-hover-lift": "3px",
+      "--chr-peek": "0px",
+      "--chr-open-ms": "240ms",
+      "--chr-close-ms": "240ms",
+      "--chr-open-ease": "ease-out",
+      "--chr-drawer": "240px",
+      "--chr-mnem-weight": "2px",
+      "--chr-icon-base": "18px",
+      "--chr-grip-size": "22px",
+      "--chr-ghost-opacity": "0.85",
+    };
+
+    for (const [token, value] of Object.entries(promoted)) {
+      expect(rootBlock).toContain(`${token}: ${value};`);
+    }
+  });
+
   it("keeps the light :root block in sync with tokens.ts", () => {
     const rootBlock = blockFor(":root {");
     const declarations = cssVariablesFromTokens(tokens).split("\n");

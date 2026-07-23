@@ -17,8 +17,9 @@ import {
 import { ExportPalette } from "../app/ExportPalette";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
-import { BottomRail } from "../app/BottomRail";
-import { RightRail } from "../app/RightRail";
+import { AppChrome } from "../app/AppChrome";
+import { useMovableChrome } from "../chrome/movableChrome";
+import { useChromeLayout } from "../chrome/useChromeLayout";
 import { SettingsDrawer } from "../app/SettingsDrawer";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
@@ -186,6 +187,9 @@ export function CanvasScene({
   });
   const [isChromeVisible, setChromeVisible] = useState(true);
   const surfaces = useSurfaces();
+  const { movable: movableChrome, toggleMovable: toggleMovableChrome } = useMovableChrome();
+  const { layout: chromeLayout, setLayout: setChromeLayout, resetLayout: resetChromeLayout } =
+    useChromeLayout();
   // App applies the persisted theme in its own mount effect, which — since
   // child effects run before parent effects — fires after this scene's first
   // render. Seed from loadTheme() (the same source App reads) rather than
@@ -1493,8 +1497,8 @@ export function CanvasScene({
         case "surface.command":
           surfaces.toggle("command");
           return;
-        case "surface.readout":
-          surfaces.toggle("readout");
+        case "surface.map":
+          surfaces.toggle("map");
           return;
         case "surface.search":
           if (surfaces.active === "search") {
@@ -1995,65 +1999,59 @@ export function CanvasScene({
       {/* Rails also show when a surface is active, so opening one (e.g. S) while
           chrome is hidden isn't an invisible no-op. */}
       {(isChromeVisible || surfaces.active !== null) && !presentedSlideId ? (
-        <>
-          <BottomRail
-            activeSurface={surfaces.active}
-            onToggleSurface={surfaces.toggle}
-            zoomPercent={Math.round(viewport.scale * 100)}
-            onCommand={dispatchCommand}
-            theme={theme}
-            arrangement={deckArrangement}
-            exportAvailable={exportAvailable}
-            commandPanel={
-              <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
-            }
-            settingsPanel={
-              <SettingsDrawer
-                theme={theme}
-                motion={motionPref}
-                onCommand={dispatchCommand}
-                onToggleMotion={toggleMotionPref}
-              />
-            }
-            exportPanel={
-              <ExportPalette
-                deckId={activeSourceDeckId}
-                onDismiss={() => surfaces.close("export")}
-              />
-            }
-          />
-          <RightRail
-            activeSurface={surfaces.active}
-            onToggleSurface={surfaces.toggle}
-            readoutPanel={
-              <ReadoutDrawer
-                presentationId={activeDeck.id}
-                activeDeckId={contextualDeckId}
-                activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
-                activeDeckSlideIndex={contextualSlideIndex}
-                activeDeckSlideTotal={contextualSlides.length}
-                isDeckHoverContext={Boolean(hoveredDeckId)}
-                activeSlideId={activeSlideId}
-                activeFrameId={activeFrameId}
-                routeIndex={activeRouteIndex}
-                routeTotal={routeFrameIds.length}
-                deckLayoutMode={contextualLayoutMode}
-                viewport={viewport}
-                persistStatus={persistStatus}
-              />
-            }
-            searchPanel={
-              <SearchPalette
-                isOpen={isSearchOpen}
-                slides={searchSlides}
-                activeSlideId={activeSlideId}
-                onPreview={previewSearchSlide}
-                onAccept={() => surfaces.close("search")}
-                onQueryChange={updateSearchQuery}
-              />
-            }
-          />
-        </>
+        <AppChrome
+          activeSurface={surfaces.active}
+          onToggleSurface={surfaces.toggle}
+          onDismissSurfaces={surfaces.dismiss}
+          zoomPercent={Math.round(viewport.scale * 100)}
+          onCommand={dispatchCommand}
+          theme={theme}
+          arrangement={deckArrangement}
+          exportAvailable={exportAvailable}
+          movable={movableChrome}
+          layout={chromeLayout}
+          setLayout={setChromeLayout}
+          commandPanel={
+            <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
+          }
+          settingsPanel={
+            <SettingsDrawer
+              motion={motionPref}
+              onToggleMotion={toggleMotionPref}
+              movableChrome={movableChrome}
+              onToggleMovableChrome={toggleMovableChrome}
+              onResetChrome={resetChromeLayout}
+            />
+          }
+          exportPanel={<ExportPalette deckId={activeSourceDeckId} />}
+          mapPanel={
+            <ReadoutDrawer
+              presentationId={activeDeck.id}
+              activeDeckId={contextualDeckId}
+              activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
+              activeDeckSlideIndex={contextualSlideIndex}
+              activeDeckSlideTotal={contextualSlides.length}
+              isDeckHoverContext={Boolean(hoveredDeckId)}
+              activeSlideId={activeSlideId}
+              activeFrameId={activeFrameId}
+              routeIndex={activeRouteIndex}
+              routeTotal={routeFrameIds.length}
+              deckLayoutMode={contextualLayoutMode}
+              viewport={viewport}
+              persistStatus={persistStatus}
+            />
+          }
+          searchPanel={
+            <SearchPalette
+              isOpen={isSearchOpen}
+              slides={searchSlides}
+              activeSlideId={activeSlideId}
+              onPreview={previewSearchSlide}
+              onAccept={() => surfaces.close("search")}
+              onQueryChange={updateSearchQuery}
+            />
+          }
+        />
       ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>

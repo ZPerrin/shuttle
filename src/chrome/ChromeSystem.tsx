@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -24,6 +25,12 @@ import "./ChromeSystem.css";
  *   • `edge` is a free parameter; `mode` is orthogonal to it.
  *   • A rail renders an ordered set, so future reordering / edge-snapping is a
  *     data concern, not a markup rewrite.
+ *   • Shelf content never paints outside its panel, and a panel never exceeds
+ *     the chrome scope — past that, content scrolls (the tokened thin bar).
+ *     Content must render sanely in both drawer geometries (wide-shallow on
+ *     top/bottom, narrow-tall on the sides), branching on the rail's
+ *     `data-edge`; an item whose content truly can't reflow declares
+ *     `allowedEdges` and the drag refuses the rest.
  *
  * Every dimension and motion is a CSS custom property, so a consumer tunes the
  * whole system live by setting the token contract on an ancestor scope.
@@ -51,6 +58,17 @@ function isTextEntryTarget(target: EventTarget | null): boolean {
     target.tagName === "INPUT" ||
     target.tagName === "TEXTAREA" ||
     target.tagName === "SELECT"
+  );
+}
+
+/** The JS half of the reduced-motion seam: the CSS side (the @media block in
+ *  ChromeSystem.css) kills the slide animations; this collapses the matching
+ *  close-linger timers so a closed drawer unmounts synchronously too. */
+function reducedMotion(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
 }
 
@@ -329,6 +347,15 @@ export function ChromeControlTab({
   );
 }
 
+/** A shelf's PREFERRED panel size (CSS lengths). Optional per item — content
+ *  sizing is the default — and always subordinate to the containment floor:
+ *  the panel clamps still win, so a generous preference degrades to scroll,
+ *  never to painting outside the scope. A BANK shelf (ChromeShelf) applies it
+ *  to the panel directly; a STRIP shelf (ChromeStripRail) maps its depth-axis
+ *  dimension (width on side rails, height on top/bottom) onto the drawer depth
+ *  and floors the along-axis, so the same tab reads well in either home. */
+export type ChromePanelSize = { width?: string; height?: string };
+
 type ChromeShelfProps = {
   edge: ChromeEdge;
   label: string;
@@ -349,6 +376,8 @@ type ChromeShelfProps = {
    *  start (default) or its end. Use "end" for a tab near the far edge so the
    *  panel opens into the available space instead of past the edge. */
   align?: "start" | "end";
+  /** Preferred panel size; the containment clamps still win (see the type). */
+  panelSize?: ChromePanelSize;
   /** Stamp the lip `data-chrome-item` for per-item drag measurement. */
   itemId?: string;
   /** Dim the lip as the live drag source (`data-dragging`). */
@@ -379,6 +408,7 @@ export function ChromeShelf({
   panelLabel,
   closeMs,
   align = "start",
+  panelSize,
   itemId,
   dragging,
   onGripPointerDown,
@@ -398,7 +428,7 @@ export function ChromeShelf({
       setClosing(false);
       return;
     }
-    if (prev && closeMs > 0) {
+    if (prev && closeMs > 0 && !reducedMotion()) {
       setClosing(true);
       const timer = window.setTimeout(() => setClosing(false), closeMs);
       return () => window.clearTimeout(timer);
@@ -421,8 +451,38 @@ export function ChromeShelf({
     />
   );
 
+  // The containment floor's MEASURED clamp: the rail-offset-derived CSS
+  // fallback can't see items earlier in a multi-shelf rail, so a shelf partway
+  // down a bank would over-allow its panel past the scope. Measure the shelf's
+  // real remaining run (scope extent minus the shelf's resting position) once
+  // per open — settled, in-flow geometry — and hand it to the CSS clamp as
+  // `--chr-shelf-remaining`.
+  const shelfRef = useRef<HTMLDivElement | null>(null);
+  const [remainingPx, setRemainingPx] = useState<number | null>(null);
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const shelfEl = shelfRef.current;
+    const railEl = shelfEl?.parentElement;
+    const scopeEl = railEl?.offsetParent as HTMLElement | null;
+    if (!shelfEl || !railEl || !scopeEl) {
+      setRemainingPx(null);
+      return;
+    }
+    const along =
+      edge === "left" || edge === "right"
+        ? scopeEl.clientHeight - (railEl.offsetTop + shelfEl.offsetTop)
+        : scopeEl.clientWidth - (railEl.offsetLeft + shelfEl.offsetLeft);
+    setRemainingPx(Number.isFinite(along) && along > 0 ? along : null);
+  }, [isOpen, edge]);
+  const slabStyle =
+    remainingPx !== null
+      ? ({ "--chr-shelf-remaining": `${remainingPx}px` } as CSSProperties)
+      : undefined;
+
   return (
-    <div className="chr-shelf" data-edge={edge}>
+    <div className="chr-shelf" data-edge={edge} ref={shelfRef}>
       {isOpen || closing ? (
         <>
           <ChromeTab
@@ -438,6 +498,7 @@ export function ChromeShelf({
             data-edge={edge}
             data-align={align === "end" ? "end" : undefined}
             data-closing={closing && !isOpen ? "true" : undefined}
+            style={slabStyle}
           >
             {lip}
             <section
@@ -447,6 +508,11 @@ export function ChromeShelf({
               role="dialog"
               aria-modal="false"
               aria-label={panelLabel}
+              style={
+                panelSize
+                  ? { width: panelSize.width, height: panelSize.height }
+                  : undefined
+              }
             >
               {children}
             </section>
@@ -522,6 +588,9 @@ export type ChromeStripItem =
        *  also lights the mnemonic when the label contains its letter. */
       hotkey?: string;
       panelLabel: string;
+      /** Preferred panel size; the depth-axis dimension re-drives the strip's
+       *  drawer depth while this shelf is open (see ChromePanelSize). */
+      panelSize?: ChromePanelSize;
       panel: ReactNode;
     }
   | {
@@ -600,40 +669,94 @@ export function ChromeStripRail({
       setShown(openShelf);
       return;
     }
-    if (closeMs > 0) {
+    if (closeMs > 0 && !reducedMotion()) {
       const timer = window.setTimeout(() => setShown(undefined), closeMs);
       return () => window.clearTimeout(timer);
     }
     setShown(undefined);
   }, [openShelf, closeMs]);
 
+  // Two-frame PRIME. A shelf's panelSize re-drives the drawer DEPTH
+  // (--chr-drawer), which sizes the drawer AND the ride-along translate. If the
+  // depth changed in the same frame the slide starts, the transform would
+  // animate from the STALE depth (the shelf lagging the tabs). So when a new
+  // shelf becomes the open target, frame 1 positions the drawer OFF-SCREEN at
+  // the new depth with the transition suppressed (an invisible instant jump —
+  // no width animation, so content never reflows), then frame 2 arms the slide.
+  const openTargetId = openShelf?.id ?? null;
+  const [slideArmed, setSlideArmed] = useState(true);
+  const primedForRef = useRef(openTargetId);
+  useLayoutEffect(() => {
+    if (openTargetId !== null && openTargetId !== primedForRef.current && !reducedMotion()) {
+      setSlideArmed(false);
+      const raf = window.requestAnimationFrame(() => setSlideArmed(true));
+      primedForRef.current = openTargetId;
+      return () => window.cancelAnimationFrame(raf);
+    }
+    primedForRef.current = openTargetId;
+  }, [openTargetId]);
+  // Priming: the open target is set but the slide isn't armed yet — sit closed,
+  // off-screen at the new depth, with no transition (instant reposition).
+  const priming = isOpen && !slideArmed;
+  const sliding = isOpen && slideArmed;
+
+  // The drawer's depth follows `openShelf ?? shown`: on open, openShelf is
+  // defined synchronously so the depth is set before the (armed) slide; on
+  // close, openShelf clears but `shown` lingers through the set-down, so the
+  // depth holds until the drawer has rolled fully away. The along-axis
+  // dimension floors the drawer's run; the containment clamps still cap both.
+  const activeShelf = openShelf ?? shown;
+  const sideEdge = edge === "left" || edge === "right";
+  const depthSize = activeShelf?.panelSize
+    ? sideEdge
+      ? activeShelf.panelSize.width
+      : activeShelf.panelSize.height
+    : undefined;
+  const alongSize = activeShelf?.panelSize
+    ? sideEdge
+      ? activeShelf.panelSize.height
+      : activeShelf.panelSize.width
+    : undefined;
+  const railStyle: CSSProperties | undefined =
+    depthSize !== undefined
+      ? ({ ...railOffsetStyle(offset), "--chr-drawer": depthSize } as CSSProperties)
+      : railOffsetStyle(offset);
+
+  // Transition is off while priming (the invisible reposition) AND once the
+  // drawer is fully closed (no active shelf): otherwise the set-down's tail —
+  // where the lingering content clears and --chr-drawer reverts to the token
+  // depth — would animate the now-empty drawer to a shorter closed spot, whose
+  // shadow grazed the edge as a flashing "lip" after the tabs had already shut.
   const motion = {
-    transitionDuration: `${isOpen ? openMs : closeMs}ms`,
+    transitionDuration: priming || !activeShelf ? "0ms" : `${isOpen ? openMs : closeMs}ms`,
     transitionTimingFunction: isOpen ? openEase : "ease-in",
   } as CSSProperties;
+  const drawerStyle: CSSProperties = alongSize
+    ? { ...motion, ...(sideEdge ? { minHeight: alongSize } : { minWidth: alongSize }) }
+    : motion;
 
   return (
     <nav
       className="chr-rail"
       data-edge={edge}
       data-mode="strip"
-      data-open={isOpen ? "true" : undefined}
+      data-open={sliding ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
       data-rail-id={railId}
-      style={railOffsetStyle(offset)}
+      style={railStyle}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
       <div
         className="chr-drawer"
-        style={motion}
-        id={shown ? `${idPrefix}-${shown.id}` : undefined}
+        style={drawerStyle}
+        id={activeShelf ? `${idPrefix}-${activeShelf.id}` : undefined}
         role="dialog"
         aria-modal="false"
-        aria-label={shown?.panelLabel}
+        aria-label={activeShelf?.panelLabel}
         aria-hidden={isOpen ? undefined : "true"}
       >
-        {shown?.panel}
+        {activeShelf?.panel}
       </div>
       {/* Each shelf item's hotkey toggles it, bound through the enclosing scope. */}
       {items.map((it) =>
