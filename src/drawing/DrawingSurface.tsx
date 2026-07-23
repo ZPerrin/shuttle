@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import {
   Excalidraw,
-  Footer,
   MainMenu,
   Sidebar,
   convertToExcalidrawElements,
@@ -12,9 +11,11 @@ import {
   getCommonBounds,
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
+import type { NormalizedZoomValue } from "@excalidraw/excalidraw/types";
 import { getDeck } from "../decks/registry";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
+import { ViewControlsIsland } from "../slides/ViewControlsIsland";
 import "./DrawingSurface.css";
 
 // Version-proof: derive the imperative API type from the component's props.
@@ -50,10 +51,14 @@ export function DrawingSurface({
   deckId,
   onExit,
   initialTheme = "dark",
+  initialAnchor,
 }: {
   deckId: string;
   onExit?: (handoff: DrawingHandoff | null) => void;
   initialTheme?: "light" | "dark";
+  /** Viewport anchor to open on, in svg coordinates — the entry-side mirror
+   * of DrawingHandoff's exit anchor, applied once the scene is ready. */
+  initialAnchor?: { x: number; y: number; zoom: number };
 }) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
@@ -65,6 +70,8 @@ export function DrawingSurface({
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [sidebarDocked, setSidebarDocked] = useState(true);
   const [editorTheme, setEditorTheme] = useState<"light" | "dark">(initialTheme);
+  const [zoomPercent, setZoomPercent] = useState(100);
+  const appliedAnchorRef = useRef(false);
 
   // Always edit the committed file, never a stale in-memory copy.
   useEffect(() => {
@@ -96,6 +103,46 @@ export function DrawingSurface({
       cancelled = true;
     };
   }, [deckId]);
+
+  // Entry continuity: apply the incoming viewport anchor exactly once, as
+  // soon as the scene actually has elements in it. initialData resolving
+  // and excalidrawAPI firing both precede this — but neither guarantees
+  // Excalidraw has yet applied `initialData` to its own scene (empirically,
+  // getSceneElements() can still read 0 right after excalidrawAPI's own
+  // callback fires), so this is invoked from onChange below, which fires
+  // reliably once the seeded scene actually lands.
+  // Returns whether it just applied the anchor, so callers (onChange below)
+  // know their OWN appState snapshot is now stale for zoomPercent purposes —
+  // updateScene's own follow-up onChange call carries the fresh value.
+  const applyInitialAnchor = useCallback(
+    (elements: readonly { id: string }[]): boolean => {
+      if (appliedAnchorRef.current) return false;
+      if (!initialAnchor) return false;
+      const api = apiRef.current;
+      if (!api || elements.length === 0) return false;
+      appliedAnchorRef.current = true;
+
+      // svg -> scene: sceneX = svgX + minX - EXPORT_PADDING (inverse of the
+      // exit mapping in save() below). Then choose scrollX/scrollY so the
+      // viewport center lands exactly on that scene point at the anchor's
+      // zoom (centerScene = W/2/zoom - scroll, solved for scroll).
+      const [minX, minY] = getCommonBounds(api.getSceneElements());
+      const appState = api.getAppState();
+      const zoom = initialAnchor.zoom;
+      const sceneX = initialAnchor.x + minX - EXPORT_PADDING;
+      const sceneY = initialAnchor.y + minY - EXPORT_PADDING;
+      api.updateScene({
+        appState: {
+          zoom: { value: zoom as NormalizedZoomValue },
+          scrollX: appState.width / 2 / zoom - sceneX,
+          scrollY: appState.height / 2 / zoom - sceneY,
+        },
+      });
+      setZoomPercent(Math.round(zoom * 100));
+      return true;
+    },
+    [initialAnchor],
+  );
 
   const save = useCallback(async (): Promise<DrawingHandoff | null> => {
     const api = apiRef.current;
@@ -186,10 +233,48 @@ export function DrawingSurface({
     if (handoff) onExit?.(handoff);
   }, [save, onExit]);
 
-  // Stabilize the excalidrawAPI ref-setter so it isn't a fresh function per render.
+  // Kept current every render but read through a ref so handleApi's own
+  // identity below stays permanently stable (see its comment).
+  const applyInitialAnchorRef = useRef(applyInitialAnchor);
+  applyInitialAnchorRef.current = applyInitialAnchor;
+
+  // Stabilize the excalidrawAPI ref-setter so it isn't a fresh function per
+  // render — Excalidraw calls this prop like a mount ref, so a changing
+  // identity across renders would re-invoke it (null, then the api) on
+  // every render instead of once at mount.
   const handleApi = useCallback((api: ExcalidrawAPI) => {
     apiRef.current = api;
+    // Defensive: if the scene somehow already has elements by the time the
+    // api arrives, don't wait for the next onChange to place the anchor.
+    applyInitialAnchorRef.current(api.getSceneElements());
   }, []);
+
+  // Wired to the shared ViewControlsIsland below — the author-mode twin of
+  // DiagramSlide's zoomAtCenter/resetView, driving Excalidraw's own
+  // scroll/zoom appState instead of the preview's local view transform.
+  // zoomPercent itself updates via the onChange handler below, which fires
+  // for programmatic updateScene calls the same as for user interaction.
+  const zoomAtCenterEditor = (factor: number) => {
+    const api = apiRef.current;
+    if (!api) return;
+    const s = api.getAppState();
+    const next = Math.min(30, Math.max(0.1, s.zoom.value * factor));
+    const cx = s.width / 2;
+    const cy = s.height / 2;
+    api.updateScene({
+      appState: {
+        zoom: { value: next as NormalizedZoomValue },
+        scrollX: cx / next - (cx / s.zoom.value - s.scrollX),
+        scrollY: cy / next - (cy / s.zoom.value - s.scrollY),
+      },
+    });
+  };
+
+  const resetEditorView = () => {
+    const api = apiRef.current;
+    if (!api) return;
+    api.scrollToContent(api.getSceneElements(), { fitToViewport: true });
+  };
 
   // Multi-selection quick-toggle: in/out of ALL selected elements' runs,
   // appending at the end on add. Single-selection editing (order-aware)
@@ -325,13 +410,21 @@ export function DrawingSurface({
           excalidrawAPI={handleApi}
           initialData={(initialData ?? undefined) as ExcalidrawInitialData}
           theme={editorTheme}
-          onChange={(_elements, appState) => {
+          onChange={(elements, appState) => {
+            const justApplied = applyInitialAnchor(elements);
             const next = Object.keys(appState.selectedElementIds ?? {});
             setSelectedIds((current) =>
               next.length === current.length && next.every((id, index) => id === current[index])
                 ? current
                 : next,
             );
+            // If the anchor was just applied, this appState snapshot
+            // predates that updateScene call — its own follow-up onChange
+            // (already scheduled) carries the post-anchor zoom instead.
+            if (!justApplied) {
+              const nextZoomPercent = Math.round(appState.zoom.value * 100);
+              setZoomPercent((current) => (current === nextZoomPercent ? current : nextZoomPercent));
+            }
           }}
           renderTopRightUI={renderTopRightUI}
         >
@@ -342,16 +435,6 @@ export function DrawingSurface({
             <MainMenu.DefaultItems.ClearCanvas />
             <MainMenu.Item onSelect={() => void save()}>Save to deck</MainMenu.Item>
           </MainMenu>
-          <Footer>
-            <button
-              className="drawing-surface-theme-button"
-              onClick={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
-              aria-label={`Switch editor to ${editorTheme === "dark" ? "light" : "dark"} theme`}
-              aria-pressed={editorTheme === "light"}
-            >
-              {editorTheme === "dark" ? "☼" : "◐"}
-            </button>
-          </Footer>
           <Sidebar name="bindings" docked={sidebarDocked} onDock={setSidebarDocked}>
             <Sidebar.Header>Slide bindings</Sidebar.Header>
             <div className="drawing-surface-sidebar-body">
@@ -444,6 +527,16 @@ export function DrawingSurface({
             </div>
           </Sidebar>
         </Excalidraw>
+      </div>
+      <div className="drawing-surface-island">
+        <ViewControlsIsland
+          zoomPercent={zoomPercent}
+          theme={editorTheme}
+          onZoomOut={() => zoomAtCenterEditor(0.8)}
+          onZoomIn={() => zoomAtCenterEditor(1.25)}
+          onReset={resetEditorView}
+          onToggleTheme={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
+        />
       </div>
     </div>
   );

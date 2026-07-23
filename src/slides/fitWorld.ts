@@ -34,6 +34,15 @@ export function parseSvgSize(svgMarkup: string): { width: number; height: number
  * (symmetric for y); view.scale is chosen so total scale (fit.scale *
  * view.scale) equals anchor.zoom.
  */
+/**
+ * Absolute zoom (screen px per svg px) as a whole-number percent — the unit
+ * the preview's readout shows so it reads identically to the author
+ * overlay's `Math.round(zoom.value * 100)` across a Done/Author flip.
+ */
+export function absoluteZoomPercent(fitScale: number, viewScale: number): number {
+  return Math.round(fitScale * viewScale * 100);
+}
+
 export function continuityView(
   fit: WorldFit,
   width: number,

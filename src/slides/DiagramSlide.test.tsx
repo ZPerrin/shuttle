@@ -204,19 +204,18 @@ describe("DiagramSlide", () => {
     expect(within(controls).getAllByRole("button")).toHaveLength(4);
   });
 
-  it("zoom controls change the world transform and reset restores it", () => {
+  it("reset restores the world transform after a zoom-in click", () => {
     const { container } = renderSlide();
     const world = container.querySelector(".diagram-slide-world") as HTMLElement;
     const initialTransform = world.style.transform;
 
-    // jsdom lays the canvas out at 0x0, so fit is degenerate and the
-    // translate/scale numbers stay 0 regardless of view.scale — the zoom
-    // readout (driven directly by view.scale) is the observable signal here.
+    // jsdom lays the canvas out at 0x0, so the readout's absolute-zoom
+    // percent (fit.scale * view.scale, see fitWorld.test.ts) is degenerate
+    // here — that math is unit-tested directly instead. This checks the
+    // one thing still observable under jsdom: reset returns the world
+    // transform to its initial state after a zoom-in/reset round trip.
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-    expect(screen.getByRole("button", { name: "Reset diagram view" })).toHaveTextContent("125%");
-
     fireEvent.click(screen.getByRole("button", { name: "Reset diagram view" }));
-    expect(screen.getByRole("button", { name: "Reset diagram view" })).toHaveTextContent("100%");
     expect(world.style.transform).toBe(initialTransform);
   });
 });

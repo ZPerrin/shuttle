@@ -86,19 +86,6 @@
   pointer-events: none;
 }
 
-.diagram-slide-hints {
-  position: absolute;
-  right: 16px;
-  left: auto;
-  bottom: 12px;
-  display: flex;
-  gap: 16px;
-  font-size: 12px;
-  text-align: right;
-  opacity: 0.55;
-  pointer-events: none;
-}
-
 /* Shares the editor's top-right offset and box metrics so the button
    doesn't move when Author/Preview swap the two surfaces. */
 .diagram-slide-author-toggle {
@@ -118,54 +105,6 @@
 
 .diagram-slide-author-toggle:hover {
   opacity: 1;
-}
-
-/* Echoes Excalidraw's island look (zoom cluster + theme button), bottom
-   left — the preview has no Excalidraw CSS vars available, so the two
-   theme palettes below are hardcoded equivalents. */
-.diagram-slide-view-controls {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 0.5rem;
-  background: #ffffff;
-  border: 1px solid #e9e9ed;
-  color: #1e1e1e;
-}
-
-.diagram-slide[data-diagram-theme="dark"] .diagram-slide-view-controls {
-  background: #232329;
-  border-color: #2e2e38;
-  color: #e8e8ee;
-}
-
-.diagram-slide-view-controls button {
-  min-width: 2rem;
-  height: 2rem;
-  padding: 4px 8px;
-  font-size: 12px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.diagram-slide-view-controls button:hover {
-  background: #f1f0ff;
-}
-
-.diagram-slide[data-diagram-theme="dark"] .diagram-slide-view-controls button:hover {
-  background: #2e2d39;
-}
-
-.diagram-slide-zoom-readout {
-  min-width: 44px;
-  font-variant-numeric: tabular-nums;
 }
 
 .drilldown-modal {

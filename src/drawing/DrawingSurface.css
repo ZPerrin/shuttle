@@ -51,24 +51,6 @@
   font-weight: 600;
 }
 
-/* Rendered as a Footer child, beside Excalidraw's zoom island — styled to
-   match its own button look (island bg + default border + hover bg). */
-.drawing-surface-theme-button {
-  height: 2.25rem;
-  width: 2.25rem;
-  margin-left: 0.5rem;
-  border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
-  border-radius: 0.5rem;
-  background: var(--island-bg-color, transparent);
-  color: var(--text-primary-color, inherit);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.drawing-surface-theme-button:hover {
-  background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
-}
-
 /* Dev authoring doesn't use the community library; hiding its trigger keeps
    the top-right cluster (bindings trigger + Preview chip) flush against the
    corner, matching the preview's Author button geometry. The default
@@ -79,23 +61,40 @@
   display: none;
 }
 
-/* Footer layout: the zoom island and undo/redo are nested inside
-   footer-left's own Stack/Section subtree, so flex order cannot interleave
-   our theme button between them. Instead: pin our .footer-center button
-   absolutely beside the zoom island (left 16px + island width 140px + 8px
-   gap) and shift undo/redo right to clear it — the footer then reads
-   zoom | theme | undo/redo, matching the preview island's zoom+theme pair.
-   Positions come from Excalidraw's own island metrics; dev-only surface, so
-   an upstream layout change breaks visibly here, never in an artifact. */
-.drawing-surface .footer-center {
-  position: absolute;
-  left: 164px;
-  bottom: 0;
-  z-index: 4;
+/* Excalidraw's own zoom island is redundant with our shared
+   ViewControlsIsland (below) and would otherwise double up the zoom
+   controls bottom-left. Hide it and shift undo/redo right to clear the
+   space our island now occupies. Measured live against the rendered
+   island (four buttons + gaps + padding = 167.79px) at 16px inset: island
+   right edge sits at 183.79px, so an 8px gap wants undo/redo starting at
+   ~192px — solved empirically for margin-left since it stacks with
+   Excalidraw's own footer-left flex gap/offsets ahead of this element.
+   Dev-only surface, so an upstream Excalidraw layout change breaks
+   visibly here, never in an artifact. */
+.drawing-surface .zoom-actions {
+  display: none;
 }
 
 .drawing-surface .undo-redo-buttons {
-  margin-left: 56px;
+  margin-left: 176px;
+}
+
+/* Same bottom-left inset as the preview's island, sitting above Excalidraw's
+   own footer-left island (whose zoom cluster is hidden above). This wrapper
+   is the one positioned box; ViewControlsIsland's own .diagram-slide-view-
+   controls rule ALSO carries position:absolute+inset (it needs that when
+   DiagramSlide renders it as a bare sibling of .diagram-slide), so it's
+   neutralized back to static here — otherwise the two absolute insets stack
+   and the island lands 16px further right/up than intended. */
+.drawing-surface-island {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 4;
+}
+
+.drawing-surface-island .diagram-slide-view-controls {
+  position: static;
 }
 
 .drawing-surface-savestate {

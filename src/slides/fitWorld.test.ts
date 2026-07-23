@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { continuityView, fitWorld, parseSvgSize } from "./fitWorld";
+import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize } from "./fitWorld";
 
 describe("fitWorld", () => {
   it("letterboxes a wide world into a tall container", () => {
@@ -24,6 +24,14 @@ describe("parseSvgSize", () => {
 
   it("falls back to 1600x900 when no viewBox parses", () => {
     expect(parseSvgSize("<svg></svg>")).toEqual({ width: 1600, height: 900 });
+  });
+});
+
+describe("absoluteZoomPercent", () => {
+  it("multiplies fit and view scale into a whole-number percent", () => {
+    expect(absoluteZoomPercent(0.5, 2)).toBe(100);
+    expect(absoluteZoomPercent(0.8, 1.25)).toBe(100);
+    expect(absoluteZoomPercent(0.5, 1)).toBe(50);
   });
 });
 

@@ -9,8 +9,9 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from "react";
-import { continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
+import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
 import { DrilldownModal } from "./DrilldownModal";
+import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff } from "../drawing/DrawingSurface";
 import "./DiagramSlide.css";
@@ -54,6 +55,12 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
   const [authoring, setAuthoring] = useState(false);
+  // Snapshot of the viewport anchor at the moment Author is clicked, so the
+  // author surface can open already looking at what the preview was looking
+  // at — the entry-side mirror of the Done handoff's exit anchor.
+  const [authorAnchor, setAuthorAnchor] = useState<
+    { x: number; y: number; zoom: number } | undefined
+  >();
   // Slide-local light/dark, independent of shuttle's global theme.
   const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
   const canvasRef = useRef<HTMLDivElement>(null);
@@ -82,6 +89,21 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
         y: centerY - fit.top - (centerY - fit.top - current.y) * ratio,
       };
     });
+
+  // svg coords of the current viewport center + absolute zoom — mirror of
+  // the exit anchor DrawingSurface's save() computes, so a click into
+  // Author opens looking at what the preview was just looking at.
+  const enterAnchor = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return undefined;
+    const total = fit.scale * view.scale;
+    if (total <= 0) return undefined;
+    return {
+      x: (canvas.clientWidth / 2 - fit.left - view.x) / total,
+      y: (canvas.clientHeight / 2 - fit.top - view.y) / total,
+      zoom: total,
+    };
+  };
 
   const openDrilldown = (group: Element) => {
     const boundIds = (group.getAttribute("data-bound-slides") ?? "").split(" ").filter(Boolean);
@@ -195,35 +217,20 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
           dangerouslySetInnerHTML={{ __html: activeSvg }}
         />
       </div>
-      <div className="diagram-slide-hints" aria-hidden="true">
-        <span>Drag to move · scroll to zoom</span>
-        <span>Click a drawn box to go deeper</span>
-      </div>
-      <div
-        className="diagram-slide-view-controls"
-        aria-label="Diagram view controls"
-        onPointerDown={keepLocal}
-        onClick={keepLocal}
-      >
-        <button onClick={() => zoomAtCenter(0.8)} aria-label="Zoom out">−</button>
-        <button className="diagram-slide-zoom-readout" onClick={resetView} aria-label="Reset diagram view">
-          {Math.round(view.scale * 100)}%
-        </button>
-        <button onClick={() => zoomAtCenter(1.25)} aria-label="Zoom in">+</button>
-        <button
-          className="diagram-slide-theme-toggle"
-          onClick={() => setDiagramTheme((current) => (current === "dark" ? "light" : "dark"))}
-          aria-label={`Switch diagram to ${diagramTheme === "dark" ? "light" : "dark"} theme`}
-          aria-pressed={diagramTheme === "light"}
-        >
-          {diagramTheme === "dark" ? "☼" : "◐"}
-        </button>
-      </div>
+      <ViewControlsIsland
+        zoomPercent={absoluteZoomPercent(fit.scale, view.scale)}
+        theme={diagramTheme}
+        onZoomOut={() => zoomAtCenter(0.8)}
+        onZoomIn={() => zoomAtCenter(1.25)}
+        onReset={resetView}
+        onToggleTheme={() => setDiagramTheme((current) => (current === "dark" ? "light" : "dark"))}
+      />
       {AuthorSurface !== null && deckId && !authoring && (
         <button
           className="diagram-slide-author-toggle"
           onClick={(event) => {
             event.stopPropagation();
+            setAuthorAnchor(enterAnchor());
             setAuthoring(true);
           }}
           onPointerDown={keepLocal}
@@ -237,6 +244,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
           <AuthorSurface
             deckId={deckId}
             initialTheme={diagramTheme}
+            initialAnchor={authorAnchor}
             onExit={(handoff: DrawingHandoff | null) => {
               setAuthoring(false);
               if (!handoff) return;

@@ -1,0 +1,51 @@
+/* src/slides/ViewControlsIsland.css
+   Echoes Excalidraw's own island look (zoom cluster + theme button). Used
+   bottom-left in both the diagram preview and the author overlay, neither
+   of which can rely on Excalidraw's own CSS vars (the preview ships without
+   Excalidraw at all; the author overlay's dark mode is driven by its own
+   `theme` state, not Excalidraw's), so both palettes below are hardcoded
+   equivalents rather than var() references. */
+.diagram-slide-view-controls {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  border: 1px solid #e9e9ed;
+  color: #1e1e1e;
+}
+
+.diagram-slide-view-controls[data-theme="dark"] {
+  background: #232329;
+  border-color: #2e2e38;
+  color: #e8e8ee;
+}
+
+.diagram-slide-view-controls button {
+  min-width: 2rem;
+  height: 2rem;
+  padding: 4px 8px;
+  font-size: 12px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.diagram-slide-view-controls button:hover {
+  background: #f1f0ff;
+}
+
+.diagram-slide-view-controls[data-theme="dark"] button:hover {
+  background: #2e2d39;
+}
+
+.diagram-slide-zoom-readout {
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
