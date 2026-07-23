@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DiagramSlide } from "./DiagramSlide";
 import type { SlideDefinition } from "./types";
@@ -183,6 +183,25 @@ describe("DiagramSlide", () => {
 
     expect(root.getAttribute("data-diagram-theme")).toBe("light");
     expect(document.documentElement.dataset.theme).toBeUndefined();
+  });
+
+  it("renders the view-controls island with all four buttons", () => {
+    const { container } = renderSlide();
+    const controls = container.querySelector(".diagram-slide-view-controls") as HTMLElement;
+    expect(controls).not.toBeNull();
+    expect(
+      within(controls).getByRole("button", { name: "Zoom out" }),
+    ).toBeInTheDocument();
+    expect(
+      within(controls).getByRole("button", { name: "Reset diagram view" }),
+    ).toBeInTheDocument();
+    expect(
+      within(controls).getByRole("button", { name: "Zoom in" }),
+    ).toBeInTheDocument();
+    expect(
+      within(controls).getByRole("button", { name: "Switch diagram to light theme" }),
+    ).toBeInTheDocument();
+    expect(within(controls).getAllByRole("button")).toHaveLength(4);
   });
 
   it("zoom controls change the world transform and reset restores it", () => {

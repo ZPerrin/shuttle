@@ -236,6 +236,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
         <Suspense fallback={null}>
           <AuthorSurface
             deckId={deckId}
+            initialTheme={diagramTheme}
             onExit={(handoff: DrawingHandoff | null) => {
               setAuthoring(false);
               if (!handoff) return;
@@ -244,6 +245,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
               // sidecars on disk. This override only carries the live
               // session across Done, so no reload is needed here.
               setSvgOverride(handoff.svg);
+              setDiagramTheme(handoff.theme);
               const canvas = canvasRef.current;
               if (!canvas) return;
               const newWorld = parseSvgSize(handoff.svg);

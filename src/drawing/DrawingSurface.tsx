@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import {
   Excalidraw,
+  Footer,
   MainMenu,
   Sidebar,
   convertToExcalidrawElements,
@@ -41,15 +42,18 @@ export type DrawingHandoff = {
   svg: string;
   /** Viewport anchor in SVG coordinates (svg px == scene px, shifted by export padding). */
   anchor: { x: number; y: number; zoom: number };
+  theme: "light" | "dark";
 };
 
 /** Dev-only Excalidraw authoring surface for one deck's drawing sidecars. */
 export function DrawingSurface({
   deckId,
   onExit,
+  initialTheme = "dark",
 }: {
   deckId: string;
   onExit?: (handoff: DrawingHandoff | null) => void;
+  initialTheme?: "light" | "dark";
 }) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
@@ -60,6 +64,7 @@ export function DrawingSurface({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [sidebarDocked, setSidebarDocked] = useState(true);
+  const [editorTheme, setEditorTheme] = useState<"light" | "dark">(initialTheme);
 
   // Always edit the committed file, never a stale in-memory copy.
   useEffect(() => {
@@ -166,12 +171,13 @@ export function DrawingSurface({
           y: sceneY - minY + EXPORT_PADDING,
           zoom: appState.zoom.value,
         },
+        theme: editorTheme,
       };
     } catch {
       setSaveState("error");
       return null;
     }
-  }, [bindings, deckId]);
+  }, [bindings, deckId, editorTheme]);
 
   const done = useCallback(async () => {
     const handoff = await save();
@@ -183,10 +189,6 @@ export function DrawingSurface({
   // Stabilize the excalidrawAPI ref-setter so it isn't a fresh function per render.
   const handleApi = useCallback((api: ExcalidrawAPI) => {
     apiRef.current = api;
-  }, []);
-
-  const toggleBindingsSidebar = useCallback(() => {
-    apiRef.current?.toggleSidebar({ name: "bindings" });
   }, []);
 
   // Multi-selection quick-toggle: in/out of ALL selected elements' runs,
@@ -279,18 +281,15 @@ export function DrawingSurface({
         {saveState === "error" && (
           <span className="drawing-surface-savestate drawing-surface-err">Save failed</span>
         )}
-        <button className="drawing-surface-chip" onClick={toggleBindingsSidebar}>
-          Bindings
-        </button>
         <button
           className="drawing-surface-chip drawing-surface-chip-primary"
           onClick={() => void done()}
         >
-          Done
+          Preview
         </button>
       </div>
     );
-  }, [saveState, toggleBindingsSidebar, done]);
+  }, [saveState, done]);
 
   if (!deck) {
     return <div className="drawing-surface-missing">Unknown deck “{deckId}”.</div>;
@@ -318,6 +317,7 @@ export function DrawingSurface({
         <Excalidraw
           excalidrawAPI={handleApi}
           initialData={(initialData ?? undefined) as ExcalidrawInitialData}
+          theme={editorTheme}
           onChange={(_elements, appState) => {
             const next = Object.keys(appState.selectedElementIds ?? {});
             setSelectedIds((current) =>
@@ -332,10 +332,22 @@ export function DrawingSurface({
             <MainMenu.DefaultItems.LoadScene />
             <MainMenu.DefaultItems.Export />
             <MainMenu.DefaultItems.SaveAsImage />
-            <MainMenu.DefaultItems.ToggleTheme />
             <MainMenu.DefaultItems.ClearCanvas />
             <MainMenu.Item onSelect={() => void save()}>Save to deck</MainMenu.Item>
           </MainMenu>
+          <Footer>
+            <button
+              className="drawing-surface-theme-button"
+              onClick={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
+              aria-label={`Switch editor to ${editorTheme === "dark" ? "light" : "dark"} theme`}
+              aria-pressed={editorTheme === "light"}
+            >
+              {editorTheme === "dark" ? "☼" : "◐"}
+            </button>
+          </Footer>
+          <Sidebar.Trigger name="bindings" title="Slide bindings">
+            ⇢ Bindings
+          </Sidebar.Trigger>
           <Sidebar name="bindings" docked={sidebarDocked} onDock={setSidebarDocked}>
             <Sidebar.Header>Slide bindings</Sidebar.Header>
             <div className="drawing-surface-sidebar-body">

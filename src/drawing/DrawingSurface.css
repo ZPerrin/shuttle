@@ -26,14 +26,17 @@
   gap: 8px;
 }
 
+/* Shares geometry with the preview's .diagram-slide-author-toggle so the
+   Author/Preview button sits at the same top-right offset with the same
+   box metrics across both surfaces. */
 .drawing-surface-chip {
-  height: var(--default-button-size, 2rem);
-  padding: 0 12px;
+  height: 2.25rem;
+  padding: 0 0.75rem;
   border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: var(--island-bg-color, transparent);
   color: var(--text-primary-color, inherit);
-  font-size: 13px;
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -45,6 +48,24 @@
   border-color: var(--color-primary, #6965db);
   color: var(--color-primary, #6965db);
   font-weight: 600;
+}
+
+/* Rendered as a Footer child, beside Excalidraw's zoom island — styled to
+   match its own button look (island bg + default border + hover bg). */
+.drawing-surface-theme-button {
+  height: 2.25rem;
+  width: 2.25rem;
+  margin-left: 0.5rem;
+  border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
+  border-radius: 0.5rem;
+  background: var(--island-bg-color, transparent);
+  color: var(--text-primary-color, inherit);
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.drawing-surface-theme-button:hover {
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
 }
 
 .drawing-surface-savestate {
