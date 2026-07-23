@@ -107,9 +107,9 @@
       {
         "id": "mC1oZL8mHL4DaS8npXDA_",
         "type": "arrow",
-        "x": 430,
+        "x": 430.5,
         "y": 355,
-        "width": 180,
+        "width": 179,
         "height": 0,
         "angle": 0,
         "strokeColor": "#1e1e1e",
@@ -127,17 +127,17 @@
         "version": 2,
         "versionNonce": 1618186500,
         "isDeleted": false,
-        "boundElements": null,
+        "boundElements": [],
         "updated": 1784783467055,
         "link": null,
         "locked": false,
         "points": [
           [
-            0.5,
+            0,
             0
           ],
           [
-            179.5,
+            179,
             0
           ]
         ],
@@ -171,7 +171,7 @@
         "version": 3,
         "versionNonce": 865675964,
         "isDeleted": false,
-        "boundElements": null,
+        "boundElements": [],
         "updated": 1784783467057,
         "link": null,
         "locked": false,
@@ -208,7 +208,7 @@
         "version": 3,
         "versionNonce": 1307635460,
         "isDeleted": false,
-        "boundElements": null,
+        "boundElements": [],
         "updated": 1784783467057,
         "link": null,
         "locked": false,
@@ -245,7 +245,7 @@
         "version": 3,
         "versionNonce": 2031907644,
         "isDeleted": false,
-        "boundElements": null,
+        "boundElements": [],
         "updated": 1784783467057,
         "link": null,
         "locked": false,
