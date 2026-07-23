@@ -15,7 +15,7 @@ export type CommandId =
   | "slide.create"
   | "slide.frame.current"
   | "surface.command"
-  | "surface.readout"
+  | "surface.map"
   | "surface.search"
   | "surface.export"
   | "surface.dismiss"
@@ -48,7 +48,7 @@ export const commandCatalog: CommandDefinition[] = [
   { id: "slide.create", label: "Create slide", shortcut: "N", group: "compose" },
   { id: "slide.frame.current", label: "Toggle presentation scene", shortcut: "F", group: "compose" },
   { id: "surface.command", label: "Command index", shortcut: "C", group: "surfaces" },
-  { id: "surface.readout", label: "Readout", shortcut: "R", group: "surfaces" },
+  { id: "surface.map", label: "Map", shortcut: "M", group: "surfaces" },
   { id: "surface.search", label: "Search slides", shortcut: "S", group: "surfaces" },
   { id: "surface.export", label: "Export deck…", shortcut: "X", group: "surfaces" },
   { id: "surface.dismiss", label: "Dismiss", shortcut: "Esc", group: "surfaces" },

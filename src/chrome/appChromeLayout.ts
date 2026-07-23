@@ -15,7 +15,7 @@ export const APP_CHROME_ITEM_IDS = [
   "export",
   "arrange",
   "cluster",
-  "readout",
+  "map",
   "search",
 ] as const;
 
@@ -35,7 +35,7 @@ export const APP_OPEN_EASE = "ease-out";
  *  command / export bank flush at the bottom-left, the arrange glyphs and the
  *  display cluster on their own bottom rails toward the right (their own rails
  *  so the gaps between them stay REAL dockable space — the same reasoning as
- *  the bench's cluster split), and readout/search on the right edge at the
+ *  the bench's cluster split), and map/search on the right edge at the
  *  rail default (30% down). Offsets are data — tune against the live rail. */
 export function defaultAppChromeLayout(): ChromeLayoutState {
   return {
@@ -66,7 +66,7 @@ export function defaultAppChromeLayout(): ChromeLayoutState {
         edge: "right",
         mode: "bank",
         offset: null,
-        itemIds: ["readout", "search"],
+        itemIds: ["map", "search"],
       },
     ],
   };

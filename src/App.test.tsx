@@ -44,7 +44,7 @@ function readTransformDelta(before: string, after: string) {
 // surface open at a time) instead of always-on chrome, so every assertion
 // against it must open the drawer first.
 function openReadout() {
-  fireEvent.keyDown(window, { key: "r" });
+  fireEvent.keyDown(window, { key: "m" });
   return screen.getByTestId("canvas-state-readout");
 }
 
@@ -831,12 +831,12 @@ describe("App canvas-native controls", () => {
   it("dismisses the open surface before the presentation scene on Escape", async () => {
     render(<App deck={fixtureDeck} />);
 
-    // A canvas surface (readout) takes Escape first, staying on the canvas scene.
-    fireEvent.keyDown(window, { key: "r" });
-    expect(screen.getByRole("dialog", { name: "Canvas readout" })).toBeInTheDocument();
+    // A canvas surface (map) takes Escape first, staying on the canvas scene.
+    fireEvent.keyDown(window, { key: "m" });
+    expect(screen.getByRole("dialog", { name: "Canvas map" })).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog", { name: "Canvas readout" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Canvas map" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
 
     // With no surface open, Escape peels the presentation scene.

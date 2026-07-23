@@ -1122,9 +1122,23 @@ select {
   display: flex;
   flex-direction: column;
   gap: var(--shuttle-space-3);
-  max-width: 260px;
-  padding: var(--shuttle-space-4) var(--shuttle-space-3);
+  /* Fills the map panel (sized by the chrome registry) instead of squeezing
+     into the narrow side rail — the readout stays legible on a vertical edge. */
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--shuttle-space-4);
+  font-size: 0.92rem;
+}
+
+/* The readout runs bigger than default chrome text so it reads on the side
+   rail; its stat labels and values scale with it rather than the 0.8rem base. */
+.readout-drawer-body .app-chip-label,
+.readout-drawer-body .app-stat dt {
   font-size: 0.8rem;
+}
+
+.readout-drawer-body .app-stat dd {
+  font-size: 0.95rem;
 }
 
 .readout-drawer-body .app-stats {
@@ -1134,6 +1148,10 @@ select {
 }
 
 .readout-drawer-body .app-stat {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--shuttle-space-4);
   min-width: 0;
   padding-block: var(--shuttle-space-2);
   border-top: 1px solid var(--shuttle-color-grid);
@@ -1143,8 +1161,17 @@ select {
   border-top: none;
 }
 
+/* Wide stats (Slide / Frame carry long ids) stack their value under the label
+   instead of sharing a row, so the id gets the full width and wraps cleanly. */
 .readout-drawer-body .app-stat-wide {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--shuttle-space-1);
   min-width: 0;
+}
+
+.readout-drawer-body .app-stat-wide dd {
+  overflow-wrap: anywhere;
 }
 
 .command-index-body {

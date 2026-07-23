@@ -1494,8 +1494,8 @@ export function CanvasScene({
         case "surface.command":
           surfaces.toggle("command");
           return;
-        case "surface.readout":
-          surfaces.toggle("readout");
+        case "surface.map":
+          surfaces.toggle("map");
           return;
         case "surface.search":
           if (surfaces.active === "search") {
@@ -2018,7 +2018,7 @@ export function CanvasScene({
             />
           }
           exportPanel={<ExportPalette deckId={activeSourceDeckId} />}
-          readoutPanel={
+          mapPanel={
             <ReadoutDrawer
               presentationId={activeDeck.id}
               activeDeckId={contextualDeckId}

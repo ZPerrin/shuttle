@@ -40,9 +40,9 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "ArrowDown" }))).toBe("nav.down");
   });
 
-  it("maps the global readout key", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "r" }))).toBe("surface.readout");
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "R" }))).toBe("surface.readout");
+  it("maps the global map key", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "m" }))).toBe("surface.map");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBe("surface.map");
   });
 
   it("maps the Export Palette summon key in either case", () => {
@@ -90,7 +90,7 @@ describe("keymap", () => {
 
   it("returns null for unmapped keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Tab" }))).toBeNull();
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "M" }))).toBeNull();
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "Q" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "G" }))).toBeNull();
   });
 });

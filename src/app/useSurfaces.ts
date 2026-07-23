@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 
-export type SurfaceId = "command" | "readout" | "search" | "export" | "settings";
+export type SurfaceId = "command" | "map" | "search" | "export" | "settings";
 
 /** One chrome surface open at a time; a surface's own summon toggles it away. */
 export function useSurfaces() {

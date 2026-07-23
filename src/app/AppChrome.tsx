@@ -57,7 +57,7 @@ type AppChromeProps = {
   commandPanel: ReactNode;
   settingsPanel: ReactNode;
   exportPanel: ReactNode;
-  readoutPanel: ReactNode;
+  mapPanel: ReactNode;
   searchPanel: ReactNode;
 };
 
@@ -161,7 +161,7 @@ export function AppChrome({
   commandPanel,
   settingsPanel,
   exportPanel,
-  readoutPanel,
+  mapPanel,
   searchPanel,
 }: AppChromeProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -213,6 +213,9 @@ export function AppChrome({
       mnemonicIndex: 0,
       panelId: "command-index",
       panelLabel: "Command index",
+      // Sized to hold every group at a glance — the command index is a
+      // quick-reference, so scrolling to find a binding defeats it.
+      panelSize: { width: "min(46rem, 92vw)", height: "min(24rem, 60vh)" },
       panel: commandPanel,
     },
     ...(exportAvailable
@@ -221,6 +224,9 @@ export function AppChrome({
             id: "export" as const,
             kind: "shelf" as const,
             label: "EXPORT",
+            // The mnemonic underlines the hotkey letter — X is the second
+            // letter of e·X·port.
+            mnemonicIndex: 1,
             panelId: "export-drawer",
             panelLabel: "Export palette",
             panelSize: { width: "min(32rem, 80vw)", height: "min(36rem, 70vh)" },
@@ -228,14 +234,17 @@ export function AppChrome({
           },
         }
       : {}),
-    readout: {
-      id: "readout",
+    map: {
+      id: "map",
       kind: "shelf",
-      label: "READOUT",
+      label: "MAP",
       mnemonicIndex: 0,
-      panelId: "readout-drawer",
-      panelLabel: "Canvas readout",
-      panel: readoutPanel,
+      panelId: "map-drawer",
+      panelLabel: "Canvas map",
+      // A configured size so the readout content reads at a comfortable width
+      // even on the (narrow) side rail, rather than squeezing into the tab-run.
+      panelSize: { width: "min(20rem, 44vw)", height: "min(32rem, 66vh)" },
+      panel: mapPanel,
     },
     search: {
       id: "search",

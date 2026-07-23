@@ -55,9 +55,9 @@ export function commandForKeyboardEvent(event: KeyboardEvent): CommandId | null 
     case "c":
     case "C":
       return "surface.command";
-    case "r":
-    case "R":
-      return "surface.readout";
+    case "m":
+    case "M":
+      return "surface.map";
     case "n":
     case "N":
       return "slide.create";

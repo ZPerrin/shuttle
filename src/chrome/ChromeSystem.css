@@ -530,23 +530,25 @@
   box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
 }
 
+/* The panel rounds the two corners on its EXPOSED FAR edge — the one opposite
+   the viewport edge the drawer emerges from. The near edge stays square (it
+   meets the viewport) and the lip laps the shared edge, covering the corner
+   beneath it, so the drawer reads as a rounded card pulled out from the edge. */
 .chr-shelf-panel[data-edge="bottom"] {
   margin-top: -1px;
-  border-radius: 0 calc(var(--chr-corner, 8px) + 2px) 0 0;
+  border-radius: calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px) 0 0;
 }
 .chr-shelf-panel[data-edge="top"] {
   margin-bottom: -1px;
-  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
+  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px);
 }
 .chr-shelf-panel[data-edge="left"] {
   margin-right: -1px;
-  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
+  border-radius: 0 calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px) 0;
 }
 .chr-shelf-panel[data-edge="right"] {
   margin-left: -1px;
-  /* Bounded by the lip on the left and the viewport on the right, so it stays a
-     clean rectangle — the lip's own rounded corners carry the profile. */
-  border-radius: 0;
+  border-radius: calc(var(--chr-corner, 8px) + 2px) 0 0 calc(var(--chr-corner, 8px) + 2px);
 }
 
 /* End-aligned horizontal slab: the lip sits at the rail's far end and the panel
