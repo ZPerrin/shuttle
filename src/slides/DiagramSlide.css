@@ -116,35 +116,6 @@
   background: color-mix(in srgb, var(--surface, #16161d) 92%, black);
 }
 
-.drilldown-modal-bar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  font-size: 14px;
-}
-
-.drilldown-modal-bar > span:first-child {
-  font-weight: 600;
-  margin-right: auto;
-}
-
-.drilldown-exit-hint {
-  font-size: 11px;
-  opacity: 0.5;
-  border: 1px solid currentColor;
-  border-radius: 4px;
-  padding: 1px 6px;
-}
-
-.drilldown-close {
-  background: none;
-  border: none;
-  color: inherit;
-  font-size: 20px;
-  cursor: pointer;
-}
-
 .drilldown-stage {
   position: relative;
   flex: 1;
@@ -158,28 +129,4 @@
   position: relative;
   transform-origin: center;
   flex: none;
-}
-
-.drilldown-prev,
-.drilldown-next {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  background: rgba(0, 0, 0, 0.35);
-  border: none;
-  color: inherit;
-  font-size: 22px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.drilldown-prev { left: 12px; }
-.drilldown-next { right: 12px; }
-
-.drilldown-counter {
-  padding: 8px 16px;
-  text-align: center;
-  font-size: 12px;
-  opacity: 0.6;
 }

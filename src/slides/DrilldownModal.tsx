@@ -91,13 +91,6 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
       onClick={(event) => event.stopPropagation()}
       onWheel={(event) => event.stopPropagation()}
     >
-      <div className="drilldown-modal-bar">
-        <span>{label}</span>
-        <span className="drilldown-exit-hint">Esc</span>
-        <button className="drilldown-close" onClick={onClose} aria-label="Close drill-down">
-          ×
-        </button>
-      </div>
       <div className="drilldown-stage" ref={stageRef}>
         <div
           className="drilldown-stage-inner"
@@ -109,19 +102,6 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
         >
           {slide.content}
         </div>
-        {slides.length > 1 && (
-          <>
-            <button className="drilldown-prev" onClick={() => move(-1)} aria-label="Previous slide">
-              ←
-            </button>
-            <button className="drilldown-next" onClick={() => move(1)} aria-label="Next slide">
-              →
-            </button>
-          </>
-        )}
-      </div>
-      <div className="drilldown-counter">
-        {index + 1} / {slides.length}
       </div>
     </div>
   );

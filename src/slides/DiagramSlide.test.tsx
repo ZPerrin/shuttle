@@ -94,12 +94,12 @@ describe("DiagramSlide", () => {
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
     expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByText("Detail one")).toBeInTheDocument();
 
     const input = screen.getByLabelText("notes");
 
     fireEvent.keyDown(input, { key: "ArrowRight" });
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByText("Detail one")).toBeInTheDocument();
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
     fireEvent.keyDown(input, { key: "Escape" });
