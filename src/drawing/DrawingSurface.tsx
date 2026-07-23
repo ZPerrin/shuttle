@@ -81,7 +81,15 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
       });
       const svg = stampDrawingSvg(
         svgNode.outerHTML,
-        elements.map((element) => element.id),
+        // containerId only exists on text elements; other element types in
+        // the union don't have the property at all.
+        elements.map(({ id, width, height, boundElements, ...rest }) => ({
+          id,
+          width,
+          height,
+          containerId: "containerId" in rest ? rest.containerId : null,
+          boundElements,
+        })),
         liveBindings,
       );
       const scene = JSON.parse(serializeAsJSON(elements, appState, files, "local"));
