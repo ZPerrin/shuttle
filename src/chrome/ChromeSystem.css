@@ -622,12 +622,21 @@
   will-change: transform;
 }
 
-/* Tabs run ALONG the edge: a column on the side rails, a row on top/bottom, each
-   aligned to sit on its own edge. */
+/* Tabs run ALONG the edge: a column on the side rails, a row on top/bottom.
+   The cross-axis alignment must pin the tabs to the VIEWPORT edge (not the
+   strip's start), so a hovered tab growing thicker pulls out toward the canvas
+   while its neighbours stay flush — the same `flex-end`/`flex-start` the bank
+   rails use per edge. (Left-aligning the right strip let a widened neighbour
+   drag the shorter tabs off the right edge.) */
 .chr-rail[data-edge="left"] .chr-strip,
 .chr-rail[data-edge="right"] .chr-strip {
   flex-direction: column;
+}
+.chr-rail[data-edge="left"] .chr-strip {
   align-items: flex-start;
+}
+.chr-rail[data-edge="right"] .chr-strip {
+  align-items: flex-end;
 }
 .chr-rail[data-edge="top"] .chr-strip {
   flex-direction: row;
