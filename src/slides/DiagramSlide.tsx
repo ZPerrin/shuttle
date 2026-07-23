@@ -9,9 +9,10 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from "react";
-import { fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
+import { continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
 import { DrilldownModal } from "./DrilldownModal";
 import type { SlideDefinition } from "./types";
+import type { DrawingHandoff } from "../drawing/DrawingSurface";
 import "./DiagramSlide.css";
 
 type DiagramSlideProps = {
@@ -42,7 +43,13 @@ const AuthorSurface = import.meta.env.DEV
  * ARE the drawn shapes — no overlay to drift.
  */
 export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideProps) {
-  const world = useMemo(() => parseSvgSize(svgMarkup), [svgMarkup]);
+  // Live-session override set by a Done handoff from the author surface: the
+  // stamped svg it just committed, rendered immediately instead of waiting
+  // for a fresh navigation to recompose the registry from disk (see the
+  // Author exit handler below).
+  const [svgOverride, setSvgOverride] = useState<string | null>(null);
+  const activeSvg = svgOverride ?? svgMarkup;
+  const world = useMemo(() => parseSvgSize(activeSvg), [activeSvg]);
   const [open, setOpen] = useState<{ label: string; slides: SlideDefinition[] } | null>(null);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
@@ -185,7 +192,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
             transform: `translate(${fit.left + view.x}px, ${fit.top + view.y}px) scale(${fit.scale * view.scale})`,
           }}
           // Committed sidecar authored through our own dev surface — trusted content.
-          dangerouslySetInnerHTML={{ __html: svgMarkup }}
+          dangerouslySetInnerHTML={{ __html: activeSvg }}
         />
       </div>
       <div className="diagram-slide-hints" aria-hidden="true">
@@ -227,9 +234,24 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
       )}
       {AuthorSurface !== null && deckId && authoring && (
         <Suspense fallback={null}>
-          {/* Exiting reloads: the save endpoint invalidated the module graph,
-              so a fresh boot re-imports the updated committed sidecars. */}
-          <AuthorSurface deckId={deckId} onExit={() => window.location.reload()} />
+          <AuthorSurface
+            deckId={deckId}
+            onExit={(handoff: DrawingHandoff | null) => {
+              setAuthoring(false);
+              if (!handoff) return;
+              // The stale module graph is acceptable: the NEXT full
+              // navigation recomposes the registry from the committed
+              // sidecars on disk. This override only carries the live
+              // session across Done, so no reload is needed here.
+              setSvgOverride(handoff.svg);
+              const canvas = canvasRef.current;
+              if (!canvas) return;
+              const newWorld = parseSvgSize(handoff.svg);
+              const newFit = fitWorld(newWorld, canvas.clientWidth, canvas.clientHeight);
+              setFit(newFit);
+              setView(continuityView(newFit, canvas.clientWidth, canvas.clientHeight, handoff.anchor));
+            }}
+          />
         </Suspense>
       )}
       {open && (

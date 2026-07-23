@@ -3,9 +3,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ComponentProps } from "react";
 import {
   Excalidraw,
+  MainMenu,
+  Sidebar,
   convertToExcalidrawElements,
   exportToSvg,
   serializeAsJSON,
+  getCommonBounds,
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import { getDeck } from "../decks/registry";
@@ -24,8 +27,30 @@ type ExcalidrawInitialData = ComponentProps<typeof Excalidraw>["initialData"];
 
 type SaveState = "idle" | "saving" | "saved" | "error";
 
+// exportToSvg's own default (constants.ts DEFAULT_EXPORT_PADDING) — not
+// re-exported from the package root, so pinned here and passed explicitly
+// to exportToSvg so the anchor math below can rely on it never drifting.
+const EXPORT_PADDING = 10;
+
+/**
+ * The svg + camera state handed back to the caller when authoring exits, so
+ * the preview can resume exactly where the author left off instead of
+ * reloading and re-fitting from scratch.
+ */
+export type DrawingHandoff = {
+  svg: string;
+  /** Viewport anchor in SVG coordinates (svg px == scene px, shifted by export padding). */
+  anchor: { x: number; y: number; zoom: number };
+};
+
 /** Dev-only Excalidraw authoring surface for one deck's drawing sidecars. */
-export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: () => void }) {
+export function DrawingSurface({
+  deckId,
+  onExit,
+}: {
+  deckId: string;
+  onExit?: (handoff: DrawingHandoff | null) => void;
+}) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
   const [initialData, setInitialData] = useState<
@@ -34,6 +59,7 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
   const [bindings, setBindings] = useState<DrawingBindings>({});
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [sidebarDocked, setSidebarDocked] = useState(true);
 
   // Always edit the committed file, never a stale in-memory copy.
   useEffect(() => {
@@ -66,9 +92,9 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
     };
   }, [deckId]);
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (): Promise<DrawingHandoff | null> => {
     const api = apiRef.current;
-    if (!api) return;
+    if (!api) return null;
     setSaveState("saving");
     try {
       const elements = api.getSceneElements(); // non-deleted, scene order
@@ -85,6 +111,7 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
         elements,
         appState: { ...appState, exportBackground: false },
         files,
+        exportPadding: EXPORT_PADDING,
       });
       const svg = stampDrawingSvg(
         svgNode.outerHTML,
@@ -117,17 +144,54 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
           Object.entries(current).filter(([elementId]) => liveIds.has(elementId)),
         ),
       );
-      setSaveState(response.ok ? "saved" : "error");
+      if (!response.ok) {
+        setSaveState("error");
+        return null;
+      }
+      setSaveState("saved");
+
+      // Anchor: the current viewport's center, in scene coordinates, then
+      // shifted into the exported svg's coordinate space. Excalidraw's
+      // screen->scene mapping is scene = screen / zoom - scroll; exportToSvg
+      // lays its viewBox out at (minX - padding, minY - padding), so a scene
+      // point maps to svg coords via (scene - min + padding).
+      const [minX, minY] =
+        elements.length > 0 ? getCommonBounds(elements) : [0, 0, 0, 0];
+      const sceneX = appState.width / 2 / appState.zoom.value - appState.scrollX;
+      const sceneY = appState.height / 2 / appState.zoom.value - appState.scrollY;
+      return {
+        svg,
+        anchor: {
+          x: sceneX - minX + EXPORT_PADDING,
+          y: sceneY - minY + EXPORT_PADDING,
+          zoom: appState.zoom.value,
+        },
+      };
     } catch {
       setSaveState("error");
+      return null;
     }
   }, [bindings, deckId]);
+
+  const done = useCallback(async () => {
+    const handoff = await save();
+    // save() already flips saveState to "error" on failure — Done simply
+    // doesn't exit in that case, leaving the failure visible.
+    if (handoff) onExit?.(handoff);
+  }, [save, onExit]);
 
   // Stabilize the excalidrawAPI ref-setter so it isn't a fresh function per render.
   const handleApi = useCallback((api: ExcalidrawAPI) => {
     apiRef.current = api;
   }, []);
 
+  const toggleBindingsSidebar = useCallback(() => {
+    apiRef.current?.toggleSidebar({ name: "bindings" });
+  }, []);
+
+  // Multi-selection quick-toggle: in/out of ALL selected elements' runs,
+  // appending at the end on add. Single-selection editing (order-aware)
+  // goes through moveBinding/removeBinding/addBinding below instead.
   const toggleBinding = (slideId: string) => {
     setSaveState("idle");
     setBindings((current) => {
@@ -144,6 +208,45 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
         }
       }
       return next;
+    });
+  };
+
+  const moveBinding = (elementId: string, slideId: string, delta: number) => {
+    setSaveState("idle");
+    setBindings((current) => {
+      const run = current[elementId]?.slideIds;
+      if (!run) return current;
+      const index = run.indexOf(slideId);
+      const swapWith = index + delta;
+      if (index === -1 || swapWith < 0 || swapWith >= run.length) return current;
+      const next = [...run];
+      [next[index], next[swapWith]] = [next[swapWith], next[index]];
+      return { ...current, [elementId]: { slideIds: next } };
+    });
+  };
+
+  const removeBinding = (elementId: string, slideId: string) => {
+    setSaveState("idle");
+    setBindings((current) => {
+      const run = current[elementId]?.slideIds;
+      if (!run) return current;
+      const updated = run.filter((id) => id !== slideId);
+      const next = { ...current };
+      if (updated.length === 0) {
+        delete next[elementId];
+      } else {
+        next[elementId] = { slideIds: updated };
+      }
+      return next;
+    });
+  };
+
+  const addBinding = (elementId: string, slideId: string) => {
+    setSaveState("idle");
+    setBindings((current) => {
+      const run = current[elementId]?.slideIds ?? [];
+      if (run.includes(slideId)) return current;
+      return { ...current, [elementId]: { slideIds: [...run, slideId] } };
     });
   };
 
@@ -164,6 +267,31 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
     };
   }, [save]);
 
+  const renderTopRightUI = useCallback(() => {
+    return (
+      <div className="drawing-surface-toprightui">
+        {saveState === "saving" && (
+          <span className="drawing-surface-savestate">Saving…</span>
+        )}
+        {saveState === "saved" && (
+          <span className="drawing-surface-savestate drawing-surface-ok">Committed ✓</span>
+        )}
+        {saveState === "error" && (
+          <span className="drawing-surface-savestate drawing-surface-err">Save failed</span>
+        )}
+        <button className="drawing-surface-chip" onClick={toggleBindingsSidebar}>
+          Bindings
+        </button>
+        <button
+          className="drawing-surface-chip drawing-surface-chip-primary"
+          onClick={() => void done()}
+        >
+          Done
+        </button>
+      </div>
+    );
+  }, [saveState, toggleBindingsSidebar, done]);
+
   if (!deck) {
     return <div className="drawing-surface-missing">Unknown deck “{deckId}”.</div>;
   }
@@ -178,8 +306,11 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
     );
   }
 
-  const selectionBindings =
-    selectedIds.length === 1 ? (bindings[selectedIds[0]]?.slideIds ?? []) : [];
+  const singleElementId = selectedIds.length === 1 ? selectedIds[0] : null;
+  const singleRun = singleElementId ? bindings[singleElementId]?.slideIds ?? [] : [];
+  const remainingSlides = singleElementId
+    ? deck.slideRoute.filter((slideId) => !singleRun.includes(slideId))
+    : [];
 
   return (
     <div className="drawing-surface">
@@ -195,49 +326,109 @@ export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: ()
                 : next,
             );
           }}
-        />
+          renderTopRightUI={renderTopRightUI}
+        >
+          <MainMenu>
+            <MainMenu.DefaultItems.LoadScene />
+            <MainMenu.DefaultItems.Export />
+            <MainMenu.DefaultItems.SaveAsImage />
+            <MainMenu.DefaultItems.ToggleTheme />
+            <MainMenu.DefaultItems.ClearCanvas />
+            <MainMenu.Item onSelect={() => void save()}>Save to deck</MainMenu.Item>
+          </MainMenu>
+          <Sidebar name="bindings" docked={sidebarDocked} onDock={setSidebarDocked}>
+            <Sidebar.Header>Slide bindings</Sidebar.Header>
+            <div className="drawing-surface-sidebar-body">
+              <p className="drawing-surface-deck-hint">
+                <strong>{deck.title}</strong>
+                <span className="drawing-surface-deck-id">?draw={deckId}</span>
+              </p>
+              {selectedIds.length === 0 && (
+                <p className="drawing-surface-hint">
+                  Select a drawn element to bind it to slides.
+                </p>
+              )}
+              {singleElementId && (
+                <>
+                  <ol className="drawing-surface-run">
+                    {singleRun.length === 0 && (
+                      <li className="drawing-surface-run-empty">No slides bound yet.</li>
+                    )}
+                    {singleRun.map((slideId, index) => (
+                      <li key={slideId} className="drawing-surface-run-row">
+                        <span className="drawing-surface-run-index">{index + 1}</span>
+                        <span className="drawing-surface-run-slide">{slideId}</span>
+                        <button
+                          disabled={index === 0}
+                          onClick={() => moveBinding(singleElementId, slideId, -1)}
+                          aria-label={`Move ${slideId} earlier`}
+                        >
+                          ↑
+                        </button>
+                        <button
+                          disabled={index === singleRun.length - 1}
+                          onClick={() => moveBinding(singleElementId, slideId, 1)}
+                          aria-label={`Move ${slideId} later`}
+                        >
+                          ↓
+                        </button>
+                        <button
+                          onClick={() => removeBinding(singleElementId, slideId)}
+                          aria-label={`Remove ${slideId}`}
+                        >
+                          ✕
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                  {remainingSlides.length > 0 && (
+                    <div className="drawing-surface-add-slide">
+                      <p className="drawing-surface-hint">Add slide</p>
+                      <ul className="drawing-surface-add-list">
+                        {remainingSlides.map((slideId) => (
+                          <li key={slideId}>
+                            <span>{slideId}</span>
+                            <button
+                              onClick={() => addBinding(singleElementId, slideId)}
+                              aria-label={`Add ${slideId}`}
+                            >
+                              +
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </>
+              )}
+              {selectedIds.length > 1 && (
+                <>
+                  <p className="drawing-surface-hint">
+                    Editing {selectedIds.length} elements — select one to reorder
+                  </p>
+                  <ul className="drawing-surface-slides">
+                    {deck.slideRoute.map((slideId) => (
+                      <li key={slideId}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            // Multi-selection is quick-toggle only — the run
+                            // order it produces isn't surfaced per element
+                            // here, so checkboxes never render pre-checked.
+                            checked={false}
+                            onChange={() => toggleBinding(slideId)}
+                          />
+                          {slideId}
+                        </label>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </div>
+          </Sidebar>
+        </Excalidraw>
       </div>
-      <aside className="drawing-surface-panel">
-        <header>
-          <strong>{deck.title}</strong>
-          <span className="drawing-surface-deck-id">?draw={deckId}</span>
-        </header>
-        {selectedIds.length === 0 ? (
-          <p className="drawing-surface-hint">Select a drawn element to bind it to slides.</p>
-        ) : (
-          <>
-            <p className="drawing-surface-hint">
-              Binding {selectedIds.length === 1 ? "1 element" : `${selectedIds.length} elements`}
-            </p>
-            <ul className="drawing-surface-slides">
-              {deck.slideRoute.map((slideId) => (
-                <li key={slideId}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={selectionBindings.includes(slideId)}
-                      onChange={() => toggleBinding(slideId)}
-                    />
-                    {slideId}
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <footer>
-          <button className="drawing-surface-save" onClick={() => void save()}>
-            {saveState === "saving" ? "Saving…" : "Save drawing"}
-          </button>
-          {saveState === "saved" && <span className="drawing-surface-ok">Committed ✓</span>}
-          {saveState === "error" && <span className="drawing-surface-err">Save failed</span>}
-          {onExit && (
-            <button className="drawing-surface-done" onClick={onExit}>
-              Done
-            </button>
-          )}
-        </footer>
-      </aside>
     </div>
   );
 }

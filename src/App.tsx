@@ -86,7 +86,9 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   if (drawDeckId && DrawingSurface) {
     return (
       <Suspense fallback={null}>
-        <DrawingSurface deckId={drawDeckId} />
+        {/* The full-page ?draw= route has no camera-continuous preview to
+            hand off to — a reload is the only sensible "exit" here. */}
+        <DrawingSurface deckId={drawDeckId} onExit={() => window.location.reload()} />
       </Suspense>
     );
   }

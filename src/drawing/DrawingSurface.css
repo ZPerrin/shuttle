@@ -10,22 +10,66 @@
   min-width: 0;
 }
 
-.drawing-surface-panel {
-  width: 260px;
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 14px;
-  border-left: 1px solid rgba(128, 128, 128, 0.3);
-  font-size: 13px;
-  overflow-y: auto;
+.drawing-surface-missing {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
 }
 
-.drawing-surface-panel header {
+/* Top-right chips: blend into Excalidraw's own small/rounded/neutral look
+   (island background, default border/text colors) rather than importing
+   its internal button classes, which aren't part of the public API. */
+.drawing-surface-toprightui {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drawing-surface-chip {
+  height: var(--default-button-size, 2rem);
+  padding: 0 12px;
+  border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
+  border-radius: 8px;
+  background: var(--island-bg-color, transparent);
+  color: var(--text-primary-color, inherit);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.drawing-surface-chip:hover {
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
+}
+
+.drawing-surface-chip-primary {
+  border-color: var(--color-primary, #6965db);
+  color: var(--color-primary, #6965db);
+  font-weight: 600;
+}
+
+.drawing-surface-savestate {
+  font-size: 12px;
+  opacity: 0.8;
+  white-space: nowrap;
+}
+
+.drawing-surface-ok { color: #4caf78; }
+.drawing-surface-err { color: #e05555; }
+
+/* Sidebar content */
+.drawing-surface-sidebar-body {
+  padding: 10px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.drawing-surface-deck-hint {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  margin: 0;
 }
 
 .drawing-surface-deck-id {
@@ -35,6 +79,7 @@
 
 .drawing-surface-hint {
   opacity: 0.7;
+  margin: 0;
 }
 
 .drawing-surface-slides {
@@ -46,26 +91,115 @@
   gap: 6px;
 }
 
-.drawing-surface-panel footer {
-  margin-top: auto;
+.drawing-surface-run {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-surface-run-empty {
+  opacity: 0.6;
+  font-size: 12px;
+  padding: 4px 0;
+}
+
+.drawing-surface-run-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
 }
 
-.drawing-surface-save {
-  padding: 6px 12px;
+.drawing-surface-run-row:hover {
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.12));
+}
+
+.drawing-surface-run-index {
+  opacity: 0.5;
+  font-size: 11px;
+  width: 1.4em;
+  text-align: right;
+  flex: none;
+}
+
+.drawing-surface-run-slide {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.drawing-surface-run-row button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
   cursor: pointer;
+  border-radius: 4px;
+  opacity: 0.75;
 }
 
-.drawing-surface-ok { color: #4caf78; }
-.drawing-surface-err { color: #e05555; }
+.drawing-surface-run-row button:hover:not(:disabled) {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.2));
+}
 
-.drawing-surface-done { padding: 6px 12px; cursor: pointer; }
+.drawing-surface-run-row button:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
 
-.drawing-surface-missing {
-  position: fixed;
-  inset: 0;
-  display: grid;
-  place-items: center;
+.drawing-surface-add-slide {
+  border-top: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.25));
+  padding-top: 8px;
+}
+
+.drawing-surface-add-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-surface-add-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  opacity: 0.85;
+}
+
+.drawing-surface-add-list li:hover {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.12));
+}
+
+.drawing-surface-add-list button {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  line-height: 1;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 4px;
+  opacity: 0.75;
+}
+
+.drawing-surface-add-list button:hover {
+  opacity: 1;
+  background: var(--button-hover-bg, rgba(128, 128, 128, 0.2));
 }
