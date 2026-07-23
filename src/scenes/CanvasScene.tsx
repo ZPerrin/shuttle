@@ -19,6 +19,7 @@ import { commandForKeyboardEvent } from "../app/keymap";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { AppChrome } from "../app/AppChrome";
 import { useMovableChrome } from "../chrome/movableChrome";
+import { useChromeLayout } from "../chrome/useChromeLayout";
 import { SettingsDrawer } from "../app/SettingsDrawer";
 import { clearSearchHighlights, syncSearchHighlights } from "../app/searchHighlights";
 import { commandCatalog, type CommandId } from "../app/commands";
@@ -187,6 +188,8 @@ export function CanvasScene({
   const [isChromeVisible, setChromeVisible] = useState(true);
   const surfaces = useSurfaces();
   const { movable: movableChrome, toggleMovable: toggleMovableChrome } = useMovableChrome();
+  const { layout: chromeLayout, setLayout: setChromeLayout, resetLayout: resetChromeLayout } =
+    useChromeLayout();
   // App applies the persisted theme in its own mount effect, which — since
   // child effects run before parent effects — fires after this scene's first
   // render. Seed from loadTheme() (the same source App reads) rather than
@@ -2006,6 +2009,8 @@ export function CanvasScene({
           arrangement={deckArrangement}
           exportAvailable={exportAvailable}
           movable={movableChrome}
+          layout={chromeLayout}
+          setLayout={setChromeLayout}
           commandPanel={
             <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
           }
@@ -2015,6 +2020,7 @@ export function CanvasScene({
               onToggleMotion={toggleMotionPref}
               movableChrome={movableChrome}
               onToggleMovableChrome={toggleMovableChrome}
+              onResetChrome={resetChromeLayout}
             />
           }
           exportPanel={<ExportPalette deckId={activeSourceDeckId} />}

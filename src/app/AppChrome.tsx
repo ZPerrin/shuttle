@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode, type SetStateAction } from "react";
+import { useRef, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SurfaceId } from "./useSurfaces";
 import type { CommandId } from "./commands";
@@ -23,10 +23,7 @@ import {
   APP_OPEN_EASE,
   APP_OPEN_MS,
   APP_SNAP_BACK_MS,
-  APP_CHROME_ITEM_IDS,
-  defaultAppChromeLayout,
 } from "../chrome/appChromeLayout";
-import { loadChromeLayout, saveChromeLayout } from "../chrome/chromeLayoutStore";
 
 /**
  * AppChrome — the graduated chrome: the ChromeSystem primitives rendered from
@@ -59,6 +56,10 @@ type AppChromeProps = {
   exportPanel: ReactNode;
   mapPanel: ReactNode;
   searchPanel: ReactNode;
+  /** The persisted arrangement and its setter (owned by useChromeLayout, so a
+   *  Settings reset can reach the same state). */
+  layout: ChromeLayoutState;
+  setLayout: Dispatch<SetStateAction<ChromeLayoutState>>;
 };
 
 /** The four deck arrangements, each a tiny glyph and its hotkey (1–4). */
@@ -163,21 +164,10 @@ export function AppChrome({
   exportPanel,
   mapPanel,
   searchPanel,
+  layout,
+  setLayout,
 }: AppChromeProps) {
   const rootRef = useRef<HTMLDivElement | null>(null);
-
-  // The persisted arrangement: a valid stored layout wins, else the default.
-  // Every change (drag drops land here) writes straight back to storage.
-  const [layout, setLayoutState] = useState<ChromeLayoutState>(
-    () => loadChromeLayout(APP_CHROME_ITEM_IDS) ?? defaultAppChromeLayout(),
-  );
-  const setLayout = useCallback((action: SetStateAction<ChromeLayoutState>) => {
-    setLayoutState((current) => {
-      const next = typeof action === "function" ? action(current) : action;
-      saveChromeLayout(next);
-      return next;
-    });
-  }, []);
 
   const { drag, startDrag } = useChromeDrag({
     paneRef: rootRef,

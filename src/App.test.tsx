@@ -66,6 +66,9 @@ function readCanvasPlane() {
 describe("App canvas-native controls", () => {
   beforeEach(() => {
     window.history.replaceState(null, "", "/");
+    // Each test boots from a clean slate — no persisted chrome layout, theme,
+    // or preference leaking in from a prior test.
+    window.localStorage.clear();
     // Run the suite under reduced motion so viewport flights land in one step
     // and canvas positions can be asserted synchronously.
     vi.spyOn(window, "matchMedia").mockImplementation(
@@ -264,6 +267,35 @@ describe("App canvas-native controls", () => {
 
     fireEvent.click(screen.getByRole("checkbox", { name: "Movable chrome" }));
     expect(document.querySelectorAll(".chr-grip").length).toBeGreaterThan(0);
+  });
+
+  it("restores the default chrome arrangement from the Settings reset", () => {
+    // Seed a stored layout with the cluster dragged off to a lone top rail (the
+    // rest intact, so Settings is still reachable) — the recovery case.
+    window.localStorage.setItem(
+      "shuttle.chromeLayout",
+      JSON.stringify({
+        rails: [
+          { id: "bottom-bank", edge: "bottom", mode: "bank", offset: null, itemIds: ["settings", "command", "export"] },
+          { id: "right-rail", edge: "right", mode: "bank", offset: null, itemIds: ["map", "search"] },
+          { id: "dock-top-cluster", edge: "top", mode: "bank", offset: 0.5, itemIds: ["cluster", "arrange"] },
+        ],
+      }),
+    );
+    render(<App deck={fixtureDeck} />);
+
+    // The stored layout is honored: cluster is off on the stray top rail.
+    expect(
+      document.querySelector('[data-rail-id="dock-top-cluster"] [data-chrome-item="cluster"]'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset chrome layout" }));
+
+    // Default restored: the stray rail is gone, the cluster is back, storage cleared.
+    expect(document.querySelector('[data-rail-id="dock-top-cluster"]')).toBeNull();
+    expect(document.querySelector('[data-rail-id="bottom-cluster"] [data-chrome-item="cluster"]')).toBeInTheDocument();
+    expect(window.localStorage.getItem("shuttle.chromeLayout")).toBeNull();
   });
 
   it("installs the dev automation probe with a working census and address lookup", async () => {

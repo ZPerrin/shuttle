@@ -1124,6 +1124,24 @@ select {
   gap: var(--shuttle-space-3);
 }
 
+.settings-drawer-action {
+  margin-top: var(--shuttle-space-2);
+  padding: var(--shuttle-space-2) var(--shuttle-space-3);
+  border: 1px solid var(--shuttle-color-grid);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 80%, transparent);
+  color: var(--shuttle-color-ink);
+  font-size: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-drawer-action:hover,
+.settings-drawer-action:focus-visible {
+  background: var(--shuttle-color-panel-alt);
+  outline: none;
+}
+
 .readout-drawer-body {
   display: flex;
   flex-direction: column;

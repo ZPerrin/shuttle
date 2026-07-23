@@ -7,6 +7,9 @@ type SettingsDrawerProps = {
   /** The "Movable chrome" preference (src/chrome/movableChrome). */
   movableChrome: boolean;
   onToggleMovableChrome: () => void;
+  /** Restore the chrome to its default arrangement (recovers a tab dragged
+   *  off-screen). */
+  onResetChrome: () => void;
 };
 
 /**
@@ -20,6 +23,7 @@ export function SettingsDrawer({
   onToggleMotion,
   movableChrome,
   onToggleMovableChrome,
+  onResetChrome,
 }: SettingsDrawerProps) {
   const [autoSave, setAutoSave] = useState(true);
 
@@ -53,6 +57,9 @@ export function SettingsDrawer({
           aria-label="Movable chrome"
         />
       </div>
+      <button type="button" className="settings-drawer-action" onClick={onResetChrome}>
+        Reset chrome layout
+      </button>
     </div>
   );
 }
