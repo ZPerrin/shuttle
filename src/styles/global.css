@@ -640,7 +640,13 @@ select {
   cursor: pointer;
 }
 
-.search-palette-item:hover,
+/* A subtle hover affordance only — hover no longer selects or previews, so it
+   must not wear the selected look. Selection (keyboard / click) owns the accent
+   fill and the inset bar below. */
+.search-palette-item:hover {
+  background: color-mix(in srgb, var(--shuttle-color-ink) 5%, transparent);
+}
+
 .search-palette-item:focus-visible,
 .search-palette-item-active {
   background: color-mix(in srgb, var(--shuttle-color-accent) 9%, var(--shuttle-color-panel));
