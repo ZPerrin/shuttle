@@ -349,9 +349,9 @@ export function ChromeControlTab({
 /** A shelf's PREFERRED panel size (CSS lengths). Optional per item — content
  *  sizing is the default — and always subordinate to the containment floor:
  *  the panel clamps still win, so a generous preference degrades to scroll,
- *  never to painting outside the scope. In a strip, the depth-axis dimension
- *  (width on side rails, height on top/bottom) re-drives `--chr-drawer` for
- *  that shelf, so the drawer and the ride-along slide match it. */
+ *  never to painting outside the scope. Applies to BANK shelves (ChromeShelf);
+ *  a strip's drawer keeps the fixed token depth for a fluid ride-along, so a
+ *  shelf carried into a strip scrolls oversized content instead. */
 export type ChromePanelSize = { width?: string; height?: string };
 
 type ChromeShelfProps = {
@@ -679,30 +679,14 @@ export function ChromeStripRail({
     transitionTimingFunction: isOpen ? openEase : "ease-in",
   } as CSSProperties;
 
-  // A shown shelf's preferred panel size maps onto the strip's two axes: the
-  // depth dimension (width on side rails, height on top/bottom) re-drives
-  // --chr-drawer on the rail scope, so the drawer's cross-axis AND the
-  // ride-along translate both follow it; the along dimension floors the
-  // drawer's run-spanning min size. The containment clamps still cap both.
-  const sideEdge = edge === "left" || edge === "right";
-  const shownDepth = shown?.panelSize
-    ? sideEdge
-      ? shown.panelSize.width
-      : shown.panelSize.height
-    : undefined;
-  const shownAlong = shown?.panelSize
-    ? sideEdge
-      ? shown.panelSize.height
-      : shown.panelSize.width
-    : undefined;
-  const railStyle: CSSProperties | undefined =
-    shownDepth !== undefined
-      ? ({ ...railOffsetStyle(offset), "--chr-drawer": shownDepth } as CSSProperties)
-      : railOffsetStyle(offset);
-  const drawerStyle: CSSProperties = shownAlong
-    ? { ...motion, ...(sideEdge ? { minHeight: shownAlong } : { minWidth: shownAlong }) }
-    : motion;
-
+  // A strip's drawer keeps the FIXED token depth (--chr-drawer): that one value
+  // drives both the drawer's cross-axis size AND the ride-along translate, and
+  // the ride-along transition animates toward it. Overriding --chr-drawer per
+  // opened shelf (from its panelSize) moved that target a frame late — the
+  // slide would chase a shifting value and the tabs floated divorced from the
+  // drawer edge mid-animation. So a shelf's panelSize applies only in a bank
+  // (ChromeShelf); in a strip, oversized content scrolls under the containment
+  // floor instead. The ride-along stays fluid.
   return (
     <nav
       className="chr-rail"
@@ -711,13 +695,13 @@ export function ChromeStripRail({
       data-open={isOpen ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
       data-rail-id={railId}
-      style={railStyle}
+      style={railOffsetStyle(offset)}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
       <div
         className="chr-drawer"
-        style={drawerStyle}
+        style={motion}
         id={shown ? `${idPrefix}-${shown.id}` : undefined}
         role="dialog"
         aria-modal="false"
