@@ -77,7 +77,25 @@ export function deckDrawingDevPlugin(): Plugin {
           }
 
           const file = path.join(decksRoot, deckId, "deck.drawing.json");
-          const drawing = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+          let drawing: unknown = null;
+          let corrupt = false;
+          if (existsSync(file)) {
+            try {
+              drawing = JSON.parse(readFileSync(file, "utf8"));
+            } catch {
+              corrupt = true;
+            }
+          }
+          if (corrupt) {
+            res.statusCode = 500;
+            res.end(
+              JSON.stringify({
+                enabled: true,
+                error: "deck.drawing.json is not valid JSON — fix or delete it before authoring",
+              }),
+            );
+            return;
+          }
           res.end(JSON.stringify({ enabled: true, drawing }));
           return;
         }

@@ -59,6 +59,48 @@ describe("DiagramSlide", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("yields keys to a text-entry target inside the drilled-down slide", () => {
+    const slidesWithInput: SlideDefinition[] = [
+      {
+        id: "s1",
+        x: 0,
+        y: 0,
+        width: 400,
+        height: 300,
+        content: (
+          <p>
+            Detail one
+            <input aria-label="notes" />
+          </p>
+        ),
+      },
+      { id: "s2", x: 0, y: 0, width: 400, height: 300, content: <p>Detail two</p> },
+    ];
+    const svgMarkupTwoSlides =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
+      '<g data-element-id="a" data-bound-slides="s1 s2"><rect x="10" y="10" width="100" height="50"></rect></g>' +
+      "</svg>";
+    const { container } = render(
+      <DiagramSlide svgMarkup={svgMarkupTwoSlides} slides={slidesWithInput} title="Demo diagram" />,
+    );
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+
+    const input = screen.getByLabelText("notes");
+
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: "Escape" });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
   it("drops bound slide ids that don't resolve to a slide", () => {
     const svgMarkupWithGhostBinding =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +

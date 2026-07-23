@@ -28,9 +28,9 @@ type SaveState = "idle" | "saving" | "saved" | "error";
 export function DrawingSurface({ deckId }: { deckId: string }) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
-  const [initialData, setInitialData] = useState<{ elements: unknown[] } | null | "loading">(
-    "loading",
-  );
+  const [initialData, setInitialData] = useState<
+    { elements: unknown[] } | null | "loading" | "load-error"
+  >("loading");
   const [bindings, setBindings] = useState<DrawingBindings>({});
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [saveState, setSaveState] = useState<SaveState>("idle");
@@ -41,6 +41,13 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
     void (async () => {
       try {
         const response = await fetch(`${DECK_DRAWING_ENDPOINT}?deck=${deckId}`);
+        if (!response.ok) {
+          // A corrupt committed sidecar (500 from the plugin) must not be
+          // treated as "no drawing" — that would let the next Save overwrite
+          // the recoverable file with an empty scene.
+          if (!cancelled) setInitialData("load-error");
+          return;
+        }
         const payload = (await response.json()) as { drawing: unknown | null };
         if (cancelled) return;
         if (payload.drawing) {
@@ -51,7 +58,7 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
           setInitialData(null);
         }
       } catch {
-        if (!cancelled) setInitialData(null);
+        if (!cancelled) setInitialData("load-error");
       }
     })();
     return () => {
@@ -103,7 +110,13 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
           svg,
         }),
       });
-      setBindings(liveBindings);
+      // Prune the CURRENT state (not the entry-time snapshot) so a binding
+      // toggle made while this POST was in flight survives the save.
+      setBindings((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([elementId]) => liveIds.has(elementId)),
+        ),
+      );
       setSaveState(response.ok ? "saved" : "error");
     } catch {
       setSaveState("error");
@@ -156,6 +169,13 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
   }
   if (initialData === "loading") {
     return null;
+  }
+  if (initialData === "load-error") {
+    return (
+      <div className="drawing-surface-missing">
+        Drawing sidecar unreadable — fix or delete decks/{deckId}/deck.drawing.json.
+      </div>
+    );
   }
 
   const selectionBindings =

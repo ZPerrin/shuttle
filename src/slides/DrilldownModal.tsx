@@ -7,6 +7,19 @@ type DrilldownModalProps = {
   onClose: () => void;
 };
 
+// Local mirror of src/app/keymap.ts's isTextEntryTarget: src/slides has no
+// existing import from src/app, so a small local predicate avoids being the
+// first to introduce that cross-layer dependency for one helper.
+const isTextEntryTarget = (target: EventTarget | null): boolean => {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.isContentEditable ||
+    target.tagName === "INPUT" ||
+    target.tagName === "TEXTAREA" ||
+    target.tagName === "SELECT"
+  );
+};
+
 /**
  * Full-page (in-slide) carousel over a bound run of real deck slides.
  * In the presentation scene and exported artifacts the slide fills the
@@ -24,6 +37,12 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" && event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+        return;
+      }
+      // Let text entry (an input/textarea/contenteditable inside the bound
+      // slide's content) keep its own arrow/Escape handling — the modal
+      // must not hijack navigation or dismissal out from under it.
+      if (isTextEntryTarget(event.target)) {
         return;
       }
       // The modal owns these keys while open: capture-phase + stopPropagation
