@@ -2,6 +2,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -675,21 +676,35 @@ export function ChromeStripRail({
     setShown(undefined);
   }, [openShelf, closeMs]);
 
-  const motion = {
-    transitionDuration: `${isOpen ? openMs : closeMs}ms`,
-    transitionTimingFunction: isOpen ? openEase : "ease-in",
-  } as CSSProperties;
+  // Two-frame PRIME. A shelf's panelSize re-drives the drawer DEPTH
+  // (--chr-drawer), which sizes the drawer AND the ride-along translate. If the
+  // depth changed in the same frame the slide starts, the transform would
+  // animate from the STALE depth (the shelf lagging the tabs). So when a new
+  // shelf becomes the open target, frame 1 positions the drawer OFF-SCREEN at
+  // the new depth with the transition suppressed (an invisible instant jump —
+  // no width animation, so content never reflows), then frame 2 arms the slide.
+  const openTargetId = openShelf?.id ?? null;
+  const [slideArmed, setSlideArmed] = useState(true);
+  const primedForRef = useRef(openTargetId);
+  useLayoutEffect(() => {
+    if (openTargetId !== null && openTargetId !== primedForRef.current && !reducedMotion()) {
+      setSlideArmed(false);
+      const raf = window.requestAnimationFrame(() => setSlideArmed(true));
+      primedForRef.current = openTargetId;
+      return () => window.cancelAnimationFrame(raf);
+    }
+    primedForRef.current = openTargetId;
+  }, [openTargetId]);
+  // Priming: the open target is set but the slide isn't armed yet — sit closed,
+  // off-screen at the new depth, with no transition (instant reposition).
+  const priming = isOpen && !slideArmed;
+  const sliding = isOpen && slideArmed;
 
-  // A shelf's panelSize re-drives the strip's drawer DEPTH (--chr-drawer) — the
-  // one value that sizes the drawer's cross-axis AND the ride-along translate,
-  // in lockstep. It is derived from `openShelf ?? shown`, NOT `shown` alone:
-  //   • on open, openShelf is defined synchronously (same render as data-open),
-  //     so --chr-drawer lands in the SAME frame the slide starts — no chasing a
-  //     value that updates a frame late (the old lag / floating-tab bug);
-  //   • on close, openShelf clears but `shown` lingers through the set-down, so
-  //     the depth holds until the drawer has finished rolling away.
-  // The along-axis dimension floors the drawer's run so it isn't narrower than
-  // the content wants; the containment clamps still cap both.
+  // The drawer's depth follows `openShelf ?? shown`: on open, openShelf is
+  // defined synchronously so the depth is set before the (armed) slide; on
+  // close, openShelf clears but `shown` lingers through the set-down, so the
+  // depth holds until the drawer has rolled fully away. The along-axis
+  // dimension floors the drawer's run; the containment clamps still cap both.
   const activeShelf = openShelf ?? shown;
   const sideEdge = edge === "left" || edge === "right";
   const depthSize = activeShelf?.panelSize
@@ -706,6 +721,16 @@ export function ChromeStripRail({
     depthSize !== undefined
       ? ({ ...railOffsetStyle(offset), "--chr-drawer": depthSize } as CSSProperties)
       : railOffsetStyle(offset);
+
+  // Transition is off while priming (the invisible reposition) AND once the
+  // drawer is fully closed (no active shelf): otherwise the set-down's tail —
+  // where the lingering content clears and --chr-drawer reverts to the token
+  // depth — would animate the now-empty drawer to a shorter closed spot, whose
+  // shadow grazed the edge as a flashing "lip" after the tabs had already shut.
+  const motion = {
+    transitionDuration: priming || !activeShelf ? "0ms" : `${isOpen ? openMs : closeMs}ms`,
+    transitionTimingFunction: isOpen ? openEase : "ease-in",
+  } as CSSProperties;
   const drawerStyle: CSSProperties = alongSize
     ? { ...motion, ...(sideEdge ? { minHeight: alongSize } : { minWidth: alongSize }) }
     : motion;
@@ -715,7 +740,7 @@ export function ChromeStripRail({
       className="chr-rail"
       data-edge={edge}
       data-mode="strip"
-      data-open={isOpen ? "true" : undefined}
+      data-open={sliding ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
       data-rail-id={railId}
       style={railStyle}
@@ -725,13 +750,13 @@ export function ChromeStripRail({
       <div
         className="chr-drawer"
         style={drawerStyle}
-        id={shown ? `${idPrefix}-${shown.id}` : undefined}
+        id={activeShelf ? `${idPrefix}-${activeShelf.id}` : undefined}
         role="dialog"
         aria-modal="false"
-        aria-label={shown?.panelLabel}
+        aria-label={activeShelf?.panelLabel}
         aria-hidden={isOpen ? undefined : "true"}
       >
-        {shown?.panel}
+        {activeShelf?.panel}
       </div>
       {/* Each shelf item's hotkey toggles it, bound through the enclosing scope. */}
       {items.map((it) =>
