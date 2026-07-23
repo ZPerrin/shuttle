@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-22
+updated: 2026-07-23
 ---
 # Warp - how we open work here
 
@@ -21,6 +21,6 @@ updated: 2026-07-22
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-20: Decouple `App.test` from the live deck set — it keeps biting. The ③/④ work forced ~5 rounds of `App.test.tsx` surgery. Untried through the O10/O11 passes (chrome/address work, not deck-set), so still live: next deck-set OR nav change, first extract a synthetic fixture deck with stable ids/positions/counts for those interaction tests, so content and behaviour edits stop forcing test surgery. (This weave DID add `localStorage.clear()` to the App.test `beforeEach` — a smaller version of the same "stop tests leaking shared state" instinct.)
-
-- 2026-07-22: Ask for the exact repro on the FIRST reply for any hover- or animation-timed visual bug. The O10 polish spent ~4 turns chasing a "hover gap" by hovering-then-measuring — which always reads flush, because the pane clears `:hover` between tool calls (now in AGENTS.md). It localized instantly the moment the operator named the element and the moment ("the non-hovered strip tabs, when a neighbour is hovered"). Reflex to build: when the symptom word is motion-y ("desync", "lag", "lip", "jitter", "gap") and the trigger is hover/transition, the discriminating question (which element, at what frame) beats any amount of live instrumentation — the pane structurally cannot hold the triggering state.
+- 2026-07-23: When the operator reports the same visual defect a second time, DELETE the styling element rather than re-tuning it. The Excalidraw session's "blue overlay" took three reports to die because each pass removed one blue property while defending another (fill → shadow → stroke) as "the intentional accent." The operator's repeated word ("blue") was the spec; the agent's taste was the bug. Second report = the element goes, ask questions after.
+- 2026-07-23: Declare Browser-pane/tab ownership in every subagent dispatch brief. This session the operator worked live on the `dev-<slug>-operator` server mid-session; one implementer started verifying against it (state shifting under its probes) before backing off, and my own probes twice raced tab-visibility fallbacks caused by a second tab stealing the front. Brief template line: "controller owns the pane; verify only on <port>, tab <id>; report if state moves without you."
+- 2026-07-23: During live operator co-authoring, snapshot-commit the machine-written sidecars at each fix milestone. The drawn-overview extraction binding was silently eaten by a pre-fix save race and only surfaced at weave (diff archaeology against HEAD found it). Cheap habit: after any bug fix touching the write path, commit the operator's current sidecar state so drift has a dated baseline. (Scored out: the 2026-07-20 deck-set bullet — tried this session via registry-derived helpers in App.test, worked, graduated; the 2026-07-22 hover-repro bullet — confirmed twice more, its prose already lives in AGENTS.md.)
