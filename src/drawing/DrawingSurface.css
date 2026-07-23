@@ -79,33 +79,23 @@
   display: none;
 }
 
-/* Footer layout: .App-menu_bottom is a 3-item flex row (footer-left, our
-   .footer-center, footer-right) laid out with justify-content: space-between
-   (see components/LayerUI.tsx + Actions.scss in the installed package) — the
-   large gap that creates is what pushed our theme button away from the
-   zoom/undo-redo cluster. Ordering footer-center directly after footer-left
-   removes that gap so the toolbar reads as one continuous strip. Note: the
-   zoom island and undo/redo buttons are NOT siblings of footer-center (both
-   live two levels deeper, inside footer-left's own Stack/Section wrapper),
-   so CSS order cannot interleave our button between them — this is the
-   closest achievable arrangement without forking Excalidraw's footer markup.
-   Undo/redo runs immediately before our button, forming one strip. */
-.drawing-surface .layer-ui__wrapper__footer {
-  justify-content: flex-start;
-}
-
-.drawing-surface .layer-ui__wrapper__footer-left {
-  order: 1;
-}
-
+/* Footer layout: the zoom island and undo/redo are nested inside
+   footer-left's own Stack/Section subtree, so flex order cannot interleave
+   our theme button between them. Instead: pin our .footer-center button
+   absolutely beside the zoom island (left 16px + island width 140px + 8px
+   gap) and shift undo/redo right to clear it — the footer then reads
+   zoom | theme | undo/redo, matching the preview island's zoom+theme pair.
+   Positions come from Excalidraw's own island metrics; dev-only surface, so
+   an upstream layout change breaks visibly here, never in an artifact. */
 .drawing-surface .footer-center {
-  order: 2;
-  margin-left: 0.5rem;
+  position: absolute;
+  left: 164px;
+  bottom: 0;
+  z-index: 4;
 }
 
-.drawing-surface .layer-ui__wrapper__footer-right {
-  order: 3;
-  margin-left: auto;
+.drawing-surface .undo-redo-buttons {
+  margin-left: 56px;
 }
 
 .drawing-surface-savestate {
