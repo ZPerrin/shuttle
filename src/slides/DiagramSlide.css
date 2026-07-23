@@ -44,13 +44,13 @@
 }
 
 /* Bound shapes read as buttons: tinted fill + accent edge on the hit surface,
-   a slight lift of the drawn group, all transitioned. Colors sit close to
-   mid-luminance so the dark theme's invert/hue-rotate keeps them legible. */
+   all transitioned. Colors sit close to mid-luminance so the dark theme's
+   invert/hue-rotate keeps them legible.
+   No transform lift here: CSS transform would REPLACE the group's
+   positioning transform attribute and teleport the shape on hover. */
 .diagram-slide-world [data-bound-slides] {
   cursor: pointer;
-  transition: transform 160ms ease, filter 160ms ease;
-  transform-box: fill-box;
-  transform-origin: center;
+  transition: filter 160ms ease;
 }
 
 .diagram-slide-world [data-bound-slides] [data-hit-surface] {
@@ -61,7 +61,6 @@
 }
 
 .diagram-slide-world [data-bound-slides]:hover {
-  transform: translateY(-2px);
   filter: drop-shadow(0 3px 8px rgba(64, 110, 220, 0.35));
 }
 
