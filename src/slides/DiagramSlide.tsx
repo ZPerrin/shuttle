@@ -1,0 +1,146 @@
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent,
+  type WheelEvent,
+} from "react";
+import { fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
+import { DrilldownModal } from "./DrilldownModal";
+import type { SlideDefinition } from "./types";
+import "./DiagramSlide.css";
+
+type DiagramSlideProps = {
+  /** Committed, stamped deck.drawing.svg markup. */
+  svgMarkup: string;
+  /** The deck's slides; bound slide ids resolve against these. */
+  slides: SlideDefinition[];
+  title?: string;
+};
+
+const keepLocal = (event: { stopPropagation(): void }) => event.stopPropagation();
+
+/**
+ * The shipped face of a deck drawing: inline stamped SVG, pan/zoom, and
+ * delegated drill-down clicks on [data-bound-slides] groups. The hotspots
+ * ARE the drawn shapes — no overlay to drift.
+ */
+export function DiagramSlide({ svgMarkup, slides, title }: DiagramSlideProps) {
+  const world = useMemo(() => parseSvgSize(svgMarkup), [svgMarkup]);
+  const [open, setOpen] = useState<{ label: string; slides: SlideDefinition[] } | null>(null);
+  const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
+  const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ pointerId: number; x: number; y: number; viewX: number; viewY: number } | null>(null);
+
+  const slidesById = useMemo(
+    () => new Map(slides.map((slide) => [slide.id, slide])),
+    [slides],
+  );
+
+  const clampScale = (scale: number) => Math.min(2.5, Math.max(0.55, scale));
+
+  const openDrilldown = (group: Element) => {
+    const boundIds = (group.getAttribute("data-bound-slides") ?? "").split(" ").filter(Boolean);
+    const boundSlides = boundIds
+      .map((id) => slidesById.get(id))
+      .filter((slide): slide is SlideDefinition => slide !== undefined);
+    if (boundSlides.length === 0) return;
+    setOpen({ label: title ?? "Detail", slides: boundSlides });
+  };
+
+  const onCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
+    keepLocal(event);
+    const group = (event.target as Element).closest("[data-bound-slides]");
+    if (group) openDrilldown(group);
+  };
+
+  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const bounds = event.currentTarget.getBoundingClientRect();
+    const cursorX = event.clientX - bounds.left;
+    const cursorY = event.clientY - bounds.top;
+    setView((current) => {
+      const nextScale = clampScale(current.scale * Math.exp(-event.deltaY * 0.0015));
+      const ratio = nextScale / current.scale;
+      return {
+        scale: nextScale,
+        x: cursorX - fit.left - (cursorX - fit.left - current.x) * ratio,
+        y: cursorY - fit.top - (cursorY - fit.top - current.y) * ratio,
+      };
+    });
+  };
+
+  const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
+    event.stopPropagation();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
+    event.currentTarget.classList.add("is-panning");
+  };
+
+  const onPanMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || drag.current.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    const origin = drag.current;
+    setView((current) => ({
+      ...current,
+      x: origin.viewX + event.clientX - origin.x,
+      y: origin.viewY + event.clientY - origin.y,
+    }));
+  };
+
+  const onPanEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (!drag.current || drag.current.pointerId !== event.pointerId) return;
+    drag.current = null;
+    event.currentTarget.classList.remove("is-panning");
+    event.currentTarget.releasePointerCapture(event.pointerId);
+  };
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const updateFit = () => setFit(fitWorld(world, canvas.clientWidth, canvas.clientHeight));
+    updateFit();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(updateFit);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [world]);
+
+  return (
+    <div className="diagram-slide">
+      <div
+        ref={canvasRef}
+        className="diagram-slide-canvas"
+        aria-label={title ?? "Interactive diagram"}
+        onClick={onCanvasClick}
+        onWheel={onWheel}
+        onPointerDown={onPanStart}
+        onPointerMove={onPanMove}
+        onPointerUp={onPanEnd}
+        onPointerCancel={onPanEnd}
+      >
+        <div
+          className="diagram-slide-world"
+          style={{
+            width: world.width,
+            height: world.height,
+            transform: `translate(${fit.left + view.x}px, ${fit.top + view.y}px) scale(${fit.scale * view.scale})`,
+          }}
+          // Committed sidecar authored through our own dev surface — trusted content.
+          dangerouslySetInnerHTML={{ __html: svgMarkup }}
+        />
+      </div>
+      <div className="diagram-slide-hints" aria-hidden="true">
+        <span>Drag to move · scroll to zoom</span>
+        <span>Click a drawn box to go deeper</span>
+      </div>
+      {open && (
+        <DrilldownModal slides={open.slides} label={open.label} onClose={() => setOpen(null)} />
+      )}
+    </div>
+  );
+}

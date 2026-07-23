@@ -1,0 +1,126 @@
+.diagram-slide {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--surface, #16161d);
+  color: var(--text, #e8e8ee);
+}
+
+.diagram-slide-canvas {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+}
+
+.diagram-slide-canvas.is-panning {
+  cursor: grabbing;
+}
+
+.diagram-slide-world {
+  position: absolute;
+  transform-origin: 0 0;
+}
+
+.diagram-slide-world svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The drawn shapes ARE the hotspots: standing cue + hover glow. */
+.diagram-slide-world [data-bound-slides] {
+  cursor: pointer;
+}
+
+.diagram-slide-world [data-bound-slides]:hover {
+  filter: brightness(1.3) drop-shadow(0 0 6px rgba(120, 170, 255, 0.55));
+}
+
+.diagram-slide-hints {
+  position: absolute;
+  left: 16px;
+  bottom: 12px;
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.drilldown-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--surface, #16161d) 92%, black);
+}
+
+.drilldown-modal-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+
+.drilldown-modal-bar > span:first-child {
+  font-weight: 600;
+  margin-right: auto;
+}
+
+.drilldown-exit-hint {
+  font-size: 11px;
+  opacity: 0.5;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+
+.drilldown-close {
+  background: none;
+  border: none;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.drilldown-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.drilldown-stage-inner {
+  position: relative;
+  transform-origin: center;
+  flex: none;
+}
+
+.drilldown-prev,
+.drilldown-next {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(0, 0, 0, 0.35);
+  border: none;
+  color: inherit;
+  font-size: 22px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.drilldown-prev { left: 12px; }
+.drilldown-next { right: 12px; }
+
+.drilldown-counter {
+  padding: 8px 16px;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.6;
+}

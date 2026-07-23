@@ -1,0 +1,74 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { DiagramSlide } from "./DiagramSlide";
+import type { SlideDefinition } from "./types";
+
+const svgMarkup =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
+  '<g data-element-id="a" data-bound-slides="s1 s2"><rect x="10" y="10" width="100" height="50"></rect></g>' +
+  '<g data-element-id="b"><rect x="200" y="10" width="100" height="50"></rect></g>' +
+  "</svg>";
+
+const detailSlides: SlideDefinition[] = [
+  { id: "s1", x: 0, y: 0, width: 400, height: 300, content: <p>Detail one</p> },
+  { id: "s2", x: 0, y: 0, width: 400, height: 300, content: <p>Detail two</p> },
+];
+
+function renderSlide() {
+  return render(
+    <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />,
+  );
+}
+
+describe("DiagramSlide", () => {
+  it("renders the SVG inline with its bound groups", () => {
+    const { container } = renderSlide();
+    expect(container.querySelector('[data-bound-slides="s1 s2"]')).not.toBeNull();
+  });
+
+  it("opens the drill-down modal on a bound group click, at the first bound slide", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByText("Detail one")).toBeInTheDocument();
+  });
+
+  it("ignores clicks on unbound groups", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="b"]')!);
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("pages with arrow keys and wraps", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("Detail two")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("Detail one")).toBeInTheDocument();
+  });
+
+  it("closes on Escape", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("drops bound slide ids that don't resolve to a slide", () => {
+    const svgMarkupWithGhostBinding =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
+      '<g data-element-id="a" data-bound-slides="ghost s1"><rect x="10" y="10" width="100" height="50"></rect></g>' +
+      "</svg>";
+    const { container } = render(
+      <DiagramSlide svgMarkup={svgMarkupWithGhostBinding} slides={detailSlides} />,
+    );
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    expect(screen.getByText("Detail one")).toBeInTheDocument();
+  });
+});
