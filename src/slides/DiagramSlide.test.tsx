@@ -125,6 +125,16 @@ describe("DiagramSlide", () => {
     expect(world.style.transform).toContain("translate(30px, 20px)");
   });
 
+  it("shows the author toggle only when a deckId is provided", () => {
+    const { rerender } = renderSlide(); // no deckId
+    expect(screen.queryByRole("button", { name: "Author this diagram" })).toBeNull();
+
+    rerender(
+      <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" deckId="demo" />,
+    );
+    expect(screen.getByRole("button", { name: "Author this diagram" })).toBeInTheDocument();
+  });
+
   it("drops bound slide ids that don't resolve to a slide", () => {
     const svgMarkupWithGhostBinding =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +

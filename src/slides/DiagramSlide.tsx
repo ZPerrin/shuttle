@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useMemo,
   useRef,
@@ -18,20 +20,33 @@ type DiagramSlideProps = {
   /** The deck's slides; bound slide ids resolve against these. */
   slides: SlideDefinition[];
   title?: string;
+  /** Enables the dev-only author toggle; the deck whose drawing this slide renders. */
+  deckId?: string;
 };
 
 const keepLocal = (event: { stopPropagation(): void }) => event.stopPropagation();
+
+// Dev-only author toggle. The DEV ternary folds to null in production builds,
+// dropping the dynamic import (and Excalidraw) from every artifact.
+const AuthorSurface = import.meta.env.DEV
+  ? lazy(() =>
+      import("../drawing/DrawingSurface").then((module) => ({
+        default: module.DrawingSurface,
+      })),
+    )
+  : null;
 
 /**
  * The shipped face of a deck drawing: inline stamped SVG, pan/zoom, and
  * delegated drill-down clicks on [data-bound-slides] groups. The hotspots
  * ARE the drawn shapes — no overlay to drift.
  */
-export function DiagramSlide({ svgMarkup, slides, title }: DiagramSlideProps) {
+export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideProps) {
   const world = useMemo(() => parseSvgSize(svgMarkup), [svgMarkup]);
   const [open, setOpen] = useState<{ label: string; slides: SlideDefinition[] } | null>(null);
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
+  const [authoring, setAuthoring] = useState(false);
   const canvasRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointerId: number; x: number; y: number; viewX: number; viewY: number } | null>(null);
 
@@ -142,6 +157,26 @@ export function DiagramSlide({ svgMarkup, slides, title }: DiagramSlideProps) {
         <span>Drag to move · scroll to zoom</span>
         <span>Click a drawn box to go deeper</span>
       </div>
+      {AuthorSurface !== null && deckId && !authoring && (
+        <button
+          className="diagram-slide-author-toggle"
+          onClick={(event) => {
+            event.stopPropagation();
+            setAuthoring(true);
+          }}
+          onPointerDown={keepLocal}
+          aria-label="Author this diagram"
+        >
+          ✎ Author
+        </button>
+      )}
+      {AuthorSurface !== null && deckId && authoring && (
+        <Suspense fallback={null}>
+          {/* Exiting reloads: the save endpoint invalidated the module graph,
+              so a fresh boot re-imports the updated committed sidecars. */}
+          <AuthorSurface deckId={deckId} onExit={() => window.location.reload()} />
+        </Suspense>
+      )}
       {open && (
         <DrilldownModal slides={open.slides} label={open.label} onClose={() => setOpen(null)} />
       )}

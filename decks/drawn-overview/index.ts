@@ -50,6 +50,7 @@ const diagramSlide: SlideDefinition = {
     svgMarkup,
     slides: detailSlides,
     title: "Drawn Overview",
+    deckId: "drawn-overview",
   }),
 };
 

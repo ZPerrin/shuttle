@@ -25,7 +25,7 @@ type ExcalidrawInitialData = ComponentProps<typeof Excalidraw>["initialData"];
 type SaveState = "idle" | "saving" | "saved" | "error";
 
 /** Dev-only Excalidraw authoring surface for one deck's drawing sidecars. */
-export function DrawingSurface({ deckId }: { deckId: string }) {
+export function DrawingSurface({ deckId, onExit }: { deckId: string; onExit?: () => void }) {
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
   const [initialData, setInitialData] = useState<
@@ -231,6 +231,11 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
           </button>
           {saveState === "saved" && <span className="drawing-surface-ok">Committed ✓</span>}
           {saveState === "error" && <span className="drawing-surface-err">Save failed</span>}
+          {onExit && (
+            <button className="drawing-surface-done" onClick={onExit}>
+              Done
+            </button>
+          )}
         </footer>
       </aside>
     </div>

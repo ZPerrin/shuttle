@@ -54,6 +54,24 @@
   pointer-events: none;
 }
 
+.diagram-slide-author-toggle {
+  position: absolute;
+  right: 16px;
+  bottom: 12px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.diagram-slide-author-toggle:hover {
+  opacity: 1;
+}
+
 .drilldown-modal {
   position: absolute;
   inset: 0;
