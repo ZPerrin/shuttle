@@ -1,0 +1,69 @@
+/* src/drawing/DrawingSurface.css */
+.drawing-surface {
+  position: fixed;
+  inset: 0;
+  display: flex;
+}
+
+.drawing-surface-editor {
+  flex: 1;
+  min-width: 0;
+}
+
+.drawing-surface-panel {
+  width: 260px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-left: 1px solid rgba(128, 128, 128, 0.3);
+  font-size: 13px;
+  overflow-y: auto;
+}
+
+.drawing-surface-panel header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.drawing-surface-deck-id {
+  opacity: 0.5;
+  font-size: 11px;
+}
+
+.drawing-surface-hint {
+  opacity: 0.7;
+}
+
+.drawing-surface-slides {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawing-surface-panel footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drawing-surface-save {
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.drawing-surface-ok { color: #4caf78; }
+.drawing-surface-err { color: #e05555; }
+
+.drawing-surface-missing {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}

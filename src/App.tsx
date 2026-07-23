@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { parseCanvasAddress, serializeCanvasAddress, type CanvasSceneAddress } from "./app/canvasAddress";
 import { applyTheme, loadTheme } from "./app/theme";
 import { composeCanvasScene } from "./decks/canvasScene";
@@ -16,6 +16,17 @@ import { NoticeLayer } from "./app/notices";
 // trips Safari's ~100-writes-per-10s cap, which throws and unmounts the app.
 // Coalesce the URL sync with a trailing debounce so a drag lands one write.
 const URL_SYNC_DEBOUNCE_MS = 150;
+
+// Dev-only Excalidraw authoring surface. The DEV ternary folds to null in
+// production builds, dropping the dynamic import (and Excalidraw) entirely —
+// singlefile artifacts would otherwise inline the lazy chunk.
+const DrawingSurface = import.meta.env.DEV
+  ? lazy(() =>
+      import("./drawing/DrawingSurface").then((module) => ({
+        default: module.DrawingSurface,
+      })),
+    )
+  : null;
 
 export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const registeredDecks = useMemo(() => getRegisteredDecks(), []);
@@ -65,6 +76,20 @@ export function App({ deck: injectedDeck }: { deck?: Deck } = {}) {
   useEffect(() => {
     applyTheme(loadTheme());
   }, []);
+
+  // ?draw=<deckId> boots the authoring surface instead of the canvas (dev only).
+  const drawDeckId =
+    DrawingSurface !== null
+      ? new URLSearchParams(window.location.search).get("draw")
+      : null;
+
+  if (drawDeckId && DrawingSurface) {
+    return (
+      <Suspense fallback={null}>
+        <DrawingSurface deckId={drawDeckId} />
+      </Suspense>
+    );
+  }
 
   return (
     <>
