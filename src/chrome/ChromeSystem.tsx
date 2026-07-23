@@ -349,9 +349,10 @@ export function ChromeControlTab({
 /** A shelf's PREFERRED panel size (CSS lengths). Optional per item — content
  *  sizing is the default — and always subordinate to the containment floor:
  *  the panel clamps still win, so a generous preference degrades to scroll,
- *  never to painting outside the scope. Applies to BANK shelves (ChromeShelf);
- *  a strip's drawer keeps the fixed token depth for a fluid ride-along, so a
- *  shelf carried into a strip scrolls oversized content instead. */
+ *  never to painting outside the scope. A BANK shelf (ChromeShelf) applies it
+ *  to the panel directly; a STRIP shelf (ChromeStripRail) maps its depth-axis
+ *  dimension (width on side rails, height on top/bottom) onto the drawer depth
+ *  and floors the along-axis, so the same tab reads well in either home. */
 export type ChromePanelSize = { width?: string; height?: string };
 
 type ChromeShelfProps = {
@@ -679,14 +680,36 @@ export function ChromeStripRail({
     transitionTimingFunction: isOpen ? openEase : "ease-in",
   } as CSSProperties;
 
-  // A strip's drawer keeps the FIXED token depth (--chr-drawer): that one value
-  // drives both the drawer's cross-axis size AND the ride-along translate, and
-  // the ride-along transition animates toward it. Overriding --chr-drawer per
-  // opened shelf (from its panelSize) moved that target a frame late — the
-  // slide would chase a shifting value and the tabs floated divorced from the
-  // drawer edge mid-animation. So a shelf's panelSize applies only in a bank
-  // (ChromeShelf); in a strip, oversized content scrolls under the containment
-  // floor instead. The ride-along stays fluid.
+  // A shelf's panelSize re-drives the strip's drawer DEPTH (--chr-drawer) — the
+  // one value that sizes the drawer's cross-axis AND the ride-along translate,
+  // in lockstep. It is derived from `openShelf ?? shown`, NOT `shown` alone:
+  //   • on open, openShelf is defined synchronously (same render as data-open),
+  //     so --chr-drawer lands in the SAME frame the slide starts — no chasing a
+  //     value that updates a frame late (the old lag / floating-tab bug);
+  //   • on close, openShelf clears but `shown` lingers through the set-down, so
+  //     the depth holds until the drawer has finished rolling away.
+  // The along-axis dimension floors the drawer's run so it isn't narrower than
+  // the content wants; the containment clamps still cap both.
+  const activeShelf = openShelf ?? shown;
+  const sideEdge = edge === "left" || edge === "right";
+  const depthSize = activeShelf?.panelSize
+    ? sideEdge
+      ? activeShelf.panelSize.width
+      : activeShelf.panelSize.height
+    : undefined;
+  const alongSize = activeShelf?.panelSize
+    ? sideEdge
+      ? activeShelf.panelSize.height
+      : activeShelf.panelSize.width
+    : undefined;
+  const railStyle: CSSProperties | undefined =
+    depthSize !== undefined
+      ? ({ ...railOffsetStyle(offset), "--chr-drawer": depthSize } as CSSProperties)
+      : railOffsetStyle(offset);
+  const drawerStyle: CSSProperties = alongSize
+    ? { ...motion, ...(sideEdge ? { minHeight: alongSize } : { minWidth: alongSize }) }
+    : motion;
+
   return (
     <nav
       className="chr-rail"
@@ -695,13 +718,13 @@ export function ChromeStripRail({
       data-open={isOpen ? "true" : undefined}
       data-offset={offset != null ? "true" : undefined}
       data-rail-id={railId}
-      style={railOffsetStyle(offset)}
+      style={railStyle}
       aria-label={ariaLabel}
       onPointerDown={onPointerDown}
     >
       <div
         className="chr-drawer"
-        style={motion}
+        style={drawerStyle}
         id={shown ? `${idPrefix}-${shown.id}` : undefined}
         role="dialog"
         aria-modal="false"

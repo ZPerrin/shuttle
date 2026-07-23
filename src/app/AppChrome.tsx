@@ -203,9 +203,11 @@ export function AppChrome({
       mnemonicIndex: 0,
       panelId: "command-index",
       panelLabel: "Command index",
-      // Sized to hold every group at a glance — the command index is a
-      // quick-reference, so scrolling to find a binding defeats it.
-      panelSize: { width: "min(46rem, 92vw)", height: "min(24rem, 60vh)" },
+      // Holds all four groups at a glance without wrapping — the command index
+      // is a quick-reference, so scrolling to find a binding defeats it. Wide
+      // enough for the row of groups at their natural width (~845px), whichever
+      // edge it lives on.
+      panelSize: { width: "min(56rem, 94vw)", height: "min(23rem, 62vh)" },
       panel: commandPanel,
     },
     ...(exportAvailable
@@ -219,7 +221,9 @@ export function AppChrome({
             mnemonicIndex: 1,
             panelId: "export-drawer",
             panelLabel: "Export palette",
-            panelSize: { width: "min(32rem, 80vw)", height: "min(36rem, 70vh)" },
+            // Roomier than its ~512×450 natural size so the controls breathe on
+            // either edge (it was cramped on the right rail at the tighter cap).
+            panelSize: { width: "min(34rem, 86vw)", height: "min(31rem, 72vh)" },
             panel: exportPanel,
           },
         }
@@ -243,7 +247,9 @@ export function AppChrome({
       mnemonicIndex: 0,
       panelId: "search-drawer",
       panelLabel: "Global slide search",
-      panelSize: { width: "min(30rem, 60vw)", height: "min(36rem, 70vh)" },
+      // Tall enough for a healthy run of results (~571px natural) before the
+      // list scrolls; the containment floor still caps it to the pane.
+      panelSize: { width: "min(30rem, 60vw)", height: "min(39rem, 80vh)" },
       panel: searchPanel,
     },
     arrange: {
