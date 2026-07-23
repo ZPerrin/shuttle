@@ -71,6 +71,9 @@ describe("stampDrawingSvg", () => {
     expect(hit?.getAttribute("width")).toBe("340");
     expect(hit?.getAttribute("height")).toBe("150");
     expect(hit?.getAttribute("pointer-events")).toBe("all");
+    // Must paint above the shape's own strokes within the group, else the
+    // shape's own path (painted first) would still shadow the hit surface.
+    expect(rectBGroup?.lastElementChild).toBe(hit);
 
     const unboundGroups = groups.filter((g) => g !== rectBGroup);
     for (const g of unboundGroups) {

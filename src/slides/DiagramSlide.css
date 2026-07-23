@@ -37,6 +37,12 @@
   filter: brightness(1.3) drop-shadow(0 0 6px rgba(120, 170, 255, 0.55));
 }
 
+/* Labels and decorations paint above the shapes they annotate; only bound
+   groups may catch the pointer, so interior clicks reach the hit surface. */
+.diagram-slide-world g:not([data-bound-slides]) {
+  pointer-events: none;
+}
+
 .diagram-slide-hints {
   position: absolute;
   left: 16px;
