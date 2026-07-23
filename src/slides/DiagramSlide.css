@@ -93,6 +93,13 @@
   gap: 8px;
 }
 
+/* Diagram chrome belongs to the diagram view: while a drill-down slide is
+   open, the islands hide (display, not unmount — the node keeps its
+   identity so mode flips stay flicker-free). */
+.diagram-slide:has(.drilldown-modal) .diagram-slide-islands {
+  display: none;
+}
+
 /* Neutralize ViewControlsIsland's own absolute positioning once it's
    nested in here — same fix as DrawingSurface.css's standalone case,
    otherwise the two absolute insets stack. */
