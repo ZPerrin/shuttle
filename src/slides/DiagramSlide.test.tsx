@@ -101,6 +101,30 @@ describe("DiagramSlide", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("opens the drill-down from a full pointer sequence (real clicks are preceded by pointerdown)", () => {
+    const { container } = renderSlide();
+    const group = container.querySelector('[data-element-id="a"]')!;
+
+    // A real mouse click is pointerdown → pointerup → click on the same target.
+    fireEvent.pointerDown(group, { pointerId: 1 });
+    fireEvent.pointerUp(group, { pointerId: 1 });
+    fireEvent.click(group);
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("still pans from a pointerdown on empty diagram space", () => {
+    const { container } = renderSlide();
+    const canvas = container.querySelector(".diagram-slide-canvas")!;
+
+    fireEvent.pointerDown(canvas, { pointerId: 2, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(canvas, { pointerId: 2, clientX: 40, clientY: 30 });
+    fireEvent.pointerUp(canvas, { pointerId: 2, clientX: 40, clientY: 30 });
+
+    const world = container.querySelector(".diagram-slide-world") as HTMLElement;
+    expect(world.style.transform).toContain("translate(30px, 20px)");
+  });
+
   it("drops bound slide ids that don't resolve to a slide", () => {
     const svgMarkupWithGhostBinding =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +

@@ -75,8 +75,12 @@ export function DiagramSlide({ svgMarkup, slides, title }: DiagramSlideProps) {
   };
 
   const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
+    // A drawn hotspot click must stay a click: pointer capture would retarget
+    // the ensuing click to this canvas div and the drill-down would never fire
+    // (the ArchitectureSlide button exemption, ported to bound groups).
+    if ((event.target as Element).closest("[data-bound-slides]")) return;
     event.stopPropagation();
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
     event.currentTarget.classList.add("is-panning");
   };
@@ -96,7 +100,7 @@ export function DiagramSlide({ svgMarkup, slides, title }: DiagramSlideProps) {
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
     drag.current = null;
     event.currentTarget.classList.remove("is-panning");
-    event.currentTarget.releasePointerCapture(event.pointerId);
+    event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
 
   useEffect(() => {
