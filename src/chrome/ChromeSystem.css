@@ -530,25 +530,31 @@
   box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
 }
 
-/* The panel rounds the two corners on its EXPOSED FAR edge — the one opposite
-   the viewport edge the drawer emerges from. The near edge stays square (it
-   meets the viewport) and the lip laps the shared edge, covering the corner
-   beneath it, so the drawer reads as a rounded card pulled out from the edge. */
+/* Tab-aware rounding: round ONLY the panel corner diagonally opposite the lip
+   — the one far corner that is neither at the viewport edge the drawer emerges
+   from nor adjacent to the lip. The lip sits at the START of the panel's near/
+   shared edge (top-left for a bottom drawer, the top corner for the side
+   drawers), so rounding any corner it touches curves the panel away from it and
+   opens a gap. The lip's own rounding carries the profile at its end. */
 .chr-shelf-panel[data-edge="bottom"] {
   margin-top: -1px;
-  border-radius: calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px) 0 0;
+  /* lip at top-left → round top-right */
+  border-radius: 0 calc(var(--chr-corner, 8px) + 2px) 0 0;
 }
 .chr-shelf-panel[data-edge="top"] {
   margin-bottom: -1px;
-  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px);
+  /* lip at bottom-left → round bottom-right */
+  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
 }
 .chr-shelf-panel[data-edge="left"] {
   margin-right: -1px;
-  border-radius: 0 calc(var(--chr-corner, 8px) + 2px) calc(var(--chr-corner, 8px) + 2px) 0;
+  /* lip at top-right → round bottom-right */
+  border-radius: 0 0 calc(var(--chr-corner, 8px) + 2px) 0;
 }
 .chr-shelf-panel[data-edge="right"] {
   margin-left: -1px;
-  border-radius: calc(var(--chr-corner, 8px) + 2px) 0 0 calc(var(--chr-corner, 8px) + 2px);
+  /* lip at top-left → round bottom-left (the mirror of the left edge) */
+  border-radius: 0 0 0 calc(var(--chr-corner, 8px) + 2px);
 }
 
 /* End-aligned horizontal slab: the lip sits at the rail's far end and the panel
