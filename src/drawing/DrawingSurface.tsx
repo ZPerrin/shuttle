@@ -102,6 +102,11 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
     }
   }, [bindings, deckId]);
 
+  // Stabilize the excalidrawAPI ref-setter so it isn't a fresh function per render.
+  const handleApi = useCallback((api: ExcalidrawAPI) => {
+    apiRef.current = api;
+  }, []);
+
   const toggleBinding = (slideId: string) => {
     setSaveState("idle");
     setBindings((current) => {
@@ -152,12 +157,15 @@ export function DrawingSurface({ deckId }: { deckId: string }) {
     <div className="drawing-surface">
       <div className="drawing-surface-editor">
         <Excalidraw
-          excalidrawAPI={(api) => {
-            apiRef.current = api;
-          }}
+          excalidrawAPI={handleApi}
           initialData={(initialData ?? undefined) as ExcalidrawInitialData}
           onChange={(_elements, appState) => {
-            setSelectedIds(Object.keys(appState.selectedElementIds ?? {}));
+            const next = Object.keys(appState.selectedElementIds ?? {});
+            setSelectedIds((current) =>
+              next.length === current.length && next.every((id, index) => id === current[index])
+                ? current
+                : next,
+            );
           }}
         />
       </div>
