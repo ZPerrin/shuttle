@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-21
+updated: 2026-07-22
 ---
 # Warp - how we open work here
 
@@ -21,8 +21,6 @@ updated: 2026-07-21
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-21: Verify the CLAUDE.md `@AGENTS.md` import at next warp: without reading any file, can the session quote the docs/specs–docs/plans naming law? The bare markdown link demonstrably loaded nothing (this session misplaced its spec/plan because of it); if the law still isn't in fresh context, the import form needs investigating. Subagents can't test this — their instruction block snapshots at session start.
+- 2026-07-20: Decouple `App.test` from the live deck set — it keeps biting. The ③/④ work forced ~5 rounds of `App.test.tsx` surgery. Untried through the O10/O11 passes (chrome/address work, not deck-set), so still live: next deck-set OR nav change, first extract a synthetic fixture deck with stable ids/positions/counts for those interaction tests, so content and behaviour edits stop forcing test surgery. (This weave DID add `localStorage.clear()` to the App.test `beforeEach` — a smaller version of the same "stop tests leaking shared state" instinct.)
 
-- 2026-07-20: Decouple `App.test` from the live deck set — it keeps biting. The ③/④ work forced ~5 rounds of `App.test.tsx` surgery, and the O11 pass added more coupling: a second `deck=` assertion surfaced mid-task, and the new address-matrix tests hardcode spectra/clockwork ids, row strides, and a frame's target scale. Next deck-set OR nav change, first extract a synthetic fixture deck with stable ids/positions/counts for those interaction tests, so content and behaviour edits stop forcing test surgery.
-
-- 2026-07-21: Drive gestures as element-dispatched `PointerEvent` sequences, not coordinate clicks. `el.dispatchEvent(new PointerEvent('pointerdown', {clientX…}))` + window-dispatched moves/up exercised the full drag pipeline (capture, projection under canvas zoom, drop resolution, state commit) deterministically at any scale — while `computer` coordinate drags kept missing (screenshot-pixel vs CSS px is a 1.25× mismatch; synthetic hover never sets `:hover`, so hover-revealed controls are untargetable by pointer). Anchor coordinates on `getBoundingClientRect`, dispatch on the element, assert via DOM probe. (Adversarial-review-before-merge experiment graduated: confirmed a second time — the review caught the open-strip measurement defect green tests and a happy-path walk missed — and now lives as standing practice in the orchestration protocol.)
+- 2026-07-22: Ask for the exact repro on the FIRST reply for any hover- or animation-timed visual bug. The O10 polish spent ~4 turns chasing a "hover gap" by hovering-then-measuring — which always reads flush, because the pane clears `:hover` between tool calls (now in AGENTS.md). It localized instantly the moment the operator named the element and the moment ("the non-hovered strip tabs, when a neighbour is hovered"). Reflex to build: when the symptom word is motion-y ("desync", "lag", "lip", "jitter", "gap") and the trigger is hover/transition, the discriminating question (which element, at what frame) beats any amount of live instrumentation — the pane structurally cannot hold the triggering state.
