@@ -67,7 +67,9 @@
 }
 
 .diagram-slide-world [data-bound-slides]:hover {
-  filter: drop-shadow(0 4px 10px rgba(64, 110, 220, 0.4));
+  /* Neutral shadow: reads as soft depth in light theme, and the dark theme's
+     invert filter turns it into a chalk-white glow — never a color wash. */
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
 .diagram-slide-world [data-bound-slides]:hover [data-content] {
