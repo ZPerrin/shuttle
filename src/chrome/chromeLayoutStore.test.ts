@@ -40,7 +40,7 @@ describe("chrome layout store", () => {
 
   it("degrades an item appearing on two rails to null", () => {
     const layout = defaultAppChromeLayout();
-    layout.rails[3].itemIds.push("command"); // already on bottom-bank
+    layout.rails[1].itemIds.push("command"); // command already lives on rails[0]
     window.localStorage.setItem(KEY, JSON.stringify(layout));
     expect(loadChromeLayout(APP_CHROME_ITEM_IDS)).toBeNull();
   });

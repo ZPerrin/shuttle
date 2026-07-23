@@ -292,9 +292,10 @@ describe("App canvas-native controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset chrome layout" }));
 
-    // Default restored: the stray rail is gone, the cluster is back, storage cleared.
+    // Default restored: the stray rail is gone, the cluster is back on the
+    // default bottom strip, storage cleared.
     expect(document.querySelector('[data-rail-id="dock-top-cluster"]')).toBeNull();
-    expect(document.querySelector('[data-rail-id="bottom-cluster"] [data-chrome-item="cluster"]')).toBeInTheDocument();
+    expect(document.querySelector('[data-rail-id="bottom-strip"] [data-chrome-item="cluster"]')).toBeInTheDocument();
     expect(window.localStorage.getItem("shuttle.chromeLayout")).toBeNull();
   });
 

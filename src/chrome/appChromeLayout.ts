@@ -31,42 +31,34 @@ export const APP_CLOSE_MS = 240;
 export const APP_OPEN_MS = 240;
 export const APP_OPEN_EASE = "ease-out";
 
-/** Mirrors the pre-graduation chrome, rail for rail: the settings-mark /
- *  command / export bank flush at the bottom-left, the arrange glyphs and the
- *  display cluster on their own bottom rails toward the right (their own rails
- *  so the gaps between them stay REAL dockable space — the same reasoning as
- *  the bench's cluster split), and map/search on the right edge at the
- *  rail default (30% down). Offsets are data — tune against the live rail. */
+/** The baseline arrangement (operator-set 2026-07-22): one ride-along strip per
+ *  edge — the surfaces (command / export / map / search) on the right, the
+ *  authoring controls (settings / arrange) on the left, and the display cluster
+ *  centred on the bottom. Offsets are cleaned from the live drag positions to
+ *  intentional fractions. `Reset chrome layout` restores exactly this. */
 export function defaultAppChromeLayout(): ChromeLayoutState {
   return {
     rails: [
       {
-        id: "bottom-bank",
-        edge: "bottom",
-        mode: "bank",
-        offset: null,
-        itemIds: ["settings", "command", "export"],
-      },
-      {
-        id: "bottom-arrange",
-        edge: "bottom",
-        mode: "bank",
-        offset: 0.52,
-        itemIds: ["arrange"],
-      },
-      {
-        id: "bottom-cluster",
-        edge: "bottom",
-        mode: "bank",
-        offset: 0.78,
-        itemIds: ["cluster"],
-      },
-      {
-        id: "right-rail",
+        id: "right-strip",
         edge: "right",
-        mode: "bank",
-        offset: null,
-        itemIds: ["map", "search"],
+        mode: "strip",
+        offset: 0.32,
+        itemIds: ["command", "export", "map", "search"],
+      },
+      {
+        id: "left-strip",
+        edge: "left",
+        mode: "strip",
+        offset: 0.42,
+        itemIds: ["settings", "arrange"],
+      },
+      {
+        id: "bottom-strip",
+        edge: "bottom",
+        mode: "strip",
+        offset: 0.44,
+        itemIds: ["cluster"],
       },
     ],
   };
