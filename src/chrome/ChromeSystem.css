@@ -679,24 +679,32 @@
   border: 1px solid var(--shuttle-color-grid, rgba(21, 23, 31, 0.08));
   box-shadow: var(--shuttle-elevation-panel, 0 20px 60px rgba(21, 23, 31, 0.12));
   pointer-events: auto;
-  transition-property: transform;
   will-change: transform;
 }
 
 /* Drawer span follows the rail's axis. Never disjoint from the tabs that control
    it: it spans at least the full run of its rail's tabs (100% of the rail) and
    grows past that if its content is longer. Side rails size width + full height;
-   top/bottom rails size height + full width. */
+   top/bottom rails size height + full width.
+
+   The DEPTH axis (width on side rails, height on top/bottom) transitions
+   ALONGSIDE the transform: when a shelf opens or the strip switches shelves,
+   --chr-drawer changes the depth, and animating both the slide AND the grow
+   together keeps the drawer's inner edge tracking the ride-along tabs exactly.
+   (Sliding transform alone animated from the STALE depth, so the shelf lagged
+   the tabs — it appeared to snap open while the tabs glided.) */
 .chr-rail[data-edge="left"] .chr-drawer,
 .chr-rail[data-edge="right"] .chr-drawer {
   top: 0;
   width: var(--chr-drawer, 240px);
   min-height: 100%;
+  transition-property: transform, width;
 }
 .chr-rail[data-edge="top"] .chr-drawer,
 .chr-rail[data-edge="bottom"] .chr-drawer {
   left: 0;
   height: var(--chr-drawer, 240px);
+  transition-property: transform, height;
   min-width: 100%;
 }
 
