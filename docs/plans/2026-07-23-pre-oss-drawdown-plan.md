@@ -96,3 +96,26 @@ Files: `src/chrome/ChromeSystem.css`, `chromeCss.test.ts`. Fix fallback↔root d
 ## Unit 14 — D7: slide authoring surface, pre-freeze (types only)
 
 Files: the slide/deck type modules and the aria-label consumer. Add optional `label?: string` to `SlideDefinition`, used for the slide's `aria-label` when present (today the label is the slide id — a UUID for minted slides). Decide `SlideComponentProps`: advertised but undemonstrated — if zero consumers, delete; if it's the documented authoring convention, demonstrate it in one deck slide's typing. Add `AuthoredSlide` alias (`Omit<…, "deckId">`) so composition-injection is type-checked rather than commented, and adopt it where deck definitions are typed. `exportClient.ts` is explicitly OUT of scope (wave 3). Flag every judgment call.
+
+# Wave 3 — cross-cutting passes
+
+Waves 1–2 landed (through the D7 freeze commit). Wave 3 runs the two passes that needed quiet files: C7 (endpoint kit) and D1 (vocabulary). Two units, disjoint scopes (src/build + persistence vs. the canvas/scenes/present vocabulary sites + docs/taxonomy.md). Same shared rules.
+
+## Unit 15 — C7: dev-endpoint kit + wire-contract modules
+
+Files: `src/build/*` (new `devEndpointKit.ts`, the three dev plugins), `src/persistence/exportClient.ts`, per-subsystem wire modules as needed. Per review C7:
+- Build `src/build/devEndpointKit.ts`: `isValidDeckId` (single home of `DECK_ID_PATTERN`, declared 4× today), `readJsonBody` (body accumulation with a size cap — bodies are unbounded today), `jsonPostEndpoint` (method gate → content-type guard → parse → resolve → write → refresh → 204 ceremony, 5 near-copies today), `resolveDeckDir` (single home of the never-scaffold invariant), shared `isRecord` (5× today). The security-relevant parts (id gate, never-scaffold, content-type CSRF gate) must remain byte-equivalent in behavior — they exist to not drift.
+- Adopt the drawing subsystem's pattern as law: one browser-safe module per subsystem holding endpoint constant + wire types, imported by BOTH plugin and client — kill the duplicate/unused endpoint constants and exportClient's four hardcoded URLs.
+- Add an in-flight guard to the export-run endpoint (concurrent POSTs currently overlap `vite build`s into the same outDir).
+- While in exportClient.ts (review D7 tail): unify its four failure conventions to the file's dominant one and route the unvalidated cast through `parseExportSettings`.
+- Existing plugin tests are the harness; extend them for the kit (size cap, invalid id, wrong content-type, in-flight guard).
+
+## Unit 16 — D1: vocabulary sweep (taxonomy is law)
+
+Files: the rename sites across `src/`, plus `docs/taxonomy.md`. Read the taxonomy FIRST; follow AGENTS.md migration discipline (census each token repo-wide with grep -rioE from the root before touching it; two meanings of a word never coexist; convert compound sites before singles). Items:
+- `focusViewportTarget` → the taxonomy's documented `viewportForTarget` (the taxonomy row flags "camera target" as a rename candidate — fold the row's resolution in).
+- `carouselSlideIdsFromLead`/`carouselDepthForSlide`: "carousel" is invented vocabulary for stack-lead ordering — rename to stack-lead terms consistent with the taxonomy's registered vocabulary.
+- `DeckArrangement "stack"` → `"column"` (the DeckLayoutMode "stack" = overlap meaning stays; the word must mean one thing). Census persisted arrangement values and address params: stored/addressed `"stack"` arrangements must normalize to `"column"` on read so operator resume-state and old URLs never break.
+- `presentationStops`/`#stop-<id>`: register **Stop** in docs/taxonomy.md as the artifact-navigation term (the review judges it a decent term); keep code names aligned with it. Flag the registration for operator review.
+- Taxonomy's App Chrome row says `src/chrome/` but `AppChrome.tsx` lives in `src/app/` — fix the row to document reality (no file move); flag for operator.
+- Update every doc/test string the census surfaces; root-level content dirs and test-facing strings carry vocabulary (AGENTS.md).
