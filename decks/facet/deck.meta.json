@@ -1,0 +1,6 @@
+{
+  "id": "facet",
+  "title": "Facet",
+  "description": "A linked model-analysis workspace: compare candidates, tune a decision threshold, and cross-filter operational slices.",
+  "tags": ["analytics", "machine-learning", "interactive"]
+}
