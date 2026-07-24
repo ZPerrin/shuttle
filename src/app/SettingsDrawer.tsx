@@ -15,8 +15,9 @@ type SettingsDrawerProps = {
 /**
  * The settings body carrying chrome-wide preferences. Dark mode moved out with
  * the chrome graduation (2026-07-21) — theme lives on the cluster's ☀/☾
- * button. Auto save is a wanted-on-the-surface row: it flips, and nothing
- * rides behind it yet.
+ * button. Auto save is a dev-only row: it flips, and nothing rides behind it
+ * yet, so it's folded out of public builds (see `import.meta.env.DEV` below)
+ * rather than shipped as a control that does nothing.
  */
 export function SettingsDrawer({
   motion,
@@ -39,15 +40,17 @@ export function SettingsDrawer({
           aria-label="Reduce motion"
         />
       </div>
-      <div className="settings-drawer-row">
-        <span>Auto save</span>
-        <input
-          type="checkbox"
-          checked={autoSave}
-          onChange={() => setAutoSave((current) => !current)}
-          aria-label="Auto save"
-        />
-      </div>
+      {import.meta.env.DEV && (
+        <div className="settings-drawer-row">
+          <span>Auto save</span>
+          <input
+            type="checkbox"
+            checked={autoSave}
+            onChange={() => setAutoSave((current) => !current)}
+            aria-label="Auto save"
+          />
+        </div>
+      )}
       <div className="settings-drawer-row">
         <span>Movable chrome</span>
         <input
