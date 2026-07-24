@@ -3,13 +3,13 @@
   "scene": {
     "type": "excalidraw",
     "version": 2,
-    "source": "http://localhost:5193",
+    "source": "http://127.0.0.1:5173",
     "elements": [
       {
         "id": "mjqtpLLPK7ND-60_JbsPl",
         "type": "rectangle",
         "x": 81.2116276309007,
-        "y": 140.8195202283158,
+        "y": 140.81767199990543,
         "width": 249.58984375,
         "height": 111.10937499999999,
         "angle": 0,
@@ -26,9 +26,9 @@
         "roundness": {
           "type": 3
         },
-        "seed": 934047548,
-        "version": 131,
-        "versionNonce": 152581921,
+        "seed": 526257278,
+        "version": 137,
+        "versionNonce": 909514238,
         "isDeleted": false,
         "boundElements": [
           {
@@ -36,7 +36,7 @@
             "id": "uzmFZtruoreH0MVRS3W5f"
           }
         ],
-        "updated": 1784845506606,
+        "updated": 1784865317646,
         "link": null,
         "locked": false
       },
@@ -158,7 +158,7 @@
         "id": "uzmFZtruoreH0MVRS3W5f",
         "type": "text",
         "x": 129.73654523343976,
-        "y": 183.8742077283158,
+        "y": 183.87235949990543,
         "width": 152.54000854492188,
         "height": 25,
         "angle": 0,
@@ -174,11 +174,11 @@
         "index": "a4",
         "roundness": null,
         "seed": 1057812796,
-        "version": 140,
-        "versionNonce": 255182639,
+        "version": 142,
+        "versionNonce": 1564386878,
         "isDeleted": false,
         "boundElements": [],
-        "updated": 1784845504002,
+        "updated": 1784865317646,
         "link": null,
         "locked": false,
         "text": "Document Class",
@@ -277,7 +277,9 @@
   "bindings": {
     "mjqtpLLPK7ND-60_JbsPl": {
       "slideIds": [
-        "drawn-overview-classes"
+        "drawn-overview-classes",
+        "drawn-overview-routing",
+        "drawn-overview-extraction"
       ]
     },
     "l8Krf0fIPkyoPZ4Pvorf1": {

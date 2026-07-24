@@ -9,7 +9,11 @@ updated: 2026-07-24
 
 <h1 align="center">Shuttle</h1>
 
-<p align="center">A browser-based slide deck lab — rich, interactive decks authored on an infinite canvas, each shipped as a single HTML file.</p>
+_<p align="center">A browser-based presentation lab — rich, interactive decks authored on an infinite canvas, 
+shipped as a single HTML file.</p>_  
+  
+  
+
 
 Shuttle provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
 

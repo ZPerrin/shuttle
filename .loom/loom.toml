@@ -1,5 +1,5 @@
 [discovery]
-exclude = ['node_modules', 'Excalidraw', 'SECURITY.md']
+exclude = ['node_modules', 'Excalidraw']
 
 [context]
 recent_commits = 15
