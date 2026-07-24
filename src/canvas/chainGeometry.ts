@@ -8,7 +8,7 @@ export type ChainNode = {
   height: number;
 };
 
-export type ChainEdge = {
+type ChainEdge = {
   fromSlideId: string;
   toSlideId: string;
   x1: number;
@@ -24,7 +24,7 @@ type Rect = {
   height: number;
 };
 
-export type GraphBounds = Rect;
+type GraphBounds = Rect;
 
 /**
  * Beyond this distance from every other routed card's center, a dragged card
@@ -78,13 +78,20 @@ export function chainEdges({ nodes }: { nodes: ChainNode[] }): ChainEdge[] {
     // Overlapping rects leave no boundary gap: draw center to center.
     const overlapping = (dx === 0 && dy === 0) || fromFraction + toFraction >= 1;
 
+    const start = overlapping
+      ? { x: round(fromCenter.x), y: round(fromCenter.y) }
+      : rectBoundaryPoint(from, toCenter);
+    const end = overlapping
+      ? { x: round(toCenter.x), y: round(toCenter.y) }
+      : rectBoundaryPoint(to, fromCenter);
+
     edges.push({
       fromSlideId: from.slideId,
       toSlideId: to.slideId,
-      x1: round(overlapping ? fromCenter.x : fromCenter.x + dx * fromFraction),
-      y1: round(overlapping ? fromCenter.y : fromCenter.y + dy * fromFraction),
-      x2: round(overlapping ? toCenter.x : toCenter.x - dx * toFraction),
-      y2: round(overlapping ? toCenter.y : toCenter.y - dy * toFraction),
+      x1: start.x,
+      y1: start.y,
+      x2: end.x,
+      y2: end.y,
     });
   }
 

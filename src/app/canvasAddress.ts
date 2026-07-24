@@ -1,6 +1,6 @@
 import type { DeckLayoutMode } from "../canvas/deckLayout";
 
-export type CanvasViewMode = "presentation";
+type CanvasViewMode = "presentation";
 
 export type CanvasAddress = {
   presentationId?: string;
@@ -45,7 +45,6 @@ export function parseCanvasAddress(input: string): CanvasAddress {
  */
 export type CanvasSceneAddress = {
   presentationId: string;
-  deckId: string;
   slideId: string;
   frameId?: string;
   viewMode?: CanvasViewMode;

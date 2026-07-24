@@ -7,9 +7,9 @@ import type { Plugin } from "vite";
 import { parseExportSettings, type ExportSettings } from "../persistence/exportSidecar";
 import { assetKind, ensurePacked, toolsAvailable, TRANSCODE_CACHE_DIR, type ToolRunner } from "./transcode";
 
-export const EXPORT_SETTINGS_ENDPOINT = "/__shuttle/export-settings";
-export const TRANSCODE_ENDPOINT = "/__shuttle/transcode";
-export const EXPORT_RUN_ENDPOINT = "/__shuttle/export-run";
+const EXPORT_SETTINGS_ENDPOINT = "/__shuttle/export-settings";
+const TRANSCODE_ENDPOINT = "/__shuttle/transcode";
+const EXPORT_RUN_ENDPOINT = "/__shuttle/export-run";
 
 const DECK_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 

@@ -1,4 +1,4 @@
-export type DeckBuildOptions = {
+type DeckBuildOptions = {
   base: string;
   outDir: string;
   isDeckBuild: boolean;

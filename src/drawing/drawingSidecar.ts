@@ -1,12 +1,12 @@
 // src/drawing/drawingSidecar.ts
 /** One drawn element's drill-down: the run of deck slides it opens. */
-export type DrawingBinding = { slideIds: string[] };
+type DrawingBinding = { slideIds: string[] };
 export type DrawingBindings = Record<string, DrawingBinding>;
 
 /** Excalidraw scene JSON is opaque to shuttle beyond the elements array. */
-export type DrawingScene = { elements: unknown[] } & Record<string, unknown>;
+type DrawingScene = { elements: unknown[] } & Record<string, unknown>;
 
-export type DeckDrawing = {
+type DeckDrawing = {
   version: 1;
   scene: DrawingScene;
   bindings: DrawingBindings;

@@ -50,7 +50,6 @@ import { CANVAS_SCENE_ID } from "../decks/canvasScene";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
-  parseCanvasAddress,
   serializeCanvasAddress,
   type CanvasAddress,
   type CanvasSceneAddress,
@@ -1882,7 +1881,6 @@ export function CanvasScene({
   useEffect(() => {
     onAddressChange({
       presentationId: activeDeck.id,
-      deckId: activeSourceDeckId,
       slideId: activeSlideId,
       frameId: activeFrameId,
       viewMode: presentedSlideId ? "presentation" : undefined,
@@ -1893,7 +1891,6 @@ export function CanvasScene({
     });
   }, [
     activeDeck,
-    activeSourceDeckId,
     activeFrameId,
     activeSlideId,
     contextualLayoutMode,
@@ -1923,7 +1920,6 @@ export function CanvasScene({
         address: () =>
           `?${serializeCanvasAddress({
             presentationId: activeDeck.id,
-            deckId: activeSourceDeckId,
             slideId: activeSlideId,
             frameId: activeFrameId,
             viewMode: presentedSlideId ? "presentation" : undefined,

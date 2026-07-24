@@ -7,7 +7,7 @@ const CONTROLS_IDLE_MS = 2500;
 
 /** Route stops that resolve to real slides; an emptied route falls back to
  * authored order so a shared deck never renders blank. */
-export function presentationStops(deck: Deck): string[] {
+function presentationStops(deck: Deck): string[] {
   const slideIds = new Set(deck.slides.map((slide) => slide.id));
   const routed = deck.slideRoute.filter((slideId) => slideIds.has(slideId));
 

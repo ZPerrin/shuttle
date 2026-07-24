@@ -339,28 +339,6 @@ export function arrangeDeckGroupAsRow({
   );
 }
 
-/** Expand each source deck into its own horizontal lane for spatial editing. */
-export function arrangeSlidesAsDeckRows({
-  slides,
-  origin = { x: 0, y: 0 },
-}: ArrangeDeckGroupsOptions): SlideDefinition[] {
-  const arrangedById = new Map<string, SlideDefinition>();
-
-  slidesGroupedByDeck(slides).forEach((group, deckIndex) => {
-    const arranged = arrangeSlidesAsDeckRow({
-      slides: group,
-      origin: {
-        x: origin.x,
-        y: origin.y + deckIndex * (CANVAS_SLIDE_SIZE.height + DECK_ROW_GAP),
-      },
-    });
-
-    arranged.forEach((slide) => arrangedById.set(slide.id, slide));
-  });
-
-  return slides.map((slide) => arrangedById.get(slide.id) ?? slide);
-}
-
 export function layoutSlidesForDeckMode({
   slides,
   mode,

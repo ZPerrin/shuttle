@@ -18,7 +18,7 @@ function titleCase(input: string): string {
   return input.replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
-export function frameLabelForSlide(
+function frameLabelForSlide(
   slide: Pick<SlideDefinition, "id">,
   frameNumber: number,
 ): string {

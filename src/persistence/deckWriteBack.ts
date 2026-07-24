@@ -1,6 +1,6 @@
 import type { DeckLayoutSidecar } from "./layoutSidecar";
 
-export type WriteBackStatus = "off" | "on" | "error";
+type WriteBackStatus = "off" | "on" | "error";
 
 export const DECK_WRITE_DEBOUNCE_MS = 500;
 export const DECK_LAYOUT_ENDPOINT = "/__shuttle/deck-layout";

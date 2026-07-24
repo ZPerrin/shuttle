@@ -4,7 +4,6 @@ import {
   DEFAULT_DECK_ID,
   deckCatalog,
   getDeck,
-  resolveActiveDeckId,
 } from "./registry";
 
 describe("deck registry", () => {
@@ -47,12 +46,6 @@ describe("deck registry", () => {
     }
   });
 
-  it("resolves the active deck from a ?deck= param and falls back to the default", () => {
-    expect(resolveActiveDeckId("?deck=spectra")).toBe("spectra");
-    expect(resolveActiveDeckId("?deck=freight")).toBe("freight");
-    expect(resolveActiveDeckId("?deck=does-not-exist")).toBe(DEFAULT_DECK_ID);
-    expect(resolveActiveDeckId("")).toBe(DEFAULT_DECK_ID);
-  });
 });
 
 function fixtureModules(layout?: unknown) {

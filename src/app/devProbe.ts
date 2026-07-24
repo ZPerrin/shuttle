@@ -3,7 +3,7 @@
  * read state and mint deep links instead of deriving them. Never present in
  * artifact builds: the installer is a no-op outside dev.
  */
-export type ShuttleCensus = {
+type ShuttleCensus = {
   scene: "canvas" | "presentation";
   activeSlideId: string;
   activeFrameId: string | null;

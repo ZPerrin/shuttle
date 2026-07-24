@@ -122,13 +122,3 @@ export function getRegisteredDecks(): Deck[] {
   return Object.values(decks).sort(byCanvasOrder);
 }
 
-export function resolveActiveDeckId(search: string): string {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const requested = params.get("deck");
-
-  if (requested && decks[requested]) {
-    return requested;
-  }
-
-  return decks[DEFAULT_DECK_ID] ? DEFAULT_DECK_ID : Object.keys(decks)[0];
-}

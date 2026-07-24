@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { SlideDefinition } from "../slides/types";
 import {
   arrangeSlidesAsDeckRow,
-  arrangeSlidesAsDeckRows,
   arrangeSlidesAsDeckStack,
   arrangeSlidesAsDeckStacks,
   arrangeDeckGroupAsRow,
@@ -172,15 +171,6 @@ describe("deckLayout", () => {
       { id: "a-2", x: 0, y: 0 },
       { id: "b-1", x: 0, y: 1500 },
       { id: "b-2", x: 28, y: 1522 },
-    ]);
-
-    const rows = arrangeSlidesAsDeckRows({ slides: stacks });
-
-    expect(rows.map(({ id, x, y }) => ({ id, x, y }))).toEqual([
-      { id: "a-1", x: 0, y: 0 },
-      { id: "a-2", x: 1280, y: 0 },
-      { id: "b-1", x: 0, y: 860 },
-      { id: "b-2", x: 1280, y: 860 },
     ]);
 
     const onlyBExpanded = arrangeDeckGroupAsRow({ slides: stacks, deckId: "b" });

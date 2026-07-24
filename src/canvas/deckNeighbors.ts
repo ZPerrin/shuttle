@@ -1,6 +1,6 @@
 export type Direction = "left" | "right" | "up" | "down";
 
-export type DeckSpan = {
+type DeckSpan = {
   cx: number;
   cy: number;
   minX: number;

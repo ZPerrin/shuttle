@@ -4,7 +4,7 @@ const BASE_WORLD_STEP = 48;
 const MIN_SCREEN_STEP = 32;
 const MAX_SCREEN_STEP = 128;
 
-export type CanvasGrid = {
+type CanvasGrid = {
   /** Screen-space distance between grid lines. */
   step: number;
   /** Screen-space offset of the grid origin, kept within one step. */

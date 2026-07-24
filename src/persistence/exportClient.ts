@@ -52,7 +52,7 @@ export async function requestTranscode(deckId: string, settings: ExportSettings)
   }
 }
 
-export type ExportRunResult = { artifactPath: string; artifactBytes: number } | { error: string };
+type ExportRunResult = { artifactPath: string; artifactBytes: number } | { error: string };
 
 export async function runExport(deckId: string): Promise<ExportRunResult> {
   try {

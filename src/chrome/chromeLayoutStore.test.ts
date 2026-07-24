@@ -59,6 +59,13 @@ describe("chrome layout store", () => {
     expect(loadChromeLayout(APP_CHROME_ITEM_IDS)).toBeNull();
   });
 
+  it("normalizes a stale stored \"bank\" mode to \"strip\"", () => {
+    const layout = defaultAppChromeLayout();
+    layout.rails[0].mode = "bank";
+    window.localStorage.setItem(KEY, JSON.stringify(layout));
+    expect(loadChromeLayout(APP_CHROME_ITEM_IDS)?.rails[0].mode).toBe("strip");
+  });
+
   it("clears", () => {
     saveChromeLayout(defaultAppChromeLayout());
     clearChromeLayout();

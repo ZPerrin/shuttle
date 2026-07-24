@@ -17,21 +17,12 @@ import { tokens } from "../styles/tokens";
 const ZOOM_FACTOR = 1.15;
 
 /**
- * The viewport flight's fixed duration and easing, parsed from the motion
- * tokens so the CSS vars and the JS clock cannot drift. Exported so anything
- * that must ride the same clock reads one source of truth.
+ * The viewport flight's fixed duration, parsed from the motion tokens so the
+ * CSS vars and the JS clock cannot drift.
  */
-export const FLIGHT_DURATION_MS = parseFloat(tokens.motion.flightDuration);
+const FLIGHT_DURATION_MS = parseFloat(tokens.motion.flightDuration);
 
-/**
- * CSS equivalent of {@link easeInOutCubic}. A single cubic-bezier cannot
- * reproduce a piecewise cubic exactly, so this is the standard closest fit for
- * ease-in-out-cubic (easings.net) — visually indistinguishable across the
- * flight duration. Re-exported from the motion token that owns the value.
- */
-export const FLIGHT_EASING_CSS = tokens.motion.flightEase;
-
-export type ZoomDirection = "in" | "out";
+type ZoomDirection = "in" | "out";
 
 export function computeZoomScale(currentScale: number, direction: ZoomDirection): number {
   const nextScale = direction === "in" ? currentScale * ZOOM_FACTOR : currentScale / ZOOM_FACTOR;
@@ -44,12 +35,12 @@ function easeInOutCubic(t: number): number {
 }
 
 /** A named duration+curve pair a flight can run on. */
-export type FlightTempo = {
+type FlightTempo = {
   durationMs: number;
   ease: (t: number) => number;
 };
 
-export const FLIGHT_TEMPO: FlightTempo = {
+const FLIGHT_TEMPO: FlightTempo = {
   durationMs: FLIGHT_DURATION_MS,
   ease: easeInOutCubic,
 };
@@ -75,9 +66,6 @@ export type FocusOptions = {
 export type ViewportActions = {
   pan: (delta: { dx: number; dy: number }) => void;
   zoom: (direction: ZoomDirection, point: Point) => void;
-  zoomToScale: (nextScale: number, point: Point) => void;
-  /** Animated zoom that keeps the given screen point anchored while scaling. */
-  flyToScale: (nextScale: number, point: Point) => void;
   reset: () => void;
   focus: (target: ViewportTarget, size: Size, options?: FocusOptions) => void;
 };
@@ -148,22 +136,6 @@ export function useViewportController(initialViewport: ViewportState = resetView
           zoomAtPoint(viewportRef.current, {
             point,
             nextScale: computeZoomScale(viewportRef.current.scale, direction),
-          }),
-        );
-      },
-      zoomToScale(nextScale, point) {
-        cancelFlight();
-        applyViewport(zoomAtPoint(viewportRef.current, { point, nextScale }));
-      },
-      flyToScale(nextScale, point) {
-        const start = viewportRef.current;
-        const targetScale = clampScale(nextScale);
-
-        startFlight((t) =>
-          zoomAtPoint(start, {
-            point,
-            // Interpolate scale geometrically so the zoom feels linear.
-            nextScale: t >= 1 ? targetScale : start.scale * Math.pow(targetScale / start.scale, t),
           }),
         );
       },

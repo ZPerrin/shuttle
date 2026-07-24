@@ -1,6 +1,6 @@
 import "./ViewControlsIsland.css";
 
-export type ViewControlsIslandProps = {
+type ViewControlsIslandProps = {
   zoomPercent: number;
   theme: "light" | "dark";
   onZoomOut: () => void;

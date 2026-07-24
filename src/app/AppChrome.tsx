@@ -6,11 +6,7 @@ import type { ThemePreference } from "./theme";
 import type { DeckArrangement } from "../canvas/deckLayout";
 import { ShuttleMark } from "./ShuttleMark";
 import {
-  ChromeBankRail,
-  ChromeControlTab,
-  ChromeShelf,
   ChromeStripRail,
-  ChromeTab,
   type ChromePanelSize,
   type ChromeStripItem,
 } from "../chrome/ChromeSystem";
@@ -312,9 +308,11 @@ export function AppChrome({
   const joinIndexFor = (railId: string): number | null =>
     drag && drag.verdict.kind === "join" && drag.verdict.railId === railId ? drag.verdict.index : null;
 
-  // Render one rail from data: a strip drives the ride-along primitive; a bank
-  // generates a shelf / control child per item. Ids missing from the registry
-  // (export while unavailable) are skipped, not errored.
+  // Render one rail from data: every AppChrome rail is a strip driving the
+  // ride-along primitive (the bank mode only exists for the-lab bench's
+  // ChromeLabSlide; AppChrome's own layout — default and stored — never mints
+  // one, so there is no bank branch to render here). Ids missing from the
+  // registry (export while unavailable) are skipped, not errored.
   const renderRail = (rail: ChromeRailSpec) => {
     const defs = rail.itemIds
       .map((itemId) => registry[itemId])
@@ -323,115 +321,54 @@ export function AppChrome({
       return null;
     }
 
-    if (rail.mode === "strip") {
-      const items: ChromeStripItem[] = defs.map((def) =>
-        def.kind === "shelf"
-          ? {
-              id: def.id,
-              kind: "shelf",
-              label: def.label,
-              icon: def.icon,
-              iconScale: def.iconScale,
-              mnemonicIndex: def.mnemonicIndex,
-              panelLabel: def.panelLabel,
-              panelSize: def.panelSize,
-              panel: def.panel,
-            }
-          : {
-              id: def.id,
-              kind: "control",
-              label: def.label,
-              className: def.className,
-              content: def.content,
-            },
-      );
-      const previewIndex = joinIndexFor(rail.id);
-      if (previewIndex !== null && draggedDef) {
-        items.splice(previewIndex, 0, {
-          id: "__drop-spacer",
-          kind: "spacer",
-          label: draggedDef.label,
-          icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
-          iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
-        });
-      }
-      return (
-        <ChromeStripRail
-          key={rail.id}
-          edge={rail.edge}
-          offset={rail.offset}
-          railId={rail.id}
-          draggingId={drag?.itemId ?? null}
-          onItemGripPointerDown={gripHandler}
-          items={items}
-          openId={activeSurface}
-          onToggle={(id) => onToggleSurface(id as SurfaceId)}
-          ariaLabel="Chrome rail"
-          idPrefix="app-chrome"
-          openMs={APP_OPEN_MS}
-          closeMs={APP_CLOSE_MS}
-          openEase={APP_OPEN_EASE}
-        />
-      );
-    }
-
+    const items: ChromeStripItem[] = defs.map((def) =>
+      def.kind === "shelf"
+        ? {
+            id: def.id,
+            kind: "shelf",
+            label: def.label,
+            icon: def.icon,
+            iconScale: def.iconScale,
+            mnemonicIndex: def.mnemonicIndex,
+            panelLabel: def.panelLabel,
+            panelSize: def.panelSize,
+            panel: def.panel,
+          }
+        : {
+            id: def.id,
+            kind: "control",
+            label: def.label,
+            className: def.className,
+            content: def.content,
+          },
+    );
     const previewIndex = joinIndexFor(rail.id);
-    const children = defs.map((def) => {
-      if (def.kind === "shelf") {
-        return (
-          <ChromeShelf
-            key={def.id}
-            edge={rail.edge}
-            label={def.label}
-            icon={def.icon}
-            iconScale={def.iconScale}
-            mnemonicIndex={def.mnemonicIndex}
-            isOpen={activeSurface === def.id}
-            onToggle={() => onToggleSurface(def.id)}
-            panelId={def.panelId}
-            panelLabel={def.panelLabel}
-            panelSize={def.panelSize}
-            closeMs={APP_CLOSE_MS}
-            itemId={def.id}
-            dragging={drag?.itemId === def.id}
-            onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
-          >
-            {def.panel}
-          </ChromeShelf>
-        );
-      }
-      return (
-        <ChromeControlTab
-          key={def.id}
-          edge={rail.edge}
-          label={def.label}
-          className={def.className}
-          itemId={def.id}
-          dragging={drag?.itemId === def.id}
-          onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
-        >
-          {def.content}
-        </ChromeControlTab>
-      );
-    });
     if (previewIndex !== null && draggedDef) {
-      children.splice(
-        previewIndex,
-        0,
-        <ChromeTab
-          key="__drop-spacer"
-          edge={rail.edge}
-          label={draggedDef.label}
-          icon={draggedDef.kind === "shelf" ? draggedDef.icon : undefined}
-          iconScale={draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined}
-          spacer
-        />,
-      );
+      items.splice(previewIndex, 0, {
+        id: "__drop-spacer",
+        kind: "spacer",
+        label: draggedDef.label,
+        icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
+        iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
+      });
     }
     return (
-      <ChromeBankRail key={rail.id} edge={rail.edge} offset={rail.offset} railId={rail.id} ariaLabel="Chrome rail">
-        {children}
-      </ChromeBankRail>
+      <ChromeStripRail
+        key={rail.id}
+        edge={rail.edge}
+        offset={rail.offset}
+        railId={rail.id}
+        draggingId={drag?.itemId ?? null}
+        onItemGripPointerDown={gripHandler}
+        items={items}
+        openId={activeSurface}
+        onToggle={(id) => onToggleSurface(id as SurfaceId)}
+        ariaLabel="Chrome rail"
+        idPrefix="app-chrome"
+        openMs={APP_OPEN_MS}
+        closeMs={APP_CLOSE_MS}
+        openEase={APP_OPEN_EASE}
+      />
     );
   };
 

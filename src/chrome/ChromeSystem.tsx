@@ -147,7 +147,7 @@ export function ChromeHotkeyScope({
 
 /** Bind `key` to `handler` within the nearest ChromeHotkeyScope. No-ops outside a
  *  scope, so a tab that declares a hotkey is safe to render anywhere. */
-export function useChromeHotkey(key: string | undefined, handler: () => void) {
+function useChromeHotkey(key: string | undefined, handler: () => void) {
   const registry = useContext(ChromeHotkeyContext);
   const handlerRef = useRef(handler);
   handlerRef.current = handler;

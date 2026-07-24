@@ -1,7 +1,7 @@
 import type { CanvasAddress } from "./canvasAddress";
 import type { DeckLayoutMode } from "../canvas/deckLayout";
 
-export type AddressIntentContext = {
+type AddressIntentContext = {
   slides: ReadonlyArray<{ id: string; deckId?: string }>;
   framesById: ReadonlyMap<string, { id: string; slideId: string }>;
   routeFrameIds: readonly string[];
@@ -9,13 +9,13 @@ export type AddressIntentContext = {
   activeSlideId: string;
 };
 
-export type AddressViewportAction =
+type AddressViewportAction =
   | { kind: "coordinates"; x?: number; y?: number; scale?: number }
   | { kind: "frame"; frameId: string; scale?: number }
   | { kind: "slide"; slideId: string; scale?: number }
   | { kind: "none" };
 
-export type AddressIntent = {
+type AddressIntent = {
   subjectPatch: {
     slideId?: string;
     sourceDeckId?: string;

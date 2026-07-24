@@ -5,7 +5,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import type { ExportSettings } from "../persistence/exportSidecar";
 
-export type AssetKind = "image" | "audio" | "video" | "other";
+type AssetKind = "image" | "audio" | "video" | "other";
 
 /** Kind by extension; anything unrecognized passes through untranscoded. */
 export function assetKind(fileName: string): AssetKind {
@@ -34,7 +34,7 @@ export function packingFor(fileName: string, settings: ExportSettings) {
   return null;
 }
 
-export type ToolCommand = { tool: "cwebp" | "ffmpeg"; args: string[] };
+type ToolCommand = { tool: "cwebp" | "ffmpeg"; args: string[] };
 
 /** The exact bench command for one master → one packed file. */
 export function transcodeCommand(
@@ -101,7 +101,7 @@ export function cacheKey(masterBytes: Buffer | Uint8Array, packing: unknown): st
 
 export type ToolRunner = (tool: string, args: string[]) => Promise<{ ok: boolean; stderr: string }>;
 
-export const spawnRunner: ToolRunner = (tool, args) =>
+const spawnRunner: ToolRunner = (tool, args) =>
   new Promise((resolve) => {
     const child = spawn(tool, args, { stdio: ["ignore", "ignore", "pipe"] });
     let stderr = "";
@@ -121,7 +121,7 @@ export async function toolsAvailable(runner: ToolRunner = spawnRunner): Promise<
   return ffmpeg.ok && cwebp.ok;
 }
 
-export type PackedResult =
+type PackedResult =
   | { packedPath: string; packedFileName: string; masterBytes: number; packedBytes: number }
   | { error: string };
 
