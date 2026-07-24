@@ -10,7 +10,7 @@ export type DeckLayoutMode = "free" | "stack" | "unstacked";
  * collapsed stack): a vertical column, a horizontal row, a dense grid, or left
  * wherever they were last dragged (free).
  */
-export type DeckArrangement = "stack" | "row" | "grid" | "free";
+export type DeckArrangement = "column" | "row" | "grid" | "free";
 
 type CreateSlideOptions = {
   viewport: ViewportState;
@@ -110,7 +110,7 @@ export function arrangeSlidesAsDeckStack({
   offset = DECK_STACK_OFFSET,
   leadSlideId,
 }: ArrangeSlidesAsDeckStackOptions): SlideDefinition[] {
-  const orderedSlideIds = carouselSlideIdsFromLead(slides, leadSlideId);
+  const orderedSlideIds = stackOrderFromLead(slides, leadSlideId);
   const stackIndexBySlideId = new Map(
     orderedSlideIds.map((slideId, index) => [slideId, index] satisfies [string, number]),
   );
@@ -122,7 +122,7 @@ export function arrangeSlidesAsDeckStack({
   }));
 }
 
-export function carouselSlideIdsFromLead(
+export function stackOrderFromLead(
   slides: Pick<SlideDefinition, "id">[],
   leadSlideId?: string,
 ): string[] {
@@ -137,12 +137,12 @@ export function carouselSlideIdsFromLead(
   return [...slideIds.slice(startIndex), ...slideIds.slice(0, startIndex)];
 }
 
-export function carouselDepthForSlide(
+export function stackDepthForSlide(
   slides: Pick<SlideDefinition, "id">[],
   slideId: string,
   leadSlideId?: string,
 ): number {
-  const orderedSlideIds = carouselSlideIdsFromLead(slides, leadSlideId);
+  const orderedSlideIds = stackOrderFromLead(slides, leadSlideId);
   const index = orderedSlideIds.indexOf(slideId);
 
   return index >= 0 ? index : orderedSlideIds.length;
@@ -218,8 +218,8 @@ export function arrangeSlidesAsDeckStacks({
 
 /**
  * Reposition every source deck's collapsed stack into a whole-canvas
- * arrangement: a vertical column (stack), a horizontal row, a dense grid, or —
- * for "free" — left exactly where they are (the caller restores dragged
+ * arrangement: a vertical column, a horizontal row, a dense grid, or — for
+ * "free" — left exactly where they are (the caller restores dragged
  * positions). Deck order follows each deck's current anchor (top-to-bottom,
  * then left-to-right) so re-arranging preserves the reading order on screen.
  */
@@ -329,7 +329,7 @@ export function arrangeDeckGroupAsRow({
   const requestedSet = new Set(requestedOrder);
   const orderedIds = requestedOrder.length > 0
     ? [...requestedOrder, ...group.map((slide) => slide.id).filter((id) => !requestedSet.has(id))]
-    : carouselSlideIdsFromLead(group, frontSlideId(group));
+    : stackOrderFromLead(group, frontSlideId(group));
   const slidesById = new Map(group.map((slide) => [slide.id, slide]));
   const orderedGroup = orderedIds.flatMap((slideId) => slidesById.get(slideId) ?? []);
 

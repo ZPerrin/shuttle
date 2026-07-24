@@ -4,7 +4,7 @@ export type CommandId =
   | "canvas.reset"
   | "canvas.overview"
   | "deck.expand.toggle"
-  | "arrange.stack"
+  | "arrange.column"
   | "arrange.row"
   | "arrange.grid"
   | "arrange.free"
@@ -77,8 +77,8 @@ export const keybindings: KeybindingEntry[] = [
     displayShortcut: "E / ↵",
   },
   {
-    id: "arrange.stack",
-    label: "Arrange decks: stack",
+    id: "arrange.column",
+    label: "Arrange decks: column",
     group: "canvas",
     keys: ["1"],
     displayShortcut: "1",

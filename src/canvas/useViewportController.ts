@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   clampScale,
-  focusViewportTarget,
+  viewportForTarget,
   panViewport,
   resetViewport,
   zoomAtPoint,
@@ -144,7 +144,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
         applyViewport(resetViewport());
       },
       focus(target, size, options) {
-        const destination = focusViewportTarget(target, size);
+        const destination = viewportForTarget(target, size);
 
         if (options?.immediate) {
           setViewportImmediately(destination);
@@ -162,7 +162,7 @@ export function useViewportController(initialViewport: ViewportState = resetView
           (t) =>
             t >= 1
               ? destination
-              : focusViewportTarget(
+              : viewportForTarget(
                   {
                     id: target.id,
                     x: startCenter.x + (target.x - startCenter.x) * t,

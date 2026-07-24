@@ -37,7 +37,7 @@ import {
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
-import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
+import { viewportForTarget, zoomAtPoint, type Point } from "../canvas/viewport";
 import {
   computeZoomScale,
   GLIDE_TEMPO,
@@ -176,7 +176,7 @@ export function CanvasScene({
       ? activeDeck.slides.filter((slide) => slide.deckId === firstDeckId)
       : activeDeck.slides;
 
-    return focusViewportTarget(
+    return viewportForTarget(
       viewportTargetForSlides({
         slides: firstDeckSlides.length > 0 ? firstDeckSlides : activeDeck.slides,
         viewportSize: size,
@@ -220,7 +220,7 @@ export function CanvasScene({
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   // How the collapsed source decks are spread across the canvas (column / row /
   // grid / free). "free" restores the last dragged layout from freeLayoutRef.
-  const [deckArrangement, setDeckArrangementState] = useState<DeckArrangement>("stack");
+  const [deckArrangement, setDeckArrangementState] = useState<DeckArrangement>("column");
   const freeLayoutRef = useRef<Map<string, Point> | null>(null);
   const isSearchOpen = surfaces.active === "search";
   const [exportAvailable, setExportAvailable] = useState(false);
@@ -1562,8 +1562,8 @@ export function CanvasScene({
           }
           return;
         }
-        case "arrange.stack":
-          setDeckArrangement("stack");
+        case "arrange.column":
+          setDeckArrangement("column");
           return;
         case "arrange.row":
           setDeckArrangement("row");
@@ -1836,7 +1836,7 @@ export function CanvasScene({
                 scale: action.scale ?? viewport.scale,
                 viewportSize: size,
               })
-            : focusViewportTarget(
+            : viewportForTarget(
                 {
                   ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: FRAME_FIT_PADDING }),
                   id: slide.id,

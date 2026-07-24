@@ -67,8 +67,8 @@ const ARRANGE_OPTIONS: {
   icon: ReactNode;
 }[] = [
   {
-    id: "stack",
-    command: "arrange.stack",
+    id: "column",
+    command: "arrange.column",
     label: "Arrange decks in a column",
     key: "1",
     icon: (

@@ -9,7 +9,7 @@ type DrilldownModalProps = {
 };
 
 /**
- * Full-page (in-slide) carousel over a bound run of real deck slides.
+ * Full-page (in-slide) playback over a bound run of real deck slides.
  * In the presentation scene and exported artifacts the slide fills the
  * page, so an absolutely-positioned overlay is the "full page modal".
  */

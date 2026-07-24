@@ -69,7 +69,7 @@ export function zoomAtPoint(
   };
 }
 
-export function focusViewportTarget(target: ViewportTarget, size: Size): ViewportState {
+export function viewportForTarget(target: ViewportTarget, size: Size): ViewportState {
   const scale = clampScale(target.scale);
 
   return {

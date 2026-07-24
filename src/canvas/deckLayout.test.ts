@@ -9,7 +9,7 @@ import {
   arrangeDecksOnCanvas,
   clearRightNeighborsForExpandedDeck,
   CANVAS_SLIDE_SIZE,
-  carouselSlideIdsFromLead,
+  stackOrderFromLead,
   createSlideAtPoint,
   DECK_ROW_GAP,
 } from "./deckLayout";
@@ -41,9 +41,9 @@ describe("deckLayout", () => {
     expect(at(row, "c1")).toMatchObject({ x: 3000, y: 0 });
 
     // Column: anchors spread along y, all sharing x = 0.
-    const stack = arrangeDecksOnCanvas({ slides: decks, arrangement: "stack" });
-    expect(at(stack, "b1")).toMatchObject({ x: 0, y: 1500 });
-    expect(at(stack, "c1")).toMatchObject({ x: 0, y: 3000 });
+    const column = arrangeDecksOnCanvas({ slides: decks, arrangement: "column" });
+    expect(at(column, "b1")).toMatchObject({ x: 0, y: 1500 });
+    expect(at(column, "c1")).toMatchObject({ x: 0, y: 3000 });
 
     // Free leaves every slide untouched.
     expect(arrangeDecksOnCanvas({ slides: decks, arrangement: "free" })).toEqual(decks);
@@ -137,7 +137,7 @@ describe("deckLayout", () => {
       { id: "annotation", x: 156, y: 244 },
       { id: "media", x: 100, y: 200 },
     ]);
-    expect(carouselSlideIdsFromLead(slides, "media")).toEqual([
+    expect(stackOrderFromLead(slides, "media")).toEqual([
       "media",
       "origin",
       "annotation",

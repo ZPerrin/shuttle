@@ -660,7 +660,7 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("projects the active slide to the top of the stack and advances stacked slides as a carousel", () => {
+  it("projects the active slide to the top of the stack and advances stacked slides by stack lead", () => {
     window.history.replaceState(
       null,
       "",

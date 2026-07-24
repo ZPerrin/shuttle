@@ -1,6 +1,6 @@
 import {
   clampScale,
-  focusViewportTarget,
+  viewportForTarget,
   type ViewportTarget,
   type Point,
   type Size,
@@ -73,7 +73,7 @@ export function viewportForSlideAtScale({
   viewportSize,
   scale,
 }: ViewportForSlideAtScaleOptions): ViewportState {
-  return focusViewportTarget(
+  return viewportForTarget(
     {
       id: `${slide.id}-viewport`,
       x: slide.x + slide.width / 2,
