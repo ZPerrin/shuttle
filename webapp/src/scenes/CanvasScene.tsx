@@ -15,6 +15,7 @@ import {
   type SearchItem,
 } from "../app/SearchPalette";
 import { ExportPalette } from "../app/ExportPalette";
+import { CreateSurface, type CreateContext } from "../app/CreateSurface";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { AppChrome } from "../app/AppChrome";
@@ -34,6 +35,11 @@ import {
   persistDeckLayout,
   subscribeWriteBackStatus,
 } from "../persistence/deckWriteBack";
+import {
+  initScaffold,
+  requestScaffold,
+  type ScaffoldRequestBody,
+} from "../persistence/scaffoldClient";
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
@@ -52,6 +58,7 @@ import {
 import type { ViewportTarget } from "../canvas/viewport";
 import { PresentationScene } from "./PresentationScene";
 import { CANVAS_SCENE_ID } from "../decks/canvasScene";
+import { deckHasDrawing } from "../decks/deckDrawings";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
@@ -262,6 +269,11 @@ export function CanvasScene({
   const freeLayoutRef = useRef<Map<string, Point> | null>(null);
   const isSearchOpen = surfaces.active === "search";
   const [exportAvailable, setExportAvailable] = useState(false);
+  // The scaffold endpoint decides which N this is: with it, N opens the
+  // Create surface and stamps real files; without it (a static build), N
+  // keeps minting the ephemeral in-memory slide.
+  const [scaffoldAvailable, setScaffoldAvailable] = useState(false);
+  const [createContext, setCreateContext] = useState<CreateContext | null>(null);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   // The deck the keyboard is "on" in deck-focus mode (expandedDeckId === null).
   // Seeded to the initial source deck; re-seated by pointer activation and by
@@ -359,6 +371,14 @@ export function CanvasScene({
   // on the canvas is not an edit and unedited decks never gain sidecars.
   useEffect(() => {
     let cancelled = false;
+
+    // Same one-shot handshake for the scaffold endpoint — it gates whether N
+    // opens the Create surface at all.
+    void initScaffold().then((enabled) => {
+      if (!cancelled) {
+        setScaffoldAvailable(enabled);
+      }
+    });
 
     void initWriteBack().then((enabled) => {
       if (!enabled || cancelled) {
@@ -1574,10 +1594,29 @@ export function CanvasScene({
           surfaces.toggle("search");
           patchSubject({ presentedSlideId: null });
           return;
-        case "slide.create":
-          surfaces.dismiss();
-          createSlide();
+        case "slide.create": {
+          if (!scaffoldAvailable) {
+            // Static host: today's ephemeral slide, unchanged.
+            surfaces.dismiss();
+            createSlide();
+            return;
+          }
+
+          // Target rule mirrors deck.expand: the hovered deck wins, else the
+          // expanded/active deck; nothing under consideration means empty
+          // canvas — a new deck.
+          const targetDeckId =
+            hoveredDeckId ??
+            expandedDeckId ??
+            (activeDeck.id !== CANVAS_SCENE_ID ? activeSourceDeckId : null);
+
+          setCreateContext({
+            deckId: targetDeckId,
+            hasDrawing: targetDeckId ? deckHasDrawing(targetDeckId) : false,
+          });
+          surfaces.toggle("create");
           return;
+        }
         case "slide.frame.current":
           toggleFrameFocus();
           return;
@@ -1761,6 +1800,7 @@ export function CanvasScene({
       initialFrames,
       presentedSlideId,
       presentSlide,
+      scaffoldAvailable,
       setCanvasDeckExpansion,
       setDeckArrangement,
       surfaces.active,
@@ -2113,6 +2153,27 @@ export function CanvasScene({
               onQueryChange={updateSearchQuery}
             />
           }
+        />
+      ) : null}
+      {/* The Create surface has no rail tab of its own: it is summoned by N,
+          stamps, and the page navigates to what it stamped. */}
+      {surfaces.active === "create" && createContext ? (
+        <CreateSurface
+          context={createContext}
+          onDismiss={surfaces.dismiss}
+          onCreate={async (submission) => {
+            const stamped = await requestScaffold(submission as ScaffoldRequestBody);
+            // A full reload boots on the new slide's semantic address — the
+            // registry is a build-time glob, so the stamped deck only exists
+            // for the app after the module graph reloads. A fresh diagram
+            // deck opens straight into its drawing surface instead.
+            const target =
+              stamped.template === "diagram" && submission.kind === "deck"
+                ? `?draw=${stamped.deckId}`
+                : `?slide=${stamped.slideId}`;
+
+            window.location.assign(target);
+          }}
         />
       ) : null}
       <PresentationScene slide={presentedSlide} />
