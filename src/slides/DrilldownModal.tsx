@@ -1,23 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { SlideDefinition } from "./types";
+import { isTextEntryTarget } from "../lib/dom";
 
 type DrilldownModalProps = {
   slides: SlideDefinition[];
   label: string;
   onClose: () => void;
-};
-
-// Local mirror of src/app/keymap.ts's isTextEntryTarget: src/slides has no
-// existing import from src/app, so a small local predicate avoids being the
-// first to introduce that cross-layer dependency for one helper.
-const isTextEntryTarget = (target: EventTarget | null): boolean => {
-  if (!(target instanceof HTMLElement)) return false;
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
 };
 
 /**

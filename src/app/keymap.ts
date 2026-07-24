@@ -1,18 +1,6 @@
 import type { CommandId } from "./commands";
 import { keybindings } from "./commands";
-
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
+import { isTextEntryTarget } from "../lib/dom";
 
 // Derived once from the shared keybindings table (commands.ts) so the
 // runtime lookup and the command palette's display strings can never drift

@@ -1,4 +1,5 @@
 import "./ViewControlsIsland.css";
+import { stopPropagation as keepLocal } from "../lib/dom";
 
 type ViewControlsIslandProps = {
   zoomPercent: number;
@@ -8,8 +9,6 @@ type ViewControlsIslandProps = {
   onReset: () => void;
   onToggleTheme: () => void;
 };
-
-const keepLocal = (event: { stopPropagation(): void }) => event.stopPropagation();
 
 /**
  * The bottom-left zoom/theme island. Shared verbatim between the diagram

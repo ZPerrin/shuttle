@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Dispatch, PointerEvent as ReactPointerEvent, RefObject, SetStateAction } from "react";
 import { clientPointInLayout, descendantRectInLayout, type LayoutRect } from "./interaction";
+import { prefersReducedMotion } from "../lib/dom";
 import {
   resolveDrop,
   type DragThresholds,
@@ -129,14 +130,6 @@ function readDrawerPx(railEl: Element): number {
   const raw = getComputedStyle(railEl).getPropertyValue("--chr-drawer").trim();
   const parsed = Number.parseFloat(raw);
   return Number.isFinite(parsed) ? parsed : 240;
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
 }
 
 /**

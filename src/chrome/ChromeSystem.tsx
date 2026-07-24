@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import "./ChromeSystem.css";
+import { isTextEntryTarget, prefersReducedMotion as reducedMotion } from "../lib/dom";
 
 /**
  * ChromeSystem — a small, reusable set of chrome primitives for the bench.
@@ -47,30 +48,12 @@ export type ChromeRailMode = "bank" | "strip";
       the host app's own keymap. Modifier chords and text-entry targets always pass
       through untouched. ──────────────────────────────────────────────────────── */
 
-/** Duplicated from src/app/keymap.ts: plain-letter hotkeys must not fire while a
- *  field is being typed in. Local so the system carries no bench dependency. */
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
-/** The JS half of the reduced-motion seam: the CSS side (the @media block in
- *  ChromeSystem.css) kills the slide animations; this collapses the matching
- *  close-linger timers so a closed drawer unmounts synchronously too. */
-function reducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+// isTextEntryTarget (plain-letter hotkeys must not fire while a field is
+// being typed in) and reducedMotion — the JS half of the reduced-motion seam;
+// the CSS side (the @media block in ChromeSystem.css) kills the slide
+// animations, this collapses the matching close-linger timers so a closed
+// drawer unmounts synchronously too — now live in the dependency-free leaf
+// (src/lib/dom.ts) alongside their other duplicated siblings.
 
 type ChromeHotkeyRegistry = {
   register: (key: string, handler: () => void) => () => void;
