@@ -52,6 +52,14 @@ brew install ffmpeg webp
 winget install Gyan.FFmpeg
 ```
 
+## A note on peer dependencies
+
+The in-app drawing authoring surface vendors Excalidraw, whose bundled Radix
+peer dependency pins React `<=18` against this project's React 19. This works
+fine under npm's default (non-strict) peer resolution — which is what `npm
+install` here uses — but will fail if you switch to a strict-peer setup
+(`npm install --strict-peer-deps`, pnpm's default, etc.).
+
 ---
 
 This project's docs and agent workflow are managed with [loom](https://github.com/ZPerrin/loom).
