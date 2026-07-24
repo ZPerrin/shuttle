@@ -1,6 +1,6 @@
-# Contributing
+# Development
 
-Shuttle is a small project; keep contributions small and direct.
+Orientation for working in this repo.
 
 ## Dev setup
 
@@ -32,11 +32,3 @@ conventions, and the `rowDeckContent` helper most decks build on.
 - [docs/roadmap.md](docs/roadmap.md) — what's next
 
 Specs and plans for larger changes live in `docs/plans/` (and `docs/specs/`, created on first use).
-
-## Pull requests
-
-- Keep PRs scoped to one change; explain the why, not just the what.
-- Match the existing code's voice and the vocabulary in the taxonomy — don't
-  invent new terms for concepts that already have a name.
-- Run the gate before opening the PR. If a check can't pass, say why instead
-  of skipping it.
