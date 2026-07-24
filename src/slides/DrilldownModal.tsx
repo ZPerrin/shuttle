@@ -43,8 +43,19 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
     });
 
   useEffect(() => {
+    const capturedKeys = new Set([
+      "Escape",
+      "ArrowRight",
+      "ArrowLeft",
+      " ",
+      "PageDown",
+      "PageUp",
+      "Home",
+      "End",
+    ]);
+
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" && event.key !== "ArrowRight" && event.key !== "ArrowLeft") {
+      if (!capturedKeys.has(event.key)) {
         return;
       }
       // Let text entry (an input/textarea/contenteditable inside the bound
@@ -54,12 +65,37 @@ export function DrilldownModal({ slides, label, onClose }: DrilldownModalProps) 
         return;
       }
       // The modal owns these keys while open: capture-phase + stopPropagation
-      // keeps the app keymap (bubble listener on window) from also acting —
-      // Escape must close the modal, not exit the presentation scene.
+      // keeps the presentation keymap (bubble listener on window in
+      // PresentationApp) from also acting on them — e.g. Escape must close
+      // the modal, not exit the presentation scene, and Space/PageDown must
+      // not also advance the presentation stop underneath the modal.
       event.stopPropagation();
-      if (event.key === "Escape") onClose();
-      if (event.key === "ArrowRight") move(1);
-      if (event.key === "ArrowLeft") move(-1);
+      // preventDefault too: stopPropagation alone leaves the key's default
+      // action live — Space would still activate a focused control inside
+      // the bound slide's content while also paging the modal.
+      event.preventDefault();
+      switch (event.key) {
+        case "Escape":
+          onClose();
+          break;
+        case "ArrowRight":
+        case "PageDown":
+          move(1);
+          break;
+        case " ":
+          move(event.shiftKey ? -1 : 1);
+          break;
+        case "ArrowLeft":
+        case "PageUp":
+          move(-1);
+          break;
+        case "Home":
+        case "End":
+          // Swallowed: the modal has no "jump to first/last bound slide"
+          // affordance, so these are just kept from leaking to the
+          // presentation keymap underneath.
+          break;
+      }
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
