@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
-import facet from "../../../decks/facet";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import facet from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
 const EXPECTED_IDS = ["facet-landscape", "facet-threshold", "facet-slices"];
 

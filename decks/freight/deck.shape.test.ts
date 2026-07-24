@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import freight from "../../../decks/freight";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import freight from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
 const EXPECTED_IDS = [
   "freight-doctrine",

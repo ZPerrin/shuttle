@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
-import clockwork from "../../../decks/clockwork";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import clockwork from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
 const EXPECTED_IDS = [
   "clockwork-title",

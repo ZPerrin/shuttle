@@ -1,6 +1,6 @@
 import { describe, it } from "vitest";
-import drawnOverview from "../../../decks/drawn-overview";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import drawnOverview from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
 const EXPECTED_IDS = [
   "drawn-overview-diagram",
