@@ -1,6 +1,6 @@
 ---
 kind: plan
-status: living
+status: superseded
 updated: 2026-07-23
 ---
 

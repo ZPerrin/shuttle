@@ -1,9 +1,3 @@
----
-kind: security
-status: living
-updated: 2026-07-23
----
-
 # Security Policy
 
 ## Supported posture
