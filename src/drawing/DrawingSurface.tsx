@@ -410,6 +410,12 @@ export function DrawingSurface({
     });
   };
 
+  // Kept current every render but read through a ref so the probe below
+  // registers once and never closes over a stale `save` (same pattern as
+  // applyInitialAnchorRef above).
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
   // Standing verification probe, __shuttle style: seed scenes and save
   // programmatically so agents can author deterministically.
   useEffect(() => {
@@ -420,12 +426,12 @@ export function DrawingSurface({
         apiRef.current?.updateScene({ elements: convertToExcalidrawElements(skeleton) });
       },
       setBindings,
-      save,
+      save: () => saveRef.current(),
     };
     return () => {
       delete (window as unknown as Record<string, unknown>).__shuttleDrawing;
     };
-  }, [save]);
+  }, []);
 
   const renderTopRightUI = useCallback(() => {
     // Embedded: the host's persistent mode island owns Bindings/Preview/
