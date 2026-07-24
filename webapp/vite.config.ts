@@ -39,7 +39,7 @@ export default defineConfig({
       // decks/ lives beside webapp/ (repo root, one level up) since the
       // monorepo reorg — the dev server must be allowed to read and serve
       // it even though it sits outside this package's root.
-      allow: [".."],
+      allow: [".", "../decks"],
     },
     // The app's own sidecar writes must not trigger a dev reload mid-session;
     // sidecar changes (deck layout, deck export settings) apply on the next
@@ -65,6 +65,8 @@ export default defineConfig({
     // Rebase the scan to the repo root and name exactly the two subtrees
     // that carry tests, so nothing else up there (docs/, dist/, sibling
     // harness worktrees) gets swept in.
+    // dir rebases the include globs to the repo root — the two lists are a
+    // coupled pair; dropping dir silently ends all test discovery.
     dir: "..",
     include: [
       "webapp/src/**/*.{test,spec}.?(c|m)[jt]s?(x)",

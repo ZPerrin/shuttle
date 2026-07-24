@@ -82,5 +82,5 @@ experiment. The frame is shared code; the experiment is the slide.
 6. Pointer interactions that must not drag the canvas get `fenceGesture` from
    [src/chrome/interaction.ts](../../webapp/src/chrome/interaction.ts) (graduated there
    with the chrome system).
-7. `npm run gate`, then eyeball both the canvas scene and the presentation
+7. `npm run gate` (from `webapp/`), then eyeball both the canvas scene and the presentation
    scene (`?presentation=the-lab&slide=<id>&view=presentation`).
