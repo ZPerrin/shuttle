@@ -1,0 +1,138 @@
+---
+kind: spec
+status: draft
+updated: 2026-07-24
+---
+# Deck creation workflow
+
+How new decks and slides come into being, for 0.1. One deterministic scaffold
+kit with two mouths — the web UI's summon gesture and a terminal command — so
+the agentic flow and the operator flow are the same code path. No LLM codegen
+anywhere in the machinery: templates are string-stamped files; agents enter
+only to author content into a stamped blank.
+
+## Decisions
+
+- The web UI is a **summoner, not an editor**: a hotkey stamps real files to
+  disk through a dev endpoint; content authoring stays with agents and the
+  editor (plus the drawing surface for drawn decks).
+- Summoning offers a **small template menu**: blank / bench for slides,
+  blank / drawn for decks.
+- **The frame graduates, the stamp stays deck-side.** Every maintained
+  template splits into a graduated frame component in `webapp/src` and a thin
+  stampable skeleton written into `decks/<id>/slides/`. `DiagramSlide` and the
+  chrome system already follow this rule; Bench graduates now.
+- **New deck = N over empty canvas.** One gesture, context-resolved: N inside
+  a focused/expanded deck appends a slide to it; N over empty canvas summons a
+  new deck.
+- **Persistence is immediate and git is the durability boundary.** Summoning
+  writes authored truth to disk at once; there is no draft state in the app.
+
+## The scaffold kit
+
+`webapp/src/scaffold/` — pure functions. `planScaffold({kind, deckId, slug,
+template, brief?}) → {path, contents}[]`, plus deterministic edits to existing
+files (append a definition to `index.ts`, append an id to the deck's colocated
+shape test). Templates are committed template files with three substitutions:
+deck id, slug, CSS prefix (derived, validated unique repo-wide). Stamped
+output is proven by golden tests: a stamped deck must pass
+`expectCanonicalDeckShape`, lint, and typecheck as-is.
+
+Slide templates:
+
+- **blank** — a scoped root (`width/height: 100%; overflow: hidden`, own
+  background, fresh CSS prefix) rendering its brief via `BlankSlide` (below).
+- **bench** — imports the graduated `BenchSlide`; stubs
+  `ExperimentA/B` + `SettingsA/B` per the-lab's anatomy.
+
+Deck templates:
+
+- **blank** — folder, `deck.meta.json`, `index.ts` via `rowDeckContent`, one
+  blank slide, colocated shape test.
+- **drawn** — blank deck whose first slide is a `DiagramSlide` wired to a
+  seeded `deck.drawing.json` skeleton; after stamping, the UI opens
+  `?draw=<deckId>` so authoring starts in the drawing surface.
+
+## Endpoint and terminal mouth
+
+`/__shuttle/scaffold` follows the layout/drawing endpoint posture: dev-only,
+validates ids and slugs against the registry and filesystem, writes only
+inside `decks/`, absent from every artifact. It is the **only** endpoint
+permitted to create `decks/<id>/` folders; layout and drawing keep their
+never-scaffold posture.
+
+`npm run new -- <deck|slide> <name> [--template …] [--brief …]` (from
+`webapp/`) drives the same kit for terminal and agent use.
+
+## The summon flow
+
+`slide.create` (already bound to `N`) grows its back half. With write-back
+connected: N opens a minimal summon surface — template choice, name, optional
+one-line brief — stamps through the endpoint, Vite HMR mounts the blank, and
+the camera moves as `createSlideAtPoint` does today. Slide ids derive as
+`<deck>-<slug>` from the typed name; deck ids are the slug. New slides append
+to the deck's `index.ts` definitions (row placement and route derive). New
+decks join the canvas in registry order (absent from `CANVAS_DECK_ORDER`,
+they trail alphabetically) and the camera flies to them; cursor-point deck
+placement waits on free-arrangement persistence, which does not exist yet.
+
+Without write-back (static host, artifact), N degrades to today's ephemeral
+in-memory slide.
+
+## Brief-as-ticket
+
+The blank template renders its own brief: a `BlankSlide` component
+(`webapp/src/slides/`) shows the operator's one-liner as designed placeholder
+content and carries a `data-blank` marker; the brief also seeds `searchText`.
+The agent workflow is concrete: grep `decks/` for `BlankSlide`, author each
+hit against its embedded brief, remove the import. An exported deck with
+unfilled blanks ships them rendering their briefs — visible pending work, not
+a blank rectangle.
+
+## Persistence policy
+
+Three kinds of state, unchanged, now with creation slotted in:
+
+- **Authored truth** (committed): meta, `index.ts`, slides, drawing sidecars,
+  export sidecar. Scaffolds write these directly at summon time.
+- **Machine-written local state** (gitignored): `deck.layout.json`, debounced
+  write-back. Unchanged.
+- **Artifact**: `dist/`, produced at export. Unchanged.
+
+A summoned-but-unfilled deck is pending work in `git status`; abandoning it
+is `git clean`; finishing it is a commit. No database, no drafts, no sync.
+
+## Enabling work
+
+- **Corpus counts derive from the registry.** The search-total and deck-row
+  assertions in `App.test.tsx` and the registry id list compute from the
+  registry instead of hardcoding, so creation touches only `decks/<id>/` and
+  the gate stays green with blanks mounted.
+- **Per-deck shape tests colocate.** `src/decks/<id>.test.ts` moves to
+  `decks/<id>/deck.shape.test.ts` (deck-colocated discovery already works) so
+  the kit's deterministic id-append stays inside its write scope.
+- **Bench graduates** to `webapp/src` (frame, settings primitives, tones),
+  following the chrome system's path; the-lab keeps its experiments and
+  remains the worked example. Graduated frames are deck-author-facing API and
+  carry the same stability posture as `rowDeckContent`.
+- **decks/README** documents the template↔demo mapping (the-lab ↔ bench,
+  drawn-overview ↔ drawn, clockwork/spectra ↔ blank, freight ↔ cargo) and
+  notes that bespoke decks like service-overview remain first-class.
+
+## Out of scope
+
+- In-browser content editing of any kind.
+- Creation from a static host or exported artifact.
+- Cursor-point spatial placement of new decks (needs arrangement
+  persistence).
+- Adding a drawing to an existing non-drawn deck from the UI (agent work).
+- Template menu extensibility beyond the four templates named here.
+
+## Testing
+
+Golden tests on the kit (stamped output passes shape/lint/type as-is); unit
+tests on slug/prefix derivation and `index.ts` append edits; endpoint tests
+mirroring the drawing endpoint's validation suite (id traversal, non-deck
+paths, malformed payloads); an App-level test that the summon surface
+respects write-back status; the existing per-deck suites keep covering the
+graduated Bench from its new home.
