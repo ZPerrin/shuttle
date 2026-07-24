@@ -5,21 +5,26 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { parseExportSettings, type ExportSettings } from "../persistence/exportSidecar";
+import {
+  EXPORT_RUN_ENDPOINT,
+  EXPORT_SETTINGS_ENDPOINT,
+  TRANSCODE_ENDPOINT,
+  type TranscodeItem,
+} from "../persistence/exportWire";
+import {
+  createInFlightGuard,
+  isValidDeckId,
+  jsonPostEndpoint,
+  resolveDeckDir,
+  type EndpointResponse,
+  type EndpointResult,
+} from "./devEndpointKit";
 import { assetKind, ensurePacked, toolsAvailable, TRANSCODE_CACHE_DIR, type ToolRunner } from "./transcode";
 
-const EXPORT_SETTINGS_ENDPOINT = "/__shuttle/export-settings";
-const TRANSCODE_ENDPOINT = "/__shuttle/transcode";
-const EXPORT_RUN_ENDPOINT = "/__shuttle/export-run";
+export { EXPORT_RUN_ENDPOINT, EXPORT_SETTINGS_ENDPOINT, TRANSCODE_ENDPOINT, type TranscodeItem };
 
-const DECK_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-
-function isValidDeckId(deckId: unknown): deckId is string {
-  return typeof deckId === "string" && DECK_ID_PATTERN.test(deckId);
-}
-
-type ResolvedSettingsWrite =
-  | { file: string; json: string; settings: ExportSettings }
-  | { error: { status: number; reason: string } };
+type SettingsWrite = { file: string; json: string; settings: ExportSettings };
+type ResolvedSettingsWrite = EndpointResult<SettingsWrite>;
 
 /**
  * Validate a settings write against the decks root. Same posture as the
@@ -40,9 +45,9 @@ export function resolveExportSettingsWrite(
     return { error: { status: 400, reason: "invalid export settings" } };
   }
 
-  const deckDir = path.join(decksRoot, deckId);
+  const deckDir = resolveDeckDir(decksRoot, deckId);
 
-  if (!existsSync(path.join(deckDir, "deck.meta.json"))) {
+  if (!deckDir) {
     return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
   }
 
@@ -53,9 +58,8 @@ export function resolveExportSettingsWrite(
   };
 }
 
-type ResolvedTranscodeRequest =
-  | { assetsDir: string; settings: ExportSettings }
-  | { error: { status: number; reason: string } };
+type TranscodeRequest = { assetsDir: string; settings: ExportSettings };
+type ResolvedTranscodeRequest = EndpointResult<TranscodeRequest>;
 
 /** Validate a transcode request; the assets dir must already exist (never scaffolded). */
 export function resolveTranscodeRequest(
@@ -72,24 +76,15 @@ export function resolveTranscodeRequest(
     return { error: { status: 400, reason: "invalid export settings" } };
   }
 
-  const deckDir = path.join(decksRoot, deckId);
-  const assetsDir = path.join(deckDir, "assets");
+  const deckDir = resolveDeckDir(decksRoot, deckId);
+  const assetsDir = deckDir ? path.join(deckDir, "assets") : null;
 
-  if (!existsSync(path.join(deckDir, "deck.meta.json")) || !existsSync(assetsDir)) {
+  if (!deckDir || !assetsDir || !existsSync(assetsDir)) {
     return { error: { status: 404, reason: `no assets for deck "${deckId}"` } };
   }
 
   return { assetsDir, settings: parsed };
 }
-
-export type TranscodeItem = {
-  file: string;
-  kind: string;
-  masterBytes: number;
-  packedBytes?: number;
-  packedFileName?: string;
-  error?: string;
-};
 
 /**
  * Weigh every packable asset in a deck's assets dir against the given
@@ -131,7 +126,7 @@ async function readDeckExportSettings(
   decksRoot: string,
   deckId: string | null,
 ): Promise<ExportSettings | null> {
-  if (!deckId || !DECK_ID_PATTERN.test(deckId)) return null;
+  if (!isValidDeckId(deckId)) return null;
 
   try {
     const raw = await readFile(path.join(decksRoot, deckId, "deck.export.json"), "utf8");
@@ -141,20 +136,33 @@ async function readDeckExportSettings(
   }
 }
 
-function hasJsonContentType(req: IncomingMessage): boolean {
-  // Cross-origin pages can fire "simple" POSTs (text/plain) without a CORS
-  // preflight; requiring JSON keeps drive-by writes behind the preflight the
-  // browser will refuse.
-  return Boolean(req.headers["content-type"]?.includes("application/json"));
-}
+type ExportRunResolved = { deckId: string };
+type InFlightGuard = { tryStart: (key: string) => boolean };
 
-function readRequestBody(req: IncomingMessage, onEnd: (body: string) => void): void {
-  let body = "";
+/**
+ * Validate an export-run request and claim the in-flight slot for its deck.
+ * Same never-scaffold posture as the other resolvers, plus a concurrency
+ * gate: two POSTs for the same deck must not overlap two `vite build`s into
+ * the same outDir, so a deck already running answers 409 instead of racing.
+ */
+export function resolveExportRun(
+  decksRoot: string,
+  guard: InFlightGuard,
+  deckId: unknown,
+): EndpointResult<ExportRunResolved> {
+  if (!isValidDeckId(deckId)) {
+    return { error: { status: 400, reason: "invalid deck id" } };
+  }
 
-  req.on("data", (chunk) => {
-    body += chunk;
-  });
-  req.on("end", () => onEnd(body));
+  if (!resolveDeckDir(decksRoot, deckId)) {
+    return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
+  }
+
+  if (!guard.tryStart(deckId)) {
+    return { error: { status: 409, reason: `export already running for deck "${deckId}"` } };
+  }
+
+  return { deckId };
 }
 
 /** Dev-only endpoints for export settings write-back, cached transcode weigh-ins, and export runs. */
@@ -166,6 +174,18 @@ export function deckExportDevPlugin(): Plugin {
       const decksRoot = path.resolve(server.config.root, "decks");
       const cacheDir = path.resolve(server.config.root, TRANSCODE_CACHE_DIR);
       const toolsAvailablePromise = toolsAvailable();
+      // Concurrent POSTs to the same deck must not overlap two `vite build`s
+      // into the same outDir.
+      const inFlightExports = createInFlightGuard<string>();
+
+      const settingsPostHandler = jsonPostEndpoint<{ deckId?: unknown; settings?: unknown }, SettingsWrite>({
+        resolve: (request) => resolveExportSettingsWrite(decksRoot, request.deckId, request.settings),
+        onSuccess: async (resolved) => {
+          await writeFile(resolved.file, resolved.json, "utf8");
+          // Unlike the layout sidecar, export settings are not imported by
+          // app modules, so there is no module graph to invalidate.
+        },
+      });
 
       server.middlewares.use(EXPORT_SETTINGS_ENDPOINT, (req: IncomingMessage, res: ServerResponse) => {
         if (req.method === "GET") {
@@ -182,181 +202,67 @@ export function deckExportDevPlugin(): Plugin {
           return;
         }
 
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
-
-        if (!hasJsonContentType(req)) {
-          res.statusCode = 415;
-          res.end("expected application/json");
-          return;
-        }
-
-        readRequestBody(req, (body) => {
-          void (async () => {
-            let request: { deckId?: unknown; settings?: unknown };
-
-            try {
-              request = JSON.parse(body);
-            } catch {
-              res.statusCode = 400;
-              res.end("malformed JSON body");
-              return;
-            }
-
-            const resolved = resolveExportSettingsWrite(decksRoot, request.deckId, request.settings);
-
-            if ("error" in resolved) {
-              res.statusCode = resolved.error.status;
-              res.end(resolved.error.reason);
-              return;
-            }
-
-            try {
-              await writeFile(resolved.file, resolved.json, "utf8");
-            } catch (error) {
-              res.statusCode = 500;
-              res.end(String(error));
-              return;
-            }
-
-            // Unlike the layout sidecar, export settings are not imported by
-            // app modules, so there is no module graph to invalidate.
-            res.statusCode = 204;
-            res.end();
-          })();
-        });
+        settingsPostHandler(req, res);
       });
 
-      server.middlewares.use(TRANSCODE_ENDPOINT, (req: IncomingMessage, res: ServerResponse) => {
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
+      const transcodePostHandler = jsonPostEndpoint<{ deckId?: unknown; settings?: unknown }, TranscodeRequest>({
+        resolve: (request) => resolveTranscodeRequest(decksRoot, request.deckId, request.settings),
+        onSuccess: async (resolved) => {
+          const [items, available] = await Promise.all([
+            transcodeDeckAssets(resolved.assetsDir, resolved.settings, { cacheDir }),
+            toolsAvailablePromise,
+          ]);
 
-        if (!hasJsonContentType(req)) {
-          res.statusCode = 415;
-          res.end("expected application/json");
-          return;
-        }
-
-        readRequestBody(req, (body) => {
-          void (async () => {
-            let request: { deckId?: unknown; settings?: unknown };
-
-            try {
-              request = JSON.parse(body);
-            } catch {
-              res.statusCode = 400;
-              res.end("malformed JSON body");
-              return;
-            }
-
-            const resolved = resolveTranscodeRequest(decksRoot, request.deckId, request.settings);
-
-            if ("error" in resolved) {
-              res.statusCode = resolved.error.status;
-              res.end(resolved.error.reason);
-              return;
-            }
-
-            const [items, available] = await Promise.all([
-              transcodeDeckAssets(resolved.assetsDir, resolved.settings, { cacheDir }),
-              toolsAvailablePromise,
-            ]);
-
-            res.setHeader("content-type", "application/json");
-            res.end(JSON.stringify({ toolsAvailable: available, items }));
-          })();
-        });
+          return { json: { toolsAvailable: available, items } };
+        },
       });
 
-      server.middlewares.use(EXPORT_RUN_ENDPOINT, (req: IncomingMessage, res: ServerResponse) => {
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
+      server.middlewares.use(TRANSCODE_ENDPOINT, transcodePostHandler);
 
-        if (!hasJsonContentType(req)) {
-          res.statusCode = 415;
-          res.end("expected application/json");
-          return;
-        }
+      const exportRunPostHandler = jsonPostEndpoint<{ deckId?: unknown }, ExportRunResolved>({
+        resolve: (request) => resolveExportRun(decksRoot, inFlightExports, request.deckId),
+        onSuccess: async ({ deckId }) => {
+          try {
+            return await new Promise<EndpointResponse>((resolve) => {
+              const stderrChunks: string[] = [];
+              const child = spawn("node", ["scripts/export-deck.mjs", deckId], {
+                cwd: server.config.root,
+              });
 
-        readRequestBody(req, (body) => {
-          void (async () => {
-            let request: { deckId?: unknown };
+              child.stderr.on("data", (chunk: Buffer) => {
+                stderrChunks.push(chunk.toString());
+              });
 
-            try {
-              request = JSON.parse(body);
-            } catch {
-              res.statusCode = 400;
-              res.end("malformed JSON body");
-              return;
-            }
+              child.on("error", (error) => {
+                resolve({ status: 500, text: String(error) });
+              });
 
-            const deckId = request.deckId;
+              child.on("close", (code) => {
+                void (async () => {
+                  if (code === 0) {
+                    const artifactPath = `dist/decks/${deckId}/index.html`;
 
-            if (!isValidDeckId(deckId)) {
-              res.statusCode = 400;
-              res.end("invalid deck id");
-              return;
-            }
-
-            if (!existsSync(path.join(decksRoot, deckId, "deck.meta.json"))) {
-              res.statusCode = 404;
-              res.end(`unknown deck "${deckId}"`);
-              return;
-            }
-
-            let responded = false;
-            const stderrChunks: string[] = [];
-            const child = spawn("node", ["scripts/export-deck.mjs", deckId], {
-              cwd: server.config.root,
-            });
-
-            child.stderr.on("data", (chunk: Buffer) => {
-              stderrChunks.push(chunk.toString());
-            });
-
-            child.on("error", (error) => {
-              if (responded) return;
-              responded = true;
-              res.statusCode = 500;
-              res.end(String(error));
-            });
-
-            child.on("close", (code) => {
-              if (responded) return;
-              responded = true;
-
-              void (async () => {
-                if (code === 0) {
-                  const artifactPath = `dist/decks/${deckId}/index.html`;
-
-                  try {
-                    const stats = await stat(path.resolve(server.config.root, artifactPath));
-                    res.setHeader("content-type", "application/json");
-                    res.end(JSON.stringify({ artifactPath, artifactBytes: stats.size }));
-                  } catch (error) {
-                    res.statusCode = 500;
-                    res.end(String(error));
+                    try {
+                      const stats = await stat(path.resolve(server.config.root, artifactPath));
+                      resolve({ json: { artifactPath, artifactBytes: stats.size } });
+                    } catch (error) {
+                      resolve({ status: 500, text: String(error) });
+                    }
+                    return;
                   }
-                  return;
-                }
 
-                const lines = stderrChunks.join("").split("\n").filter(Boolean).slice(-20);
-                res.statusCode = 500;
-                res.end(lines.join("\n"));
-              })();
+                  const lines = stderrChunks.join("").split("\n").filter(Boolean).slice(-20);
+                  resolve({ status: 500, text: lines.join("\n") });
+                })();
+              });
             });
-          })();
-        });
+          } finally {
+            inFlightExports.finish(deckId);
+          }
+        },
       });
+
+      server.middlewares.use(EXPORT_RUN_ENDPOINT, exportRunPostHandler);
     },
   };
 }

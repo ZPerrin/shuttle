@@ -1,19 +1,19 @@
-import { existsSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin, ViteDevServer } from "vite";
+import { isRecord, isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
 
+// NOTE: this endpoint string is also declared in ../persistence/deckWriteBack.ts
+// (the browser-safe client wire module). It is not consolidated here: that
+// file uses `window` and lives outside this unit's scope (src/build/*,
+// exportClient.ts, and wire modules created by this unit) and outside the
+// node-only tsconfig.node.json project this plugin file compiles under — a
+// value import of it here would pull DOM-only code into a no-DOM project.
+// Flagged for a follow-up unit that can touch src/persistence/deckWriteBack.ts.
 export const DECK_LAYOUT_ENDPOINT = "/__shuttle/deck-layout";
 
-const DECK_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-
-type ResolvedWrite =
-  | { file: string; json: string }
-  | { error: { status: number; reason: string } };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
+type LayoutWrite = { file: string; json: string };
+type ResolvedWrite = EndpointResult<LayoutWrite>;
 
 /**
  * Validate a write request against the decks root. The server never
@@ -24,7 +24,7 @@ export function resolveDeckLayoutWrite(
   deckId: unknown,
   layout: unknown,
 ): ResolvedWrite {
-  if (typeof deckId !== "string" || !DECK_ID_PATTERN.test(deckId)) {
+  if (!isValidDeckId(deckId)) {
     return { error: { status: 400, reason: "invalid deck id" } };
   }
 
@@ -37,9 +37,9 @@ export function resolveDeckLayoutWrite(
     return { error: { status: 400, reason: "invalid layout shape" } };
   }
 
-  const deckDir = path.join(decksRoot, deckId);
+  const deckDir = resolveDeckDir(decksRoot, deckId);
 
-  if (!existsSync(path.join(deckDir, "deck.meta.json"))) {
+  if (!deckDir) {
     return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
   }
 
@@ -75,6 +75,14 @@ export function deckLayoutDevPlugin(): Plugin {
     configureServer(server) {
       const decksRoot = path.resolve(server.config.root, "decks");
 
+      const postHandler = jsonPostEndpoint<{ deckId?: unknown; layout?: unknown }, LayoutWrite>({
+        resolve: (request) => resolveDeckLayoutWrite(decksRoot, request.deckId, request.layout),
+        onSuccess: async (resolved) => {
+          await writeFile(resolved.file, resolved.json, "utf8");
+          refreshSidecarModules(server);
+        },
+      });
+
       server.middlewares.use(DECK_LAYOUT_ENDPOINT, (req, res) => {
         if (req.method === "GET") {
           res.setHeader("content-type", "application/json");
@@ -82,59 +90,7 @@ export function deckLayoutDevPlugin(): Plugin {
           return;
         }
 
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
-
-        if (!req.headers["content-type"]?.includes("application/json")) {
-          // Cross-origin pages can fire "simple" POSTs (text/plain) without
-          // a CORS preflight; requiring JSON keeps drive-by writes behind
-          // the preflight the browser will refuse.
-          res.statusCode = 415;
-          res.end("expected application/json");
-          return;
-        }
-
-        let body = "";
-
-        req.on("data", (chunk) => {
-          body += chunk;
-        });
-        req.on("end", () => {
-          void (async () => {
-            let request: { deckId?: unknown; layout?: unknown };
-
-            try {
-              request = JSON.parse(body);
-            } catch {
-              res.statusCode = 400;
-              res.end("malformed JSON body");
-              return;
-            }
-
-            const resolved = resolveDeckLayoutWrite(decksRoot, request.deckId, request.layout);
-
-            if ("error" in resolved) {
-              res.statusCode = resolved.error.status;
-              res.end(resolved.error.reason);
-              return;
-            }
-
-            try {
-              await writeFile(resolved.file, resolved.json, "utf8");
-            } catch (error) {
-              res.statusCode = 500;
-              res.end(String(error));
-              return;
-            }
-
-            refreshSidecarModules(server);
-            res.statusCode = 204;
-            res.end();
-          })();
-        });
+        postHandler(req, res);
       });
     },
   };

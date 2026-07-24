@@ -62,6 +62,25 @@ describe("fetchExportStatus", () => {
 
     expect(result).toEqual({ available: false, toolsAvailable: false, settings: null });
   });
+
+  it("falls back to unavailable when a 200 response has a non-JSON body", async () => {
+    // e.g. a static host answering every path with the SPA fallback (200,
+    // HTML) instead of the dev endpoint's own JSON handshake.
+    const fetchMock = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError("Unexpected token '<'");
+          },
+        }) as unknown as Response,
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await fetchExportStatus("demo");
+
+    expect(result).toEqual({ available: false, toolsAvailable: false, settings: null });
+  });
 });
 
 describe("saveExportSettings", () => {
@@ -142,6 +161,23 @@ describe("requestTranscode", () => {
 
     expect(result).toBeNull();
   });
+
+  it("returns null when a 200 response has a non-JSON body", async () => {
+    const fetchMock = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          json: async () => {
+            throw new SyntaxError("Unexpected token '<'");
+          },
+        }) as unknown as Response,
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await requestTranscode("demo", SETTINGS);
+
+    expect(result).toBeNull();
+  });
 });
 
 describe("runExport", () => {
@@ -183,5 +219,23 @@ describe("runExport", () => {
     const result = await runExport("demo");
 
     expect(result).toEqual({ error: String(new TypeError("no dev server")) });
+  });
+
+  it("returns a stringified error when a 200 response has a non-JSON body", async () => {
+    const bodyError = new SyntaxError("Unexpected token '<'");
+    const fetchMock = vi.fn(
+      async () =>
+        ({
+          ok: true,
+          json: async () => {
+            throw bodyError;
+          },
+        }) as unknown as Response,
+    );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await runExport("demo");
+
+    expect(result).toEqual({ error: String(bodyError) });
   });
 });
