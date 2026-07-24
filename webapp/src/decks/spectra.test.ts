@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import spectra from "../../decks/spectra";
+import spectra from "../../../decks/spectra";
 import { expectCanonicalDeckShape } from "./deckShapeAssertions";
 
 const EXPECTED_IDS = ["spectra-bounce", "spectra-plasma", "spectra-life"];

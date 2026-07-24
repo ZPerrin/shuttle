@@ -23,8 +23,8 @@ esac
 
 git merge --ff-only master
 
-if [ ! -d node_modules ]; then
-  npm ci
+if [ ! -d webapp/node_modules ]; then
+  (cd webapp && npm ci)
 fi
 
 echo "--- warp readout ---"

@@ -4,7 +4,7 @@ status: living
 updated: 2026-07-24
 ---
 <p align="center">
-  <img src="public/favicon.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
+  <img src="webapp/public/favicon.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
 </p>
 
 <h1 align="center">Shuttle</h1>
@@ -21,6 +21,7 @@ Included are a handful of pre-built decks that serve as examples and templates b
 
 - [decks](decks/) - where your decks live
 - [docs](docs/) - project documentation
+- [webapp](webapp/) - the app itself (self-contained npm project)
 
 ## Stack
 
@@ -31,6 +32,7 @@ React, TypeScript, and Vite for the shell + a handful of utilities.
 ## Getting Started
 
 ```bash
+cd webapp
 npm install
 npm run dev
 ```
@@ -41,7 +43,8 @@ npm run gate   # tsc + biome + vitest — a change isn't done until this passes
 
 ## Export a deck
 ```bash
-npm run export -- <deck-id>   # writes dist/decks/<deck-id>/, runnable on any static host
+# from webapp/
+npm run export -- <deck-id>   # writes dist/decks/<deck-id>/ at the repo root, runnable on any static host
 npm run export:all            # writes one artifact per shipped deck
 ```
 

@@ -7,7 +7,7 @@ import { deckArtifactPath, FALLBACK_DECK_ID } from "../src/decks/deckArtifactPat
 const args = process.argv.slice(2);
 const shouldExportAll = args.includes("--all");
 const requestedDeck = args.find((arg) => !arg.startsWith("--"));
-const decksRoot = new URL("../decks/", import.meta.url);
+const decksRoot = new URL("../../decks/", import.meta.url);
 
 function deckMetaUrl(deck) {
   return new URL(`${deck}/deck.meta.json`, decksRoot);

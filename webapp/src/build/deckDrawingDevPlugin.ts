@@ -59,7 +59,7 @@ export function deckDrawingDevPlugin(): Plugin {
     name: "shuttle:deck-drawing-write-back",
     apply: "serve",
     configureServer(server) {
-      const decksRoot = path.resolve(server.config.root, "decks");
+      const decksRoot = path.resolve(server.config.root, "..", "decks");
 
       const postHandler = jsonPostEndpoint<
         { deckId?: unknown; drawing?: unknown; svg?: unknown },

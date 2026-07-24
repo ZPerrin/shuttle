@@ -24,8 +24,23 @@ export default defineConfig({
   base,
   define,
   publicDir,
+  resolve: {
+    // decks/ lives outside this package (repo root, one level up) and has
+    // no node_modules of its own, so a bare "react"/"motion" import from
+    // deck content would otherwise resolve by walking up the filesystem to
+    // whatever node_modules it finds first (e.g. an unrelated checkout) —
+    // a second copy of React breaks hooks across the module graph. Force
+    // every resolution back to this package's own install.
+    dedupe: ["react", "react-dom", "motion"],
+  },
   build: { outDir, assetsInlineLimit },
   server: {
+    fs: {
+      // decks/ lives beside webapp/ (repo root, one level up) since the
+      // monorepo reorg — the dev server must be allowed to read and serve
+      // it even though it sits outside this package's root.
+      allow: [".."],
+    },
     // The app's own sidecar writes must not trigger a dev reload mid-session;
     // sidecar changes (deck layout, deck export settings) apply on the next
     // dev-server pass.

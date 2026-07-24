@@ -172,7 +172,7 @@ export function deckExportDevPlugin(): Plugin {
     name: "shuttle:deck-export-dev-service",
     apply: "serve",
     configureServer(server) {
-      const decksRoot = path.resolve(server.config.root, "decks");
+      const decksRoot = path.resolve(server.config.root, "..", "decks");
       const cacheDir = path.resolve(server.config.root, TRANSCODE_CACHE_DIR);
       const toolsAvailablePromise = toolsAvailable();
       // Concurrent POSTs to the same deck must not overlap two `vite build`s

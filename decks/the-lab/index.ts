@@ -1,8 +1,8 @@
 // The Lab: every slide is a two-pane A/B bench — a shared frame (slides/Bench.tsx)
 // around a swappable experiment. To spin up a new bench, follow README.md here.
 import { createElement } from "react";
-import type { DeckContent } from "../../src/decks/types";
-import { rowDeckContent } from "../../src/decks/rowDeckContent";
+import type { DeckContent } from "../../webapp/src/decks/types";
+import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { VisualAttentionSlide } from "./slides/VisualAttentionSlide";
 import { ChromeLabSlide } from "./slides/ChromeLabSlide";
 

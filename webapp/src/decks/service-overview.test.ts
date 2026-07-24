@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import content from "../../decks/service-overview";
-import { ARCHITECTURE_FIT_BOUNDS, fitArchitectureWorld } from "../../decks/service-overview/slides/ArchitectureSlide";
+import content from "../../../decks/service-overview";
+import { ARCHITECTURE_FIT_BOUNDS, fitArchitectureWorld } from "../../../decks/service-overview/slides/ArchitectureSlide";
 import { CANVAS_SLIDE_SIZE } from "../canvas/deckLayout";
 
 describe("service-overview deck", () => {

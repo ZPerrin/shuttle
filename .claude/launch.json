@@ -19,6 +19,8 @@
       "name": "shuttle-dev",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
+        "--prefix",
+        "webapp",
         "run",
         "dev",
         "--",
@@ -31,6 +33,8 @@
       "name": "shuttle-dev-alt",
       "runtimeExecutable": "npm",
       "runtimeArgs": [
+        "--prefix",
+        "webapp",
         "run",
         "dev",
         "--",

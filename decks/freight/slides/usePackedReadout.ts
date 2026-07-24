@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { DEFAULT_EXPORT_SETTINGS } from "../../../src/persistence/exportSidecar";
+import { DEFAULT_EXPORT_SETTINGS } from "../../../webapp/src/persistence/exportSidecar";
 import type { CargoItem } from "./cargo";
 import {
   bakedExport,

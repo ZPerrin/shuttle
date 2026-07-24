@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import freight from "../../decks/freight";
+import freight from "../../../decks/freight";
 import { expectCanonicalDeckShape } from "./deckShapeAssertions";
 
 const EXPECTED_IDS = [
