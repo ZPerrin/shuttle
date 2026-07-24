@@ -9,11 +9,11 @@ import type { Deck, DeckContent, DeckMeta } from "./types";
 // (alphabetical) order, so adding a deck never silently drops it from the canvas.
 const CANVAS_DECK_ORDER = [
   "clockwork",
-  "service-overview",
   "drawn-overview",
   "spectra",
   "the-lab",
   "freight",
+  "facet",
 ];
 
 function byCanvasOrder(a: Deck, b: Deck): number {
@@ -120,4 +120,3 @@ export function getDeck(id: string): Deck | undefined {
 export function getRegisteredDecks(): Deck[] {
   return Object.values(decks).sort(byCanvasOrder);
 }
-

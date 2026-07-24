@@ -16,11 +16,11 @@ describe("deck registry", () => {
 
     expect(ids).toEqual([
       "clockwork",
-      "service-overview",
       "drawn-overview",
       "spectra",
       "the-lab",
       "freight",
+      "facet",
     ]);
     for (const meta of deckCatalog) {
       expect(meta.title).toBeTruthy();

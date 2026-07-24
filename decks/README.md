@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-19
+updated: 2026-07-24
 ---
 # Decks
 
@@ -12,9 +12,9 @@ gitignored `deck.layout.json` written back through the dev server — never auth
 
 The shipped decks are the product's own argument, each from a different angle:
 `clockwork` (SVG kinematics drawn from math, the default deck), `spectra` (pure visual
-play), `the-lab` (the visual-material testbed), `service-overview` (a zoomable whiteboard
-map with light/dark themes and clickable evidence carousels), and `freight` (how a deck
-ships: embedded media exported as one compressed HTML file, sizes measured live).
+play), `the-lab` (the visual-material testbed), `freight` (how a deck ships: embedded
+media exported as one compressed HTML file, sizes measured live), and `facet` (linked
+model analytics across experiment, threshold, and operational-slice views).
 
 ## Authoring conventions
 
@@ -24,9 +24,8 @@ ships: embedded media exported as one compressed HTML file, sizes measured live)
   (canonical 960×540, `index * (width + DECK_ROW_GAP)`, y 0), then derives one centered
   scale-1 viewport target and one route entry per slide. Supply the positional fields
   yourself for a hand-placed slide (as `drawn-overview`'s diagram + detail plates do) and
-  it places those verbatim instead. `clockwork`, `freight`, `spectra`, `the-lab`, and
-  `drawn-overview` all build their `DeckContent` this way; `service-overview` is the one
-  deck with a genuinely different shape (a single non-row slide) and stays bespoke.
+  it places those verbatim instead. `clockwork`, `freight`, `spectra`, `the-lab`,
+  `facet`, and `drawn-overview` all build their `DeckContent` this way.
 - Slides are 960×540 (`CANVAS_SLIDE_SIZE`); arrange as a row (`index * (width +
   DECK_ROW_GAP)`) or a small constellation. Slide-route order is narrative order; one viewport
   target per slide, centered, scale 1. Ids are readable slugs, `<deck>-<slug>`, and every
