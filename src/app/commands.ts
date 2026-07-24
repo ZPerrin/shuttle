@@ -31,31 +31,171 @@ export type CommandDefinition = {
   group: CommandGroup;
 };
 
-export const commandCatalog: CommandDefinition[] = [
-  { id: "zoom.in", label: "Zoom in", shortcut: "=", group: "canvas" },
-  { id: "zoom.out", label: "Zoom out", shortcut: "-", group: "canvas" },
-  { id: "canvas.reset", label: "Reset canvas", shortcut: "0", group: "canvas" },
+/**
+ * Single source of truth for every command: its display metadata plus the
+ * keys that trigger it. `keymap.ts` derives the runtime key→command lookup
+ * from this table, and `commandCatalog` below derives the display-facing
+ * shortcut strings from it, so the two can never drift out of agreement.
+ *
+ * - `keys`: literal `KeyboardEvent.key` values matched on the plain path —
+ *   only when no modifier is held and focus isn't in a text-entry field.
+ * - `always`: a key that fires unconditionally (bypasses both the
+ *   text-entry and modifier-exclusion checks). Only `Escape` uses this.
+ * - `mod`: a key that fires when Cmd or Ctrl is held, bypassing the
+ *   text-entry check (but still requiring the modifier). Only the
+ *   command-palette's Cmd/Ctrl+K uses this.
+ * - `displayShortcut`: the string shown in the command palette / index.
+ *   Independent of `keys` so it can read as a human label (e.g. "E / ↵")
+ *   rather than an enumeration of literal key values.
+ */
+export type KeybindingEntry = {
+  id: CommandId;
+  label: string;
+  group: CommandGroup;
+  keys?: string[];
+  always?: string;
+  mod?: string;
+  displayShortcut?: string;
+};
+
+export const keybindings: KeybindingEntry[] = [
+  { id: "zoom.in", label: "Zoom in", group: "canvas", keys: ["=", "+"], displayShortcut: "=" },
+  { id: "zoom.out", label: "Zoom out", group: "canvas", keys: ["-"], displayShortcut: "-" },
+  {
+    id: "canvas.reset",
+    label: "Reset canvas",
+    group: "canvas",
+    keys: ["0"],
+    displayShortcut: "0",
+  },
   { id: "canvas.overview", label: "Fit canvas scene", group: "canvas" },
-  { id: "deck.expand.toggle", label: "Expand/collapse deck", shortcut: "E / ↵", group: "canvas" },
-  { id: "arrange.stack", label: "Arrange decks: stack", shortcut: "1", group: "canvas" },
-  { id: "arrange.row", label: "Arrange decks: row", shortcut: "2", group: "canvas" },
-  { id: "arrange.grid", label: "Arrange decks: grid", shortcut: "3", group: "canvas" },
-  { id: "arrange.free", label: "Arrange decks: free", shortcut: "4", group: "canvas" },
-  { id: "nav.left", label: "Navigate left", shortcut: "←", group: "canvas" },
-  { id: "nav.right", label: "Navigate right", shortcut: "→", group: "canvas" },
-  { id: "nav.up", label: "Navigate up", shortcut: "↑", group: "canvas" },
-  { id: "nav.down", label: "Navigate down", shortcut: "↓", group: "canvas" },
-  { id: "slide.create", label: "Create slide", shortcut: "N", group: "compose" },
-  { id: "slide.frame.current", label: "Toggle presentation scene", shortcut: "F", group: "compose" },
-  { id: "surface.command", label: "Command index", shortcut: "C", group: "surfaces" },
-  { id: "surface.map", label: "Map", shortcut: "M", group: "surfaces" },
-  { id: "surface.search", label: "Search slides", shortcut: "S", group: "surfaces" },
-  { id: "surface.export", label: "Export deck…", shortcut: "X", group: "surfaces" },
-  { id: "surface.dismiss", label: "Dismiss", shortcut: "Esc", group: "surfaces" },
-  { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\", group: "chrome" },
+  {
+    id: "deck.expand.toggle",
+    label: "Expand/collapse deck",
+    group: "canvas",
+    keys: ["e", "E", "Enter"],
+    displayShortcut: "E / ↵",
+  },
+  {
+    id: "arrange.stack",
+    label: "Arrange decks: stack",
+    group: "canvas",
+    keys: ["1"],
+    displayShortcut: "1",
+  },
+  {
+    id: "arrange.row",
+    label: "Arrange decks: row",
+    group: "canvas",
+    keys: ["2"],
+    displayShortcut: "2",
+  },
+  {
+    id: "arrange.grid",
+    label: "Arrange decks: grid",
+    group: "canvas",
+    keys: ["3"],
+    displayShortcut: "3",
+  },
+  {
+    id: "arrange.free",
+    label: "Arrange decks: free",
+    group: "canvas",
+    keys: ["4"],
+    displayShortcut: "4",
+  },
+  {
+    id: "nav.left",
+    label: "Navigate left",
+    group: "canvas",
+    keys: ["ArrowLeft"],
+    displayShortcut: "←",
+  },
+  {
+    id: "nav.right",
+    label: "Navigate right",
+    group: "canvas",
+    keys: ["ArrowRight"],
+    displayShortcut: "→",
+  },
+  { id: "nav.up", label: "Navigate up", group: "canvas", keys: ["ArrowUp"], displayShortcut: "↑" },
+  {
+    id: "nav.down",
+    label: "Navigate down",
+    group: "canvas",
+    keys: ["ArrowDown"],
+    displayShortcut: "↓",
+  },
+  {
+    id: "slide.create",
+    label: "Create slide",
+    group: "compose",
+    keys: ["n", "N"],
+    displayShortcut: "N",
+  },
+  {
+    id: "slide.frame.current",
+    label: "Toggle presentation scene",
+    group: "compose",
+    keys: ["f", "F"],
+    displayShortcut: "F",
+  },
+  {
+    id: "surface.command",
+    label: "Command index",
+    group: "surfaces",
+    keys: ["c", "C"],
+    mod: "k",
+    displayShortcut: "C",
+  },
+  {
+    id: "surface.map",
+    label: "Map",
+    group: "surfaces",
+    keys: ["m", "M"],
+    displayShortcut: "M",
+  },
+  {
+    id: "surface.search",
+    label: "Search slides",
+    group: "surfaces",
+    keys: ["s", "S"],
+    displayShortcut: "S",
+  },
+  {
+    id: "surface.export",
+    label: "Export deck…",
+    group: "surfaces",
+    keys: ["x", "X"],
+    displayShortcut: "X",
+  },
+  {
+    id: "surface.dismiss",
+    label: "Dismiss",
+    group: "surfaces",
+    always: "Escape",
+    displayShortcut: "Esc",
+  },
+  {
+    id: "chrome.toggle",
+    label: "Toggle chrome",
+    group: "chrome",
+    keys: ["\\"],
+    displayShortcut: "\\",
+  },
   { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
 ];
 
-export function getCommandById(id: string): CommandDefinition | undefined {
-  return commandCatalog.find((command) => command.id === id);
-}
+export const commandCatalog: CommandDefinition[] = keybindings.map((entry) => {
+  const definition: CommandDefinition = {
+    id: entry.id,
+    label: entry.label,
+    group: entry.group,
+  };
+
+  if (entry.displayShortcut !== undefined) {
+    definition.shortcut = entry.displayShortcut;
+  }
+
+  return definition;
+});

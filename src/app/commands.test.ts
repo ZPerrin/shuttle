@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandCatalog, getCommandById } from "./commands";
+import { commandCatalog } from "./commands";
 
 describe("commands", () => {
   it("exports the command catalog in the expected order", () => {
@@ -59,18 +59,5 @@ describe("commands", () => {
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\", group: "chrome" },
       { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
     ]);
-  });
-
-  it("returns a command by id when it exists", () => {
-    expect(getCommandById("surface.command")).toEqual({
-      id: "surface.command",
-      label: "Command index",
-      shortcut: "C",
-      group: "surfaces",
-    });
-  });
-
-  it("returns undefined for unknown command ids", () => {
-    expect(getCommandById("missing.command")).toBeUndefined();
   });
 });
