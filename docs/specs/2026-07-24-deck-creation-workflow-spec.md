@@ -15,11 +15,16 @@ only to author content into a stamped blank.
 
 - The web UI is a **summoner, not an editor**: a hotkey stamps real files to
   disk through a dev endpoint; content authoring stays with agents and the
-  editor (plus the drawing surface for drawn decks).
-- **Templates are slide templates** — blank / bench / drawn — and that is the
-  only template axis. The deck wrapper (folder, meta, `index.ts`, shape test)
-  is invariant scaffolding, not a template choice: a new deck is the wrapper
-  plus one slide of the chosen template.
+  editor (plus the drawing surface for decks with drawings).
+- **Templates are slide templates** — blank / test bench / diagram — and that
+  is the only template axis. The deck wrapper (folder, meta, `index.ts`,
+  shape test) is invariant scaffolding, not a template choice: a new deck is
+  the wrapper plus one slide of the chosen template.
+- **Template names are canonical vocabulary**: the template, its graduated
+  frame component, and its taxonomy entry share one name. "Diagram" already
+  matches `DiagramSlide`; the bench renames to **Test Bench** as part of its
+  graduation (per the vocabulary rule, "bench" does not survive as a second
+  name for the same thing).
 - **The frame graduates, the stamp stays deck-side.** Every maintained
   template splits into a graduated frame component in `webapp/src` and a thin
   stampable skeleton written into `decks/<id>/slides/`. `DiagramSlide` and the
@@ -44,9 +49,9 @@ The three slide templates:
 
 - **blank** — a scoped root (`width/height: 100%; overflow: hidden`, own
   background, fresh CSS prefix) rendering its brief via `BlankSlide` (below).
-- **bench** — imports the graduated `BenchSlide`; stubs
+- **test bench** — imports the graduated `TestBenchSlide`; stubs
   `ExperimentA/B` + `SettingsA/B` per the-lab's anatomy.
-- **drawn** — a `DiagramSlide` entry wired to a seeded `deck.drawing.json`
+- **diagram** — a `DiagramSlide` entry wired to a seeded `deck.drawing.json`
   skeleton. Precondition: the deck has no drawing yet (the sidecar pair is
   per-deck, singular); the menu hides this template otherwise. After
   stamping, the UI opens `?draw=<deckId>` so authoring starts in the drawing
@@ -73,7 +78,7 @@ never-scaffold posture.
 connected: N opens a minimal summon surface — template choice, name, optional
 one-line brief — stamps through the endpoint, Vite HMR mounts the blank, and
 the camera moves as `createSlideAtPoint` does today. The menu is the same
-three templates in both contexts; "drawn" is hidden inside a deck that
+three templates in both contexts; "diagram" is hidden inside a deck that
 already has a drawing. Slide ids derive as
 `<deck>-<slug>` from the typed name; deck ids are the slug. New slides append
 to the deck's `index.ts` definitions (row placement and route derive). New
@@ -116,13 +121,19 @@ is `git clean`; finishing it is a commit. No database, no drafts, no sync.
 - **Per-deck shape tests colocate.** `src/decks/<id>.test.ts` moves to
   `decks/<id>/deck.shape.test.ts` (deck-colocated discovery already works) so
   the kit's deterministic id-append stays inside its write scope.
-- **Bench graduates** to `webapp/src` (frame, settings primitives, tones),
-  following the chrome system's path; the-lab keeps its experiments and
-  remains the worked example. Graduated frames are deck-author-facing API and
-  carry the same stability posture as `rowDeckContent`.
-- **decks/README** documents the template↔demo mapping (the-lab ↔ bench,
-  drawn-overview ↔ drawn, clockwork/spectra ↔ blank, freight ↔ cargo) and
-  notes that bespoke decks like service-overview remain first-class.
+- **The bench graduates as Test Bench** to `webapp/src` (frame, settings
+  primitives, tones), following the chrome system's path — one vocabulary
+  migration: `BenchSlide` → `TestBenchSlide` and the taxonomy's Bench entry
+  renames with it; the-lab keeps its experiments and remains the worked
+  example. Graduated frames are deck-author-facing API and carry the same
+  stability posture as `rowDeckContent`.
+- **decks/README** documents the template↔demo mapping (the-lab ↔ test
+  bench, drawn-overview ↔ diagram, clockwork/spectra ↔ blank, freight ↔
+  cargo) and notes that bespoke decks like service-overview remain
+  first-class.
+- **taxonomy.md** gains the template vocabulary: Template (the axis), Blank,
+  Test Bench (renamed), Diagram Slide (already present), Deck Wrapper,
+  Summon.
 
 ## Out of scope
 
@@ -139,4 +150,4 @@ tests on slug/prefix derivation and `index.ts` append edits; endpoint tests
 mirroring the drawing endpoint's validation suite (id traversal, non-deck
 paths, malformed payloads); an App-level test that the summon surface
 respects write-back status; the existing per-deck suites keep covering the
-graduated Bench from its new home.
+graduated Test Bench from its new home.
