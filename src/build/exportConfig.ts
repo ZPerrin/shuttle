@@ -1,3 +1,5 @@
+import { deckOutDir, FALLBACK_DECK_ID } from "../decks/deckArtifactPaths";
+
 type DeckBuildOptions = {
   base: string;
   outDir: string;
@@ -7,8 +9,6 @@ type DeckBuildOptions = {
   publicDir: string | false;
   define: { __DEFAULT_DECK__: string; __SHUTTLE_DECK__: string; __SHUTTLE_EXPORT_SETTINGS__: string };
 };
-
-const FALLBACK_DECK = "clockwork";
 
 // The exported artifact is one self-contained file, so deck builds must fold
 // every imported asset into a data URI instead of emitting sidecar files.
@@ -20,7 +20,7 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
 
   return {
     base: deck ? "./" : "/",
-    outDir: deck ? `dist/decks/${deck}` : "dist",
+    outDir: deck ? deckOutDir(deck) : "dist",
     isDeckBuild: Boolean(deck),
     deckId: deck,
     assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,
@@ -28,7 +28,7 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
     // URIs (the favicon link), so deck builds must not copy public/ beside it.
     publicDir: deck ? (false as const) : "public",
     define: {
-      __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK),
+      __DEFAULT_DECK__: JSON.stringify(deck ?? FALLBACK_DECK_ID),
       __SHUTTLE_DECK__: JSON.stringify(deck ?? null),
       // The deck-transcode plugin overrides this with the baked settings and
       // master weights; default null so non-deck builds define it harmlessly.

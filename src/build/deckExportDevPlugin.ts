@@ -4,6 +4,7 @@ import { readFile, readdir, stat, writeFile } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
 import type { Plugin } from "vite";
+import { deckArtifactPath } from "../decks/deckArtifactPaths";
 import { parseExportSettings, type ExportSettings } from "../persistence/exportSidecar";
 import {
   EXPORT_RUN_ENDPOINT,
@@ -240,7 +241,7 @@ export function deckExportDevPlugin(): Plugin {
               child.on("close", (code) => {
                 void (async () => {
                   if (code === 0) {
-                    const artifactPath = `dist/decks/${deckId}/index.html`;
+                    const artifactPath = deckArtifactPath(deckId);
 
                     try {
                       const stats = await stat(path.resolve(server.config.root, artifactPath));

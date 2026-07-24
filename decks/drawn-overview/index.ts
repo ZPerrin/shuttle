@@ -2,6 +2,7 @@ import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
 import type { AuthoredSlide } from "../../src/slides/types";
 import { CANVAS_SLIDE_SIZE } from "../../src/canvas/deckLayout";
+import { rowDeckContent } from "../../src/decks/rowDeckContent";
 import { DiagramSlide } from "../../src/slides/DiagramSlide";
 import { ClassesSlide, ExtractionSlide, RoutingSlide } from "./slides/DetailSlides";
 import svgMarkup from "./deck.drawing.svg?raw";
@@ -54,17 +55,6 @@ const diagramSlide: AuthoredSlide = {
   }),
 };
 
-const slides = [diagramSlide, ...detailSlides];
-
-const content: DeckContent = {
-  slides,
-  viewportTargets: slides.map((slide) => ({
-    id: slide.id,
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
-    scale: 1,
-  })),
-  slideRoute: slides.map((slide) => slide.id),
-};
+const content: DeckContent = rowDeckContent([diagramSlide, ...detailSlides]);
 
 export default content;

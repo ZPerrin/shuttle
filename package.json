@@ -10,7 +10,7 @@
     "url": "https://github.com/ZPerrin/shuttle.git"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "type": "module",
   "scripts": {

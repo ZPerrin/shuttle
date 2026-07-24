@@ -1,7 +1,6 @@
 import { applyDeckLayout } from "../persistence/layoutSidecar";
+import { FALLBACK_DECK_ID } from "./deckArtifactPaths";
 import type { Deck, DeckContent, DeckMeta } from "./types";
-
-const FALLBACK_DECK_ID = "clockwork";
 
 // The vertical deck stack, top-to-bottom, in the canvas scene. Arrangement is
 // a canvas-scene concern rather than deck-authored identity (see

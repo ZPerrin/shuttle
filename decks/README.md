@@ -18,6 +18,15 @@ ships: embedded media exported as one compressed HTML file, sizes measured live)
 
 ## Authoring conventions
 
+- Reach for `rowDeckContent(definitions)` (`src/decks/rowDeckContent.ts`) before writing a
+  deck's positioning/targets/route coda by hand: give it slides in narrative order (id,
+  `searchText`, `content`), and it row-places any slide missing `x`/`y`/`width`/`height`
+  (canonical 960×540, `index * (width + DECK_ROW_GAP)`, y 0), then derives one centered
+  scale-1 viewport target and one route entry per slide. Supply the positional fields
+  yourself for a hand-placed slide (as `drawn-overview`'s diagram + detail plates do) and
+  it places those verbatim instead. `clockwork`, `freight`, `spectra`, `the-lab`, and
+  `drawn-overview` all build their `DeckContent` this way; `service-overview` is the one
+  deck with a genuinely different shape (a single non-row slide) and stays bespoke.
 - Slides are 960×540 (`CANVAS_SLIDE_SIZE`); arrange as a row (`index * (width +
   DECK_ROW_GAP)`) or a small constellation. Slide-route order is narrative order; one viewport
   target per slide, centered, scale 1. Ids are readable slugs, `<deck>-<slug>`, and every
@@ -60,6 +69,9 @@ ships: embedded media exported as one compressed HTML file, sizes measured live)
   the registry's glob is eager, so a half-written folder breaks every registry-dependent
   suite. Corpus-count assertions (search totals, deck row positions in `App.test.tsx`,
   the registry id list) move in the same change.
-- Tests: a content-shape test in `src/decks/<id>.test.ts` (ids in order, slide sizing,
-  one viewport target and route entry per slide, unique ids) plus unit tests on extracted
-  logic modules. jsdom has no real rAF, canvas, or WebGL — don't mount heavy slides.
+- Tests: a content-shape test in `src/decks/<id>.test.ts` calling
+  `expectCanonicalDeckShape` (`src/decks/deckShapeAssertions.ts`) — ids in order, slide
+  sizing, one viewport target and route entry per slide, unique ids, live content and
+  search text (pass `{ row: false }` for a hand-placed deck like `drawn-overview`) — plus
+  unit tests on extracted logic modules. jsdom has no real rAF, canvas, or WebGL — don't
+  mount heavy slides.

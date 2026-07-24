@@ -2,8 +2,7 @@
 // around a swappable experiment. To spin up a new bench, follow README.md here.
 import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
-import type { AuthoredSlide } from "../../src/slides/types";
-import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/canvas/deckLayout";
+import { rowDeckContent } from "../../src/decks/rowDeckContent";
 import { VisualAttentionSlide } from "./slides/VisualAttentionSlide";
 import { ChromeLabSlide } from "./slides/ChromeLabSlide";
 
@@ -22,23 +21,6 @@ const definitions = [
   },
 ];
 
-const slides: AuthoredSlide[] = definitions.map((definition, index) => ({
-  ...definition,
-  x: index * (CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP),
-  y: 0,
-  width: CANVAS_SLIDE_SIZE.width,
-  height: CANVAS_SLIDE_SIZE.height,
-}));
-
-const content: DeckContent = {
-  slides,
-  viewportTargets: slides.map((slide) => ({
-    id: slide.id,
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
-    scale: 1,
-  })),
-  slideRoute: slides.map((slide) => slide.id),
-};
+const content: DeckContent = rowDeckContent(definitions);
 
 export default content;

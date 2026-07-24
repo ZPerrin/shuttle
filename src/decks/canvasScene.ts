@@ -5,6 +5,7 @@ import {
   DECK_STACK_STRIDE,
 } from "../canvas/deckLayout";
 import type { Deck } from "./types";
+import { centerOfRect } from "../lib/dom";
 
 export const CANVAS_SCENE_ID = "canvas-scene";
 export const GLOBAL_DECK_STRIDE = DECK_STACK_STRIDE;
@@ -45,8 +46,7 @@ export function composeCanvasScene(decks: Deck[]): Deck {
     slides,
     viewportTargets: slides.map((slide) => ({
       id: slide.id,
-      x: slide.x + slide.width / 2,
-      y: slide.y + slide.height / 2,
+      ...centerOfRect(slide),
       scale: 1,
     })),
     // Route membership is deck-authored (and sidecar-merged upstream):
