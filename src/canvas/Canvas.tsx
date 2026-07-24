@@ -24,7 +24,7 @@ import {
 import { useCanvasGestures } from "./useCanvasGestures";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
-import { SlideRenderer } from "../renderers/SlideRenderer";
+import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
 
 type CanvasProps = {
   slides: SlideDefinition[];
@@ -444,7 +444,7 @@ export function Canvas({
             ghostSlot={preview.ghostSlot}
           />
         ) : null}
-        <SlideRenderer
+        <DomSlideRenderer
           slides={preview.slides}
           activeSlideId={activeSlideId}
           activeDeckId={activeDeckId}
