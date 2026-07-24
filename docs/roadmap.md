@@ -7,18 +7,18 @@ updated: 2026-07-23
 
 ## Last Turn
 
-Excalidraw landed as a first-class authoring register (O2, reframed drawing-as-presentation): a dev-only editor summoned from the diagram slide writes committed `deck.drawing.*` sidecars, the artifact ships only a stamped SVG whose drawn shapes are the drill-down hotspots, and the `drawn-overview` deck is the living template. A long operator iteration converged on one contiguous experience — slide-owned persistent chrome islands, camera and theme carried both ways across the author/preview flip, ordered binding runs in an Excalidraw-native sidebar — and fixed a general nav bug along the way (wide decks no longer skipped; `deckNeighbors` scores off-axis by extent gap, now unit-tested). Gate 519.
+A five-pass senior-engineer review swept the whole application ahead of the open-source release, distilled into [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md). Verdict: unusually healthy, with debt concentrated in four places (the `CanvasScene` god component, dev-endpoint boilerplate, vocabulary drift, packaging gaps) — plus four small bugs, two of them violations of our own documented invariants (`DiagramSlide` does screen-space math under canvas scale; the drill-down modal yields Space/PageDown to the artifact keymap). Gate 519, no code changed.
 
 ## Next Turn
 
-Suggested: **the hidden canvas-scene copy under presentation (O9a, M1)** — get to the bottom of the double-mount: the canvas scene stays mounted (and rendering) beneath the presentation layer, so every stateful slide runs a second live copy. Promoted 2026-07-21 after it bit an agent live (a drag gesture landed on the hidden copy first); beyond the correctness question (unmount vs freeze) there are likely rendering/perf optimizations to harvest. Swap in any option below at warp — by argument, mood, or coin flip.
+Suggested: **draw down the pre-OSS review (O10, M0)** — one sequencing pass per session, operator validating between passes. First up is the review's "now" batch: the four A-section bug fixes plus the small deletions (SlideRenderer collapse, keybinding table, dead exports/CSS). Swap in any option below at warp — by argument, mood, or coin flip.
 
 ## Options
 
 The indexed menu of near-term work, each tagged to its milestone. Turns are drawn from here; weave adds, retires, and re-ranks options as sessions land.
 
-- **O1 (M0) — Sound `src/canvas` internals.**
-  `Canvas.tsx`, `RouteGraph.tsx`, and the small `src/renderers` — the last unsounded clusters after the canvasUtils dissolution.
+- **O10 (M0) — Draw down the pre-OSS review.**
+  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; its sequencing section is the plan — one pass per session, operator validating after each: ① the four bug fixes plus small deletions, ② release packaging (license, the dist-artifact/history decision, CI/lint), ③ the structural refactors staged (endpoint kit → CanvasScene hooks → deck-focus atom → Canvas drag extraction → ChromeSystem/DrawingSurface splits), ④ single-pass sweeps (vocabulary, theme literals, helper dedup, derived constants). Absorbs O1 (sound `src/canvas` internals — the review's C4/C5/C9/D4/D5 are its concrete work-list). Several passes carry operator decisions flagged in the doc: license choice, dist history rewrite, "stop" vocabulary, wheel-over-card gesture ownership.
 
 - **O2a (M1) — Excalidraw template follow-ups.**
   The tail the landed template left: decide whether the drawn register replaces the hand-coded `service-overview` deck (kept as reference until then); optionally bound the author overlay to the slide's letterboxed rect in the presentation scene so its chrome corner is pixel-coincident with preview's (currently offset by the letterbox delta); and the upstream idea — Excalidraw's OSS API exposes no context-menu/selection-palette extension, so a "bind to slides" entry there means an upstream patch or a maintained fork, neither taken lightly.
