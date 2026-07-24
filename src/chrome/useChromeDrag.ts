@@ -9,7 +9,7 @@ import {
   type RailGeometry,
 } from "./chromeDrag";
 import { moveItem, type ChromeLayoutState, type MoveTarget } from "./chromeLayout";
-import type { ChromeEdge } from "./ChromeSystem";
+import type { ChromeEdge } from "./chromeTypes";
 
 /**
  * useChromeDrag — the gesture controller that turns a grip press into a chrome

@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -9,23 +9,12 @@ import type { SlideDefinition } from "../slides/types";
 import { type ViewportActions } from "./useViewportController";
 import type { DeckLayoutMode } from "./deckLayout";
 import type { ViewportFrame } from "./frames";
-import {
-  previewDeckOrder,
-  reseatSlidesForOrder,
-  routeSlotsForSlides,
-  type RouteSlot,
-} from "./slideRoute";
-import {
-  CHAIN_TETHER_RADIUS,
-  chainInsertionIndex,
-  distanceToNearestCenter,
-  type ChainNode,
-} from "./chainGeometry";
+import { type ChainNode } from "./chainGeometry";
+import { classifyDrag, previewForDrag } from "./dragPreview";
 import { useCanvasGestures } from "./useCanvasGestures";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
-import { centerOfRect } from "../lib/dom";
 
 type CanvasProps = {
   slides: SlideDefinition[];
@@ -51,12 +40,6 @@ type CanvasProps = {
   onInsertSlide?: (slideId: string, index: number, position: Point) => void;
   onSlideReposition?: (slideId: string, position: Point) => void;
 };
-
-type DragClassification =
-  | { mode: "reorder"; order: string[]; slots: RouteSlot[]; tension: number }
-  | { mode: "orphaning"; tension: number }
-  | { mode: "inserting"; index: number }
-  | { mode: "free" };
 
 const INTERACTIVE_SLIDE_TARGET =
   'a, button, input, select, textarea, label, [contenteditable="true"], [role="button"], [role="link"], [role="slider"]';
@@ -105,69 +88,24 @@ export function Canvas({
       (slideId) => slidesById.get(slideId)?.deckId === expandedDeckId,
     );
   }, [expandedDeckId, frames, hasComposedDecks, routeFrameIds, slides]);
-  const framedSlideIdSet = useMemo(() => {
-    return new Set(frames.map((frame) => frame.slideId));
+  // Slide ids that currently have a frame — distinct from the `framedSlideIds`
+  // prop, which is presentation-route highlighting passed through to the renderer.
+  const frameSlideIds = useMemo(() => {
+    return frames.map((frame) => frame.slideId);
   }, [frames]);
 
-  function layoutModeForSlide(slideId: string): DeckLayoutMode {
-    const slide = slides.find((candidate) => candidate.id === slideId);
+  const layoutModeForSlide = useCallback(
+    (slideId: string): DeckLayoutMode => {
+      const slide = slides.find((candidate) => candidate.id === slideId);
 
-    if (!slide?.deckId) {
-      return deckLayoutMode;
-    }
+      if (!slide?.deckId) {
+        return deckLayoutMode;
+      }
 
-    return expandedDeckId === slide.deckId ? "unstacked" : "stack";
-  }
-
-  /**
-   * Where a drag would land, from geometry alone: within the tether a routed
-   * card reorders and a framed orphan splices in; beyond it a routed card
-   * breaks loose and anything else is a plain reposition.
-   */
-  function classifyDrag(drag: { slideId: string; position: Point }): DragClassification {
-    const dragged = slides.find((slide) => slide.id === drag.slideId);
-
-    if (!dragged) {
-      return { mode: "free" };
-    }
-
-    const draggedCenter = centerOfRect({ ...dragged, x: drag.position.x, y: drag.position.y });
-    const isRouted = routedSlideIds.includes(drag.slideId);
-    const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
-    const otherCenters = routedSlideIds
-      .filter((slideId) => slideId !== drag.slideId)
-      .flatMap((slideId) => {
-        const slide = slidesById.get(slideId);
-
-        return slide ? [centerOfRect(slide)] : [];
-      });
-    const distance = distanceToNearestCenter({ centers: otherCenters, position: draggedCenter });
-    const withinTether = distance <= CHAIN_TETHER_RADIUS;
-
-    if (isRouted && withinTether) {
-      const slots = routeSlotsForSlides({ slides, routeSlideIds: routedSlideIds });
-
-      return {
-        mode: "reorder",
-        order: previewDeckOrder({ slots, draggedSlideId: drag.slideId, dragPosition: drag.position }),
-        slots,
-        tension: Math.max(0, Math.min(1, distance / CHAIN_TETHER_RADIUS)),
-      };
-    }
-
-    if (isRouted) {
-      return { mode: "orphaning", tension: 1 };
-    }
-
-    if (framedSlideIdSet.has(drag.slideId) && withinTether) {
-      return {
-        mode: "inserting",
-        index: chainInsertionIndex({ centers: otherCenters, position: draggedCenter }),
-      };
-    }
-
-    return { mode: "free" };
-  }
+      return expandedDeckId === slide.deckId ? "unstacked" : "stack";
+    },
+    [slides, deckLayoutMode, expandedDeckId],
+  );
 
   const slideDrag = useSlideDrag({
     slides,
@@ -179,7 +117,12 @@ export function Canvas({
         return;
       }
 
-      const outcome = classifyDrag({ slideId, position });
+      const outcome = classifyDrag({
+        slides,
+        drag: { slideId, position },
+        routedSlideIds,
+        framedSlideIds: frameSlideIds,
+      });
 
       if (outcome.mode === "reorder") {
         onDeckReorder?.(outcome.order);
@@ -203,119 +146,20 @@ export function Canvas({
   // Transient drag preview: the dragged card tracks the pointer while the
   // chain previews the drop outcome — siblings re-seat for a reorder, the
   // chain seals when a card is pulled past the tether, forming edges preview
-  // a splice. Committed state is untouched until the drop.
-  const preview = useMemo(() => {
-    const drag = slideDrag.drag;
-
-    if (!drag) {
-      return {
+  // a splice. Committed state is untouched until the drop. Decision logic
+  // lives in dragPreview.ts (pure, unit-pinned per outcome mode); this memo
+  // only supplies the reactive inputs.
+  const preview = useMemo(
+    () =>
+      previewForDrag({
         slides,
-        chainSlideIds: routedSlideIds,
-        tension: 0,
-        ghostSlot: null as { x: number; y: number; width: number; height: number } | null,
-        formingSlideId: undefined as string | undefined,
-      };
-    }
-
-    const withDragOverride = (list: SlideDefinition[]) =>
-      list.map((slide) =>
-        slide.id === drag.slideId ? { ...slide, x: drag.position.x, y: drag.position.y } : slide,
-      );
-
-    if (layoutModeForSlide(drag.slideId) === "stack") {
-      const draggedSlide = slides.find((slide) => slide.id === drag.slideId);
-      const delta = draggedSlide
-        ? {
-            x: drag.position.x - draggedSlide.x,
-            y: drag.position.y - draggedSlide.y,
-          }
-        : { x: 0, y: 0 };
-
-      return {
-        // A collapsed deck is one draggable object. Preserve every card's
-        // relative stack offset during the transient preview so coordinate-
-        // based lead selection cannot promote a buried card mid-drag.
-        slides: slides.map((slide) =>
-          slide.deckId === draggedSlide?.deckId
-            ? { ...slide, x: slide.x + delta.x, y: slide.y + delta.y }
-            : slide,
-        ),
-        chainSlideIds: routedSlideIds,
-        tension: 0,
-        ghostSlot: null,
-        formingSlideId: undefined,
-      };
-    }
-
-    const outcome = classifyDrag(drag);
-
-    if (outcome.mode === "reorder") {
-      const seated = reseatSlidesForOrder({
-        slides,
-        slots: outcome.slots,
-        orderedSlideIds: outcome.order,
-      });
-      const dragged = slides.find((slide) => slide.id === drag.slideId);
-      const ghost = outcome.slots[outcome.order.indexOf(drag.slideId)];
-
-      return {
-        slides: withDragOverride(seated),
-        chainSlideIds: outcome.order,
-        tension: outcome.tension,
-        ghostSlot:
-          ghost && dragged
-            ? { x: ghost.x, y: ghost.y, width: dragged.width, height: dragged.height }
-            : null,
-        formingSlideId: undefined,
-      };
-    }
-
-    if (outcome.mode === "orphaning") {
-      const remaining = routedSlideIds.filter((slideId) => slideId !== drag.slideId);
-      const slots = routeSlotsForSlides({ slides, routeSlideIds: routedSlideIds });
-      const seated = reseatSlidesForOrder({ slides, slots, orderedSlideIds: remaining });
-
-      return {
-        slides: withDragOverride(seated),
-        chainSlideIds: remaining,
-        tension: outcome.tension,
-        ghostSlot: null,
-        formingSlideId: undefined,
-      };
-    }
-
-    if (outcome.mode === "inserting") {
-      const chain = [...routedSlideIds];
-
-      chain.splice(outcome.index, 0, drag.slideId);
-
-      return {
-        slides: withDragOverride(slides),
-        chainSlideIds: chain,
-        tension: 0,
-        ghostSlot: null,
-        formingSlideId: drag.slideId,
-      };
-    }
-
-    return {
-      slides: withDragOverride(slides),
-      chainSlideIds: routedSlideIds,
-      tension: 0,
-      ghostSlot: null,
-      formingSlideId: undefined,
-    };
-    // classifyDrag reads only values already listed below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    deckLayoutMode,
-    expandedDeckId,
-    frames,
-    routeFrameIds,
-    routedSlideIds,
-    slideDrag.drag,
-    slides,
-  ]);
+        drag: slideDrag.drag,
+        routedSlideIds,
+        framedSlideIds: frameSlideIds,
+        layoutModeForSlide,
+      }),
+    [slides, slideDrag.drag, routedSlideIds, frameSlideIds, layoutModeForSlide],
+  );
 
   const chainNodes = useMemo(() => {
     const slidesById = new Map(preview.slides.map((slide) => [slide.id, slide]));

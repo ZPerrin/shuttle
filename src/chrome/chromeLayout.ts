@@ -1,4 +1,4 @@
-import type { ChromeEdge, ChromeRailMode } from "./ChromeSystem";
+import type { ChromeEdge, ChromeRailMode } from "./chromeTypes";
 
 /**
  * chromeLayout — chrome arrangement as DATA.
