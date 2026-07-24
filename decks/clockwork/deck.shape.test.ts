@@ -8,6 +8,7 @@ const EXPECTED_IDS = [
   "clockwork-linkage",
   "clockwork-escapement",
   "clockwork-epicycles",
+  // shuttle:scaffold-ids
 ];
 
 describe("clockwork deck content", () => {

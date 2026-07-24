@@ -6,6 +6,7 @@ import { EscapementPlate } from "./slides/EscapementPlate";
 import { LinkagePlate } from "./slides/LinkagePlate";
 import { TitlePlate } from "./slides/TitlePlate";
 import { TrainPlate } from "./slides/TrainPlate";
+// shuttle:scaffold-imports
 
 const definitions = [
   {
@@ -38,6 +39,7 @@ const definitions = [
       "Fourier epicycles circles drawing series terms frequency DFT rotating circle gear outline closer",
     content: createElement(EpicyclesPlate),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

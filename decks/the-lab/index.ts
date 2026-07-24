@@ -6,6 +6,7 @@ import type { DeckContent } from "../../webapp/src/decks/types";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { VisualAttentionSlide } from "./slides/VisualAttentionSlide";
 import { ChromeLabSlide } from "./slides/ChromeLabSlide";
+// shuttle:scaffold-imports
 
 const definitions = [
   {
@@ -20,6 +21,7 @@ const definitions = [
       "chrome motion testbed A/B two pane rail shelf tab drawer tag control edge dock bottom right readout command settings mnemonic hotkey open close duration easing overshoot spring peek panel width folder capsule tuning sliders animation styling behavior drag reorder snap glom grip dock detach ghost",
     content: createElement(ChromeLabSlide),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

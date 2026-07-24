@@ -4,6 +4,7 @@ import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { LandscapeSlide } from "./slides/LandscapeSlide";
 import { SlicesSlide } from "./slides/SlicesSlide";
 import { ThresholdSlide } from "./slides/ThresholdSlide";
+// shuttle:scaffold-imports
 
 const definitions = [
   {
@@ -24,6 +25,7 @@ const definitions = [
       "facet multidimensional crossfilter linked charts cohort region channel device segment model performance slice explorer",
     content: createElement(SlicesSlide),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

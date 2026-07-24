@@ -8,6 +8,7 @@ const EXPECTED_IDS = [
   "freight-gif",
   "freight-still",
   "freight-chime",
+  // shuttle:scaffold-ids
 ];
 
 /** App.test.tsx asserts exact search-result counts on these; freight must stay off them. */
