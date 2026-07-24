@@ -3,7 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SurfaceId } from "./useSurfaces";
 import type { CommandId } from "./commands";
 import type { ThemePreference } from "./theme";
-import type { DeckArrangement } from "../canvas/deckLayout";
+import type { DeckArrangement } from "../canvas/deckArrangement";
 import { ShuttleMark } from "./ShuttleMark";
 import {
   ChromeStripRail,

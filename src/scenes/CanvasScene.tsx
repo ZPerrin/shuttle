@@ -37,7 +37,12 @@ import {
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
-import { viewportForTarget, zoomAtPoint, type Point } from "../canvas/viewport";
+import {
+  viewportForTarget,
+  zoomAtPoint,
+  type Point,
+  type ViewportState,
+} from "../canvas/viewport";
 import {
   computeZoomScale,
   GLIDE_TEMPO,
@@ -61,16 +66,16 @@ import {
   arrangeDeckGroupAsStack,
   arrangeDecksOnCanvas,
   clearRightNeighborsForExpandedDeck,
-  createSlideAtPoint,
   layoutSlidesForDeckMode,
   type DeckArrangement,
-  type DeckLayoutMode,
-} from "../canvas/deckLayout";
+} from "../canvas/deckArrangement";
+import { CANVAS_SLIDE_SIZE, type DeckLayoutMode } from "../canvas/deckLayout";
 import { deckSpans, neighborDeck, type Direction } from "../canvas/deckNeighbors";
 import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
 import {
   FRAME_FIT_PADDING,
   FRAME_FIT_PADDING_WIDE,
+  screenPointToCanvasPoint,
   slideAtScreenPoint,
   viewportForSlideAtScale,
   viewportPreservingSlidePosition,
@@ -130,6 +135,39 @@ function searchPreviewViewportSize() {
   };
 }
 
+/**
+ * Mint a fresh, contentless slide centered on a cursor point (screen px),
+ * projected into canvas space by the live viewport. Folded in from
+ * `deckLayout.ts` (review C5) — `createSlide` below is its only caller.
+ */
+export function createSlideAtPoint({
+  viewport,
+  point,
+}: {
+  viewport: ViewportState;
+  point: Point;
+}): { slide: SlideDefinition; viewportTarget: ViewportTarget } {
+  const center = screenPointToCanvasPoint({ viewport, point });
+  // Slides carry no human-facing name: the id only needs to be unique, and
+  // the content is authored later (usually by an agent) directly in code.
+  const id = `slide-${crypto.randomUUID()}`;
+
+  return {
+    slide: {
+      id,
+      x: center.x - CANVAS_SLIDE_SIZE.width / 2,
+      y: center.y - CANVAS_SLIDE_SIZE.height / 2,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+    },
+    viewportTarget: {
+      id,
+      x: center.x,
+      y: center.y,
+      scale: 0.9,
+    },
+  };
+}
 
 /** What has focus on the canvas, and in what mode. */
 type CanvasSubject = {
@@ -569,7 +607,12 @@ export function CanvasScene({
 
         setExpandedDeckId(slide.deckId);
       } else if (layoutModeForSlide(slideId) === "stack") {
-        nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId: slideId });
+        nextSlides = layoutSlidesForDeckMode({
+          slides,
+          mode: "stack",
+          isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+          leadSlideId: slideId,
+        });
       }
       const targetSlide = nextSlides.find((candidate) => candidate.id === slideId) ?? slide;
       const frame = framesBySlideId.get(slideId);
@@ -622,12 +665,17 @@ export function CanvasScene({
    */
   const restackAroundSlide = useCallback(
     (leadSlideId: string) => {
-      const nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId });
+      const nextSlides = layoutSlidesForDeckMode({
+        slides,
+        mode: "stack",
+        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+        leadSlideId,
+      });
       const nextSlidesById = commitLayout(nextSlides);
 
       return { slide: nextSlidesById.get(leadSlideId), size: viewportSize() };
     },
-    [commitLayout, slides],
+    [activeDeck.id, commitLayout, slides],
   );
 
   const setCanvasDeckExpansion = useCallback(
@@ -1404,6 +1452,9 @@ export function CanvasScene({
       const nextSlides = layoutSlidesForDeckMode({
         slides,
         mode: nextMode,
+        // Only reachable when activeDeck.id !== CANVAS_SCENE_ID (early return
+        // above), so this is always the single-deck scene.
+        isCanvasScene: false,
         leadSlideId: activeSlideId,
       });
       const afterSlide = commitLayout(nextSlides).get(activeSlideId);
@@ -1791,6 +1842,7 @@ export function CanvasScene({
       nextSlides = layoutSlidesForDeckMode({
         slides,
         mode: intent.deckLayoutMode,
+        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
         leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
