@@ -64,3 +64,35 @@ If a "dead" symbol turns out live, keep it and say so — the review is a claim,
 ## Integration
 
 Orchestrator after all units land: full `npm run gate`, spot-verification of the riskiest diffs (A1 math, C10 derivation, D5 deletions), one adversarial review pass over the combined diff, then staged commits.
+
+# Wave 2 — pre-release gate + single-pass sweeps
+
+Batch 1 (Units 1–8) landed as commits 6257602..40d68f8. Wave 2 runs the review's pre-release-gate items the operator hasn't reserved (B3 docs/CI half, B4) plus the D-section sweeps that don't collide with the deferred structural refactors. B2 (dist history rewrite) is an operator decision — untouched. D1 (vocabulary) and C7 (endpoint kit) are wave 3. Same shared rules as above; the orchestrator has already installed biome and the audit overrides, so no unit runs npm install.
+
+## Unit 9 — B3 remainder + B4: SECURITY, README note, biome, CI
+
+Files: `SECURITY.md` (new), `README.md`, `biome.json` (new), `package.json` (scripts only), `.github/workflows/` (new).
+- SECURITY.md: document the dev-only posture — remaining advisories (now zero after overrides) lived in the dev-only Excalidraw chain; shipped artifacts and app builds don't include it (DEV fold). Short, factual.
+- README: note that Excalidraw's vendored radix peer-pins React ≤18 against our React 19 — fine under npm defaults, fails under strict-peer setups.
+- Biome (already installed): minimal config, lint only where the codebase is already clean or trivially fixable — tune rules until `npx biome check` passes without rewriting the codebase (prefer disabling a noisy rule over a 500-file diff; formatter off or configured to match existing style — do NOT reformat the repo). Wire into the `gate` script.
+- `.github/workflows/ci.yml`: minimal — checkout, setup-node 20 with npm cache, `npm ci`, `npm run gate`.
+
+## Unit 10 — D2: hardcoded light-theme literals in global.css
+
+Files: `src/styles/global.css` (+ contract test if it pins values). 18× `rgba(41,98,255,…)` (light accent) and 25× `rgba(21,23,31,…)` (light ink) as raw values in focus outlines, drag borders, route strokes, kbd chips — dark theme swaps accent to teal but these stay blue. Replace with `color-mix(… var(--shuttle-color-accent) …)` / ink-token equivalents, following the patterns the sheet already demonstrates. Census the exact literal set first (grep -o + sort -u) per AGENTS.md sed discipline; preserve each alpha. Report the census and any literal you left (with why).
+
+## Unit 11 — D3: micro-helper dedup into a leaf module
+
+Files: new `src/lib/dom.ts` (dependency-free leaf) + the duplicate sites: `isTextEntryTarget` ×3 (`src/app/keymap.ts`, `src/slides/DrilldownModal.tsx`, `src/chrome/ChromeSystem.tsx` — load-bearing for key ownership; reconcile any drift between the three toward the strictest), reduced-motion predicate ×2 (two names), stopPropagation helper ×3, `DRAG_START_THRESHOLD = 4` ×2 (comment-synced), center-of-rect ×4, and promote `clientPointInLayout`/`descendantRectInLayout` from `src/chrome/interaction.ts`. Census each first; keep call-site behavior identical; leave `DiagramSlide.tsx` alone (fresh A1 fix, don't churn it).
+
+## Unit 12 — D4: derived constants instead of eyeballed ones
+
+Files: wherever the constants live (`src/canvas/*`, `src/scenes/CanvasScene.tsx`, RouteGraph). Per review D4: derive `CHAIN_TETHER_RADIUS` from `CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP` with a test pinning `row pitch < tether < stack stride`; derive `APP_CHROME_SAFE_AREA` and the search-drawer 480/720 literals from one named constant matching the drawer's `min(30rem, 60vw)`; RouteGraph `rx={28}` → `tokens.radius.slide` (the file already parses tokens); replace `viewportTargetForSlideFrame`'s unused `padding = 32` default with named `FRAME_FIT_PADDING` constants matching the actual 64/72 call sites. Each independently landable — if one resists, report it and land the rest.
+
+## Unit 13 — D6: CSS token-contract hardening
+
+Files: `src/chrome/ChromeSystem.css`, `chromeCss.test.ts`. Fix fallback↔root disagreements (`--chr-hover-lift` 3px vs 1px fallback, `--chr-grip-size` 22px vs 14px — census all `var(--chr-*, fallback)` sites for others); add a test case asserting every fallback equals its `:root` value; make the strip-drawer open rule's `translateX(0)`-resets-Y trick explicit (`transform: none`); hoist the duplicated `top: 30% / 0.3` side-rail offset into one token.
+
+## Unit 14 — D7: slide authoring surface, pre-freeze (types only)
+
+Files: the slide/deck type modules and the aria-label consumer. Add optional `label?: string` to `SlideDefinition`, used for the slide's `aria-label` when present (today the label is the slide id — a UUID for minted slides). Decide `SlideComponentProps`: advertised but undemonstrated — if zero consumers, delete; if it's the documented authoring convention, demonstrate it in one deck slide's typing. Add `AuthoredSlide` alias (`Omit<…, "deckId">`) so composition-injection is type-checked rather than commented, and adopt it where deck definitions are typed. `exportClient.ts` is explicitly OUT of scope (wave 3). Flag every judgment call.
