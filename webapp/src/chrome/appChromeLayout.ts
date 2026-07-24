@@ -1,8 +1,9 @@
 import type { ChromeLayoutState } from "./chromeLayout";
 
 /**
- * appChromeLayout — the APP's chrome arrangement as data (the bench keeps its
- * own in ChromeLabSlide). Item ids resolve against AppChrome's registry at
+ * appChromeLayout — the APP's chrome arrangement as data (the test bench
+ * keeps its own in ChromeLabSlide). Item ids resolve against AppChrome's
+ * registry at
  * render time; a layout id with no registry entry (export while unavailable)
  * simply doesn't render, so the arrangement never needs to know availability.
  */

@@ -2,8 +2,8 @@ import type { CSSProperties, ReactNode } from "react";
 import type { ChromeDragState } from "./useChromeDrag";
 
 /* ── Drag feedback: ghost + drop hints (drawn from the controller's state).
-      System-owned so every consumer (the app's chrome, the bench) draws the
-      same gesture language; the hint boxes wear `.chr-drop-hint`
+      System-owned so every consumer (the app's chrome, the test bench) draws
+      the same gesture language; the hint boxes wear `.chr-drop-hint`
       (ChromeSystem.css). ─────────────────────────────────────────────────── */
 
 /** What the ghost needs to know about the dragged item — a deliberate sliver of

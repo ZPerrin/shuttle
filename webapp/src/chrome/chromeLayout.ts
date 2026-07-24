@@ -6,7 +6,7 @@ import type { ChromeEdge, ChromeRailMode } from "./chromeTypes";
  * A scope's chrome is a set of RAILS, each pinned to one edge in one mode, each
  * holding an ordered run of item ids. The item ids resolve against the
  * consumer's ITEM REGISTRY (AppChrome for the app, ChromeLabSlide for the
- * bench) at render time; this module knows only the arrangement, never the
+ * test bench) at render time; this module knows only the arrangement, never the
  * content — so moving a tab between edges is a pure data edit here, not a
  * markup rewrite (the cohesion contract ChromeSystem already promises: "a rail
  * renders an ordered set"). Each consumer supplies its own initial arrangement.
