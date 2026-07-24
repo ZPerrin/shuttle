@@ -7,6 +7,7 @@ import {
   type ViewportState,
 } from "./viewport";
 import type { SlideDefinition } from "../slides/types";
+import { centerOfRect } from "../lib/dom";
 
 type ScreenPointToCanvasPointOptions = {
   viewport: ViewportState;
@@ -62,8 +63,7 @@ export function viewportTargetForSlideFrame({
 
   return {
     id: `${slide.id}-frame`,
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
+    ...centerOfRect(slide),
     scale,
   };
 }
@@ -76,8 +76,7 @@ export function viewportForSlideAtScale({
   return viewportForTarget(
     {
       id: `${slide.id}-viewport`,
-      x: slide.x + slide.width / 2,
-      y: slide.y + slide.height / 2,
+      ...centerOfRect(slide),
       scale,
     },
     viewportSize,
@@ -155,13 +154,6 @@ export function viewportTargetsForEachSlide(
   });
 }
 
-function slideCenter(slide: SlideDefinition): Point {
-  return {
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
-  };
-}
-
 /**
  * Keep a slide's on-screen position fixed across a re-layout: translate the
  * viewport so the slide's new canvas center lands on the same screen point
@@ -180,8 +172,8 @@ export function viewportPreservingSlidePosition({
     return viewport;
   }
 
-  const beforeCenter = slideCenter(beforeSlide);
-  const afterCenter = slideCenter(afterSlide);
+  const beforeCenter = centerOfRect(beforeSlide);
+  const afterCenter = centerOfRect(afterSlide);
   const screenPoint = {
     x: viewport.x + beforeCenter.x * viewport.scale,
     y: viewport.y + beforeCenter.y * viewport.scale,

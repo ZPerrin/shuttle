@@ -6,6 +6,7 @@ import {
 } from "./chainGeometry";
 import { reducedMotionActive } from "./motion";
 import { tokens } from "../styles/tokens";
+import { centerOfRect } from "../lib/dom";
 
 type GhostSlot = {
   x: number;
@@ -61,10 +62,6 @@ function jitter(seed: number): number {
   return value - Math.floor(value) - 0.5;
 }
 
-function centerOf(node: ChainNode): { x: number; y: number } {
-  return { x: node.x + node.width / 2, y: node.y + node.height / 2 };
-}
-
 type Burst = {
   x: number;
   y: number;
@@ -111,7 +108,7 @@ export function RouteGraph({
         const at = joined ?? cut;
 
         if (at) {
-          startBurst(centerOf(at));
+          startBurst(centerOfRect(at));
         }
       }
       return;

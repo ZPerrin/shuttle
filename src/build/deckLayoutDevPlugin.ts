@@ -2,15 +2,8 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin, ViteDevServer } from "vite";
 import { isRecord, isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
+import { DECK_LAYOUT_ENDPOINT } from "../persistence/layoutWire";
 
-// NOTE: this endpoint string is also declared in ../persistence/deckWriteBack.ts
-// (the browser-safe client wire module). It is not consolidated here: that
-// file uses `window` and lives outside this unit's scope (src/build/*,
-// exportClient.ts, and wire modules created by this unit) and outside the
-// node-only tsconfig.node.json project this plugin file compiles under — a
-// value import of it here would pull DOM-only code into a no-DOM project.
-// Flagged for a follow-up unit that can touch src/persistence/deckWriteBack.ts.
-export const DECK_LAYOUT_ENDPOINT = "/__shuttle/deck-layout";
 
 type LayoutWrite = { file: string; json: string };
 type ResolvedWrite = EndpointResult<LayoutWrite>;

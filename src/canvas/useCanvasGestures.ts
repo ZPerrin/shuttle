@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { ViewportActions } from "./useViewportController";
+import { DRAG_START_THRESHOLD } from "../lib/dom";
 
 type GestureActions = Pick<ViewportActions, "pan" | "zoom">;
 
@@ -8,8 +9,6 @@ type DragPoint = {
   x: number;
   y: number;
 };
-
-const DRAG_START_THRESHOLD = 4;
 
 export function useCanvasGestures(actions: GestureActions) {
   const activePointerIdRef = useRef<number | null>(null);

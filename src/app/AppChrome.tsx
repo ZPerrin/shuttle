@@ -130,7 +130,6 @@ type AppChromeItemDef =
       icon?: ReactNode;
       iconScale?: number;
       mnemonicIndex?: number;
-      panelId: string;
       panelLabel: string;
       /** Preferred panel size (system clamps still win) — the per-tab knob for
        *  content that wants more room than its intrinsic size asks for. */
@@ -188,7 +187,6 @@ export function AppChrome({
       kind: "shelf",
       label: "Settings",
       icon: <ShuttleMark />,
-      panelId: "settings-drawer",
       panelLabel: "Settings",
       panel: settingsPanel,
     },
@@ -197,7 +195,6 @@ export function AppChrome({
       kind: "shelf",
       label: "COMMAND",
       mnemonicIndex: 0,
-      panelId: "command-index",
       panelLabel: "Command index",
       // Holds all four groups at a glance without wrapping — the command index
       // is a quick-reference, so scrolling to find a binding defeats it. Wide
@@ -215,7 +212,6 @@ export function AppChrome({
             // The mnemonic underlines the hotkey letter — X is the second
             // letter of e·X·port.
             mnemonicIndex: 1,
-            panelId: "export-drawer",
             panelLabel: "Export palette",
             // Roomier than its ~512×450 natural size so the controls breathe on
             // either edge (it was cramped on the right rail at the tighter cap).
@@ -229,7 +225,6 @@ export function AppChrome({
       kind: "shelf",
       label: "MAP",
       mnemonicIndex: 0,
-      panelId: "map-drawer",
       panelLabel: "Canvas map",
       // A configured size so the readout content reads at a comfortable width
       // even on the (narrow) side rail, rather than squeezing into the tab-run.
@@ -241,7 +236,6 @@ export function AppChrome({
       kind: "shelf",
       label: "SEARCH",
       mnemonicIndex: 0,
-      panelId: "search-drawer",
       panelLabel: "Global slide search",
       // Tall enough for a healthy run of results (~571px natural) before the
       // list scrolls; the containment floor still caps it to the pane.

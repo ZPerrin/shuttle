@@ -4,6 +4,8 @@
  * committed bytes unchanged. Validation is pure so the dev endpoint, the
  * build plugin, and the tests share one gate.
  */
+import { isRecord } from "../lib/record";
+
 export type ImagePacking = { codec: "webp" | "avif"; quality: number };
 export type AudioPacking = { codec: "aac" | "opus"; bitrate: number };
 export type VideoPacking = { codec: "h264" | "vp9"; crf: number; maxHeight: number };
@@ -21,10 +23,6 @@ export const DEFAULT_EXPORT_SETTINGS: ExportSettings = {
   audio: { codec: "aac", bitrate: 64 },
   video: { codec: "h264", crf: 26, maxHeight: 540 },
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function inRange(value: unknown, min: number, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;

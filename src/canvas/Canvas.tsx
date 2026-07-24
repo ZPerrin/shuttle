@@ -25,6 +25,7 @@ import { useCanvasGestures } from "./useCanvasGestures";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
+import { centerOfRect } from "../lib/dom";
 
 type CanvasProps = {
   slides: SlideDefinition[];
@@ -130,10 +131,7 @@ export function Canvas({
       return { mode: "free" };
     }
 
-    const draggedCenter = {
-      x: drag.position.x + dragged.width / 2,
-      y: drag.position.y + dragged.height / 2,
-    };
+    const draggedCenter = centerOfRect({ ...dragged, x: drag.position.x, y: drag.position.y });
     const isRouted = routedSlideIds.includes(drag.slideId);
     const slidesById = new Map(slides.map((slide) => [slide.id, slide]));
     const otherCenters = routedSlideIds
@@ -141,7 +139,7 @@ export function Canvas({
       .flatMap((slideId) => {
         const slide = slidesById.get(slideId);
 
-        return slide ? [{ x: slide.x + slide.width / 2, y: slide.y + slide.height / 2 }] : [];
+        return slide ? [centerOfRect(slide)] : [];
       });
     const distance = distanceToNearestCenter({ centers: otherCenters, position: draggedCenter });
     const withinTether = distance <= CHAIN_TETHER_RADIUS;

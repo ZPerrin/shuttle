@@ -1,3 +1,5 @@
+import { prefersReducedMotion } from "../lib/dom";
+
 const STORAGE_KEY = "shuttle.motion";
 
 export type MotionPreference = "full" | "reduced";
@@ -47,10 +49,5 @@ export function motionReduced(): boolean {
  * route graph) reads this so a stored preference is never ignored.
  */
 export function reducedMotionActive(): boolean {
-  const mediaReduced =
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  return mediaReduced || motionReduced();
+  return prefersReducedMotion() || motionReduced();
 }

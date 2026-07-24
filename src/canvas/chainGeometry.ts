@@ -1,5 +1,6 @@
 import type { Point } from "./viewport";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "./deckLayout";
+import { centerOfRect } from "../lib/dom";
 
 export type ChainNode = {
   slideId: string;
@@ -44,10 +45,6 @@ function round(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-function centerOf(rect: Rect): Point {
-  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
-}
-
 /** Fraction of the (dx, dy) segment at which the rect's boundary is crossed. */
 function boundaryFraction(rect: Rect, dx: number, dy: number): number {
   const fx = dx !== 0 ? rect.width / 2 / Math.abs(dx) : Number.POSITIVE_INFINITY;
@@ -57,7 +54,7 @@ function boundaryFraction(rect: Rect, dx: number, dy: number): number {
 }
 
 export function rectBoundaryPoint(rect: Rect, toward: Point): Point {
-  const center = centerOf(rect);
+  const center = centerOfRect(rect);
   const dx = toward.x - center.x;
   const dy = toward.y - center.y;
 
@@ -76,8 +73,8 @@ export function chainEdges({ nodes }: { nodes: ChainNode[] }): ChainEdge[] {
   for (let index = 0; index < nodes.length - 1; index += 1) {
     const from = nodes[index];
     const to = nodes[index + 1];
-    const fromCenter = centerOf(from);
-    const toCenter = centerOf(to);
+    const fromCenter = centerOfRect(from);
+    const toCenter = centerOfRect(to);
     const dx = toCenter.x - fromCenter.x;
     const dy = toCenter.y - fromCenter.y;
     const fromFraction = boundaryFraction(from, dx, dy);

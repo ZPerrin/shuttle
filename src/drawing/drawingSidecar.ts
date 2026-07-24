@@ -1,4 +1,6 @@
 // src/drawing/drawingSidecar.ts
+import { isRecord } from "../lib/record";
+
 /** One drawn element's drill-down: the run of deck slides it opens. */
 type DrawingBinding = { slideIds: string[] };
 export type DrawingBindings = Record<string, DrawingBinding>;
@@ -14,10 +16,6 @@ type DeckDrawing = {
 
 /** Dev-server endpoint for reading/writing a deck's drawing sidecars. */
 export const DECK_DRAWING_ENDPOINT = "/__shuttle/deck-drawing";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Null when valid; otherwise the human-readable reason (plugin 400 body). */
 export function validateDeckDrawing(value: unknown): string | null {

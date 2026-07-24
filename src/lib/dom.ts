@@ -1,8 +1,8 @@
 /**
- * dom.ts — small, dependency-free DOM/event micro-helpers shared across
- * app/chrome/slide modules. This file must import nothing (no React, no
- * sibling modules) so any leaf consumer can pull it in without pulling in a
- * layer it doesn't otherwise depend on.
+ * dom.ts — small, dependency-free DOM/event/geometry micro-helpers shared
+ * across app/chrome/canvas/slide modules. This file must import nothing (no
+ * React, no sibling modules) so any leaf consumer can pull it in without
+ * pulling in a layer it doesn't otherwise depend on.
  */
 
 /** True when `target` is the kind of element that owns its own key/text
@@ -88,3 +88,16 @@ export function descendantRectInLayout(
     height: rect.height * scaleY,
   };
 }
+
+/** A rect-shaped value in whatever coordinate space the caller means. */
+export type RectLike = { x: number; y: number; width: number; height: number };
+
+/** The center point of an {x, y, width, height} rect. */
+export function centerOfRect(rect: RectLike): { x: number; y: number } {
+  return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 };
+}
+
+/** Below this pointer-travel distance (px) a press is a click, not a drag —
+ *  the canvas pan gesture and the slide-card drag gesture both debounce on
+ *  this exact threshold. */
+export const DRAG_START_THRESHOLD = 4;
