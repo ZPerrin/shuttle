@@ -35,6 +35,11 @@
 
 /* ── Rail: pins its tabs to one edge; tabs run ALONG that edge. ──────────── */
 .chr-rail {
+  /* Side-rail default offset (30% down the edge, as a 0..1 fraction): the one
+     place this number lives. The default rail position below and the
+     containment-floor fallbacks reference it instead of repeating the literal,
+     so tuning the default can never desync position from clamp again. */
+  --chr-rail-offset-default: 0.3;
   position: absolute;
   z-index: 2;
   display: flex;
@@ -66,14 +71,14 @@
 
 .chr-rail[data-edge="left"] {
   left: 0;
-  top: 30%;
+  top: calc(var(--chr-rail-offset-default) * 100%);
   flex-direction: column;
   align-items: flex-start;
 }
 
 .chr-rail[data-edge="right"] {
   right: 0;
-  top: 30%;
+  top: calc(var(--chr-rail-offset-default) * 100%);
   flex-direction: column;
   align-items: flex-end;
 }
@@ -197,22 +202,22 @@
    transform also clears any peek tuck on hover. */
 .chr-tab[data-edge="bottom"]:hover,
 .chr-tab[data-edge="bottom"][aria-expanded="true"] {
-  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
   transform: translateY(0);
 }
 .chr-tab[data-edge="top"]:hover,
 .chr-tab[data-edge="top"][aria-expanded="true"] {
-  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
   transform: translateY(0);
 }
 .chr-tab[data-edge="left"]:hover,
 .chr-tab[data-edge="left"][aria-expanded="true"] {
-  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
   transform: translateX(0);
 }
 .chr-tab[data-edge="right"]:hover,
 .chr-tab[data-edge="right"][aria-expanded="true"] {
-  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
   transform: translateX(0);
 }
 
@@ -267,14 +272,14 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: var(--chr-grip-size, 14px);
+  width: var(--chr-grip-size, 22px);
 }
 .chr-grip[data-edge="left"],
 .chr-grip[data-edge="right"] {
   left: 0;
   right: 0;
   top: 0;
-  height: var(--chr-grip-size, 14px);
+  height: var(--chr-grip-size, 22px);
 }
 
 .chr-tab:hover > .chr-grip,
@@ -371,11 +376,11 @@
    otherwise out-cascade the shared hover growth at equal specificity). */
 .chr-tab[data-static="true"][data-edge="bottom"]:hover,
 .chr-tab[data-static="true"][data-edge="top"]:hover {
-  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  height: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
 }
 .chr-tab[data-static="true"][data-edge="left"]:hover,
 .chr-tab[data-static="true"][data-edge="right"]:hover {
-  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 1px));
+  width: calc(var(--chr-tab-depth, 30px) + var(--chr-hover-lift, 3px));
 }
 
 /* ── Bank: adjacent tabs read as one cohesive run — flush, borders merged to a
@@ -464,16 +469,16 @@
 /* Close path: a distinct name so the swap restarts, mirrored easing, then the
    slab unmounts (at close 0 this collapses to the app's instant unmount). */
 .chr-shelf-slab[data-edge="bottom"][data-closing="true"] {
-  animation: chr-set-down var(--chr-close-ms, 0ms) ease-in both;
+  animation: chr-set-down var(--chr-close-ms, 240ms) ease-in both;
 }
 .chr-shelf-slab[data-edge="top"][data-closing="true"] {
-  animation: chr-set-up var(--chr-close-ms, 0ms) ease-in both;
+  animation: chr-set-up var(--chr-close-ms, 240ms) ease-in both;
 }
 .chr-shelf-slab[data-edge="left"][data-closing="true"] {
-  animation: chr-set-left var(--chr-close-ms, 0ms) ease-in both;
+  animation: chr-set-left var(--chr-close-ms, 240ms) ease-in both;
 }
 .chr-shelf-slab[data-edge="right"][data-closing="true"] {
-  animation: chr-set-right var(--chr-close-ms, 0ms) ease-in both;
+  animation: chr-set-right var(--chr-close-ms, 240ms) ease-in both;
 }
 
 /* The lip in a lifted slab: stacked above the body, ink-colored. It keeps its
@@ -713,7 +718,7 @@
    clamp) scrolls inside the drawer instead of painting outside it. */
 .chr-rail[data-edge="left"] .chr-drawer,
 .chr-rail[data-edge="right"] .chr-drawer {
-  max-height: calc(100cqh * (1 - var(--chr-rail-offset, 0.3)));
+  max-height: calc(100cqh * (1 - var(--chr-rail-offset, var(--chr-rail-offset-default))));
 }
 .chr-rail[data-edge="top"] .chr-drawer,
 .chr-rail[data-edge="bottom"] .chr-drawer {
@@ -733,7 +738,7 @@
 .chr-rail[data-edge="right"] .chr-shelf-panel {
   max-height: var(
     --chr-shelf-remaining,
-    calc(100cqh * (1 - var(--chr-rail-offset, 0.3)) - var(--shuttle-space-4, 1rem))
+    calc(100cqh * (1 - var(--chr-rail-offset, var(--chr-rail-offset-default))) - var(--shuttle-space-4, 1rem))
   );
 }
 .chr-rail[data-edge="top"] .chr-shelf-panel,
@@ -826,8 +831,14 @@
   height: var(--chr-tab-depth, 30px);
 }
 
+/* Open resting state, all edges: `transform: none` rather than a per-axis
+   translate — the drawer's per-edge base rule above already sets the closed
+   translate (X for left/right, Y for top/bottom), so a single reset must clear
+   whichever axis is live. `translateX(0)` happened to also zero Y (a full
+   transform replaces the whole function list), but that relied on a reader
+   noticing the coincidence; `none` says exactly what's true for every edge. */
 .chr-rail[data-mode="strip"][data-open="true"] .chr-drawer {
-  transform: translateX(0);
+  transform: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
