@@ -13,7 +13,7 @@ updated: 2026-07-18
 
 Shuttle provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
 
-Each deck is a fully functioning and customizable react app, authored an organized on an infinite canvas, and bundled as a a single html file that can be easily shared and run in any modern browser.
+Each deck is a fully functioning and customizable react app, authored and organized on an infinite canvas, and bundled as a single html file that can be easily shared and run in any modern browser.
 
 Included are a handful of pre-built decks that serve as examples and templates both. Simply point your agent of choice at a clone of this project and ask it to spin up a new presentation based on something you like, or build one from scratch.
 
