@@ -32,6 +32,9 @@ const GRAPH_MARGIN = 160;
 // The card layout glide — parsed from the motion token that also drives the
 // slide cards' --shuttle-motion-glide-duration, so the two cannot drift apart.
 const TWEEN_MS = parseFloat(tokens.motion.glideDuration);
+// The ghost slot's corner radius, parsed from the same slide-radius token the
+// cards themselves round to, so the ghost can't drift from the card shape.
+const GHOST_SLOT_RADIUS = parseFloat(tokens.radius.slide);
 const BURST_MS = 350;
 const BURST_DOTS = 8;
 const BURST_RADIUS_SCREEN_PX = 90;
@@ -248,7 +251,7 @@ export function RouteGraph({
           y={ghostSlot.y - bounds.y}
           width={ghostSlot.width}
           height={ghostSlot.height}
-          rx={28}
+          rx={GHOST_SLOT_RADIUS}
           strokeWidth={strokeWidth}
         />
       ) : null}

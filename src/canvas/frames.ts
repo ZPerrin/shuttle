@@ -1,5 +1,5 @@
 import type { ViewportTarget, Size } from "./viewport";
-import { viewportTargetForSlideFrame } from "./projection";
+import { FRAME_FIT_PADDING, viewportTargetForSlideFrame } from "./projection";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 
@@ -40,7 +40,7 @@ export function framesForSlides(
     const target = viewportTargetForSlideFrame({
       slide,
       viewportSize: size,
-      padding: 64,
+      padding: FRAME_FIT_PADDING,
     });
 
     return {

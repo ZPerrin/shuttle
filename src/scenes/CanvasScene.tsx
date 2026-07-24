@@ -69,6 +69,8 @@ import {
 import { deckSpans, neighborDeck, type Direction } from "../canvas/deckNeighbors";
 import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
 import {
+  FRAME_FIT_PADDING,
+  FRAME_FIT_PADDING_WIDE,
   slideAtScreenPoint,
   viewportForSlideAtScale,
   viewportPreservingSlidePosition,
@@ -87,6 +89,15 @@ import {
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
+
+// Matches AppChrome's search-drawer panelSize (`min(30rem, 60vw)`) at the
+// default 16px root, so the canvas viewport never miscalculates the space the
+// open drawer actually occupies.
+const SEARCH_DRAWER_MAX_WIDTH_PX = 480;
+// Below this window width, the drawer's fixed 480px cap would leave less
+// canvas than the drawer itself gets — at that point the drawer should read
+// as full-bleed rather than side-by-side, so fall back to the whole viewport.
+const SEARCH_DRAWER_FULL_BLEED_BREAKPOINT_PX = SEARCH_DRAWER_MAX_WIDTH_PX * 1.5;
 
 function viewportCenter() {
   return {
@@ -111,7 +122,10 @@ function canvasViewportSize() {
 
 function searchPreviewViewportSize() {
   return {
-    width: window.innerWidth <= 720 ? window.innerWidth : Math.max(1, window.innerWidth - 480),
+    width:
+      window.innerWidth <= SEARCH_DRAWER_FULL_BLEED_BREAKPOINT_PX
+        ? window.innerWidth
+        : Math.max(1, window.innerWidth - SEARCH_DRAWER_MAX_WIDTH_PX),
     height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
   };
 }
@@ -575,7 +589,7 @@ export function CanvasScene({
       });
 
       actions.focus(
-        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
+        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: FRAME_FIT_PADDING_WIDE }),
         size,
       );
     },
@@ -1824,7 +1838,7 @@ export function CanvasScene({
               })
             : focusViewportTarget(
                 {
-                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: 64 }),
+                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: FRAME_FIT_PADDING }),
                   id: slide.id,
                 },
                 size,
@@ -1856,7 +1870,7 @@ export function CanvasScene({
           ? viewportTargetForSlideFrame({
               slide: addressedSlide,
               viewportSize: viewportSize(),
-              padding: 64,
+              padding: FRAME_FIT_PADDING,
             }).scale
           : undefined);
 

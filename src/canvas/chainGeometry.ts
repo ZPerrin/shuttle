@@ -1,4 +1,5 @@
 import type { Point } from "./viewport";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "./deckLayout";
 
 export type ChainNode = {
   slideId: string;
@@ -26,12 +27,18 @@ type Rect = {
 
 type GraphBounds = Rect;
 
+// The row layout's slide-to-slide pitch: a hair under the tether radius so
+// dragging along the row can never orphan a card by accident.
+const DECK_ROW_PITCH = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
+
 /**
  * Beyond this distance from every other routed card's center, a dragged card
- * is off the chain. A hair over the deck stride (1280) so dragging along the
- * row can never orphan by accident; breaking loose is a deliberate pull.
+ * is off the chain. A hair over the deck row pitch (960 + 320 = 1280) so
+ * dragging along the row can never orphan by accident; breaking loose is a
+ * deliberate pull. Stays comfortably under the collapsed deck-stack stride
+ * (1500) so expanding one deck can't pull a neighboring stack into its tether.
  */
-export const CHAIN_TETHER_RADIUS = 1300;
+export const CHAIN_TETHER_RADIUS = DECK_ROW_PITCH + 20;
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;

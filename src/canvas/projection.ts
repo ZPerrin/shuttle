@@ -38,6 +38,12 @@ type SlideAtScreenPointOptions = {
   point: Point;
 };
 
+// Standard breathing room around a framed slide. Every real call site passes
+// padding explicitly; these name the two values actually in use so the
+// (previously unused) default can't silently drift from them.
+export const FRAME_FIT_PADDING = 64;
+export const FRAME_FIT_PADDING_WIDE = 72;
+
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
   return {
     x: Math.round(((point.x - viewport.x) / viewport.scale) * 100) / 100,
@@ -48,7 +54,7 @@ export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanva
 export function viewportTargetForSlideFrame({
   slide,
   viewportSize,
-  padding = 32,
+  padding = FRAME_FIT_PADDING,
 }: ViewportTargetForSlideFrameOptions): ViewportTarget {
   const availableWidth = Math.max(1, viewportSize.width - padding * 2);
   const availableHeight = Math.max(1, viewportSize.height - padding * 2);
