@@ -166,3 +166,23 @@ Files: `src/canvas/Canvas.tsx`, new `src/canvas/dragPreview.ts` + `dragPreview.t
 ## Unit 22 — C6 step 1: chromeTypes extraction
 
 Files: `src/chrome/ChromeSystem.tsx`, new `src/chrome/chromeTypes.ts`, `src/chrome/chromeLayout.ts`, `src/chrome/chromeDrag.ts` (+ any other module type-importing from the component file). Per review C6, the pure modules import types FROM the component file — an inversion. Extract the shared types into `chromeTypes.ts`; `ChromeSystem.tsx` re-exports them so no consumer import breaks; `chromeLayout.ts`/`chromeDrag.ts` import from `chromeTypes.ts`. Types only — do NOT start the component split (that's a later session). Zero behavior change; tsc is the main proof, plus the chrome test files.
+
+# Wave 6 — independent structurals
+
+C5 and C8 are the two structural refactors independent of the C1 CanvasScene decomposition. Two units, disjoint (src/canvas layout modules vs src/drawing). Same shared rules.
+
+## Unit 23 — C5: split deckLayout.ts along the taxonomy's seam
+
+Files: `src/canvas/deckLayout.ts` (+ new `deckArrangement.ts`), their tests, and the import sites. Per review C5:
+- Three concepts in one 451-line file: slide minting (`createSlideAtPoint`), per-deck layout, whole-canvas arrangement. Split into `deckLayout.ts` (per-deck) and `deckArrangement.ts` (whole-canvas); fold `createSlideAtPoint` into its caller (census who calls it — if exactly one home, inline there; if several, keep it but say so).
+- Column layout has two accidental implementations (`arrangeSlidesAsDeckStacks` vs `arrangeDecksOnCanvas({arrangement:"column"})` — note the arrangement value was renamed from "stack" to "column" this branch) differing only in deck ordering — route the column path through ONE implementation, preserving each call site's current output exactly (add/adjust tests pinning both orderings before merging the paths).
+- The "is this the composed scene?" inference (`slides.some(s => s.deckId)`) lives in two files with a `"__single-deck__"` sentinel — replace with an explicit scene flag passed by the callers; make mixed decked/deckless sets behave deliberately (document which behavior you pinned).
+- Import-graph: keep the module browser-side; respect existing consumers (registry, CanvasScene, canvasScene composer, rowDeckContent).
+
+## Unit 24 — C8: split DrawingSurface.tsx
+
+Files: `src/drawing/DrawingSurface.tsx` (+ new `bindingsOps.ts`, `anchorMath.ts`, `BindingsSidebar.tsx`), tests. Per review C8:
+- Extract pure bindings ops (`toggleBinding`/`moveBinding`/… — the order-sensitive logic that shipped scrambled once) into `bindingsOps.ts` with direct unit tests pinning the order semantics.
+- Extract the svg↔scene anchor math (an inverse pair written out twice) into `anchorMath.ts`; property-test the inverses (roundtrip on sampled values).
+- Extract presentational `BindingsSidebar` component; `DrawingSurface.tsx` drops to glue (~300 lines target, not a hard number).
+- Preserve the dev-probe contract exactly (`window.__shuttleDrawing` — seed/setBindings/save/getApi, the once-registered ref-routed save from A4 this branch) and the `color: inherit` rule for custom elements in Excalidraw chrome (AGENTS.md documents both).
