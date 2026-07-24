@@ -1,5 +1,6 @@
-// The Lab: every slide is a two-pane A/B bench — a shared frame (slides/Bench.tsx)
-// around a swappable experiment. To spin up a new bench, follow README.md here.
+// The Lab: every slide is a two-pane A/B test bench — a shared frame (the
+// graduated ../../webapp/src/slides/TestBench.tsx) around a swappable
+// experiment. To spin up a new test bench, follow README.md here.
 import { createElement } from "react";
 import type { DeckContent } from "../../webapp/src/decks/types";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";

@@ -1,8 +1,8 @@
 /* VisualAttentionSlide.css — the visual-attention experiment's styles
    (owned by VisualAttentionSlide.tsx): the field host, its interactable
    cards, and the deck-owned AttentionLayer host. `tla-` prefixed, plus the
-   layer's own .attention-layer classes. The frame's `tl-` styles live in
-   Bench.css and are off-limits here. */
+   layer's own .attention-layer classes. The frame's `tb-` styles live in
+   webapp/src/slides/TestBench.css and are off-limits here. */
 
 /* The transparent WebGL metaball field host + its minted canvas (used by
    AttentionLayer, which this deck owns). Full-bleed, pointer-inert. */
@@ -20,7 +20,7 @@
   display: block;
 }
 
-.tl-pane .attention-layer {
+.tb-pane .attention-layer {
   z-index: 0;
 }
 

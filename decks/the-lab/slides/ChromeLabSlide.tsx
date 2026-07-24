@@ -7,16 +7,16 @@ import {
   type ReactNode,
 } from "react";
 import {
-  BenchColor,
-  BenchRadio,
-  BenchSettings,
-  BenchSettingsGroup,
-  BenchSlide,
-  BenchSliders,
-  useBenchPane,
-  useBenchTheme,
-} from "./Bench";
-import type { BenchSliderDef } from "./Bench";
+  TestBenchColor,
+  TestBenchRadio,
+  TestBenchSettings,
+  TestBenchSettingsGroup,
+  TestBenchSlide,
+  TestBenchSliders,
+  useTestBenchPane,
+  useTestBenchTheme,
+} from "../../../webapp/src/slides/TestBench";
+import type { TestBenchSliderDef } from "../../../webapp/src/slides/TestBench";
 import {
   ChromeBankRail,
   ChromeControlTab,
@@ -35,7 +35,7 @@ import { useChromeDrag, type ChromeDragState } from "../../../webapp/src/chrome/
 import "./ChromeLabSlide.css";
 
 /**
- * Chrome Treatment bench — both panes compose the SAME reusable CHROME SYSTEM
+ * Chrome Treatment test bench — both panes compose the SAME reusable CHROME SYSTEM
  * (see ChromeSystem.tsx: rails, tabs, shelves, banks, strips) from LAYOUT DATA:
  * each pane owns a ChromeLayoutState (chromeLayout.ts) — a set of rails, each an
  * ordered run of item ids — and a renderer maps it to the primitives. The
@@ -50,10 +50,10 @@ import "./ChromeLabSlide.css";
  *
  * Pane A and pane B stay INDEPENDENTLY stateful: each owns its own tuning and
  * layout state and its own settings drawer, so a slider — or, later, a drag —
- * moves only its own side. The layout is bench-lifetime (a per-pane useState,
- * like splitPct in Bench.tsx): it resets on slide remount.
+ * moves only its own side. The layout is test-bench-lifetime (a per-pane useState,
+ * like splitPct in TestBench.tsx): it resets on slide remount.
  *
- * The bench's tuning (below) writes the system's whole token contract as CSS
+ * The test bench's tuning (below) writes the system's whole token contract as CSS
  * custom properties on the pane, so the sliders retune every rail in lockstep.
  * Each token's source literal in the real app chrome is noted so a tuned delta
  * lands in the right file.
@@ -61,7 +61,7 @@ import "./ChromeLabSlide.css";
 
 type SurfaceId = "command" | "settings" | "dock";
 
-/** The bench's starting arrangement — both panes, matching the pre-graduation
+/** The test bench's starting arrangement — both panes, matching the pre-graduation
  *  consolidated variant exactly: a left-edge STRIP (settings mark + arrange,
  *  ride-along) at 30% down, a bottom BANK (command + dock, flush inline at the
  *  left), and the display cluster on its OWN bottom rail floated toward the
@@ -72,7 +72,7 @@ type SurfaceId = "command" | "settings" | "dock";
  *  drop there — instead of a `margin-left:auto` float inside a single rail (which
  *  made the whole rail's union span the edge and swallowed every bottom drop).
  *  Its offset lands the tab where the old float did: right edge ~1rem inside the
- *  pane. Derived for the bench's measured pane layout width of 431px (canonical
+ *  pane. Derived for the test bench's measured pane layout width of 431px (canonical
  *  960x540 slide, two panes) — the 136px-wide cluster tab sits 1rem (16px) from
  *  the right, so its left edge wants x≈279; a bottom bank rail insets its content
  *  1rem from the offset, so offset = (279 − 16) / 431 ≈ 0.61. */
@@ -153,25 +153,25 @@ const DEFAULT_TUNING: Tuning = {
 };
 
 /* The knobs, grouped by what they control (the settings-drawer convention). */
-const MOTION_SLIDERS: BenchSliderDef<Tuning>[] = [
+const MOTION_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "openMs", label: "open ms", min: 60, max: 600, step: 20 },
   { key: "closeMs", label: "close ms", min: 0, max: 600, step: 20 },
   { key: "overshoot", label: "overshoot", min: 0, max: 0.9, step: 0.05 },
 ];
 
-const GEOMETRY_SLIDERS: BenchSliderDef<Tuning>[] = [
+const GEOMETRY_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "tabDepth", label: "tab depth", min: 20, max: 48, step: 1 },
   { key: "corner", label: "corner r", min: 0, max: 18, step: 1 },
   { key: "tabGap", label: "tab gap", min: -2, max: 16, step: 1 },
   { key: "peek", label: "peek hide", min: 0, max: 20, step: 1 },
 ];
 
-const ACCENT_SLIDERS: BenchSliderDef<Tuning>[] = [
+const ACCENT_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "hoverLift", label: "hover lift", min: 0, max: 8, step: 1 },
   { key: "mnemWeight", label: "mnem weight", min: 0, max: 4, step: 0.5 },
 ];
 
-const DRAG_SLIDERS: BenchSliderDef<Tuning>[] = [
+const DRAG_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "edgeSnapPx", label: "edge snap px", min: 8, max: 120, step: 1 },
   { key: "joinGapPx", label: "join gap px", min: 8, max: 200, step: 1 },
   { key: "snapBackMs", label: "snap back ms", min: 0, max: 600, step: 20 },
@@ -184,8 +184,8 @@ const DRAG_SLIDERS: BenchSliderDef<Tuning>[] = [
  * without touching the primitives (they already read the tokens). Each field is
  * null when untouched — the pane keeps inheriting its theme default (light or
  * dark, both work) — and holds a hex once the operator picks one, which is then
- * written onto the pane scope and wins over the theme until reset. Bench state,
- * per pane, like dragEnabled — not numeric Tuning.
+ * written onto the pane scope and wins over the theme until reset. Test bench
+ * state, per pane, like dragEnabled — not numeric Tuning.
  */
 type ChromeColors = {
   /** --shuttle-color-panel: the tab fill. */
@@ -216,7 +216,7 @@ const NO_CHROME_COLORS: ChromeColors = {
  * Note: --shuttle-color-grid ships as an 8%-alpha ink (rgba(21,23,31,0.08) light,
  * rgba(232,234,242,0.08) dark); a native color input can't carry alpha, so the
  * swatch shows the opaque base ink and an override writes an opaque hex — a fair
- * trade on a colour-play bench.
+ * trade on a colour-play test bench.
  */
 const THEME_CHROME_COLORS: Record<"light" | "dark", Record<keyof ChromeColors, string>> = {
   light: { panel: "#ffffff", grid: "#15171f", muted: "#656b7a", ink: "#15171f", accent: "#2962ff" },
@@ -224,7 +224,7 @@ const THEME_CHROME_COLORS: Record<"light" | "dark", Record<keyof ChromeColors, s
 };
 
 /** The Chrome colors rows, in skin order: fill, seams, then the two inks and the
- *  accent. Label is the bench word; key is the token/override field. */
+ *  accent. Label is the test bench word; key is the token/override field. */
 const CHROME_COLOR_ROWS: { key: keyof ChromeColors; label: string }[] = [
   { key: "panel", label: "tab fill" },
   { key: "grid", label: "seams" },
@@ -252,7 +252,7 @@ function easeOpen(overshoot: number): string {
   return `cubic-bezier(0.34, ${(1 + overshoot * 1.2).toFixed(3)}, 0.64, 1)`;
 }
 
-/** Map the bench's tuning to the chrome system's token contract on the pane. */
+/** Map the test bench's tuning to the chrome system's token contract on the pane. */
 function tokenStyle(tuning: Tuning): CSSProperties {
   return {
     "--chr-open-ms": `${tuning.openMs}ms`,
@@ -601,7 +601,7 @@ function ChromeEmulation({
   dragEnabled: boolean;
   colors: ChromeColors;
 }) {
-  const bench = useBenchPane();
+  const bench = useTestBenchPane();
   const { label } = bench;
   const idPrefix = `tlc-${label}`;
 
@@ -609,17 +609,17 @@ function ChromeEmulation({
   // useSurfaces.ts).
   const [activeSurface, setActiveSurface] = useState<SurfaceId | null>(null);
   const [arrangement, setArrangement] = useState<DeckArrangement>("free");
-  const theme = useBenchTheme();
+  const theme = useTestBenchTheme();
   const [motionReduced, setMotionReduced] = useState(false);
   // Stubbed pane-A setting — flips, but nothing rides behind it.
   const [autoSave, setAutoSave] = useState(false);
-  // The chrome arrangement as data — bench-lifetime (resets on remount), per
+  // The chrome arrangement as data — test-bench-lifetime (resets on remount), per
   // pane, so each side stays independent. The drag controller rewrites it.
   const [layout, setLayout] = useState<ChromeLayoutState>(initialChromeLayout);
   const activeSurfaceRef = useRef<SurfaceId | null>(null);
   activeSurfaceRef.current = activeSurface;
   // The pane element is the layout-coordinate root every drag measurement and
-  // projection runs against (the bench sits on a zoomed canvas).
+  // projection runs against (the test bench sits on a zoomed canvas).
   const paneRef = useRef<HTMLDivElement>(null);
 
   const toggleSurface = useCallback((id: SurfaceId) => {
@@ -899,7 +899,7 @@ function ChromeEmulation({
   );
 }
 
-/* ── The experiments: what a new bench swaps out ────────────────────────── */
+/* ── The experiments: what a new test bench swaps out ─────────────────────── */
 
 function ChromeExperimentA({
   tuning,
@@ -940,7 +940,7 @@ type ChromeSettingsProps = {
 /** The shared settings: the frame's shell around this experiment's groups. The
  *  Drag & snap group carries the thresholds AND the on/off drag toggle — drag is
  *  a per-pane capability, so an "off" here disarms just this side; the toggle is
- *  a radio set (BenchRadio) so both states show at once. The Chrome colors group
+ *  a radio set (TestBenchRadio) so both states show at once. The Chrome colors group
  *  overrides the ambient skin tokens, per pane and independently. */
 function ChromeSettings({
   tuning,
@@ -953,31 +953,31 @@ function ChromeSettings({
   // The pane's live theme (read from the pane contract, which the drawer carries
   // even though it renders over the opposing pane) picks which default an
   // untouched swatch shows — so light and dark each display their own token.
-  const { theme } = useBenchPane();
+  const { theme } = useTestBenchPane();
   const themeDefaults = THEME_CHROME_COLORS[theme];
   return (
-    <BenchSettings>
-      <BenchSettingsGroup title="Drawer motion">
-        <BenchSliders sliders={MOTION_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Tab geometry">
-        <BenchSliders sliders={GEOMETRY_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Hover & accents">
-        <BenchSliders sliders={ACCENT_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Drag & snap">
-        <BenchRadio
+    <TestBenchSettings>
+      <TestBenchSettingsGroup title="Drawer motion">
+        <TestBenchSliders sliders={MOTION_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Tab geometry">
+        <TestBenchSliders sliders={GEOMETRY_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Hover & accents">
+        <TestBenchSliders sliders={ACCENT_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Drag & snap">
+        <TestBenchRadio
           label="drag"
           value={dragEnabled ? "on" : "off"}
           options={["on", "off"] as const}
           onChange={(next) => onDragEnabledChange(next === "on")}
         />
-        <BenchSliders sliders={DRAG_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Chrome colors">
+        <TestBenchSliders sliders={DRAG_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Chrome colors">
         {CHROME_COLOR_ROWS.map(({ key, label }) => (
-          <BenchColor
+          <TestBenchColor
             key={key}
             label={label}
             // Untouched → the theme's own token, for display only (no override is
@@ -996,8 +996,8 @@ function ChromeSettings({
         >
           reset to theme
         </button>
-      </BenchSettingsGroup>
-    </BenchSettings>
+      </TestBenchSettingsGroup>
+    </TestBenchSettings>
   );
 }
 
@@ -1022,11 +1022,11 @@ export function ChromeLabSlide() {
   const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING_A);
   const [tuningB, setTuningB] = useState<Tuning>(INITIAL_TUNING);
   // Drag is a per-pane capability (default on) — a boolean, so it rides beside
-  // the numeric Tuning rather than inside it (BenchSliders is number-only).
+  // the numeric Tuning rather than inside it (TestBenchSliders is number-only).
   const [dragEnabledA, setDragEnabledA] = useState(true);
   const [dragEnabledB, setDragEnabledB] = useState(true);
   // Chrome-colour overrides — per pane, starting untouched (inherit the theme),
-  // bench state like dragEnabled rather than numeric Tuning.
+  // test bench state like dragEnabled rather than numeric Tuning.
   // Only the accent is a true override in the promoted set — the serialized
   // fill/seams/inks matched the dark theme's inherited values exactly, so they
   // stay null (inherit) and the pane still themes correctly in light.
@@ -1034,7 +1034,7 @@ export function ChromeLabSlide() {
   const [colorsB, setColorsB] = useState<ChromeColors>(NO_CHROME_COLORS);
 
   return (
-    <BenchSlide
+    <TestBenchSlide
       slideId="the-lab-chrome"
       titlePrefix="Chrome Treatment"
       paneA={<ChromeExperimentA tuning={tuningA} dragEnabled={dragEnabledA} colors={colorsA} />}

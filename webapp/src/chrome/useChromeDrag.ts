@@ -17,10 +17,10 @@ import type { ChromeEdge } from "./chromeTypes";
  * rail/item into `RailGeometry[]` (Unit 2's input) once at grip-down, PROJECTS
  * the moving pointer through the canvas zoom with `clientPointInLayout` and runs
  * `resolveDrop` (Unit 2), and APPLIES the verdict through `moveItem` (Unit 1).
- * All of it runs in the pane's unscaled layout coordinates, because the bench
- * sits on a zoomed canvas — the same projection the seam drag uses.
+ * All of it runs in the pane's unscaled layout coordinates, because the test
+ * bench sits on a zoomed canvas — the same projection the seam drag uses.
  *
- * The gesture template mirrors Bench.tsx's seam drag: fence the canvas, take the
+ * The gesture template mirrors TestBench.tsx's seam drag: fence the canvas, take the
  * pointer with `setPointerCapture`, track on window listeners, release on up.
  * The controller stays content-agnostic — it reports the live drag state and the
  * consumer draws the ghost, the source dim, and the drop previews from it.
