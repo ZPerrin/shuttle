@@ -119,3 +119,31 @@ Files: the rename sites across `src/`, plus `docs/taxonomy.md`. Read the taxonom
 - `presentationStops`/`#stop-<id>`: register **Stop** in docs/taxonomy.md as the artifact-navigation term (the review judges it a decent term); keep code names aligned with it. Flag the registration for operator review.
 - Taxonomy's App Chrome row says `src/chrome/` but `AppChrome.tsx` lives in `src/app/` — fix the row to document reality (no file move); flag for operator.
 - Update every doc/test string the census surfaces; root-level content dirs and test-facing strings carry vocabulary (AGENTS.md).
+
+# Wave 4 — mop-up
+
+Waves 1–3 landed. Wave 4 clears the review's remaining small items plus the leftovers earlier units correctly declined as out-of-scope. Three units, file-disjoint. Same shared rules; gate includes biome.
+
+## Unit 17 — D8: deck authoring ergonomics
+
+Files: `decks/*/index.ts`, `decks/README.md`, `src/decks/` (helper homes), `scripts/export-deck.mjs`, `src/build/exportConfig.ts` + the plugins ONLY for the path-template hoist. Per review D8:
+- Five of six `decks/*/index.ts` end in the same ~20-line positioning/targets/route coda — add `rowDeckContent(definitions)` sugar in `src/decks/` and adopt it in those decks (byte-equivalent output; the sixth deck keeps its bespoke shape).
+- Shared `expectCanonicalDeckShape` test helper (per-deck shape tests are near-clones); add the missing `drawn-overview` registration test.
+- Hoist the triplicated `"clockwork"` fallback and the `dist/decks/<id>/index.html` path template shared by `scripts/export-deck.mjs`/`exportConfig`/plugins into one home; validate deck id at script entry (reuse `isValidDeckId` from the endpoint kit if importable from the script's context).
+- Lead `decks/README.md` with the helper.
+
+## Unit 18 — F2/F3: test hygiene
+
+Files: `src/canvas/motionCurves.test.ts` (new), `vitest.setup.ts`, `src/canvas/viewport.test.ts`.
+- Table test for `motionCurves.ts`'s Newton–Raphson solver (sample inputs → expected outputs, monotonicity, endpoints).
+- Stub `HTMLCanvasElement.getContext` in `vitest.setup.ts` to silence the repeated jsdom warnings (return null or a minimal stub — whichever kills the warning without changing test behavior).
+- Remove `viewport.test.ts`'s `MIN_SCALE === 0.1`-style literal pins (implementation pins with no behavioral content) — keep any behavioral assertions around them.
+
+## Unit 19 — dedup leftovers
+
+Files: `src/persistence/layoutSidecar.ts`, `exportSidecar.ts`, `deckWriteBack.ts`, `src/drawing/drawingSidecar.ts`, `src/canvas/{useCanvasGestures,useSlideDrag,chainGeometry,RouteGraph,Canvas,projection}.ts(x)`, `src/decks/canvasScene.ts`, `src/canvas/motion.ts`, `src/app/AppChrome.tsx`, `src/lib/dom.ts`. Flagged by earlier units:
+- `isRecord` ×4 remaining copies (layoutSidecar, exportSidecar, deckWriteBack, drawingSidecar) → import from ONE browser-safe home (NOT the node-side devEndpointKit — pick/create a browser-safe leaf, e.g. `src/lib/` — and have the kit's copy stay node-side or re-import as fits the project graphs; keep tsconfig project boundaries compiling).
+- `DECK_LAYOUT_ENDPOINT` declared in both `deckLayoutDevPlugin.ts` and `deckWriteBack.ts` — create the layout subsystem's browser-safe wire module (the pattern C7 established) and import it from both; remove the NOTE comment left in the plugin.
+- `DRAG_START_THRESHOLD = 4` ×2 (useCanvasGestures, useSlideDrag) and center-of-rect ×4 + projection's inline ×3 → shared home (`src/lib/dom.ts` for rect math or a canvas-local leaf, follow the import-graph grain).
+- `reducedMotionActive` in `src/canvas/motion.ts` — third reduced-motion copy; consolidate onto `prefersReducedMotion` from `src/lib/dom.ts` (keep the local name if call sites are many).
+- `AppChrome.tsx`: `panelId` field on `AppChromeItemDef` is populated but unread since the bank branch fell — census and delete the field if truly unread.
