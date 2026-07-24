@@ -4,6 +4,7 @@ import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckDrawingDevPlugin } from "./src/build/deckDrawingDevPlugin";
 import { deckExportDevPlugin } from "./src/build/deckExportDevPlugin";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
+import { deckScaffoldDevPlugin } from "./src/build/deckScaffoldDevPlugin";
 import { deckScopePlugin } from "./src/build/deckScopePlugin";
 import { deckTranscodePlugin } from "./src/build/deckTranscodePlugin";
 import { deckBuildOptions } from "./src/build/exportConfig";
@@ -15,6 +16,7 @@ export default defineConfig({
   plugins: [
     react(),
     deckLayoutDevPlugin(),
+    deckScaffoldDevPlugin(),
     deckDrawingDevPlugin(),
     deckExportDevPlugin(),
     ...(isDeckBuild && deckId
