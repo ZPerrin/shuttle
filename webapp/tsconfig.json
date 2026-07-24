@@ -16,7 +16,11 @@
     "noEmit": true,
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.tsbuildinfo",
     "jsx": "react-jsx",
-    "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"]
+    "types": ["vite/client", "node", "vitest/globals", "@testing-library/jest-dom"],
+    // decks/ sits outside this package, so tsc's node_modules walk-up from a
+    // deck file never reaches webapp/node_modules — route every bare import
+    // here explicitly. Wildcard, not an allowlist: new deck imports just work.
+    "paths": { "*": ["./node_modules/@types/*", "./node_modules/*"] }
   },
   "include": ["src", "../decks", "vitest.setup.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
