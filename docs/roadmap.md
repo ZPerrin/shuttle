@@ -7,7 +7,7 @@ updated: 2026-07-24
 
 ## Last Turn
 
-Six orchestrated subagent waves drew down most of the pre-OSS review in one session (24 file-disjoint units, each wave gate-checked and adversarially reviewed before commit): all four A-section bugs, the packaging batch (LICENSE, metadata, audit overrides to zero, SECURITY/CONTRIBUTING/CODE_OF_CONDUCT, biome in the gate, CI), every D-section sweep (vocabulary, theme literals, helper dedup, derived constants, CSS contract, type freeze, deck ergonomics), the dead-code prune, and five structurals (C7 endpoint kit, C4 drag extraction, C5 deckLayout split, C8 DrawingSurface split, C6's chromeTypes step, C9/C10). Gate went 519 → 590. The adversarial passes earned their keep each wave: dark-theme regressions in the literal sweep, a weakened exportClient error boundary, frontmatter on the GitHub community files.
+Six orchestrated subagent waves drew down most of the pre-OSS review in one session (24 file-disjoint units, each wave gate-checked and adversarially reviewed before commit): all four A-section bugs, the packaging batch (LICENSE, metadata, audit overrides to zero, SECURITY/CONTRIBUTING/CODE_OF_CONDUCT, biome in the gate, CI), every D-section sweep (vocabulary, theme literals, helper dedup, derived constants, CSS contract, type freeze, deck ergonomics), the dead-code prune, and five structurals (C7 endpoint kit, C4 drag extraction, C5 deckLayout split, C8 DrawingSurface split, C6's chromeTypes step, C9/C10). Gate went 519 → 590. The adversarial passes earned their keep each wave: dark-theme regressions in the literal sweep, a weakened exportClient error boundary, frontmatter on the GitHub community files. A follow-on turn landed O7: the app moved to `webapp/` (pure git-mv, history preserved), root holds only orientation and content, no root npm shim — decks/ and dist/ stay at root by decision (content-first layout; dist churn deferred to O6). The gate/lint/dev-server tooling explicitly covers both `webapp/src` and `decks/`.
 
 ## Next Turn
 
@@ -34,9 +34,6 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
   Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts, then link those live examples from the main README. When that lands, it also closes the review's B2: stop committing `dist/` artifacts, `.gitignore` the folder, and drop the tracked copies — deck *content* still ships in the repo; only the built blobs move to Pages. (History rewrite declined 2026-07-24 — the existing ~20 MB rides, no further growth once Pages takes over.)
-
-- **O7 (M0) — Reorganize the repository as a monorepo.**
-  Move the application out of the repository root and establish explicit app, package, deck, tooling, and shared-configuration homes so the tree reads as a monorepo rather than the root of one web application.
 
 - **O8 (M3) — Finish the UI-polish subjective tail.**
   The pass landed functionally; what wants operator-eyes iteration on the live server: ⑤(b)'s active-slide / active-deck indicator styling (nothing glaring, tied to routes and global position), the winnowed copy's voice, and the freight ethereal score. (Drawer sizing and the right-rail composition were resolved in the O10 graduation — per-item `panelSize` and the operator-set default arrangement.) Plus one decision: a surface persists (hidden) through the presentation scene, so Escape peels the invisible surface before exiting — keep, or make Escape jump straight out of presentation.
