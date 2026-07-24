@@ -1,7 +1,7 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-23
+updated: 2026-07-24
 ---
 # Roadmap
 
@@ -11,14 +11,14 @@ Six orchestrated subagent waves drew down most of the pre-OSS review in one sess
 
 ## Next Turn
 
-Suggested: **operator validation of the draw-down, then the reserved decisions** — the landed waves carry flagged calls to ratify (MIT license, version 0.1.0, engines/CI on Node 24, `SlideComponentProps` deleted, Stop registered in the taxonomy, App Chrome row documents `src/app/`, `APP_CHROME_SAFE_AREA` left literal, README's own frontmatter question) plus B2, the committed-dist/history-rewrite decision that must precede the public push. After that, O10's remaining core: the C1 CanvasScene decomposition with C2/C3 and the F1 test split — one operator-validated session each. Swap in any option below at warp.
+Suggested: **operator validation of the draw-down, then the reserved decisions** — the landed waves carry flagged calls to ratify (MIT license, version 0.1.0, engines/CI on Node 24, `SlideComponentProps` deleted, Stop registered in the taxonomy, App Chrome row documents `src/app/`, `APP_CHROME_SAFE_AREA` left literal, README's own frontmatter question) B2 is decided: ship with the demo decks, no history rewrite for now; the committed dist/ artifacts leave git when O6's CI/Pages publishing replaces them. After that, O10's remaining core: the C1 CanvasScene decomposition with C2/C3 and the F1 test split — one operator-validated session each. Swap in any option below at warp.
 
 ## Options
 
 The indexed menu of near-term work, each tagged to its milestone. Turns are drawn from here; weave adds, retires, and re-ranks options as sessions land.
 
 - **O10 (M0) — Finish the pre-OSS draw-down.**
-  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; batches ①②④ and most of ③ landed in the six-wave session (see Last Turn). Remaining: the **C1 CanvasScene decomposition** (six hook seams, F1's App.test split rides along, O3's camera-target derivation is its natural vehicle), **C2 deck-focus atom**, **C3 search-state single owner**, `ChromeSystem` component split (C6 step 2), and the operator decisions — **B2 dist artifacts/history rewrite before the public push**, license/Node-24/type-freeze ratifications, wheel-over-card gesture ownership. Absorbed O1.
+  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; batches ①②④ and most of ③ landed in the six-wave session (see Last Turn). Remaining: the **C1 CanvasScene decomposition** (six hook seams, F1's App.test split rides along, O3's camera-target derivation is its natural vehicle), **C2 deck-focus atom**, **C3 search-state single owner**, `ChromeSystem` component split (C6 step 2), and the remaining operator ratifications — license/Node-24/type-freeze, wheel-over-card gesture ownership. B2 decided 2026-07-24: no rewrite; dist/ artifacts exit git with O6. Absorbed O1.
 
 - **O2a (M1) — Excalidraw template follow-ups.**
   The tail the landed template left: decide whether the drawn register replaces the hand-coded `service-overview` deck (kept as reference until then); optionally bound the author overlay to the slide's letterboxed rect in the presentation scene so its chrome corner is pixel-coincident with preview's (currently offset by the letterbox delta); and the upstream idea — Excalidraw's OSS API exposes no context-menu/selection-palette extension, so a "bind to slides" entry there means an upstream patch or a maintained fork, neither taken lightly.
@@ -33,7 +33,7 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
   The debt the no-TDD experiment left, now grown by the ③ restructure and the O10 graduation: after-the-fact coverage for `useSurfaces` toggle semantics, the keymap table, theme persistence, and the drag-path `persistDeckLayout` write-back (`deckNeighbors` graduated out of this list — it gained a real suite with the extent-gap fix). The graduated `src/chrome/` carries real unit tests (chromeDrag, chromeLayout, chromeLayoutStore, movableChrome, useChromeDrag, chromeCss contract), but the animation-critical logic is unproven: the two-frame **prime**, `useChromeLayout` persist/reset, the `panelSize`→strip-drawer depth mapping, and the strip cross-axis alignment. These are exactly the class the frozen Browser pane can't verify live — the standing motivation for the Playwright idea below.
 
 - **O6 (M4) — Publish the 0.1 demo decks.**
-  Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts shipped with the codebase, then link those live examples from the main README.
+  Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts, then link those live examples from the main README. When that lands, it also closes the review's B2: stop committing `dist/` artifacts, `.gitignore` the folder, and drop the tracked copies — deck *content* still ships in the repo; only the built blobs move to Pages. (History rewrite declined 2026-07-24 — the existing ~20 MB rides, no further growth once Pages takes over.)
 
 - **O7 (M0) — Reorganize the repository as a monorepo.**
   Move the application out of the repository root and establish explicit app, package, deck, tooling, and shared-configuration homes so the tree reads as a monorepo rather than the root of one web application.

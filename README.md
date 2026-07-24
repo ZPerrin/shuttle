@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-18
+updated: 2026-07-24
 ---
 <p align="center">
   <img src="public/favicon.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
@@ -33,6 +33,10 @@ React, TypeScript, and Vite for the shell + a handful of utilities.
 ```bash
 npm install
 npm run dev
+```
+
+```bash
+npm run gate   # tsc + biome + vitest — a change isn't done until this passes
 ```
 
 ## Export a deck
