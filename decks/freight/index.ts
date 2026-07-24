@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import type { DeckContent } from "../../src/decks/types";
-import type { SlideDefinition } from "../../src/slides/types";
+import type { AuthoredSlide } from "../../src/slides/types";
 import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP } from "../../src/canvas/deckLayout";
 import { ChimeSlide } from "./slides/ChimeSlide";
 import { DoctrineSlide } from "./slides/DoctrineSlide";
@@ -46,7 +46,7 @@ const definitions = [
   },
 ];
 
-const slides: SlideDefinition[] = definitions.map((definition, index) => ({
+const slides: AuthoredSlide[] = definitions.map((definition, index) => ({
   ...definition,
   x: index * STRIDE,
   y: 0,
