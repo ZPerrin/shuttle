@@ -31,7 +31,7 @@ export default defineConfig({
     // whatever node_modules it finds first (e.g. an unrelated checkout) —
     // a second copy of React breaks hooks across the module graph. Force
     // every resolution back to this package's own install.
-    dedupe: ["react", "react-dom", "motion"],
+    dedupe: ["react", "react-dom", "motion", "@testing-library/react"],
   },
   build: { outDir, assetsInlineLimit },
   server: {
@@ -59,6 +59,17 @@ export default defineConfig({
     css: true,
     setupFiles: "./vitest.setup.ts",
     passWithNoTests: true,
+    // Vitest's default scan dir is `root` (this package, webapp/), so the
+    // deck-colocated suites under decks/*/slides/ — one level up, outside
+    // webapp/ entirely since the monorepo reorg — stopped being discovered.
+    // Rebase the scan to the repo root and name exactly the two subtrees
+    // that carry tests, so nothing else up there (docs/, dist/, sibling
+    // harness worktrees) gets swept in.
+    dir: "..",
+    include: [
+      "webapp/src/**/*.{test,spec}.?(c|m)[jt]s?(x)",
+      "decks/**/*.{test,spec}.?(c|m)[jt]s?(x)",
+    ],
     // Harness worktrees live beneath this checkout, so Vitest otherwise
     // discovers their duplicated suites as if they belonged to this run.
     exclude: [...configDefaults.exclude, "**/.claude/worktrees/**"],
