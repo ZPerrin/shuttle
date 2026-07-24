@@ -16,8 +16,10 @@ only to author content into a stamped blank.
 - The web UI is a **summoner, not an editor**: a hotkey stamps real files to
   disk through a dev endpoint; content authoring stays with agents and the
   editor (plus the drawing surface for drawn decks).
-- Summoning offers a **small template menu**: blank / bench for slides,
-  blank / drawn for decks.
+- **Templates are slide templates** — blank / bench / drawn — and that is the
+  only template axis. The deck wrapper (folder, meta, `index.ts`, shape test)
+  is invariant scaffolding, not a template choice: a new deck is the wrapper
+  plus one slide of the chosen template.
 - **The frame graduates, the stamp stays deck-side.** Every maintained
   template splits into a graduated frame component in `webapp/src` and a thin
   stampable skeleton written into `decks/<id>/slides/`. `DiagramSlide` and the
@@ -38,20 +40,21 @@ deck id, slug, CSS prefix (derived, validated unique repo-wide). Stamped
 output is proven by golden tests: a stamped deck must pass
 `expectCanonicalDeckShape`, lint, and typecheck as-is.
 
-Slide templates:
+The three slide templates:
 
 - **blank** — a scoped root (`width/height: 100%; overflow: hidden`, own
   background, fresh CSS prefix) rendering its brief via `BlankSlide` (below).
 - **bench** — imports the graduated `BenchSlide`; stubs
   `ExperimentA/B` + `SettingsA/B` per the-lab's anatomy.
+- **drawn** — a `DiagramSlide` entry wired to a seeded `deck.drawing.json`
+  skeleton. Precondition: the deck has no drawing yet (the sidecar pair is
+  per-deck, singular); the menu hides this template otherwise. After
+  stamping, the UI opens `?draw=<deckId>` so authoring starts in the drawing
+  surface.
 
-Deck templates:
-
-- **blank** — folder, `deck.meta.json`, `index.ts` via `rowDeckContent`, one
-  blank slide, colocated shape test.
-- **drawn** — blank deck whose first slide is a `DiagramSlide` wired to a
-  seeded `deck.drawing.json` skeleton; after stamping, the UI opens
-  `?draw=<deckId>` so authoring starts in the drawing surface.
+The **deck wrapper** is the invariant stamp used when summoning onto empty
+canvas: folder, `deck.meta.json`, `index.ts` via `rowDeckContent`, colocated
+shape test, and one slide of the chosen template inside.
 
 ## Endpoint and terminal mouth
 
@@ -69,7 +72,9 @@ never-scaffold posture.
 `slide.create` (already bound to `N`) grows its back half. With write-back
 connected: N opens a minimal summon surface — template choice, name, optional
 one-line brief — stamps through the endpoint, Vite HMR mounts the blank, and
-the camera moves as `createSlideAtPoint` does today. Slide ids derive as
+the camera moves as `createSlideAtPoint` does today. The menu is the same
+three templates in both contexts; "drawn" is hidden inside a deck that
+already has a drawing. Slide ids derive as
 `<deck>-<slug>` from the typed name; deck ids are the slug. New slides append
 to the deck's `index.ts` definitions (row placement and route derive). New
 decks join the canvas in registry order (absent from `CANVAS_DECK_ORDER`,
@@ -125,8 +130,7 @@ is `git clean`; finishing it is a commit. No database, no drafts, no sync.
 - Creation from a static host or exported artifact.
 - Cursor-point spatial placement of new decks (needs arrangement
   persistence).
-- Adding a drawing to an existing non-drawn deck from the UI (agent work).
-- Template menu extensibility beyond the four templates named here.
+- Template menu extensibility beyond the three templates named here.
 
 ## Testing
 
