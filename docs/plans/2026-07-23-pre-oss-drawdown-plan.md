@@ -147,3 +147,22 @@ Files: `src/persistence/layoutSidecar.ts`, `exportSidecar.ts`, `deckWriteBack.ts
 - `DRAG_START_THRESHOLD = 4` ×2 (useCanvasGestures, useSlideDrag) and center-of-rect ×4 + projection's inline ×3 → shared home (`src/lib/dom.ts` for rect math or a canvas-local leaf, follow the import-graph grain).
 - `reducedMotionActive` in `src/canvas/motion.ts` — third reduced-motion copy; consolidate onto `prefersReducedMotion` from `src/lib/dom.ts` (keep the local name if call sites are many).
 - `AppChrome.tsx`: `panelId` field on `AppChromeItemDef` is populated but unread since the bank branch fell — census and delete the field if truly unread.
+
+# Wave 5 — packaging tail + structural openers
+
+Waves 1–4 landed. Wave 5 takes the review's remaining S items and the two structural steps it marks as standalone/self-contained, leaving C1/C2/C3/C5/C8 (the deep CanvasScene/state work) for operator-validated sessions. Three units, file-disjoint.
+
+## Unit 20 — B5 tail + B6: community files, auto-save fold
+
+Files: `CONTRIBUTING.md` (new), `CODE_OF_CONDUCT.md` (new), `src/app/SettingsDrawer.tsx`.
+- CONTRIBUTING.md: short and real — dev setup (npm i, npm run dev), the gate (`npm run gate` = tsc + biome + vitest), how decks work (point at decks/README), the docs set (charter/taxonomy/roadmap), PR expectations. Match the repo's plain, terse voice; no boilerplate walls.
+- CODE_OF_CONDUCT.md: Contributor Covenant 2.1, contact = the repository owner via GitHub issues (no email invented).
+- B6: the "Auto save" checkbox in SettingsDrawer is an inert placeholder — DEV-fold it (`import.meta.env.DEV`) so public builds don't advertise a control that does nothing; keep it visible in dev. If a `persistStatus` wire-up is genuinely ≤10 lines, you may do that instead — say which you chose and why.
+
+## Unit 21 — C4: extract the drag-outcome state machine
+
+Files: `src/canvas/Canvas.tsx`, new `src/canvas/dragPreview.ts` + `dragPreview.test.ts`. Per review C4: ~200 of Canvas's 463 lines (`classifyDrag`, the preview memo) are pure reorder/orphan/insert/free decision logic written as closures behind a suppressed exhaustive-deps lint, with no direct unit tests. Extract pure `dragPreview.ts` taking `{slides, drag, routedSlideIds, framedSlideIds, layoutModeForSlide}`-shaped inputs; the lint suppression must disappear; give each outcome mode (reorder, orphan, insert, free) a direct unit pin. App-level drag tests are the harness — they must pass unchanged. Use the shared `centerOfRect`/`DRAG_START_THRESHOLD` from src/lib/dom (landed this branch).
+
+## Unit 22 — C6 step 1: chromeTypes extraction
+
+Files: `src/chrome/ChromeSystem.tsx`, new `src/chrome/chromeTypes.ts`, `src/chrome/chromeLayout.ts`, `src/chrome/chromeDrag.ts` (+ any other module type-importing from the component file). Per review C6, the pure modules import types FROM the component file — an inversion. Extract the shared types into `chromeTypes.ts`; `ChromeSystem.tsx` re-exports them so no consumer import breaks; `chromeLayout.ts`/`chromeDrag.ts` import from `chromeTypes.ts`. Types only — do NOT start the component split (that's a later session). Zero behavior change; tsc is the main proof, plus the chrome test files.
