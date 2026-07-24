@@ -118,7 +118,8 @@ After this task, registering a new deck or slide keeps the gate green without to
 **Files:**
 - Modify: `webapp/src/decks/registry.ts` (export `CANVAS_DECK_ORDER`)
 - Modify: `webapp/src/decks/registry.test.ts`
-- Move: `webapp/src/decks/{clockwork,spectra,freight,the-lab,drawn-overview,service-overview}.test.ts` → `decks/<id>/deck.shape.test.ts`
+- Move: `webapp/src/decks/{clockwork,spectra,freight,the-lab,drawn-overview,facet}.test.ts` → `decks/<id>/deck.shape.test.ts`
+  (roster note: `service-overview` was deleted at this branch's base and master's `facet` deck merged in — facet replaces it throughout this plan)
 - Audit: `webapp/src/App.test.tsx`
 
 - [ ] **Step 1: Export the order list**
@@ -155,7 +156,7 @@ Expected: PASS.
 
 - [ ] **Step 4: Colocate the six shape tests**
 
-For each of `clockwork`, `spectra`, `freight`, `the-lab`, `drawn-overview`, `service-overview` (from repo root):
+For each of `clockwork`, `spectra`, `freight`, `the-lab`, `drawn-overview`, `facet` (from repo root):
 
 ```bash
 git mv webapp/src/decks/<id>.test.ts decks/<id>/deck.shape.test.ts
@@ -171,7 +172,7 @@ Vitest discovery already covers `decks/**` (see `webapp/vite.config.ts` `test.di
 - [ ] **Step 5: Audit App.test.tsx for remaining hardcoded corpus counts**
 
 ```bash
-grep -n "clockwork\|spectra\|freight\|the-lab\|drawn-overview\|service-overview\|results" src/App.test.tsx
+grep -n "clockwork\|spectra\|freight\|the-lab\|drawn-overview\|facet\|results" src/App.test.tsx
 ```
 
 `totalRegisteredSlideCount()` already derives the search total. For any remaining assertion that would break when a deck/slide is *added* (deck row positions, absolute counts), rewrite it to derive from `getRegisteredDecks()` the same way. Assertions pinning the *shipped* decks' specific behavior (e.g. "clockwork is the default deck") stay hardcoded — they assert identity, not corpus size.
@@ -408,7 +409,7 @@ describe("insertAbove", () => {
 // webapp/src/scaffold/anchors.ts
 // The three stamp anchors. A deck opts into scaffolded appends by carrying
 // them; the kit refuses (returns null) rather than guessing at unanchored
-// files, so a hand-shaped deck like service-overview is never rewritten.
+// files, so a hand-shaped deck like drawn-overview is never rewritten.
 export const IMPORT_ANCHOR = "// shuttle:scaffold-imports";
 export const SLIDES_ANCHOR = "// shuttle:scaffold-slides";
 export const IDS_ANCHOR = "// shuttle:scaffold-ids";
@@ -690,7 +691,7 @@ describe("planScaffold: slide into an existing deck", () => {
   it("refuses an unanchored deck", () => {
     const plan = planScaffold({
       kind: "slide",
-      deckId: "service-overview",
+      deckId: "drawn-overview",
       slug: "extra",
       template: "blank",
       existing: { indexTs: "export default {};", shapeTest: null, hasDrawing: false },
@@ -907,13 +908,13 @@ git add -A && git commit -m "feat(scaffold): the pure scaffold kit — plans bla
 
 ### Task 5: Anchor the shipped rowDeckContent decks
 
-Opt the append-friendly shipped decks into scaffolded slides. `drawn-overview` (mixed hand-placed array) and `service-overview` (bespoke) stay unanchored on purpose — the endpoint answers 409 for them.
+Opt the append-friendly shipped decks into scaffolded slides — clockwork, spectra, freight, the-lab, and facet. `drawn-overview` (mixed hand-placed array) stays unanchored on purpose — the endpoint answers 409 for it.
 
 **Files:**
-- Modify: `decks/clockwork/index.ts`, `decks/spectra/index.ts`, `decks/freight/index.ts`, `decks/the-lab/index.ts`
-- Modify: `decks/clockwork/deck.shape.test.ts`, `decks/spectra/deck.shape.test.ts`, `decks/freight/deck.shape.test.ts`, `decks/the-lab/deck.shape.test.ts`
+- Modify: `decks/clockwork/index.ts`, `decks/spectra/index.ts`, `decks/freight/index.ts`, `decks/the-lab/index.ts`, `decks/facet/index.ts`
+- Modify: `decks/clockwork/deck.shape.test.ts`, `decks/spectra/deck.shape.test.ts`, `decks/freight/deck.shape.test.ts`, `decks/the-lab/deck.shape.test.ts`, `decks/facet/deck.shape.test.ts`
 
-- [ ] **Step 1: Add the two index anchors to each of the four decks**
+- [ ] **Step 1: Add the two index anchors to each of the five decks**
 
 In each `index.ts`: add `// shuttle:scaffold-imports` on its own line directly after the last import, and `// shuttle:scaffold-slides` as the last line inside the `definitions` array (after the final entry's `},`). Example for `decks/spectra/index.ts`:
 
@@ -949,7 +950,7 @@ const EXPECTED_IDS = [
 
 ```bash
 npm run gate
-git add -A && git commit -m "feat(decks): clockwork, spectra, freight, the-lab opt into scaffolded slides via stamp anchors"
+git add -A && git commit -m "feat(decks): clockwork, spectra, freight, the-lab, facet opt into scaffolded slides via stamp anchors"
 ```
 
 ---
@@ -1869,7 +1870,7 @@ Update the keyboard table's `N` row if it describes the old ephemeral behavior.
 - [ ] **Step 2: decks/README**
 
 - In "Authoring conventions": creation starts at the Create surface (`N`) or `npm run new`; document the anchors; document the fill-in workflow (`grep -rl BlankSlide decks/`, author against the brief, remove the import, replace ids/searchText); note shape tests are colocated (`decks/<id>/deck.shape.test.ts`) and corpus counts derive — a new deck touches only its own folder.
-- Add the template↔demo mapping: the-lab ↔ test bench, drawn-overview ↔ diagram, clockwork/spectra ↔ blank, freight ↔ cargo conventions; service-overview stays bespoke and unanchored by design.
+- Add the template↔demo mapping: the-lab ↔ test bench, drawn-overview ↔ diagram, clockwork/spectra/facet ↔ blank, freight ↔ cargo conventions; drawn-overview stays unanchored by design (bespoke index shape).
 - Update the "Register before you author" bullet: the stamp IS the registration — it lands meta + index + shape test in one green step.
 
 - [ ] **Step 3: Spec alignment**
@@ -1905,4 +1906,4 @@ Expected: PASS, with a test count above the pre-plan baseline (new scaffold/clie
 
 - [ ] **Step 3: Commit anything outstanding; hand off**
 
-The branch is ready for the finishing flow (superpowers:finishing-a-development-branch / loom weave): operator ratifies the flagged calls — the Create naming correction, the blank stamp's no-CSS-file simplification, anchored-decks-only appends (drawn-overview and service-overview refuse), and the first-slide default slugs (`<deck>-blank` / `<deck>-test-bench` / `<deck>-diagram`).
+The branch is ready for the finishing flow (superpowers:finishing-a-development-branch / loom weave): operator ratifies the flagged calls — the Create naming correction, the blank stamp's no-CSS-file simplification, anchored-decks-only appends (drawn-overview refuses), and the first-slide default slugs (`<deck>-blank` / `<deck>-test-bench` / `<deck>-diagram`).
