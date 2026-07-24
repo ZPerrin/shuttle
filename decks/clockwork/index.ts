@@ -1,6 +1,6 @@
 import { createElement } from "react";
-import type { DeckContent } from "../../src/decks/types";
-import { rowDeckContent } from "../../src/decks/rowDeckContent";
+import type { DeckContent } from "../../webapp/src/decks/types";
+import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { EpicyclesPlate } from "./slides/EpicyclesPlate";
 import { EscapementPlate } from "./slides/EscapementPlate";
 import { LinkagePlate } from "./slides/LinkagePlate";

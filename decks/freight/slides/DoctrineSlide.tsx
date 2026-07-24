@@ -16,7 +16,7 @@ import {
   type AudioPacking,
   type ImagePacking,
   type VideoPacking,
-} from "../../../src/persistence/exportSidecar";
+} from "../../../webapp/src/persistence/exportSidecar";
 
 const DECK_ID = "freight";
 

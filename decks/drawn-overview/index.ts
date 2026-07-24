@@ -1,9 +1,9 @@
 import { createElement } from "react";
-import type { DeckContent } from "../../src/decks/types";
-import type { AuthoredSlide } from "../../src/slides/types";
-import { CANVAS_SLIDE_SIZE } from "../../src/canvas/deckLayout";
-import { rowDeckContent } from "../../src/decks/rowDeckContent";
-import { DiagramSlide } from "../../src/slides/DiagramSlide";
+import type { DeckContent } from "../../webapp/src/decks/types";
+import type { AuthoredSlide } from "../../webapp/src/slides/types";
+import { CANVAS_SLIDE_SIZE } from "../../webapp/src/canvas/deckLayout";
+import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
+import { DiagramSlide } from "../../webapp/src/slides/DiagramSlide";
 import { ClassesSlide, ExtractionSlide, RoutingSlide } from "./slides/DetailSlides";
 import svgMarkup from "./deck.drawing.svg?raw";
 

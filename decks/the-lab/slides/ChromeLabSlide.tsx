@@ -27,11 +27,11 @@ import {
   ChromeTab,
   type ChromeEdge,
   type ChromeStripItem,
-} from "../../../src/chrome/ChromeSystem";
-import { type ChromeLayoutState, type ChromeRailSpec } from "../../../src/chrome/chromeLayout";
-import { ChromeGhost, dockHintStyle, joinHintStyle } from "../../../src/chrome/ChromeDragFeedback";
-import { fenceGesture } from "../../../src/chrome/interaction";
-import { useChromeDrag, type ChromeDragState } from "../../../src/chrome/useChromeDrag";
+} from "../../../webapp/src/chrome/ChromeSystem";
+import { type ChromeLayoutState, type ChromeRailSpec } from "../../../webapp/src/chrome/chromeLayout";
+import { ChromeGhost, dockHintStyle, joinHintStyle } from "../../../webapp/src/chrome/ChromeDragFeedback";
+import { fenceGesture } from "../../../webapp/src/chrome/interaction";
+import { useChromeDrag, type ChromeDragState } from "../../../webapp/src/chrome/useChromeDrag";
 import "./ChromeLabSlide.css";
 
 /**

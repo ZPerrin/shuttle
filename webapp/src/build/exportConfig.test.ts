@@ -6,7 +6,7 @@ describe("deckBuildOptions", () => {
     const options = deckBuildOptions("spectra");
 
     expect(options.base).toBe("./");
-    expect(options.outDir).toBe("dist/decks/spectra");
+    expect(options.outDir).toBe("../dist/decks/spectra");
     expect(options.isDeckBuild).toBe(true);
     expect(options.assetsInlineLimit).toBe(Number.MAX_SAFE_INTEGER);
     expect(options.define.__DEFAULT_DECK__).toBe('"spectra"');
@@ -20,7 +20,7 @@ describe("deckBuildOptions", () => {
     const options = deckBuildOptions(undefined);
 
     expect(options.base).toBe("/");
-    expect(options.outDir).toBe("dist");
+    expect(options.outDir).toBe("../dist");
     expect(options.isDeckBuild).toBe(false);
     expect(options.assetsInlineLimit).toBe(4096);
     expect(options.define.__DEFAULT_DECK__).toBe('"clockwork"');

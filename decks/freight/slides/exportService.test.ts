@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ExportSettings } from "../../../src/persistence/exportSidecar";
+import type { ExportSettings } from "../../../webapp/src/persistence/exportSidecar";
 import { bakedExport, fetchExportStatus, requestTranscode } from "./exportService";
 
 const SETTINGS: ExportSettings = {

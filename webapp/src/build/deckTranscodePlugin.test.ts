@@ -18,18 +18,24 @@ const okRunner: ToolRunner = async (_tool, args) => {
 
 const failRunner: ToolRunner = async () => ({ ok: false, stderr: "boom" });
 
-/** Build a temp deck root with a sidecar, a master image, and a markdown file. */
+/**
+ * Build a temp deck root with a sidecar, a master image, and a markdown
+ * file, plus a nested `webapp/` standing in for vite's `config.root` —
+ * decks/ lives beside webapp/, one level up, matching the real repo layout.
+ */
 async function makeRoot(sidecar: unknown): Promise<string> {
-  const root = await mkdtemp(path.join(os.tmpdir(), "shuttle-transcode-"));
-  const assets = path.join(root, "decks", "fixture", "assets");
+  const parent = await mkdtemp(path.join(os.tmpdir(), "shuttle-transcode-"));
+  const configRoot = path.join(parent, "webapp");
+  await mkdir(configRoot, { recursive: true });
+  const assets = path.join(parent, "decks", "fixture", "assets");
   await mkdir(assets, { recursive: true });
   await writeFile(
-    path.join(root, "decks", "fixture", "deck.export.json"),
+    path.join(parent, "decks", "fixture", "deck.export.json"),
     JSON.stringify(sidecar),
   );
   await writeFile(path.join(assets, "plate.png"), Buffer.alloc(1000));
   await writeFile(path.join(assets, "notes.md"), "# notes\n");
-  return root;
+  return configRoot;
 }
 
 const VALID_SIDECAR = { version: 1, image: { codec: "webp", quality: 80 } };
@@ -68,7 +74,7 @@ describe("deckTranscodePlugin", () => {
 
     expect(cfg.define).toEqual({});
     expect(
-      await resolveId("../assets/plate.png", path.join(root, "decks", "fixture", "slides", "cargo.ts")),
+      await resolveId("../assets/plate.png", path.join(root, "..", "decks", "fixture", "slides", "cargo.ts")),
     ).toBeNull();
   });
 
@@ -81,7 +87,7 @@ describe("deckTranscodePlugin", () => {
     await config({ root, define: {} });
     const resolved = await resolveId(
       "../assets/plate.png",
-      path.join(root, "decks", "fixture", "slides", "cargo.ts"),
+      path.join(root, "..", "decks", "fixture", "slides", "cargo.ts"),
     );
 
     const cacheDir = path.resolve(root, "node_modules", ".cache", "shuttle-transcode");
@@ -99,7 +105,7 @@ describe("deckTranscodePlugin", () => {
     await config({ root, define: {} });
     const resolved = await resolveId(
       "../assets/plate.png?url",
-      path.join(root, "decks", "fixture", "slides", "cargo.ts"),
+      path.join(root, "..", "decks", "fixture", "slides", "cargo.ts"),
     );
 
     const cacheDir = path.resolve(root, "node_modules", ".cache", "shuttle-transcode");
@@ -115,7 +121,7 @@ describe("deckTranscodePlugin", () => {
     const resolveId = plugin.resolveId as ResolveIdHook;
 
     await config({ root, define: {} });
-    const importer = path.join(root, "decks", "fixture", "slides", "cargo.ts");
+    const importer = path.join(root, "..", "decks", "fixture", "slides", "cargo.ts");
 
     expect(await resolveId("../assets/notes.md", importer)).toBeNull();
     expect(await resolveId("./format", importer)).toBeNull();
@@ -129,7 +135,7 @@ describe("deckTranscodePlugin", () => {
 
     await config({ root, define: {} });
     await expect(
-      resolveId("../assets/plate.png", path.join(root, "decks", "fixture", "slides", "cargo.ts")),
+      resolveId("../assets/plate.png", path.join(root, "..", "decks", "fixture", "slides", "cargo.ts")),
     ).rejects.toThrow(/transcode failed for plate\.png: boom/);
   });
 });

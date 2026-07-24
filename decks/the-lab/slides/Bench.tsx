@@ -10,8 +10,8 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { clientPointInLayout, fenceGesture } from "../../../src/chrome/interaction";
-import { currentTheme, type ThemePreference } from "../../../src/app/theme";
+import { clientPointInLayout, fenceGesture } from "../../../webapp/src/chrome/interaction";
+import { currentTheme, type ThemePreference } from "../../../webapp/src/app/theme";
 import "./Bench.css";
 
 /**

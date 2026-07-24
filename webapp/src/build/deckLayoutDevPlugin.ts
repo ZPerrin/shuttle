@@ -66,7 +66,7 @@ export function deckLayoutDevPlugin(): Plugin {
     name: "shuttle:deck-layout-write-back",
     apply: "serve",
     configureServer(server) {
-      const decksRoot = path.resolve(server.config.root, "decks");
+      const decksRoot = path.resolve(server.config.root, "..", "decks");
 
       const postHandler = jsonPostEndpoint<{ deckId?: unknown; layout?: unknown }, LayoutWrite>({
         resolve: (request) => resolveDeckLayoutWrite(decksRoot, request.deckId, request.layout),

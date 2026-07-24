@@ -20,7 +20,7 @@ export function deckBuildOptions(deckEnv: string | undefined): DeckBuildOptions 
 
   return {
     base: deck ? "./" : "/",
-    outDir: deck ? deckOutDir(deck) : "dist",
+    outDir: deck ? deckOutDir(deck) : "../dist",
     isDeckBuild: Boolean(deck),
     deckId: deck,
     assetsInlineLimit: deck ? INLINE_EVERYTHING : VITE_DEFAULT_INLINE_LIMIT,

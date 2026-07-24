@@ -1,5 +1,5 @@
 import { describe, it } from "vitest";
-import theLab from "../../decks/the-lab";
+import theLab from "../../../decks/the-lab";
 import { expectCanonicalDeckShape } from "./deckShapeAssertions";
 
 const EXPECTED_IDS = ["the-lab-attention", "the-lab-chrome"];

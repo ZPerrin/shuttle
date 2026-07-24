@@ -23,7 +23,7 @@ updated: 2026-07-22
 - Visual completion is proven by the taxonomy's evidence loop ([docs/taxonomy.md](docs/taxonomy.md)), not by passing code checks.
 - Before verifying against "the running server," identify it: enumerate listening ports, resolve each PID's working directory, and confirm the served checkout matches the branch under edit.
 - Prefer DOM and console evidence (`read_page`, targeted JS assertions) over screenshots — screenshots time out while a live canvas animates.
-- Run `npm run gate` before pushing.
+- Run `npm run gate` (from `webapp/`) before pushing.
 - Test animated camera math with a controlled `requestAnimationFrame` clock, keep App-level assertions synchronous through the reduced-motion seam, and use stylesheet contract tests for layout and motion invariants jsdom cannot compute.
 - For camera and drag behavior, open a fresh addressed state and keep each browser scenario self-contained.
 

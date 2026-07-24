@@ -36,15 +36,15 @@ export const DEFAULT_DECK_ID: string =
     : FALLBACK_DECK_ID;
 
 const metaModules = import.meta.glob<{ default: DeckMeta }>(
-  "../../decks/*/deck.meta.json",
+  "../../../decks/*/deck.meta.json",
   { eager: true },
 );
 const contentModules = import.meta.glob<{ default: DeckContent }>(
-  "../../decks/*/index.ts",
+  "../../../decks/*/index.ts",
   { eager: true },
 );
 const layoutModules = import.meta.glob<{ default: unknown }>(
-  "../../decks/*/deck.layout.json",
+  "../../../decks/*/deck.layout.json",
   { eager: true },
 );
 

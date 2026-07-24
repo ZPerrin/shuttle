@@ -5,7 +5,7 @@
  * on its own. It deliberately does not import the app's exportClient: the
  * deck's contract is the wire, not the app's helper.
  */
-import type { ExportSettings } from "../../../src/persistence/exportSidecar";
+import type { ExportSettings } from "../../../webapp/src/persistence/exportSidecar";
 
 /** One asset's line in a transcode report: master weight, and packed once packed. */
 export type TranscodeItem = {

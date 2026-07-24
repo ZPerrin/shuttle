@@ -22,9 +22,9 @@ export function deckTranscodePlugin(deckId: string, runner?: ToolRunner): Plugin
     enforce: "pre",
     async config(config) {
       const root = config.root ?? process.cwd();
-      assetsDir = path.resolve(root, "decks", deckId, "assets");
+      assetsDir = path.resolve(root, "..", "decks", deckId, "assets");
       cacheDir = path.resolve(root, TRANSCODE_CACHE_DIR);
-      const sidecarPath = path.resolve(root, "decks", deckId, "deck.export.json");
+      const sidecarPath = path.resolve(root, "..", "decks", deckId, "deck.export.json");
       if (!existsSync(sidecarPath)) return;
       settings = parseExportSettings(JSON.parse(await readFile(sidecarPath, "utf8")));
       if (!settings) {
