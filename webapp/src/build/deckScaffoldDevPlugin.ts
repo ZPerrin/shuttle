@@ -1,6 +1,6 @@
 import path from "node:path";
 import type { Plugin } from "vite";
-import { jsonPostEndpoint } from "./devEndpointKit";
+import { createInFlightGuard, type EndpointResult, jsonPostEndpoint } from "./devEndpointKit";
 import { SCAFFOLD_ENDPOINT } from "../persistence/scaffoldWire";
 import {
   executeScaffold,
@@ -8,6 +8,37 @@ import {
   type ResolvedScaffold,
 } from "../scaffold/scaffoldFs";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
+
+type InFlightGuard = { tryStart: (key: string) => boolean };
+
+/**
+ * Validate a scaffold request and claim the in-flight slot for its target
+ * deck id (the deck-kind slug, or the slide-kind deckId — either way the
+ * `deckId` resolveScaffoldRequest already computed). Two overlapping POSTs
+ * for the same deck would otherwise both read pre-append state and both
+ * pass existsSync, racing two write loops into the same folder.
+ * resolveScaffoldRequest alone can't see a sibling in-flight request, so the
+ * guard is claimed here, right after the target id is known — this whole
+ * validate-then-claim step is synchronous, which makes it atomic against a
+ * second request's resolve call (Node has no other thread to interleave
+ * with mid-function).
+ */
+export function resolveScaffoldWithGuard(
+  decksRoot: string,
+  guard: InFlightGuard,
+  body: unknown,
+): EndpointResult<ResolvedScaffold> {
+  const resolved = resolveScaffoldRequest(decksRoot, body);
+  if ("error" in resolved) return resolved;
+
+  if (!guard.tryStart(resolved.deckId)) {
+    return {
+      error: { status: 409, reason: `scaffold already in progress for "${resolved.deckId}"` },
+    };
+  }
+
+  return resolved;
+}
 
 /**
  * Dev-only scaffold endpoint: the one place allowed to create decks/<id>/.
@@ -20,15 +51,22 @@ export function deckScaffoldDevPlugin(): Plugin {
     apply: "serve",
     configureServer(server) {
       const decksRoot = path.resolve(server.config.root, "..", "decks");
+      // Concurrent POSTs to the same deck must not overlap two write loops
+      // into the same folder — same posture as the export-run guard.
+      const inFlightScaffolds = createInFlightGuard<string>();
 
       const postHandler = jsonPostEndpoint<unknown, ResolvedScaffold>({
-        resolve: (body) => resolveScaffoldRequest(decksRoot, body),
+        resolve: (body) => resolveScaffoldWithGuard(decksRoot, inFlightScaffolds, body),
         onSuccess: async (resolved) => {
-          await executeScaffold(resolved);
-          refreshSidecarModules(server);
-          return {
-            json: { deckId: resolved.deckId, slideId: resolved.slideId, template: resolved.template },
-          };
+          try {
+            await executeScaffold(resolved);
+            refreshSidecarModules(server);
+            return {
+              json: { deckId: resolved.deckId, slideId: resolved.slideId, template: resolved.template },
+            };
+          } finally {
+            inFlightScaffolds.finish(resolved.deckId);
+          }
         },
       });
 

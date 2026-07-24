@@ -101,6 +101,71 @@ describe("resolveScaffoldRequest", () => {
     expect(result.slideId).toBe("host-second-take");
     expect(result.writes.every((w) => w.file.startsWith(path.join(decksRoot, "host")))).toBe(true);
   });
+
+  it("refuses a slide stamp that would overwrite a hand-authored file", () => {
+    seedDeck("clockwork");
+    // A file already sits where the stamp for "Title Plate" would land,
+    // authored by hand under an id the index doesn't happen to name — the
+    // duplicate-id check (keyed on the index's registered ids) can't catch
+    // this, only a direct existence check on every planned write target can.
+    writeFileSync(path.join(decksRoot, "clockwork", "slides", "TitlePlate.tsx"), "// hand authored\n");
+
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "clockwork",
+      name: "Title Plate",
+      template: "blank",
+    });
+
+    expect(result).toEqual({
+      error: { status: 409, reason: 'would overwrite "clockwork/slides/TitlePlate.tsx"' },
+    });
+  });
+
+  it("refuses a repeat stamp of the same slide id", async () => {
+    seedDeck("host");
+    const first = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "host",
+      name: "Second Take",
+      template: "blank",
+    });
+    if ("error" in first) throw new Error(JSON.stringify(first.error));
+    await executeScaffold(first);
+
+    const second = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "host",
+      name: "Second Take",
+      template: "blank",
+    });
+
+    expect(second).toEqual({
+      error: { status: 409, reason: 'slide "host-second-take" already exists' },
+    });
+  });
+
+  it("rejects a digit-leading name — not a valid identifier start once slugified", () => {
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "deck",
+      name: "2024 Review",
+      template: "blank",
+    });
+
+    expect(result).toEqual({
+      error: { status: 400, reason: '"2024 Review" does not slugify to a usable id' },
+    });
+  });
+
+  it("rejects a name over the length cap", () => {
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "deck",
+      name: "x".repeat(81),
+      template: "blank",
+    });
+
+    expect(result).toEqual({ error: { status: 400, reason: "name too long" } });
+  });
 });
 
 describe("executeScaffold", () => {

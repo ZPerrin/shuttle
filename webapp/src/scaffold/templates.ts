@@ -6,6 +6,19 @@ import { pascalCase } from "./names";
 
 const q = JSON.stringify; // safe embedding of operator-typed text
 
+/**
+ * Join operator-typed fragments into search vocabulary: drops empty/undefined
+ * parts (an absent brief must not leave a double space) and collapses any
+ * internal whitespace a multi-line brief could carry.
+ */
+function joinSearchText(parts: (string | undefined)[]): string {
+  return parts
+    .filter((part): part is string => Boolean(part && part.trim().length > 0))
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 export function deckMetaJson(deckId: string, title: string, brief?: string): string {
   return `${JSON.stringify(
     { id: deckId, title, description: brief ?? "", tags: [] },
@@ -37,6 +50,13 @@ export function ${component}() {
 export function testBenchSlideModule(deckId: string, slug: string, brief?: string): string {
   const component = pascalCase(slug);
   const slideId = `${deckId}-${slug}`;
+  // The brief is operator-typed free text — it must never land inside a
+  // backtick template literal in the *generated* source, where a stray
+  // backtick or `${...}` would break the stamp or splice in a live
+  // expression. Hoist it as a JSON-quoted constant instead (same posture as
+  // every other embedded string here) and build the on-screen text with
+  // plain concatenation, so the raw characters stay inert data.
+  const briefText = brief ?? "swap this stub for the experiment";
   return `import {
   TestBenchSettings as ScaffoldTestBenchSettings,
   TestBenchSettingsGroup,
@@ -44,12 +64,14 @@ export function testBenchSlideModule(deckId: string, slug: string, brief?: strin
   useTestBenchPane,
 } from "../../../webapp/src/slides/TestBench";
 
+const ${component}Brief = ${q(briefText)};
+
 function ${component}Experiment() {
   const pane = useTestBenchPane();
 
   return (
     <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-      {\`Prototype \${pane.label} — ${brief ?? "swap this stub for the experiment"}\`}
+      {"Prototype " + pane.label + " — " + ${component}Brief}
     </div>
   );
 }
@@ -97,7 +119,7 @@ export function drawingSvgSeed(): string {
 export function diagramSlideEntry(deckId: string, title: string, brief?: string): string {
   return `  {
     id: ${q(`${deckId}-diagram`)},
-    searchText: ${q(`${deckId} diagram overview ${brief ?? ""}`.trim())},
+    searchText: ${q(joinSearchText([deckId, "diagram overview", brief]))},
     content: createElement(DiagramSlide, {
       svgMarkup,
       slides: [],
@@ -112,12 +134,30 @@ export function diagramImports(): string {
 import svgMarkup from "./deck.drawing.svg?raw";`;
 }
 
+// The two component-backed templates (planScaffold.ts's ScaffoldTemplate
+// minus "diagram" — not imported directly to avoid a circular import, since
+// planScaffold.ts imports this module).
+type ComponentTemplate = "blank" | "test-bench";
+
+// Trailing search vocabulary the fill-in workflow keys on — template-specific
+// so a test-bench stamp is never mistaken for an unfilled blank (test-bench
+// slides do not carry the BlankSlide marker the grep looks for).
+const COMPONENT_TEMPLATE_VOCABULARY: Record<ComponentTemplate, string> = {
+  blank: "blank unfilled",
+  "test-bench": "test bench prototype",
+};
+
 /** The definition entry for a component-backed slide (blank / test bench). */
-export function componentSlideEntry(deckId: string, slug: string, brief?: string): string {
+export function componentSlideEntry(
+  deckId: string,
+  slug: string,
+  template: ComponentTemplate,
+  brief?: string,
+): string {
   const slideId = `${deckId}-${slug}`;
   return `  {
     id: ${q(slideId)},
-    searchText: ${q(`${deckId} ${slug} ${brief ?? ""} blank unfilled`.trim())},
+    searchText: ${q(joinSearchText([deckId, slug, brief, COMPONENT_TEMPLATE_VOCABULARY[template]]))},
     content: createElement(${pascalCase(slug)}Slide),
   },`;
 }

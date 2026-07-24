@@ -24,6 +24,7 @@ describe("shipped anchored decks", () => {
         kind: "slide",
         deckId,
         slug: "probe",
+        title: "Probe",
         template: "blank",
         existing: { indexTs, shapeTest, hasDrawing: false },
       });
