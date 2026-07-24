@@ -20,6 +20,10 @@ describe("deck registry", () => {
 
     const extras = ids.slice(named.length);
     expect(extras).toEqual([...extras].sort((a, b) => a.localeCompare(b)));
+
+    for (const meta of deckCatalog) {
+      expect(meta.title).toBeTruthy();
+    }
   });
 
   it("merges metadata with content into a full deck", () => {
