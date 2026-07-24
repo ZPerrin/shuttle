@@ -1,7 +1,6 @@
 import { applyDeckLayout } from "../persistence/layoutSidecar";
+import { FALLBACK_DECK_ID } from "./deckArtifactPaths";
 import type { Deck, DeckContent, DeckMeta } from "./types";
-
-const FALLBACK_DECK_ID = "clockwork";
 
 // The vertical deck stack, top-to-bottom, in the canvas scene. Arrangement is
 // a canvas-scene concern rather than deck-authored identity (see
@@ -122,13 +121,3 @@ export function getRegisteredDecks(): Deck[] {
   return Object.values(decks).sort(byCanvasOrder);
 }
 
-export function resolveActiveDeckId(search: string): string {
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  const requested = params.get("deck");
-
-  if (requested && decks[requested]) {
-    return requested;
-  }
-
-  return decks[DEFAULT_DECK_ID] ? DEFAULT_DECK_ID : Object.keys(decks)[0];
-}

@@ -6,6 +6,8 @@ updated: 2026-07-23
 
 # Pre-OSS Codebase Review
 
+**Draw-down status (2026-07-23 session):** landed — all of A, B1/B3/B4/B5/B6 (plus overrides taking npm audit to zero and CONTRIBUTING/CODE_OF_CONDUCT), C4, C5, C6 step 1 (chromeTypes), C7, C8, C9, C10, all of D, F2, F3. D5's `spawnRunner`/`FLIGHT_DURATION_MS` proved live (un-exported, not deleted); D4's `APP_CHROME_SAFE_AREA` has no real derivation and stays literal. Still open: **B2** (dist artifacts + history rewrite — operator decision, pre-public-push), **C1** (+F1 riding along), **C2**, **C3**, C6 step 2 (component split), README's own frontmatter rendering question.
+
 Five parallel senior-engineer review passes over the whole application (app shell + scenes, canvas engine, slides/chrome/rendering, data + build pipeline, cross-cutting hygiene), synthesized and spot-verified. Gate at review time: 519/519, tsc clean.
 
 **Verdict:** unusually healthy for its size (~12.5k LoC src, ~7.9k LoC tests). Zero TODOs, zero stray console.logs, coherent token-enforced styling, shallow import graph, documented invariants honored almost everywhere, dev write-endpoints properly guarded (path traversal, CSRF content-type gate). The debt concentrates in four places: one god component (`CanvasScene.tsx`, 2,059 lines), duplicated transport/binding boilerplate at the dev-endpoint seam, a handful of vocabulary/taxonomy drifts, and open-source packaging gaps. Two genuine invariant violations were found, both small fixes.

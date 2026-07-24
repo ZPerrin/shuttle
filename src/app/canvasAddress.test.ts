@@ -35,7 +35,6 @@ describe("canvasAddress", () => {
   it("serialize→parse round-trips semantic fields and never emits deck=", () => {
     const search = serializeCanvasAddress({
       presentationId: "canvas-scene",
-      deckId: "spectra",
       slideId: "spectra-life",
       frameId: "spectra-life-frame-001",
       viewMode: "presentation",

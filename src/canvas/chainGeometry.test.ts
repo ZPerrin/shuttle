@@ -8,6 +8,7 @@ import {
   rectBoundaryPoint,
   type ChainNode,
 } from "./chainGeometry";
+import { CANVAS_SLIDE_SIZE, DECK_ROW_GAP, DECK_STACK_STRIDE } from "./deckLayout";
 
 function node(slideId: string, x: number, y: number): ChainNode {
   return { slideId, x, y, width: 960, height: 540 };
@@ -89,8 +90,12 @@ describe("distanceToNearestCenter", () => {
     );
   });
 
-  it("exports a tether a hair over the deck stride", () => {
-    expect(CHAIN_TETHER_RADIUS).toBeGreaterThan(1200);
+  it("exports a tether a hair over the deck row pitch, comfortably under the stack stride", () => {
+    const rowPitch = CANVAS_SLIDE_SIZE.width + DECK_ROW_GAP;
+
+    expect(rowPitch).toBeLessThan(CHAIN_TETHER_RADIUS);
+    expect(CHAIN_TETHER_RADIUS).toBeLessThan(DECK_STACK_STRIDE);
+    expect(CHAIN_TETHER_RADIUS).toBe(1300);
   });
 });
 

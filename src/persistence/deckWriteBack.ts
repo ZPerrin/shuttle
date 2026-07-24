@@ -1,9 +1,11 @@
 import type { DeckLayoutSidecar } from "./layoutSidecar";
+import { DECK_LAYOUT_ENDPOINT } from "./layoutWire";
+import { isRecord } from "../lib/record";
 
-export type WriteBackStatus = "off" | "on" | "error";
+type WriteBackStatus = "off" | "on" | "error";
 
 export const DECK_WRITE_DEBOUNCE_MS = 500;
-export const DECK_LAYOUT_ENDPOINT = "/__shuttle/deck-layout";
+export { DECK_LAYOUT_ENDPOINT };
 
 let connected = false;
 let status: WriteBackStatus = "off";
@@ -13,10 +15,6 @@ const writeTimers = new Map<string, number>();
 // Writes chain onto one promise so debounced flushes never interleave.
 let writeChain: Promise<void> = Promise.resolve();
 let pageHideRegistered = false;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 function setStatus(next: WriteBackStatus): void {
   if (status === next) {

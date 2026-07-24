@@ -1,12 +1,13 @@
 import {
   clampScale,
-  focusViewportTarget,
+  viewportForTarget,
   type ViewportTarget,
   type Point,
   type Size,
   type ViewportState,
 } from "./viewport";
 import type { SlideDefinition } from "../slides/types";
+import { centerOfRect } from "../lib/dom";
 
 type ScreenPointToCanvasPointOptions = {
   viewport: ViewportState;
@@ -38,6 +39,12 @@ type SlideAtScreenPointOptions = {
   point: Point;
 };
 
+// Standard breathing room around a framed slide. Every real call site passes
+// padding explicitly; these name the two values actually in use so the
+// (previously unused) default can't silently drift from them.
+export const FRAME_FIT_PADDING = 64;
+export const FRAME_FIT_PADDING_WIDE = 72;
+
 export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanvasPointOptions): Point {
   return {
     x: Math.round(((point.x - viewport.x) / viewport.scale) * 100) / 100,
@@ -48,7 +55,7 @@ export function screenPointToCanvasPoint({ viewport, point }: ScreenPointToCanva
 export function viewportTargetForSlideFrame({
   slide,
   viewportSize,
-  padding = 32,
+  padding = FRAME_FIT_PADDING,
 }: ViewportTargetForSlideFrameOptions): ViewportTarget {
   const availableWidth = Math.max(1, viewportSize.width - padding * 2);
   const availableHeight = Math.max(1, viewportSize.height - padding * 2);
@@ -56,8 +63,7 @@ export function viewportTargetForSlideFrame({
 
   return {
     id: `${slide.id}-frame`,
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
+    ...centerOfRect(slide),
     scale,
   };
 }
@@ -67,11 +73,10 @@ export function viewportForSlideAtScale({
   viewportSize,
   scale,
 }: ViewportForSlideAtScaleOptions): ViewportState {
-  return focusViewportTarget(
+  return viewportForTarget(
     {
       id: `${slide.id}-viewport`,
-      x: slide.x + slide.width / 2,
-      y: slide.y + slide.height / 2,
+      ...centerOfRect(slide),
       scale,
     },
     viewportSize,
@@ -149,13 +154,6 @@ export function viewportTargetsForEachSlide(
   });
 }
 
-function slideCenter(slide: SlideDefinition): Point {
-  return {
-    x: slide.x + slide.width / 2,
-    y: slide.y + slide.height / 2,
-  };
-}
-
 /**
  * Keep a slide's on-screen position fixed across a re-layout: translate the
  * viewport so the slide's new canvas center lands on the same screen point
@@ -174,8 +172,8 @@ export function viewportPreservingSlidePosition({
     return viewport;
   }
 
-  const beforeCenter = slideCenter(beforeSlide);
-  const afterCenter = slideCenter(afterSlide);
+  const beforeCenter = centerOfRect(beforeSlide);
+  const afterCenter = centerOfRect(afterSlide);
   const screenPoint = {
     x: viewport.x + beforeCenter.x * viewport.scale,
     y: viewport.y + beforeCenter.y * viewport.scale,

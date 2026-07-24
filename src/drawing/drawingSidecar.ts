@@ -1,12 +1,14 @@
 // src/drawing/drawingSidecar.ts
+import { isRecord } from "../lib/record";
+
 /** One drawn element's drill-down: the run of deck slides it opens. */
-export type DrawingBinding = { slideIds: string[] };
+type DrawingBinding = { slideIds: string[] };
 export type DrawingBindings = Record<string, DrawingBinding>;
 
 /** Excalidraw scene JSON is opaque to shuttle beyond the elements array. */
-export type DrawingScene = { elements: unknown[] } & Record<string, unknown>;
+type DrawingScene = { elements: unknown[] } & Record<string, unknown>;
 
-export type DeckDrawing = {
+type DeckDrawing = {
   version: 1;
   scene: DrawingScene;
   bindings: DrawingBindings;
@@ -14,10 +16,6 @@ export type DeckDrawing = {
 
 /** Dev-server endpoint for reading/writing a deck's drawing sidecars. */
 export const DECK_DRAWING_ENDPOINT = "/__shuttle/deck-drawing";
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** Null when valid; otherwise the human-readable reason (plugin 400 body). */
 export function validateDeckDrawing(value: unknown): string | null {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commandCatalog, getCommandById } from "./commands";
+import { commandCatalog } from "./commands";
 
 describe("commands", () => {
   it("exports the command catalog in the expected order", () => {
@@ -9,7 +9,7 @@ describe("commands", () => {
       "canvas.reset",
       "canvas.overview",
       "deck.expand.toggle",
-      "arrange.stack",
+      "arrange.column",
       "arrange.row",
       "arrange.grid",
       "arrange.free",
@@ -36,7 +36,7 @@ describe("commands", () => {
       { id: "canvas.reset", label: "Reset canvas", shortcut: "0", group: "canvas" },
       { id: "canvas.overview", label: "Fit canvas scene", group: "canvas" },
       { id: "deck.expand.toggle", label: "Expand/collapse deck", shortcut: "E / ↵", group: "canvas" },
-      { id: "arrange.stack", label: "Arrange decks: stack", shortcut: "1", group: "canvas" },
+      { id: "arrange.column", label: "Arrange decks: column", shortcut: "1", group: "canvas" },
       { id: "arrange.row", label: "Arrange decks: row", shortcut: "2", group: "canvas" },
       { id: "arrange.grid", label: "Arrange decks: grid", shortcut: "3", group: "canvas" },
       { id: "arrange.free", label: "Arrange decks: free", shortcut: "4", group: "canvas" },
@@ -59,18 +59,5 @@ describe("commands", () => {
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\", group: "chrome" },
       { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
     ]);
-  });
-
-  it("returns a command by id when it exists", () => {
-    expect(getCommandById("surface.command")).toEqual({
-      id: "surface.command",
-      label: "Command index",
-      shortcut: "C",
-      group: "surfaces",
-    });
-  });
-
-  it("returns undefined for unknown command ids", () => {
-    expect(getCommandById("missing.command")).toBeUndefined();
   });
 });

@@ -1,5 +1,5 @@
 import type { LayoutRect } from "./interaction";
-import type { ChromeEdge } from "./ChromeSystem";
+import type { ChromeEdge } from "./chromeTypes";
 
 export type DragThresholds = { edgeSnapPx: number; joinGapPx: number };
 

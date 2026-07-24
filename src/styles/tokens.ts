@@ -13,6 +13,7 @@ type ColorTokens = {
   accentWarm: string;
   grid: string;
   shadow: string;
+  danger: string;
 };
 
 type TypeTokens = {
@@ -77,6 +78,7 @@ export const tokens: ShuttleTokens = {
     accentWarm: "#ff7a45",
     grid: "rgba(21, 23, 31, 0.08)",
     shadow: "rgba(21, 23, 31, 0.18)",
+    danger: "#c0392b",
   },
   type: {
     displayFamily: "Inter, ui-sans-serif, system-ui, sans-serif",
@@ -125,6 +127,9 @@ export const darkTokens: ShuttleTokens = {
     accentWarm: "#ff8f61",
     grid: "rgba(232, 234, 242, 0.08)",
     shadow: "rgba(0, 0, 0, 0.5)",
+    // Lightened from the light-mode value for legibility against the dark
+    // canvas, matching the accent/accentWarm brightening pattern above.
+    danger: "#e35d4f",
   },
   elevation: {
     panel: "0 20px 60px rgba(0, 0, 0, 0.45)",

@@ -1,6 +1,7 @@
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import type { ViewportFrame } from "../canvas/frames";
+import { isRecord } from "../lib/record";
 
 export const DECK_LAYOUT_VERSION = 1;
 
@@ -10,10 +11,6 @@ export type DeckLayoutSidecar = {
   /** Reserved for a future deck-local authoring view; read-side only in v1. */
   slides?: Record<string, { x: number; y: number }>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /**
  * Project the app's frame route into one deck's sidecar vocabulary: slide

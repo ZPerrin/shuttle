@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Slide } from "../slides/Slide";
 import type { SlideDefinition } from "../slides/types";
-import { carouselDepthForSlide, type DeckLayoutMode } from "../canvas/deckLayout";
+import { stackDepthForSlide, type DeckLayoutMode } from "../canvas/deckLayout";
 
 type DomSlideRendererProps = {
   slides: SlideDefinition[];
@@ -75,7 +75,7 @@ export function DomSlideRenderer({
           slideLayoutMode === "free" ? "" : ` slide-node-deck-${slideLayoutMode}`;
         const stackDepth =
           slideLayoutMode === "stack"
-            ? carouselDepthForSlide(deckSlides, slide.id, stackLeadId)
+            ? stackDepthForSlide(deckSlides, slide.id, stackLeadId)
             : index;
         const shouldRenderContent = slideLayoutMode !== "stack" || isStackLead || isDragging;
         const nodeStyle: CSSProperties = {

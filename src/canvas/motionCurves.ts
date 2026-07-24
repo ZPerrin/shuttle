@@ -8,7 +8,7 @@
 type Ease = (t: number) => number;
 
 /** Standard CSS cubic-bezier(x1, y1, x2, y2): solve x(u) = t for u, return y(u). */
-export function cubicBezier(x1: number, y1: number, x2: number, y2: number): Ease {
+function cubicBezier(x1: number, y1: number, x2: number, y2: number): Ease {
   const ax = 3 * x1 - 3 * x2 + 1;
   const bx = 3 * x2 - 6 * x1;
   const cx = 3 * x1;

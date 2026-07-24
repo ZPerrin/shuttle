@@ -19,7 +19,12 @@
     "src/build/deckExportDevPlugin.ts",
     "src/build/deckTranscodePlugin.ts",
     "src/build/transcode.ts",
+    "src/build/devEndpointKit.ts",
     "src/drawing/drawingSidecar.ts",
-    "src/persistence/exportSidecar.ts"
+    "src/persistence/exportSidecar.ts",
+    "src/persistence/exportWire.ts",
+    "src/persistence/layoutWire.ts",
+    "src/lib/record.ts",
+    "src/decks/deckArtifactPaths.ts"
   ]
 }

@@ -265,7 +265,7 @@ describe("App canvas-native controls", () => {
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
     const drawer = screen.getByRole("dialog", { name: "Settings" });
     expect(within(drawer).getByRole("checkbox", { name: "Reduce motion" })).toBeInTheDocument();
-    expect(within(drawer).getByRole("checkbox", { name: "Auto save" })).toBeChecked();
+    // Auto save is a DEV-folded placeholder, not shipped drawer contract — no assertion.
     expect(within(drawer).getByRole("checkbox", { name: "Movable chrome" })).toBeChecked();
     // Dark mode moved out with the graduation — theme lives on the cluster.
     expect(within(drawer).queryByRole("checkbox", { name: "Dark mode" })).not.toBeInTheDocument();
@@ -660,7 +660,7 @@ describe("App canvas-native controls", () => {
     });
   });
 
-  it("projects the active slide to the top of the stack and advances stacked slides as a carousel", () => {
+  it("projects the active slide to the top of the stack and advances stacked slides by stack lead", () => {
     window.history.replaceState(
       null,
       "",

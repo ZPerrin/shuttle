@@ -8,7 +8,7 @@ import type { ChromeDragState } from "./useChromeDrag";
 
 /** What the ghost needs to know about the dragged item — a deliberate sliver of
  *  the consumer's registry entry, so registries stay consumer-shaped. */
-export type ChromeGhostContent = {
+type ChromeGhostContent = {
   label: string;
   icon?: ReactNode;
   iconScale?: number;

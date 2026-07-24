@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { resetViewport, zoomAtPoint } from "./viewport";
+import { resetViewport } from "./viewport";
 import { computeZoomScale, useViewportController } from "./useViewportController";
 
 /**
@@ -70,12 +70,6 @@ describe("useViewportController", () => {
     expect(result.current.viewport).toEqual({ x: 50, y: -20, scale: 1 });
 
     act(() => {
-      result.current.actions.zoomToScale(2, { x: 100, y: 100 });
-    });
-
-    expect(result.current.viewport).toEqual({ x: 0, y: -140, scale: 2 });
-
-    act(() => {
       result.current.actions.focus(
         { id: "annotation", x: 300, y: 150, scale: 0.5 },
         { width: 800, height: 600 },
@@ -131,35 +125,6 @@ describe("useViewportController", () => {
 
     expect(result.current.viewport).toEqual(destination);
     expect(clock.pending()).toBe(0);
-  });
-
-  it("anchors keyboard zoom flights at the given point", () => {
-    const clock = fakeRafClock();
-    const { result } = renderHook(() => useViewportController());
-    const point = { x: 100, y: 100 };
-
-    act(() => {
-      result.current.setViewportImmediately({ x: 40, y: -30, scale: 1 });
-    });
-    const start = result.current.viewport;
-    const worldAtPoint = (point.x - start.x) / start.scale;
-
-    act(() => {
-      result.current.actions.flyToScale(2, point);
-      clock.advance(16);
-      clock.advance(200);
-    });
-
-    const midway = result.current.viewport;
-    expect(midway.scale).toBeGreaterThan(1);
-    expect(midway.scale).toBeLessThan(2);
-    expect((point.x - midway.x) / midway.scale).toBeCloseTo(worldAtPoint, 6);
-
-    act(() => {
-      clock.advance(600);
-    });
-
-    expect(result.current.viewport).toEqual(zoomAtPoint(start, { point, nextScale: 2 }));
   });
 
   it("lands focus immediately when reduced motion is preferred", () => {

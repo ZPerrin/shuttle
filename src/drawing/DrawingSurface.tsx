@@ -16,6 +16,9 @@ import { getDeck } from "../decks/registry";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
 import { ViewControlsIsland } from "../slides/ViewControlsIsland";
+import { addBinding, moveBinding, removeBinding, toggleBinding } from "./bindingsOps";
+import { svgAnchorToScroll, viewportCenterToSvgAnchor } from "./anchorMath";
+import { BindingsSidebar } from "./BindingsSidebar";
 import "./DrawingSurface.css";
 
 // Version-proof: derive the imperative API type from the component's props.
@@ -160,20 +163,21 @@ export function DrawingSurface({
       if (!api || elements.length === 0) return false;
       appliedAnchorRef.current = true;
 
-      // svg -> scene: sceneX = svgX + minX - EXPORT_PADDING (inverse of the
-      // exit mapping in save() below). Then choose scrollX/scrollY so the
-      // viewport center lands exactly on that scene point at the anchor's
-      // zoom (centerScene = W/2/zoom - scroll, solved for scroll).
+      // Inverse of the exit mapping in save() below — see anchorMath.ts.
       const [minX, minY] = getCommonBounds(api.getSceneElements());
       const appState = api.getAppState();
       const zoom = initialAnchor.zoom;
-      const sceneX = initialAnchor.x + minX - EXPORT_PADDING;
-      const sceneY = initialAnchor.y + minY - EXPORT_PADDING;
+      const { scrollX, scrollY } = svgAnchorToScroll(
+        initialAnchor,
+        { width: appState.width, height: appState.height },
+        { minX, minY },
+        EXPORT_PADDING,
+      );
       api.updateScene({
         appState: {
           zoom: { value: zoom as NormalizedZoomValue },
-          scrollX: appState.width / 2 / zoom - sceneX,
-          scrollY: appState.height / 2 / zoom - sceneY,
+          scrollX,
+          scrollY,
         },
       });
       // Set directly (not left to the next onChange): this call's own
@@ -246,22 +250,25 @@ export function DrawingSurface({
       }
       setSaveState("saved");
 
-      // Anchor: the current viewport's center, in scene coordinates, then
-      // shifted into the exported svg's coordinate space. Excalidraw's
-      // screen->scene mapping is scene = screen / zoom - scroll; exportToSvg
-      // lays its viewBox out at (minX - padding, minY - padding), so a scene
-      // point maps to svg coords via (scene - min + padding).
+      // Anchor: the current viewport's center, mapped into the exported
+      // svg's coordinate space — inverse of applyInitialAnchor above; see
+      // anchorMath.ts.
       const [minX, minY] =
         elements.length > 0 ? getCommonBounds(elements) : [0, 0, 0, 0];
-      const sceneX = appState.width / 2 / appState.zoom.value - appState.scrollX;
-      const sceneY = appState.height / 2 / appState.zoom.value - appState.scrollY;
+      const anchor = viewportCenterToSvgAnchor(
+        {
+          width: appState.width,
+          height: appState.height,
+          zoom: appState.zoom.value,
+          scrollX: appState.scrollX,
+          scrollY: appState.scrollY,
+        },
+        { minX, minY },
+        EXPORT_PADDING,
+      );
       return {
         svg,
-        anchor: {
-          x: sceneX - minX + EXPORT_PADDING,
-          y: sceneY - minY + EXPORT_PADDING,
-          zoom: appState.zoom.value,
-        },
+        anchor,
         theme: editorTheme,
       };
     } catch {
@@ -349,66 +356,36 @@ export function DrawingSurface({
     return () => onControls(null);
   }, [controls, onControls]);
 
-  // Multi-selection quick-toggle: in/out of ALL selected elements' runs,
-  // appending at the end on add. Single-selection editing (order-aware)
-  // goes through moveBinding/removeBinding/addBinding below instead.
-  const toggleBinding = (slideId: string) => {
+  // Ordering semantics (append-at-end on add, adjacent-swap on reorder,
+  // prune-to-empty on remove) live in bindingsOps.ts, pinned by direct unit
+  // tests. Single-selection editing (order-aware) goes through
+  // moveBinding/removeBinding/addBinding; multi-selection is quick-toggle
+  // only via toggleBinding.
+  const handleToggleBinding = (slideId: string) => {
     setSaveState("idle");
-    setBindings((current) => {
-      const next = { ...current };
-      for (const elementId of selectedIds) {
-        const slideIds = next[elementId]?.slideIds ?? [];
-        const updated = slideIds.includes(slideId)
-          ? slideIds.filter((id) => id !== slideId)
-          : [...slideIds, slideId];
-        if (updated.length === 0) {
-          delete next[elementId];
-        } else {
-          next[elementId] = { slideIds: updated };
-        }
-      }
-      return next;
-    });
+    setBindings((current) => toggleBinding(current, selectedIds, slideId));
   };
 
-  const moveBinding = (elementId: string, slideId: string, delta: number) => {
+  const handleMoveBinding = (elementId: string, slideId: string, delta: number) => {
     setSaveState("idle");
-    setBindings((current) => {
-      const run = current[elementId]?.slideIds;
-      if (!run) return current;
-      const index = run.indexOf(slideId);
-      const swapWith = index + delta;
-      if (index === -1 || swapWith < 0 || swapWith >= run.length) return current;
-      const next = [...run];
-      [next[index], next[swapWith]] = [next[swapWith], next[index]];
-      return { ...current, [elementId]: { slideIds: next } };
-    });
+    setBindings((current) => moveBinding(current, elementId, slideId, delta));
   };
 
-  const removeBinding = (elementId: string, slideId: string) => {
+  const handleRemoveBinding = (elementId: string, slideId: string) => {
     setSaveState("idle");
-    setBindings((current) => {
-      const run = current[elementId]?.slideIds;
-      if (!run) return current;
-      const updated = run.filter((id) => id !== slideId);
-      const next = { ...current };
-      if (updated.length === 0) {
-        delete next[elementId];
-      } else {
-        next[elementId] = { slideIds: updated };
-      }
-      return next;
-    });
+    setBindings((current) => removeBinding(current, elementId, slideId));
   };
 
-  const addBinding = (elementId: string, slideId: string) => {
+  const handleAddBinding = (elementId: string, slideId: string) => {
     setSaveState("idle");
-    setBindings((current) => {
-      const run = current[elementId]?.slideIds ?? [];
-      if (run.includes(slideId)) return current;
-      return { ...current, [elementId]: { slideIds: [...run, slideId] } };
-    });
+    setBindings((current) => addBinding(current, elementId, slideId));
   };
+
+  // Kept current every render but read through a ref so the probe below
+  // registers once and never closes over a stale `save` (same pattern as
+  // applyInitialAnchorRef above).
+  const saveRef = useRef(save);
+  saveRef.current = save;
 
   // Standing verification probe, __shuttle style: seed scenes and save
   // programmatically so agents can author deterministically.
@@ -420,12 +397,12 @@ export function DrawingSurface({
         apiRef.current?.updateScene({ elements: convertToExcalidrawElements(skeleton) });
       },
       setBindings,
-      save,
+      save: () => saveRef.current(),
     };
     return () => {
       delete (window as unknown as Record<string, unknown>).__shuttleDrawing;
     };
-  }, [save]);
+  }, []);
 
   const renderTopRightUI = useCallback(() => {
     // Embedded: the host's persistent mode island owns Bindings/Preview/
@@ -473,12 +450,6 @@ export function DrawingSurface({
     );
   }
 
-  const singleElementId = selectedIds.length === 1 ? selectedIds[0] : null;
-  const singleRun = singleElementId ? bindings[singleElementId]?.slideIds ?? [] : [];
-  const remainingSlides = singleElementId
-    ? deck.slideRoute.filter((slideId) => !singleRun.includes(slideId))
-    : [];
-
   return (
     <div className={embedded ? "drawing-surface drawing-surface--embedded" : "drawing-surface"}>
       <div className="drawing-surface-editor">
@@ -514,97 +485,18 @@ export function DrawingSurface({
             <MainMenu.DefaultItems.ClearCanvas />
             <MainMenu.Item onSelect={() => void save()}>Save to deck</MainMenu.Item>
           </MainMenu>
-          <Sidebar name="bindings" docked={sidebarDocked} onDock={setSidebarDocked}>
-            <Sidebar.Header>Slide bindings</Sidebar.Header>
-            <div className="drawing-surface-sidebar-body">
-              <p className="drawing-surface-deck-hint">
-                <strong>{deck.title}</strong>
-                <span className="drawing-surface-deck-id">?draw={deckId}</span>
-              </p>
-              {selectedIds.length === 0 && (
-                <p className="drawing-surface-hint">
-                  Select a drawn element to bind it to slides.
-                </p>
-              )}
-              {singleElementId && (
-                <>
-                  <ol className="drawing-surface-run">
-                    {singleRun.length === 0 && (
-                      <li className="drawing-surface-run-empty">No slides bound yet.</li>
-                    )}
-                    {singleRun.map((slideId, index) => (
-                      <li key={slideId} className="drawing-surface-run-row">
-                        <span className="drawing-surface-run-index">{index + 1}</span>
-                        <span className="drawing-surface-run-slide">{slideId}</span>
-                        <button
-                          disabled={index === 0}
-                          onClick={() => moveBinding(singleElementId, slideId, -1)}
-                          aria-label={`Move ${slideId} earlier`}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          disabled={index === singleRun.length - 1}
-                          onClick={() => moveBinding(singleElementId, slideId, 1)}
-                          aria-label={`Move ${slideId} later`}
-                        >
-                          ↓
-                        </button>
-                        <button
-                          onClick={() => removeBinding(singleElementId, slideId)}
-                          aria-label={`Remove ${slideId}`}
-                        >
-                          ✕
-                        </button>
-                      </li>
-                    ))}
-                  </ol>
-                  {remainingSlides.length > 0 && (
-                    <div className="drawing-surface-add-slide">
-                      <p className="drawing-surface-hint">Add slide</p>
-                      <ul className="drawing-surface-add-list">
-                        {remainingSlides.map((slideId) => (
-                          <li key={slideId}>
-                            <span>{slideId}</span>
-                            <button
-                              onClick={() => addBinding(singleElementId, slideId)}
-                              aria-label={`Add ${slideId}`}
-                            >
-                              +
-                            </button>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </>
-              )}
-              {selectedIds.length > 1 && (
-                <>
-                  <p className="drawing-surface-hint">
-                    Editing {selectedIds.length} elements — select one to reorder
-                  </p>
-                  <ul className="drawing-surface-slides">
-                    {deck.slideRoute.map((slideId) => (
-                      <li key={slideId}>
-                        <label>
-                          <input
-                            type="checkbox"
-                            // Multi-selection is quick-toggle only — the run
-                            // order it produces isn't surfaced per element
-                            // here, so checkboxes never render pre-checked.
-                            checked={false}
-                            onChange={() => toggleBinding(slideId)}
-                          />
-                          {slideId}
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </Sidebar>
+          <BindingsSidebar
+            deck={deck}
+            deckId={deckId}
+            bindings={bindings}
+            selectedIds={selectedIds}
+            docked={sidebarDocked}
+            onDockChange={setSidebarDocked}
+            onMoveBinding={handleMoveBinding}
+            onRemoveBinding={handleRemoveBinding}
+            onAddBinding={handleAddBinding}
+            onToggleBinding={handleToggleBinding}
+          />
         </Excalidraw>
       </div>
       {/* Embedded: the host renders its own persistent island wired to

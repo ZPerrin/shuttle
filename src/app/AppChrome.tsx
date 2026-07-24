@@ -3,14 +3,10 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SurfaceId } from "./useSurfaces";
 import type { CommandId } from "./commands";
 import type { ThemePreference } from "./theme";
-import type { DeckArrangement } from "../canvas/deckLayout";
+import type { DeckArrangement } from "../canvas/deckArrangement";
 import { ShuttleMark } from "./ShuttleMark";
 import {
-  ChromeBankRail,
-  ChromeControlTab,
-  ChromeShelf,
   ChromeStripRail,
-  ChromeTab,
   type ChromePanelSize,
   type ChromeStripItem,
 } from "../chrome/ChromeSystem";
@@ -71,8 +67,8 @@ const ARRANGE_OPTIONS: {
   icon: ReactNode;
 }[] = [
   {
-    id: "stack",
-    command: "arrange.stack",
+    id: "column",
+    command: "arrange.column",
     label: "Arrange decks in a column",
     key: "1",
     icon: (
@@ -134,7 +130,6 @@ type AppChromeItemDef =
       icon?: ReactNode;
       iconScale?: number;
       mnemonicIndex?: number;
-      panelId: string;
       panelLabel: string;
       /** Preferred panel size (system clamps still win) — the per-tab knob for
        *  content that wants more room than its intrinsic size asks for. */
@@ -192,7 +187,6 @@ export function AppChrome({
       kind: "shelf",
       label: "Settings",
       icon: <ShuttleMark />,
-      panelId: "settings-drawer",
       panelLabel: "Settings",
       panel: settingsPanel,
     },
@@ -201,7 +195,6 @@ export function AppChrome({
       kind: "shelf",
       label: "COMMAND",
       mnemonicIndex: 0,
-      panelId: "command-index",
       panelLabel: "Command index",
       // Holds all four groups at a glance without wrapping — the command index
       // is a quick-reference, so scrolling to find a binding defeats it. Wide
@@ -219,7 +212,6 @@ export function AppChrome({
             // The mnemonic underlines the hotkey letter — X is the second
             // letter of e·X·port.
             mnemonicIndex: 1,
-            panelId: "export-drawer",
             panelLabel: "Export palette",
             // Roomier than its ~512×450 natural size so the controls breathe on
             // either edge (it was cramped on the right rail at the tighter cap).
@@ -233,7 +225,6 @@ export function AppChrome({
       kind: "shelf",
       label: "MAP",
       mnemonicIndex: 0,
-      panelId: "map-drawer",
       panelLabel: "Canvas map",
       // A configured size so the readout content reads at a comfortable width
       // even on the (narrow) side rail, rather than squeezing into the tab-run.
@@ -245,7 +236,6 @@ export function AppChrome({
       kind: "shelf",
       label: "SEARCH",
       mnemonicIndex: 0,
-      panelId: "search-drawer",
       panelLabel: "Global slide search",
       // Tall enough for a healthy run of results (~571px natural) before the
       // list scrolls; the containment floor still caps it to the pane.
@@ -312,9 +302,11 @@ export function AppChrome({
   const joinIndexFor = (railId: string): number | null =>
     drag && drag.verdict.kind === "join" && drag.verdict.railId === railId ? drag.verdict.index : null;
 
-  // Render one rail from data: a strip drives the ride-along primitive; a bank
-  // generates a shelf / control child per item. Ids missing from the registry
-  // (export while unavailable) are skipped, not errored.
+  // Render one rail from data: every AppChrome rail is a strip driving the
+  // ride-along primitive (the bank mode only exists for the-lab bench's
+  // ChromeLabSlide; AppChrome's own layout — default and stored — never mints
+  // one, so there is no bank branch to render here). Ids missing from the
+  // registry (export while unavailable) are skipped, not errored.
   const renderRail = (rail: ChromeRailSpec) => {
     const defs = rail.itemIds
       .map((itemId) => registry[itemId])
@@ -323,115 +315,54 @@ export function AppChrome({
       return null;
     }
 
-    if (rail.mode === "strip") {
-      const items: ChromeStripItem[] = defs.map((def) =>
-        def.kind === "shelf"
-          ? {
-              id: def.id,
-              kind: "shelf",
-              label: def.label,
-              icon: def.icon,
-              iconScale: def.iconScale,
-              mnemonicIndex: def.mnemonicIndex,
-              panelLabel: def.panelLabel,
-              panelSize: def.panelSize,
-              panel: def.panel,
-            }
-          : {
-              id: def.id,
-              kind: "control",
-              label: def.label,
-              className: def.className,
-              content: def.content,
-            },
-      );
-      const previewIndex = joinIndexFor(rail.id);
-      if (previewIndex !== null && draggedDef) {
-        items.splice(previewIndex, 0, {
-          id: "__drop-spacer",
-          kind: "spacer",
-          label: draggedDef.label,
-          icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
-          iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
-        });
-      }
-      return (
-        <ChromeStripRail
-          key={rail.id}
-          edge={rail.edge}
-          offset={rail.offset}
-          railId={rail.id}
-          draggingId={drag?.itemId ?? null}
-          onItemGripPointerDown={gripHandler}
-          items={items}
-          openId={activeSurface}
-          onToggle={(id) => onToggleSurface(id as SurfaceId)}
-          ariaLabel="Chrome rail"
-          idPrefix="app-chrome"
-          openMs={APP_OPEN_MS}
-          closeMs={APP_CLOSE_MS}
-          openEase={APP_OPEN_EASE}
-        />
-      );
-    }
-
+    const items: ChromeStripItem[] = defs.map((def) =>
+      def.kind === "shelf"
+        ? {
+            id: def.id,
+            kind: "shelf",
+            label: def.label,
+            icon: def.icon,
+            iconScale: def.iconScale,
+            mnemonicIndex: def.mnemonicIndex,
+            panelLabel: def.panelLabel,
+            panelSize: def.panelSize,
+            panel: def.panel,
+          }
+        : {
+            id: def.id,
+            kind: "control",
+            label: def.label,
+            className: def.className,
+            content: def.content,
+          },
+    );
     const previewIndex = joinIndexFor(rail.id);
-    const children = defs.map((def) => {
-      if (def.kind === "shelf") {
-        return (
-          <ChromeShelf
-            key={def.id}
-            edge={rail.edge}
-            label={def.label}
-            icon={def.icon}
-            iconScale={def.iconScale}
-            mnemonicIndex={def.mnemonicIndex}
-            isOpen={activeSurface === def.id}
-            onToggle={() => onToggleSurface(def.id)}
-            panelId={def.panelId}
-            panelLabel={def.panelLabel}
-            panelSize={def.panelSize}
-            closeMs={APP_CLOSE_MS}
-            itemId={def.id}
-            dragging={drag?.itemId === def.id}
-            onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
-          >
-            {def.panel}
-          </ChromeShelf>
-        );
-      }
-      return (
-        <ChromeControlTab
-          key={def.id}
-          edge={rail.edge}
-          label={def.label}
-          className={def.className}
-          itemId={def.id}
-          dragging={drag?.itemId === def.id}
-          onGripPointerDown={gripHandler ? (event) => gripHandler(def.id, event) : undefined}
-        >
-          {def.content}
-        </ChromeControlTab>
-      );
-    });
     if (previewIndex !== null && draggedDef) {
-      children.splice(
-        previewIndex,
-        0,
-        <ChromeTab
-          key="__drop-spacer"
-          edge={rail.edge}
-          label={draggedDef.label}
-          icon={draggedDef.kind === "shelf" ? draggedDef.icon : undefined}
-          iconScale={draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined}
-          spacer
-        />,
-      );
+      items.splice(previewIndex, 0, {
+        id: "__drop-spacer",
+        kind: "spacer",
+        label: draggedDef.label,
+        icon: draggedDef.kind === "shelf" ? draggedDef.icon : undefined,
+        iconScale: draggedDef.kind === "shelf" ? draggedDef.iconScale : undefined,
+      });
     }
     return (
-      <ChromeBankRail key={rail.id} edge={rail.edge} offset={rail.offset} railId={rail.id} ariaLabel="Chrome rail">
-        {children}
-      </ChromeBankRail>
+      <ChromeStripRail
+        key={rail.id}
+        edge={rail.edge}
+        offset={rail.offset}
+        railId={rail.id}
+        draggingId={drag?.itemId ?? null}
+        onItemGripPointerDown={gripHandler}
+        items={items}
+        openId={activeSurface}
+        onToggle={(id) => onToggleSurface(id as SurfaceId)}
+        ariaLabel="Chrome rail"
+        idPrefix="app-chrome"
+        openMs={APP_OPEN_MS}
+        closeMs={APP_CLOSE_MS}
+        openEase={APP_OPEN_EASE}
+      />
     );
   };
 

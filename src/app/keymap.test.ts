@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { keybindings } from "./commands";
 import { commandForKeyboardEvent } from "./keymap";
 
 function keyboardEvent(input: Partial<KeyboardEvent>): KeyboardEvent {
@@ -92,5 +93,33 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Tab" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Q" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "G" }))).toBeNull();
+  });
+
+  it("derives every plain-path key in the shared keybindings table back to its own command", () => {
+    // Guards against the runtime keymap and the commands.ts table drifting
+    // apart: every `keys` entry in the shared table must resolve, via
+    // commandForKeyboardEvent, back to the command that declares it.
+    for (const entry of keybindings) {
+      for (const key of entry.keys ?? []) {
+        expect(commandForKeyboardEvent(keyboardEvent({ key }))).toBe(entry.id);
+      }
+    }
+  });
+
+  it("derives the always- and mod-triggered keys in the shared table back to their commands", () => {
+    for (const entry of keybindings) {
+      if (entry.always !== undefined) {
+        expect(commandForKeyboardEvent(keyboardEvent({ key: entry.always }))).toBe(entry.id);
+      }
+
+      if (entry.mod !== undefined) {
+        expect(
+          commandForKeyboardEvent(keyboardEvent({ key: entry.mod, metaKey: true })),
+        ).toBe(entry.id);
+        expect(
+          commandForKeyboardEvent(keyboardEvent({ key: entry.mod.toUpperCase(), ctrlKey: true })),
+        ).toBe(entry.id);
+      }
+    }
   });
 });

@@ -4,13 +4,11 @@ import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
 import { DECK_DRAWING_ENDPOINT, validateDeckDrawing } from "../drawing/drawingSidecar";
+import { isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
 
-const DECK_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
-
-type ResolvedWrite =
-  | { writes: { file: string; contents: string }[] }
-  | { error: { status: number; reason: string } };
+type DrawingWrite = { writes: { file: string; contents: string }[] };
+type ResolvedWrite = EndpointResult<DrawingWrite>;
 
 /**
  * Validate a drawing write against the decks root. Same posture as
@@ -23,7 +21,7 @@ export function resolveDeckDrawingWrite(
   drawing: unknown,
   svg: unknown,
 ): ResolvedWrite {
-  if (typeof deckId !== "string" || !DECK_ID_PATTERN.test(deckId)) {
+  if (!isValidDeckId(deckId)) {
     return { error: { status: 400, reason: "invalid deck id" } };
   }
 
@@ -36,8 +34,8 @@ export function resolveDeckDrawingWrite(
     return { error: { status: 400, reason: "svg must be <svg> markup" } };
   }
 
-  const deckDir = path.join(decksRoot, deckId);
-  if (!existsSync(path.join(deckDir, "deck.meta.json"))) {
+  const deckDir = resolveDeckDir(decksRoot, deckId);
+  if (!deckDir) {
     return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
   }
 
@@ -63,6 +61,19 @@ export function deckDrawingDevPlugin(): Plugin {
     configureServer(server) {
       const decksRoot = path.resolve(server.config.root, "decks");
 
+      const postHandler = jsonPostEndpoint<
+        { deckId?: unknown; drawing?: unknown; svg?: unknown },
+        DrawingWrite
+      >({
+        resolve: (request) => resolveDeckDrawingWrite(decksRoot, request.deckId, request.drawing, request.svg),
+        onSuccess: async (resolved) => {
+          for (const write of resolved.writes) {
+            await writeFile(write.file, write.contents, "utf8");
+          }
+          refreshSidecarModules(server);
+        },
+      });
+
       server.middlewares.use(DECK_DRAWING_ENDPOINT, (req, res) => {
         if (req.method === "GET") {
           // GET ?deck=<id> → current committed drawing (or null) so the
@@ -71,7 +82,7 @@ export function deckDrawingDevPlugin(): Plugin {
           const deckId = url.searchParams.get("deck") ?? "";
           res.setHeader("content-type", "application/json");
 
-          if (!DECK_ID_PATTERN.test(deckId)) {
+          if (!isValidDeckId(deckId)) {
             res.end(JSON.stringify({ enabled: true, drawing: null }));
             return;
           }
@@ -100,64 +111,7 @@ export function deckDrawingDevPlugin(): Plugin {
           return;
         }
 
-        if (req.method !== "POST") {
-          res.statusCode = 405;
-          res.end();
-          return;
-        }
-
-        if (!req.headers["content-type"]?.includes("application/json")) {
-          // Same CORS-preflight guard as the layout endpoint: requiring JSON
-          // keeps drive-by "simple" POSTs behind a preflight the browser
-          // will refuse cross-origin.
-          res.statusCode = 415;
-          res.end("expected application/json");
-          return;
-        }
-
-        let body = "";
-        req.on("data", (chunk) => {
-          body += chunk;
-        });
-        req.on("end", () => {
-          void (async () => {
-            let request: { deckId?: unknown; drawing?: unknown; svg?: unknown };
-            try {
-              request = JSON.parse(body);
-            } catch {
-              res.statusCode = 400;
-              res.end("malformed JSON body");
-              return;
-            }
-
-            const resolved = resolveDeckDrawingWrite(
-              decksRoot,
-              request.deckId,
-              request.drawing,
-              request.svg,
-            );
-
-            if ("error" in resolved) {
-              res.statusCode = resolved.error.status;
-              res.end(resolved.error.reason);
-              return;
-            }
-
-            try {
-              for (const write of resolved.writes) {
-                await writeFile(write.file, write.contents, "utf8");
-              }
-            } catch (error) {
-              res.statusCode = 500;
-              res.end(String(error));
-              return;
-            }
-
-            refreshSidecarModules(server);
-            res.statusCode = 204;
-            res.end();
-          })();
-        });
+        postHandler(req, res);
       });
     },
   };

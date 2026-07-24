@@ -13,7 +13,7 @@ updated: 2026-07-18
 
 Shuttle provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
 
-Each deck is a fully functioning and customizable react app, authored an organized on an infinite canvas, and bundled as a a single html file that can be easily shared and run in any modern browser.
+Each deck is a fully functioning and customizable react app, authored and organized on an infinite canvas, and bundled as a single html file that can be easily shared and run in any modern browser.
 
 Included are a handful of pre-built decks that serve as examples and templates both. Simply point your agent of choice at a clone of this project and ask it to spin up a new presentation based on something you like, or build one from scratch.
 
@@ -51,6 +51,14 @@ brew install ffmpeg webp
 # so download libwebp, unzip, and add its bin\ to PATH
 winget install Gyan.FFmpeg
 ```
+
+## A note on peer dependencies
+
+The in-app drawing authoring surface vendors Excalidraw, whose bundled Radix
+peer dependency pins React `<=18` against this project's React 19. This works
+fine under npm's default (non-strict) peer resolution — which is what `npm
+install` here uses — but will fail if you switch to a strict-peer setup
+(`npm install --strict-peer-deps`, pnpm's default, etc.).
 
 ---
 

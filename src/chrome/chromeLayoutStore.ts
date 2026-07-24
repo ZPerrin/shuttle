@@ -85,7 +85,14 @@ export function loadChromeLayout(knownIds: readonly string[]): ChromeLayoutState
     return null;
   }
 
-  return { rails: rails as ChromeRailSpec[] };
+  // AppChrome's registry never mints a "bank" rail anymore (join always
+  // forces "strip", dock only ever inherits a strip source) — normalize any
+  // stale "bank" mode from an older stored layout to "strip" on read.
+  return {
+    rails: (rails as ChromeRailSpec[]).map((rail) =>
+      rail.mode === "bank" ? { ...rail, mode: "strip" } : rail,
+    ),
+  };
 }
 
 export function saveChromeLayout(layout: ChromeLayoutState): void {

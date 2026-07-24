@@ -3,9 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SlideDefinition } from "../slides/types";
 import { screenPointToCanvasPoint } from "./projection";
 import type { Point, ViewportState } from "./viewport";
-
-// Matches useCanvasGestures: below this a press is a click, above it a drag.
-const DRAG_START_THRESHOLD = 4;
+import { DRAG_START_THRESHOLD } from "../lib/dom";
 
 type SlideDragOptions = {
   slides: SlideDefinition[];

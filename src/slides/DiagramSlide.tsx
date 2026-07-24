@@ -73,7 +73,9 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   // Slide-local light/dark, independent of shuttle's global theme.
   const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
   const canvasRef = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ pointerId: number; x: number; y: number; viewX: number; viewY: number } | null>(null);
+  const drag = useRef<
+    { pointerId: number; x: number; y: number; viewX: number; viewY: number; scaleFactor: number } | null
+  >(null);
   // Set when a pan gesture moves past the click-noise threshold; consumed by
   // the very next click so its release doesn't drill down or bubble to the
   // canvas's click-to-present.
@@ -144,9 +146,15 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const cursorX = event.clientX - bounds.left;
-    const cursorY = event.clientY - bounds.top;
+    const canvas = event.currentTarget;
+    const bounds = canvas.getBoundingClientRect();
+    // bounds is screen space (affected by any ancestor canvas-zoom CSS
+    // transform); fit/view live in layout space (canvas.clientWidth). Divide
+    // by the live scale factor to anchor the zoom under the cursor
+    // correctly at any canvas zoom level.
+    const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
+    const cursorX = (event.clientX - bounds.left) / scaleFactor;
+    const cursorY = (event.clientY - bounds.top) / scaleFactor;
     setView((current) => {
       const nextScale = clampScale(current.scale * Math.exp(-event.deltaY * 0.0015));
       const ratio = nextScale / current.scale;
@@ -165,7 +173,17 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     if ((event.target as Element).closest("[data-bound-slides]")) return;
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, viewX: view.x, viewY: view.y };
+    const canvas = event.currentTarget;
+    const bounds = canvas.getBoundingClientRect();
+    const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
+    drag.current = {
+      pointerId: event.pointerId,
+      x: event.clientX,
+      y: event.clientY,
+      viewX: view.x,
+      viewY: view.y,
+      scaleFactor,
+    };
     suppressClick.current = false;
     event.currentTarget.classList.add("is-panning");
   };
@@ -177,10 +195,13 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     if (Math.abs(event.clientX - origin.x) + Math.abs(event.clientY - origin.y) > 4) {
       suppressClick.current = true;
     }
+    // event.clientX/Y deltas are screen space; divide by the scale factor
+    // captured at pan start to convert into fit/view's layout space so pan
+    // speed stays 1:1 with the cursor under any canvas zoom.
     setView((current) => ({
       ...current,
-      x: origin.viewX + event.clientX - origin.x,
-      y: origin.viewY + event.clientY - origin.y,
+      x: origin.viewX + (event.clientX - origin.x) / origin.scaleFactor,
+      y: origin.viewY + (event.clientY - origin.y) / origin.scaleFactor,
     }));
   };
 

@@ -11,6 +11,10 @@ import {
   type ReactNode,
 } from "react";
 import "./ChromeSystem.css";
+import { isTextEntryTarget, prefersReducedMotion as reducedMotion } from "../lib/dom";
+import type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem } from "./chromeTypes";
+
+export type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem };
 
 /**
  * ChromeSystem — a small, reusable set of chrome primitives for the bench.
@@ -36,9 +40,6 @@ import "./ChromeSystem.css";
  * whole system live by setting the token contract on an ancestor scope.
  */
 
-export type ChromeEdge = "top" | "bottom" | "left" | "right";
-export type ChromeRailMode = "bank" | "strip";
-
 /* ── Hotkeys: a first-class part of the system. A SCOPE owns one capture-phase
       window keydown listener and a registry of key → handler; any shelf, tab, or
       control under it binds a key that fires when the scope has focus. The scope's
@@ -47,30 +48,12 @@ export type ChromeRailMode = "bank" | "strip";
       the host app's own keymap. Modifier chords and text-entry targets always pass
       through untouched. ──────────────────────────────────────────────────────── */
 
-/** Duplicated from src/app/keymap.ts: plain-letter hotkeys must not fire while a
- *  field is being typed in. Local so the system carries no bench dependency. */
-function isTextEntryTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
-/** The JS half of the reduced-motion seam: the CSS side (the @media block in
- *  ChromeSystem.css) kills the slide animations; this collapses the matching
- *  close-linger timers so a closed drawer unmounts synchronously too. */
-function reducedMotion(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  );
-}
+// isTextEntryTarget (plain-letter hotkeys must not fire while a field is
+// being typed in) and reducedMotion — the JS half of the reduced-motion seam;
+// the CSS side (the @media block in ChromeSystem.css) kills the slide
+// animations, this collapses the matching close-linger timers so a closed
+// drawer unmounts synchronously too — now live in the dependency-free leaf
+// (src/lib/dom.ts) alongside their other duplicated siblings.
 
 type ChromeHotkeyRegistry = {
   register: (key: string, handler: () => void) => () => void;
@@ -147,7 +130,7 @@ export function ChromeHotkeyScope({
 
 /** Bind `key` to `handler` within the nearest ChromeHotkeyScope. No-ops outside a
  *  scope, so a tab that declares a hotkey is safe to render anywhere. */
-export function useChromeHotkey(key: string | undefined, handler: () => void) {
+function useChromeHotkey(key: string | undefined, handler: () => void) {
   const registry = useContext(ChromeHotkeyContext);
   const handlerRef = useRef(handler);
   handlerRef.current = handler;
@@ -346,15 +329,6 @@ export function ChromeControlTab({
     </div>
   );
 }
-
-/** A shelf's PREFERRED panel size (CSS lengths). Optional per item — content
- *  sizing is the default — and always subordinate to the containment floor:
- *  the panel clamps still win, so a generous preference degrades to scroll,
- *  never to painting outside the scope. A BANK shelf (ChromeShelf) applies it
- *  to the panel directly; a STRIP shelf (ChromeStripRail) maps its depth-axis
- *  dimension (width on side rails, height on top/bottom) onto the drawer depth
- *  and floors the along-axis, so the same tab reads well in either home. */
-export type ChromePanelSize = { width?: string; height?: string };
 
 type ChromeShelfProps = {
   edge: ChromeEdge;
@@ -574,44 +548,6 @@ export function ChromeBankRail({
     </nav>
   );
 }
-
-/** One item in a strip: a shelf (opens a drawer) or a control tab (static). */
-export type ChromeStripItem =
-  | {
-      id: string;
-      kind: "shelf";
-      label: string;
-      icon?: ReactNode;
-      iconScale?: number;
-      mnemonicIndex?: number;
-      /** A hotkey that toggles this shelf (bound through the enclosing scope);
-       *  also lights the mnemonic when the label contains its letter. */
-      hotkey?: string;
-      panelLabel: string;
-      /** Preferred panel size; the depth-axis dimension re-drives the strip's
-       *  drawer depth while this shelf is open (see ChromePanelSize). */
-      panelSize?: ChromePanelSize;
-      panel: ReactNode;
-    }
-  | {
-      id: string;
-      kind: "control";
-      label: string;
-      /** Optional content-layout class the control tab wears (e.g. the cluster),
-       *  so a control carried into a strip keeps the skin the bank path gave it. */
-      className?: string;
-      content: ReactNode;
-    }
-  | {
-      /** An inert placeholder the consumer splices in to preview a drop's landing
-       *  slot — reserves a dragged tab's gap in the run without a control of its
-       *  own. Never draggable, never measured. */
-      id: string;
-      kind: "spacer";
-      label: string;
-      icon?: ReactNode;
-      iconScale?: number;
-    };
 
 /**
  * The ride-along strip: the connected tabs are one always-visible strip;

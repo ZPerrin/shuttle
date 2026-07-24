@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SlideDefinition } from "../slides/types";
 import {
-  appendFrameToRoute,
   insertFrameInRoute,
-  moveFrameInRoute,
   previewDeckOrder,
   removeFrameFromRoute,
   reseatSlidesForOrder,
@@ -13,41 +11,6 @@ import {
 
 describe("route order operations", () => {
   const route = ["a-frame-001", "b-frame-001", "c-frame-001"];
-
-  it("appends a frame to a route without duplicating an existing frame id", () => {
-    expect(appendFrameToRoute(["origin-frame-001"], "origin-frame-002")).toEqual([
-      "origin-frame-001",
-      "origin-frame-002",
-    ]);
-    expect(appendFrameToRoute(["origin-frame-001"], "origin-frame-001")).toEqual([
-      "origin-frame-001",
-    ]);
-  });
-
-  it("moves a stop later by swapping with its next neighbor", () => {
-    expect(moveFrameInRoute(route, "a-frame-001", 1)).toEqual([
-      "b-frame-001",
-      "a-frame-001",
-      "c-frame-001",
-    ]);
-  });
-
-  it("moves a stop earlier by swapping with its previous neighbor", () => {
-    expect(moveFrameInRoute(route, "c-frame-001", -1)).toEqual([
-      "a-frame-001",
-      "c-frame-001",
-      "b-frame-001",
-    ]);
-  });
-
-  it("returns the same array when a move would leave the route bounds", () => {
-    expect(moveFrameInRoute(route, "a-frame-001", -1)).toBe(route);
-    expect(moveFrameInRoute(route, "c-frame-001", 1)).toBe(route);
-  });
-
-  it("returns the same array when the moved id is not in the route", () => {
-    expect(moveFrameInRoute(route, "ghost", 1)).toBe(route);
-  });
 
   it("removes a stop from the route", () => {
     expect(removeFrameFromRoute(route, "b-frame-001")).toEqual([

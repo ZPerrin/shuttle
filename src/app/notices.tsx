@@ -9,10 +9,10 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
  * both scenes. Notices post politely to screen readers and expire on their own.
  */
 
-export type Notice = { id: number; text: string };
+type Notice = { id: number; text: string };
 
 /** How long a notice holds before it expires and fades out. */
-export const NOTICE_TTL_MS = 4000;
+const NOTICE_TTL_MS = 4000;
 
 // A stable reference between mutations: getSnapshot returns this array, and it
 // is only reassigned when the list actually changes, so useSyncExternalStore
@@ -49,7 +49,7 @@ export function postNotice(text: string): number {
 }
 
 /** Drop a notice by id once its hold elapses (the layer schedules this). */
-export function dismissNotice(id: number): void {
+function dismissNotice(id: number): void {
   const next = notices.filter((notice) => notice.id !== id);
 
   if (next.length !== notices.length) {

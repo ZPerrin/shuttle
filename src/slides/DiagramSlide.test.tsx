@@ -51,6 +51,27 @@ describe("DiagramSlide", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("captures Space and keeps it from reaching a presentation-style bubble listener on window", () => {
+    const { container } = renderSlide();
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    // Stand-in for PresentationApp's window keydown listener, which is a
+    // plain (bubble-phase) listener on window — the same node the modal's
+    // capture-phase listener is on. Dispatching on a descendant (not window
+    // itself) exercises the real capture-then-bubble path so stopPropagation
+    // during capture actually pre-empts this later bubble-phase call.
+    const presentationKeymapSpy = vi.fn();
+    window.addEventListener("keydown", presentationKeymapSpy);
+    try {
+      fireEvent.keyDown(document.body, { key: " " });
+
+      expect(screen.getByText("Detail two")).toBeInTheDocument();
+      expect(presentationKeymapSpy).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("keydown", presentationKeymapSpy);
+    }
+  });
+
   it("pops back to the diagram when paging backward from the first slide", () => {
     const { container } = renderSlide();
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
@@ -131,6 +152,38 @@ describe("DiagramSlide", () => {
 
     const world = container.querySelector(".diagram-slide-world") as HTMLElement;
     expect(world.style.transform).toContain("translate(30px, 20px)");
+  });
+
+  it("converts screen-space pan deltas to layout space under canvas zoom", () => {
+    const { container } = renderSlide();
+    const canvas = container.querySelector(".diagram-slide-canvas") as HTMLElement;
+
+    // Simulate the canvas scene zoomed out to half size: the element's
+    // screen footprint (getBoundingClientRect) is half its layout size
+    // (clientWidth), as an ancestor CSS `scale(0.5)` transform would produce.
+    Object.defineProperty(canvas, "clientWidth", { value: 400, configurable: true });
+    vi.spyOn(canvas, "getBoundingClientRect").mockReturnValue({
+      width: 200,
+      height: 150,
+      left: 0,
+      top: 0,
+      right: 200,
+      bottom: 150,
+      x: 0,
+      y: 0,
+      toJSON() {
+        return this;
+      },
+    } as DOMRect);
+
+    fireEvent.pointerDown(canvas, { pointerId: 3, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(canvas, { pointerId: 3, clientX: 40, clientY: 30 });
+    fireEvent.pointerUp(canvas, { pointerId: 3, clientX: 40, clientY: 30 });
+
+    // A 30/20 screen-space delta at a 0.5 scale factor is a 60/40 layout-space
+    // pan — twice the raw delta, matching the cursor 1:1 instead of drifting.
+    const world = container.querySelector(".diagram-slide-world") as HTMLElement;
+    expect(world.style.transform).toContain("translate(60px, 40px)");
   });
 
   it("lets background clicks bubble so the canvas can present the slide", () => {

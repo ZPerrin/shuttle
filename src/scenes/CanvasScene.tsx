@@ -37,7 +37,12 @@ import {
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
-import { focusViewportTarget, zoomAtPoint, type Point } from "../canvas/viewport";
+import {
+  viewportForTarget,
+  zoomAtPoint,
+  type Point,
+  type ViewportState,
+} from "../canvas/viewport";
 import {
   computeZoomScale,
   GLIDE_TEMPO,
@@ -50,7 +55,6 @@ import { CANVAS_SCENE_ID } from "../decks/canvasScene";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
 import {
-  parseCanvasAddress,
   serializeCanvasAddress,
   type CanvasAddress,
   type CanvasSceneAddress,
@@ -62,14 +66,16 @@ import {
   arrangeDeckGroupAsStack,
   arrangeDecksOnCanvas,
   clearRightNeighborsForExpandedDeck,
-  createSlideAtPoint,
   layoutSlidesForDeckMode,
   type DeckArrangement,
-  type DeckLayoutMode,
-} from "../canvas/deckLayout";
+} from "../canvas/deckArrangement";
+import { CANVAS_SLIDE_SIZE, type DeckLayoutMode } from "../canvas/deckLayout";
 import { deckSpans, neighborDeck, type Direction } from "../canvas/deckNeighbors";
 import { framesForDeck, framesForSlides, type ViewportFrame } from "../canvas/frames";
 import {
+  FRAME_FIT_PADDING,
+  FRAME_FIT_PADDING_WIDE,
+  screenPointToCanvasPoint,
   slideAtScreenPoint,
   viewportForSlideAtScale,
   viewportPreservingSlidePosition,
@@ -88,6 +94,15 @@ import {
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
+
+// Matches AppChrome's search-drawer panelSize (`min(30rem, 60vw)`) at the
+// default 16px root, so the canvas viewport never miscalculates the space the
+// open drawer actually occupies.
+const SEARCH_DRAWER_MAX_WIDTH_PX = 480;
+// Below this window width, the drawer's fixed 480px cap would leave less
+// canvas than the drawer itself gets — at that point the drawer should read
+// as full-bleed rather than side-by-side, so fall back to the whole viewport.
+const SEARCH_DRAWER_FULL_BLEED_BREAKPOINT_PX = SEARCH_DRAWER_MAX_WIDTH_PX * 1.5;
 
 function viewportCenter() {
   return {
@@ -112,11 +127,47 @@ function canvasViewportSize() {
 
 function searchPreviewViewportSize() {
   return {
-    width: window.innerWidth <= 720 ? window.innerWidth : Math.max(1, window.innerWidth - 480),
+    width:
+      window.innerWidth <= SEARCH_DRAWER_FULL_BLEED_BREAKPOINT_PX
+        ? window.innerWidth
+        : Math.max(1, window.innerWidth - SEARCH_DRAWER_MAX_WIDTH_PX),
     height: Math.max(1, window.innerHeight - APP_CHROME_SAFE_AREA),
   };
 }
 
+/**
+ * Mint a fresh, contentless slide centered on a cursor point (screen px),
+ * projected into canvas space by the live viewport. Folded in from
+ * `deckLayout.ts` (review C5) — `createSlide` below is its only caller.
+ */
+export function createSlideAtPoint({
+  viewport,
+  point,
+}: {
+  viewport: ViewportState;
+  point: Point;
+}): { slide: SlideDefinition; viewportTarget: ViewportTarget } {
+  const center = screenPointToCanvasPoint({ viewport, point });
+  // Slides carry no human-facing name: the id only needs to be unique, and
+  // the content is authored later (usually by an agent) directly in code.
+  const id = `slide-${crypto.randomUUID()}`;
+
+  return {
+    slide: {
+      id,
+      x: center.x - CANVAS_SLIDE_SIZE.width / 2,
+      y: center.y - CANVAS_SLIDE_SIZE.height / 2,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+    },
+    viewportTarget: {
+      id,
+      x: center.x,
+      y: center.y,
+      scale: 0.9,
+    },
+  };
+}
 
 /** What has focus on the canvas, and in what mode. */
 type CanvasSubject = {
@@ -163,7 +214,7 @@ export function CanvasScene({
       ? activeDeck.slides.filter((slide) => slide.deckId === firstDeckId)
       : activeDeck.slides;
 
-    return focusViewportTarget(
+    return viewportForTarget(
       viewportTargetForSlides({
         slides: firstDeckSlides.length > 0 ? firstDeckSlides : activeDeck.slides,
         viewportSize: size,
@@ -207,7 +258,7 @@ export function CanvasScene({
   const [deckLayoutMode, setDeckLayoutMode] = useState<DeckLayoutMode>(initialLayoutMode);
   // How the collapsed source decks are spread across the canvas (column / row /
   // grid / free). "free" restores the last dragged layout from freeLayoutRef.
-  const [deckArrangement, setDeckArrangementState] = useState<DeckArrangement>("stack");
+  const [deckArrangement, setDeckArrangementState] = useState<DeckArrangement>("column");
   const freeLayoutRef = useRef<Map<string, Point> | null>(null);
   const isSearchOpen = surfaces.active === "search";
   const [exportAvailable, setExportAvailable] = useState(false);
@@ -556,7 +607,12 @@ export function CanvasScene({
 
         setExpandedDeckId(slide.deckId);
       } else if (layoutModeForSlide(slideId) === "stack") {
-        nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId: slideId });
+        nextSlides = layoutSlidesForDeckMode({
+          slides,
+          mode: "stack",
+          isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+          leadSlideId: slideId,
+        });
       }
       const targetSlide = nextSlides.find((candidate) => candidate.id === slideId) ?? slide;
       const frame = framesBySlideId.get(slideId);
@@ -576,7 +632,7 @@ export function CanvasScene({
       });
 
       actions.focus(
-        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: 72 }),
+        viewportTargetForSlideFrame({ slide: targetSlide, viewportSize: size, padding: FRAME_FIT_PADDING_WIDE }),
         size,
       );
     },
@@ -609,12 +665,17 @@ export function CanvasScene({
    */
   const restackAroundSlide = useCallback(
     (leadSlideId: string) => {
-      const nextSlides = layoutSlidesForDeckMode({ slides, mode: "stack", leadSlideId });
+      const nextSlides = layoutSlidesForDeckMode({
+        slides,
+        mode: "stack",
+        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+        leadSlideId,
+      });
       const nextSlidesById = commitLayout(nextSlides);
 
       return { slide: nextSlidesById.get(leadSlideId), size: viewportSize() };
     },
-    [commitLayout, slides],
+    [activeDeck.id, commitLayout, slides],
   );
 
   const setCanvasDeckExpansion = useCallback(
@@ -1391,6 +1452,9 @@ export function CanvasScene({
       const nextSlides = layoutSlidesForDeckMode({
         slides,
         mode: nextMode,
+        // Only reachable when activeDeck.id !== CANVAS_SCENE_ID (early return
+        // above), so this is always the single-deck scene.
+        isCanvasScene: false,
         leadSlideId: activeSlideId,
       });
       const afterSlide = commitLayout(nextSlides).get(activeSlideId);
@@ -1549,8 +1613,8 @@ export function CanvasScene({
           }
           return;
         }
-        case "arrange.stack":
-          setDeckArrangement("stack");
+        case "arrange.column":
+          setDeckArrangement("column");
           return;
         case "arrange.row":
           setDeckArrangement("row");
@@ -1778,6 +1842,7 @@ export function CanvasScene({
       nextSlides = layoutSlidesForDeckMode({
         slides,
         mode: intent.deckLayoutMode,
+        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
         leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
@@ -1823,9 +1888,9 @@ export function CanvasScene({
                 scale: action.scale ?? viewport.scale,
                 viewportSize: size,
               })
-            : focusViewportTarget(
+            : viewportForTarget(
                 {
-                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: 64 }),
+                  ...viewportTargetForSlideFrame({ slide, viewportSize: size, padding: FRAME_FIT_PADDING }),
                   id: slide.id,
                 },
                 size,
@@ -1857,7 +1922,7 @@ export function CanvasScene({
           ? viewportTargetForSlideFrame({
               slide: addressedSlide,
               viewportSize: viewportSize(),
-              padding: 64,
+              padding: FRAME_FIT_PADDING,
             }).scale
           : undefined);
 
@@ -1882,7 +1947,6 @@ export function CanvasScene({
   useEffect(() => {
     onAddressChange({
       presentationId: activeDeck.id,
-      deckId: activeSourceDeckId,
       slideId: activeSlideId,
       frameId: activeFrameId,
       viewMode: presentedSlideId ? "presentation" : undefined,
@@ -1893,7 +1957,6 @@ export function CanvasScene({
     });
   }, [
     activeDeck,
-    activeSourceDeckId,
     activeFrameId,
     activeSlideId,
     contextualLayoutMode,
@@ -1923,7 +1986,6 @@ export function CanvasScene({
         address: () =>
           `?${serializeCanvasAddress({
             presentationId: activeDeck.id,
-            deckId: activeSourceDeckId,
             slideId: activeSlideId,
             frameId: activeFrameId,
             viewMode: presentedSlideId ? "presentation" : undefined,

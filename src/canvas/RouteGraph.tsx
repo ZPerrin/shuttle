@@ -6,6 +6,7 @@ import {
 } from "./chainGeometry";
 import { reducedMotionActive } from "./motion";
 import { tokens } from "../styles/tokens";
+import { centerOfRect } from "../lib/dom";
 
 type GhostSlot = {
   x: number;
@@ -32,6 +33,9 @@ const GRAPH_MARGIN = 160;
 // The card layout glide — parsed from the motion token that also drives the
 // slide cards' --shuttle-motion-glide-duration, so the two cannot drift apart.
 const TWEEN_MS = parseFloat(tokens.motion.glideDuration);
+// The ghost slot's corner radius, parsed from the same slide-radius token the
+// cards themselves round to, so the ghost can't drift from the card shape.
+const GHOST_SLOT_RADIUS = parseFloat(tokens.radius.slide);
 const BURST_MS = 350;
 const BURST_DOTS = 8;
 const BURST_RADIUS_SCREEN_PX = 90;
@@ -56,10 +60,6 @@ function jitter(seed: number): number {
   const value = Math.sin(seed * 127.1 + 311.7) * 43_758.5453;
 
   return value - Math.floor(value) - 0.5;
-}
-
-function centerOf(node: ChainNode): { x: number; y: number } {
-  return { x: node.x + node.width / 2, y: node.y + node.height / 2 };
 }
 
 type Burst = {
@@ -108,7 +108,7 @@ export function RouteGraph({
         const at = joined ?? cut;
 
         if (at) {
-          startBurst(centerOf(at));
+          startBurst(centerOfRect(at));
         }
       }
       return;
@@ -248,7 +248,7 @@ export function RouteGraph({
           y={ghostSlot.y - bounds.y}
           width={ghostSlot.width}
           height={ghostSlot.height}
-          rx={28}
+          rx={GHOST_SLOT_RADIUS}
           strokeWidth={strokeWidth}
         />
       ) : null}

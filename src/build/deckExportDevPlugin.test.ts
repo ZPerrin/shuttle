@@ -5,7 +5,9 @@ import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { DEFAULT_EXPORT_SETTINGS } from "../persistence/exportSidecar";
+import { createInFlightGuard } from "./devEndpointKit";
 import {
+  resolveExportRun,
   resolveExportSettingsWrite,
   resolveTranscodeRequest,
   transcodeDeckAssets,
@@ -116,6 +118,52 @@ describe("resolveTranscodeRequest", () => {
 
     expect(result.assetsDir.endsWith(`fixture${path.sep}assets`)).toBe(true);
     expect(result.settings).toEqual(DEFAULT_EXPORT_SETTINGS);
+  });
+});
+
+describe("resolveExportRun", () => {
+  it("rejects a bad deck id", () => {
+    const guard = createInFlightGuard<string>();
+    const result = resolveExportRun(decksRoot, guard, "Bad!");
+
+    expect(result).toEqual({ error: { status: 400, reason: "invalid deck id" } });
+  });
+
+  it("answers 404 for an unknown deck", () => {
+    const guard = createInFlightGuard<string>();
+    const result = resolveExportRun(decksRoot, guard, "ghost");
+
+    expect(result).toEqual({ error: { status: 404, reason: 'unknown deck "ghost"' } });
+  });
+
+  it("claims the in-flight slot on success", () => {
+    const guard = createInFlightGuard<string>();
+    const result = resolveExportRun(decksRoot, guard, "fixture");
+
+    expect(result).toEqual({ deckId: "fixture" });
+    expect(guard.isRunning("fixture")).toBe(true);
+  });
+
+  it("answers 409 for a deck already running, without disturbing another deck's slot", () => {
+    mkdirSync(path.join(decksRoot, "fixture-2"), { recursive: true });
+    writeFileSync(
+      path.join(decksRoot, "fixture-2", "deck.meta.json"),
+      JSON.stringify({ id: "fixture-2", title: "Fixture 2", description: "", tags: [] }),
+    );
+
+    const guard = createInFlightGuard<string>();
+    expect(resolveExportRun(decksRoot, guard, "fixture")).toEqual({ deckId: "fixture" });
+
+    const second = resolveExportRun(decksRoot, guard, "fixture");
+    expect(second).toEqual({
+      error: { status: 409, reason: 'export already running for deck "fixture"' },
+    });
+
+    // A different deck is unaffected by the first deck's in-flight slot.
+    expect(resolveExportRun(decksRoot, guard, "fixture-2")).toEqual({ deckId: "fixture-2" });
+
+    guard.finish("fixture");
+    expect(resolveExportRun(decksRoot, guard, "fixture")).toEqual({ deckId: "fixture" });
   });
 });
 

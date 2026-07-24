@@ -5,6 +5,7 @@ describe("tokens", () => {
   it("exports the core visual token groups", () => {
     expect(tokens.color.canvas).toMatch(/^#/);
     expect(tokens.color.panelAlt).toBe("#eef3ff");
+    expect(tokens.color.danger).toBe("#c0392b");
     expect(tokens.type.displayFamily).toContain("Inter");
     expect(tokens.type.monoFamily).toContain("JetBrains Mono");
     expect(tokens.space[4]).toBe("1rem");
@@ -30,6 +31,7 @@ describe("tokens", () => {
   it("exports the core dark visual token groups", () => {
     expect(darkTokens.color.canvas).toMatch(/^#/);
     expect(darkTokens.color.panelAlt).toBe("#232a3d");
+    expect(darkTokens.color.danger).toBe("#e35d4f");
     expect(darkTokens.type.displayFamily).toContain("Inter");
     expect(darkTokens.type.monoFamily).toContain("JetBrains Mono");
     expect(darkTokens.space[4]).toBe("1rem");

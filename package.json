@@ -1,7 +1,17 @@
 {
   "name": "shuttle",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.1.0",
+  "description": "A browser-based slide deck lab — rich, interactive decks authored on an infinite canvas, each shipped as a single HTML file.",
+  "license": "MIT",
+  "author": "Zebulon Perrin",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ZPerrin/shuttle.git"
+  },
+  "engines": {
+    "node": ">=24"
+  },
   "type": "module",
   "scripts": {
     "dev": "vite --host=127.0.0.1",
@@ -9,7 +19,8 @@
     "preview": "vite preview --host=127.0.0.1",
     "export": "node scripts/export-deck.mjs",
     "export:all": "node scripts/export-deck.mjs --all",
-    "gate": "tsc -b && vitest run",
+    "lint": "biome check",
+    "gate": "tsc -b && biome check && vitest run",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -19,6 +30,7 @@
     "react-dom": "^19.2.7"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.5.5",
     "@excalidraw/excalidraw": "^0.18.1",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
@@ -32,5 +44,10 @@
     "vite": "^8.1.3",
     "vite-plugin-singlefile": "^2.3.3",
     "vitest": "^4.1.9"
+  },
+  "overrides": {
+    "lodash-es": "^4.17.24",
+    "nanoid@<3.3.8": "3.3.8",
+    "nanoid@>=4.0.0 <5.0.9": "5.0.9"
   }
 }
