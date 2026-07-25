@@ -44,7 +44,7 @@ export function BindingsSidebar({
       <div className="drawing-surface-sidebar-body">
         <p className="drawing-surface-deck-hint">
           <strong>{deck.title}</strong>
-          <span className="drawing-surface-deck-id">?draw={deckId}</span>
+          <span className="drawing-surface-deck-id">{deckId}</span>
         </p>
         {selectedIds.length === 0 && (
           <p className="drawing-surface-hint">Select a drawn element to bind it to slides.</p>

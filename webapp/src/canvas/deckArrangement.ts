@@ -41,10 +41,23 @@ type ColumnGroupOrder = "position" | "insertion";
 
 // Dense-grid cell pitch — tighter than the column/row stride so a grid of decks
 // reads as compact, while still clearing each collapsed stack's footprint.
-const DECK_GRID_STRIDE = {
+// Exported so App-level tests can derive a grid cell's position instead of
+// hardcoding it.
+export const DECK_GRID_STRIDE = {
   x: CANVAS_SLIDE_SIZE.width + 360,
   y: CANVAS_SLIDE_SIZE.height + 340,
 } as const;
+
+/**
+ * Column count for the dense-grid arrangement: `ceil(sqrt(n))`, so the grid
+ * reads roughly square regardless of how many decks are registered. Exported
+ * so a caller that needs to derive a grid cell's position (App-level tests)
+ * shares this formula instead of re-deriving it, which would silently drift
+ * from the arrangement it is supposed to be pinning.
+ */
+export function gridColumnsForDeckCount(count: number): number {
+  return Math.max(1, Math.ceil(Math.sqrt(count)));
+}
 
 function slidesGroupedByDeck(slides: SlideDefinition[]): SlideDefinition[][] {
   const groups = new Map<string, SlideDefinition[]>();
@@ -121,7 +134,7 @@ export function arrangeDecksOnCanvas({
     arrangement === "row"
       ? Math.max(1, count)
       : arrangement === "grid"
-        ? Math.max(1, Math.ceil(Math.sqrt(count)))
+        ? gridColumnsForDeckCount(count)
         : 1;
   const stride =
     arrangement === "grid"

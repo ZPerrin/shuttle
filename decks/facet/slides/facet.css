@@ -17,11 +17,21 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: clamp(0.45rem, 3cqh, 1rem) clamp(0.7rem, 3cqw, 1.7rem);
+  /* A cq* unit here would query this element's own container-type: size,
+     which resolves against the nearest ANCESTOR container instead — there is
+     none, so both the cqh and cqw terms fall through to the viewport. Both
+     the vertical (3cqh) and horizontal (3cqw) fluid terms exceed their
+     ceiling at the 1512x900 reference window (27px and 45.4px vs 1rem/16px
+     and 1.7rem/27.2px), so this was always pinned there — restated as the
+     ceiling constants. */
+  padding: 1rem 1.7rem;
   background: var(--facet-bg);
   color: var(--facet-ink);
   font-family: var(--shuttle-type-sans-family, Inter, ui-sans-serif, system-ui, sans-serif);
-  font-size: clamp(0.5rem, 2.5cqh, 0.78rem);
+  /* Same self-reference issue as padding above; 2.5cqh at the reference
+     window (22.5px) also exceeds the 0.78rem/12.48px ceiling, so this too
+     was always pinned there. */
+  font-size: 0.78rem;
   line-height: 1.25;
 }
 

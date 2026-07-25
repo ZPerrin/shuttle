@@ -4,7 +4,6 @@ import type { ComponentProps } from "react";
 import {
   Excalidraw,
   MainMenu,
-  Sidebar,
   convertToExcalidrawElements,
   exportToSvg,
   serializeAsJSON,
@@ -15,7 +14,7 @@ import type { NormalizedZoomValue } from "@excalidraw/excalidraw/types";
 import { getDeck } from "../decks/registry";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
-import { ViewControlsIsland } from "../slides/ViewControlsIsland";
+import { clampEditorZoom } from "../slides/fitWorld";
 import { addBinding, moveBinding, removeBinding, toggleBinding } from "./bindingsOps";
 import { svgAnchorToScroll, viewportCenterToSvgAnchor } from "./anchorMath";
 import { BindingsSidebar } from "./BindingsSidebar";
@@ -65,7 +64,12 @@ export type EditorControls = {
   done: () => Promise<void>;
 };
 
-/** Dev-only Excalidraw authoring surface for one deck's drawing sidecars. */
+/**
+ * Dev-only Excalidraw authoring surface for one deck's drawing sidecars.
+ * Always embedded: the host (DiagramSlide) owns all chrome (zoom/theme
+ * island, Bindings/Preview toggle, save-state text) via `controls` — this
+ * component renders no top-right or bottom-left chrome of its own.
+ */
 export function DrawingSurface({
   deckId,
   onExit,
@@ -81,20 +85,14 @@ export function DrawingSurface({
   /** Viewport anchor to open on, in svg coordinates — the entry-side mirror
    * of DrawingHandoff's exit anchor, applied once the scene is ready. */
   initialAnchor?: { x: number; y: number; zoom: number };
-  /**
-   * Presence of `onControls` switches this component to embedded mode: the
-   * host (DiagramSlide) owns all chrome — no internal zoom/theme island, no
-   * top-right Preview chip or save-state text, no Bindings trigger in
-   * renderTopRightUI (the Sidebar itself still mounts; it's opened via
-   * `controls.toggleBindings`). Registered on mount, nulled on unmount.
-   */
-  onControls?: (controls: EditorControls | null) => void;
-  /** Fed from onChange, embedded mode only; bails out on an unchanged value. */
+  /** Imperative zoom/theme/bindings/exit actions for the host's persistent
+   * mode island to call. Registered on mount, nulled on unmount. */
+  onControls: (controls: EditorControls | null) => void;
+  /** Fed from onChange; bails out on an unchanged value. */
   onZoomPercent?: (pct: number) => void;
-  /** Mirrors internal saveState, embedded mode only. */
+  /** Mirrors internal saveState. */
   onSaveState?: (state: SaveState) => void;
 }) {
-  const embedded = onControls !== undefined;
   const deck = getDeck(deckId);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
   const [initialData, setInitialData] = useState<
@@ -108,8 +106,8 @@ export function DrawingSurface({
   const [zoomPercent, setZoomPercent] = useState(100);
   const appliedAnchorRef = useRef(false);
 
-  // Embedded mode only: mirror saveState up to the host (its mode island
-  // shows the save-state text now, not renderTopRightUI).
+  // Mirror saveState up to the host — its mode island shows the save-state
+  // text; this component renders none of its own.
   useEffect(() => {
     onSaveState?.(saveState);
   }, [saveState, onSaveState]);
@@ -145,13 +143,24 @@ export function DrawingSurface({
     };
   }, [deckId]);
 
-  // Entry continuity: apply the incoming viewport anchor exactly once, as
-  // soon as the scene actually has elements in it. initialData resolving
-  // and excalidrawAPI firing both precede this — but neither guarantees
-  // Excalidraw has yet applied `initialData` to its own scene (empirically,
-  // getSceneElements() can still read 0 right after excalidrawAPI's own
-  // callback fires), so this is invoked from onChange below, which fires
-  // reliably once the seeded scene actually lands.
+  // Entry continuity: apply the incoming viewport anchor exactly once.
+  //
+  // A seeded deck (initialData has elements) needs to wait: initialData
+  // resolving and excalidrawAPI firing both precede the scene actually
+  // landing (empirically, getSceneElements() can still read 0 right after
+  // excalidrawAPI's own callback fires), so for that case this is invoked
+  // from onChange below, which fires reliably once the seeded scene lands —
+  // gated on elements.length > 0 as the readiness signal.
+  //
+  // A genuinely empty deck (initialData === null, nothing drawn yet ever)
+  // would never clear that gate — elements.length stays 0 until the
+  // operator's first gesture, so the anchor used to land for the first time
+  // mid-gesture on the first drawn element (the "appears top-left, then
+  // jumps to center" bug). There's no seeded content to wait for in this
+  // case (getCommonBounds of an empty scene is trivially (0,0) regardless of
+  // timing), so it applies immediately at mount instead, from handleApi's
+  // defensive call below.
+  //
   // Returns whether it just applied the anchor, so callers (onChange below)
   // know their OWN appState snapshot is now stale for zoomPercent purposes —
   // updateScene's own follow-up onChange call carries the fresh value.
@@ -160,13 +169,14 @@ export function DrawingSurface({
       if (appliedAnchorRef.current) return false;
       if (!initialAnchor) return false;
       const api = apiRef.current;
-      if (!api || elements.length === 0) return false;
+      if (!api) return false;
+      if (initialData !== null && elements.length === 0) return false;
       appliedAnchorRef.current = true;
 
       // Inverse of the exit mapping in save() below — see anchorMath.ts.
       const [minX, minY] = getCommonBounds(api.getSceneElements());
       const appState = api.getAppState();
-      const zoom = initialAnchor.zoom;
+      const zoom = clampEditorZoom(initialAnchor.zoom);
       const { scrollX, scrollY } = svgAnchorToScroll(
         initialAnchor,
         { width: appState.width, height: appState.height },
@@ -189,15 +199,27 @@ export function DrawingSurface({
       onZoomPercent?.(pct);
       return true;
     },
-    [initialAnchor, onZoomPercent],
+    [initialAnchor, initialData, onZoomPercent],
   );
 
-  const save = useCallback(async (): Promise<DrawingHandoff | null> => {
+  const save = useCallback(async (): Promise<DrawingHandoff | null | "empty"> => {
     const api = apiRef.current;
     if (!api) return null;
+    const elements = api.getSceneElements(); // non-deleted, scene order
+    if (elements.length === 0) {
+      // exportToSvg on an empty scene has no content to bound and produces
+      // a degenerate ~20×20 viewBox — writing that would clobber a real
+      // committed drawing on disk with a near-invisible one. But an empty
+      // scene isn't a FAILURE — there's simply nothing to write. Skip the
+      // export/POST entirely and say so via the ordinary idle state, leaving
+      // the committed drawing on disk untouched; the caller (done()) reads
+      // this sentinel to still exit instead of getting the operator stuck
+      // behind an "error" state with no way out.
+      setSaveState("idle");
+      return "empty";
+    }
     setSaveState("saving");
     try {
-      const elements = api.getSceneElements(); // non-deleted, scene order
       const appState = api.getAppState();
       const files = api.getFiles();
 
@@ -278,10 +300,14 @@ export function DrawingSurface({
   }, [bindings, deckId, editorTheme]);
 
   const done = useCallback(async () => {
-    const handoff = await save();
-    // save() already flips saveState to "error" on failure — Done simply
-    // doesn't exit in that case, leaving the failure visible.
-    if (handoff) onExit?.(handoff);
+    const result = await save();
+    if (result === null) return;
+    // An empty scene (the "empty" sentinel) is not a failure: exit cleanly
+    // with no handoff so the preview keeps showing the untouched committed
+    // svg. A genuine failure returns null above and Done simply doesn't
+    // exit — the work is unsaved and still live in the scene, so leaving
+    // would lose it.
+    onExit?.(result === "empty" ? null : result);
   }, [save, onExit]);
 
   // Kept current every render but read through a ref so handleApi's own
@@ -295,23 +321,23 @@ export function DrawingSurface({
   // every render instead of once at mount.
   const handleApi = useCallback((api: ExcalidrawAPI) => {
     apiRef.current = api;
-    // Defensive: if the scene somehow already has elements by the time the
-    // api arrives, don't wait for the next onChange to place the anchor.
+    // This is where a genuinely empty deck's anchor actually gets applied
+    // (see applyInitialAnchor's comment) — it also covers the defensive
+    // case where a seeded scene's elements somehow already landed by the
+    // time the api arrives, so there's no need to wait for onChange either.
     applyInitialAnchorRef.current(api.getSceneElements());
   }, []);
 
-  // Wired to the shared ViewControlsIsland — standalone mode renders it
-  // directly below; embedded mode exposes these same actions via
-  // `controls` instead, for the host's persistent island to call. Stable
-  // identity (empty deps): each only ever reads apiRef.current fresh at
-  // call time, so there's no state to close over.
+  // Exposed to the host via `controls` for its persistent mode island to
+  // call. Stable identity (empty deps): each only ever reads apiRef.current
+  // fresh at call time, so there's no state to close over.
   // zoomPercent itself updates via the onChange handler below, which fires
   // for programmatic updateScene calls the same as for user interaction.
   const zoomAtCenterEditor = useCallback((factor: number) => {
     const api = apiRef.current;
     if (!api) return;
     const s = api.getAppState();
-    const next = Math.min(30, Math.max(0.1, s.zoom.value * factor));
+    const next = clampEditorZoom(s.zoom.value * factor);
     const cx = s.width / 2;
     const cy = s.height / 2;
     api.updateScene({
@@ -333,11 +359,11 @@ export function DrawingSurface({
     apiRef.current?.toggleSidebar({ name: "bindings" });
   }, []);
 
-  // Embedded mode: hand this up so the host's persistent mode island can
-  // drive zoom/theme/bindings/exit without this component rendering any of
-  // its own top-right or bottom-left chrome. Identity changes whenever
-  // `done` does (i.e. whenever save's own deps change) — harmless, just a
-  // re-registration; the host only ever stores the latest one in a ref.
+  // Hand this up so the host's persistent mode island can drive
+  // zoom/theme/bindings/exit without this component rendering any chrome of
+  // its own. Identity changes whenever `done` does (i.e. whenever save's own
+  // deps change) — harmless, just a re-registration; the host only ever
+  // stores the latest one in a ref.
   const controls = useMemo<EditorControls>(
     () => ({
       zoomIn: () => zoomAtCenterEditor(1.25),
@@ -351,7 +377,6 @@ export function DrawingSurface({
   );
 
   useEffect(() => {
-    if (!onControls) return;
     onControls(controls);
     return () => onControls(null);
   }, [controls, onControls]);
@@ -404,38 +429,6 @@ export function DrawingSurface({
     };
   }, []);
 
-  const renderTopRightUI = useCallback(() => {
-    // Embedded: the host's persistent mode island owns Bindings/Preview/
-    // save-state entirely now — nothing to render up here.
-    if (embedded) return null;
-    return (
-      <div className="drawing-surface-toprightui">
-        <Sidebar.Trigger
-          name="bindings"
-          title="Slide bindings"
-          className="drawing-surface-bindings-trigger"
-        >
-          ⇢ Bindings
-        </Sidebar.Trigger>
-        {saveState === "saving" && (
-          <span className="drawing-surface-savestate">Saving…</span>
-        )}
-        {saveState === "saved" && (
-          <span className="drawing-surface-savestate drawing-surface-ok">Committed ✓</span>
-        )}
-        {saveState === "error" && (
-          <span className="drawing-surface-savestate drawing-surface-err">Save failed</span>
-        )}
-        <button
-          className="drawing-surface-chip drawing-surface-chip-primary"
-          onClick={() => void done()}
-        >
-          Preview
-        </button>
-      </div>
-    );
-  }, [embedded, saveState, done]);
-
   if (!deck) {
     return <div className="drawing-surface-missing">Unknown deck “{deckId}”.</div>;
   }
@@ -451,7 +444,7 @@ export function DrawingSurface({
   }
 
   return (
-    <div className={embedded ? "drawing-surface drawing-surface--embedded" : "drawing-surface"}>
+    <div className="drawing-surface">
       <div className="drawing-surface-editor">
         <Excalidraw
           excalidrawAPI={handleApi}
@@ -476,7 +469,6 @@ export function DrawingSurface({
               }
             }
           }}
-          renderTopRightUI={renderTopRightUI}
         >
           <MainMenu>
             <MainMenu.DefaultItems.LoadScene />
@@ -499,21 +491,6 @@ export function DrawingSurface({
           />
         </Excalidraw>
       </div>
-      {/* Embedded: the host renders its own persistent island wired to
-          `controls` instead — rendering this one too would double the
-          zoom/theme chrome. */}
-      {!embedded && (
-        <div className="drawing-surface-island">
-          <ViewControlsIsland
-            zoomPercent={zoomPercent}
-            theme={editorTheme}
-            onZoomOut={() => zoomAtCenterEditor(0.8)}
-            onZoomIn={() => zoomAtCenterEditor(1.25)}
-            onReset={resetEditorView}
-            onToggleTheme={() => setEditorTheme((current) => (current === "dark" ? "light" : "dark"))}
-          />
-        </div>
-      )}
     </div>
   );
 }

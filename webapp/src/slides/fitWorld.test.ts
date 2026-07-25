@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize } from "./fitWorld";
+import { absoluteZoomPercent, clampEditorZoom, continuityView, fitWorld, parseSvgSize } from "./fitWorld";
 
 describe("fitWorld", () => {
   it("letterboxes a wide world into a tall container", () => {
@@ -14,6 +14,60 @@ describe("fitWorld", () => {
     expect(fit.scale).toBe(2);
     expect(fit.left).toBe(50);
     expect(fit.top).toBe(0);
+  });
+
+  it("clamps an oversized fit instead of blowing up", () => {
+    const fit = fitWorld({ width: 100, height: 50 }, 2000, 2000);
+    // Uncapped this would be min(20, 40) = 20 (2000%); the cap wins instead.
+    expect(fit.scale).toBe(8);
+  });
+
+  it("contain-fits a near-zero world instead of falling back to 1:1", () => {
+    // DrawingSurface.save()'s element-count guard is the primary defense
+    // against an empty scene's ~20x20 export now, so a 20x20 world just
+    // contain-fits like any other world — MAX_FIT_SCALE (not a 1:1
+    // fallback) is what keeps this from reproducing the operator's reported
+    // 2700–6000%.
+    const fit = fitWorld({ width: 20, height: 20 }, 960, 540);
+    expect(fit.scale).toBe(8);
+    expect(fit.left).toBe(400);
+    expect(fit.top).toBe(190);
+  });
+
+  it("contain-fits a thin-but-real drawing (e.g. a wide flat strip) instead of rejecting it", () => {
+    // A single horizontal line or wide flat strip is short in one axis only
+    // — legitimate drawn content, not the empty-scene degenerate case.
+    const fit = fitWorld({ width: 800, height: 25 }, 1000, 500);
+    expect(fit.scale).toBe(Math.min(1000 / 800, 500 / 25, 8));
+    expect(Number.isFinite(fit.left)).toBe(true);
+    expect(Number.isFinite(fit.top)).toBe(true);
+  });
+
+  it("stays at scale 0 (not NaN/Infinity) when the container is zero-sized (0x0 mount)", () => {
+    // An unmeasured 0x0 mount is a container-side degeneracy, not a world-side
+    // one — a real world just contain-fits to nothing yet, same as always.
+    const fit = fitWorld({ width: 960, height: 540 }, 0, 0);
+    expect(fit.scale).toBe(0);
+    expect(fit.left).toBe(0);
+    expect(fit.top).toBe(0);
+  });
+
+  it("falls back to a safe 1:1/centered fit for a non-finite world (malformed viewBox numeral)", () => {
+    // parseSvgSize's [\d.]+ class accepts "1.2.3" -> NaN via Number(). A NaN
+    // world must not flow through Math.min into a NaN scale — that would
+    // reach clampEditorZoom, the app's single zoom-write chokepoint, and
+    // write NaN straight into Excalidraw's appState.
+    const fit = fitWorld({ width: NaN, height: 540 }, 960, 540);
+    expect(fit.scale).toBe(1);
+    expect(fit.left).toBe(0);
+    expect(fit.top).toBe(0);
+  });
+
+  it("falls back safely for an infinite world dimension too", () => {
+    const fit = fitWorld({ width: Infinity, height: 540 }, 960, 540);
+    expect(fit.scale).toBe(1);
+    expect(Number.isFinite(fit.left)).toBe(true);
+    expect(Number.isFinite(fit.top)).toBe(true);
   });
 });
 
@@ -32,6 +86,25 @@ describe("absoluteZoomPercent", () => {
     expect(absoluteZoomPercent(0.5, 2)).toBe(100);
     expect(absoluteZoomPercent(0.8, 1.25)).toBe(100);
     expect(absoluteZoomPercent(0.5, 1)).toBe(50);
+  });
+});
+
+describe("clampEditorZoom", () => {
+  it("passes through values already inside Excalidraw's own zoom range", () => {
+    expect(clampEditorZoom(1)).toBe(1);
+    expect(clampEditorZoom(0.5)).toBe(0.5);
+  });
+
+  it("clamps above Excalidraw's 3000% ceiling", () => {
+    // The operator's reported 5400-6000% is exactly this class of value —
+    // an unclamped write of a blown-up anchor zoom straight into appState.
+    expect(clampEditorZoom(60)).toBe(30);
+    expect(clampEditorZoom(54)).toBe(30);
+  });
+
+  it("clamps below the 10% floor", () => {
+    expect(clampEditorZoom(0.01)).toBe(0.1);
+    expect(clampEditorZoom(0)).toBe(0.1);
   });
 });
 

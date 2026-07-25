@@ -1,12 +1,35 @@
 export type WorldFit = { scale: number; left: number; top: number; width: number; height: number };
 
+// Caps ordinary contain-fit blowup. Uncapped, a small-but-real world dropped
+// into a big container (a presentation stage, say) can demand a scale in the
+// thousands of percent — 8x is generous headroom over any legitimate drawn
+// content without reproducing the operator's reported 2700–6000%.
+const MAX_FIT_SCALE = 8;
+
 /** Contain-fit a fixed world into a measured container, centered. */
 export function fitWorld(
   world: { width: number; height: number },
   width: number,
   height: number,
 ): WorldFit {
-  const scale = Math.min(width / world.width, height / world.height);
+  // A thin-but-real world (a single horizontal line, a wide flat strip) is
+  // legitimate drawn content, not a degenerate scene — save()'s element-count
+  // guard is the primary defense against an empty scene now, so this just
+  // contain-fits normally, same as any other world; MAX_FIT_SCALE below still
+  // caps the blowup a very thin world would otherwise demand.
+  //
+  // A zero/near-zero CONTAINER (an unmeasured 0x0 mount) is left to the plain
+  // division below — it naturally lands at scale 0, same as always.
+  //
+  // A non-finite world (NaN/Infinity — parseSvgSize's char class accepts a
+  // malformed viewBox numeral, e.g. "1.2.3" -> NaN) can't be contain-fit at
+  // all: Math.min propagates a NaN input regardless of the other arguments,
+  // and that NaN would otherwise flow into clampEditorZoom, the app's single
+  // zoom-write chokepoint, writing straight into Excalidraw's appState.
+  if (!Number.isFinite(world.width) || !Number.isFinite(world.height)) {
+    return { scale: 1, left: 0, top: 0, width, height };
+  }
+  const scale = Math.min(width / world.width, height / world.height, MAX_FIT_SCALE);
   return {
     scale,
     left: (width - world.width * scale) / 2,
@@ -41,6 +64,20 @@ export function parseSvgSize(svgMarkup: string): { width: number; height: number
  */
 export function absoluteZoomPercent(fitScale: number, viewScale: number): number {
   return Math.round(fitScale * viewScale * 100);
+}
+
+/**
+ * Excalidraw's own zoom ceiling is 3000% (value 30); the floor matches
+ * zoomAtCenterEditor's existing clamp in DrawingSurface. Lives here (not in
+ * DrawingSurface.tsx, which pulls in @excalidraw/excalidraw at module scope)
+ * so it's importable in a plain unit test. applyInitialAnchor writes an
+ * incoming viewport anchor's zoom straight into Excalidraw's appState — the
+ * one path that bypassed this clamp — so a degenerate upstream anchor (e.g.
+ * from the blown-up fit this file's own clamp above guards against) could
+ * otherwise push a raw zoom value past Excalidraw's ceiling.
+ */
+export function clampEditorZoom(zoom: number): number {
+  return Math.min(30, Math.max(0.1, zoom));
 }
 
 export function continuityView(

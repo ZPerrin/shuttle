@@ -10,6 +10,31 @@ import { refreshSidecarModules } from "./deckLayoutDevPlugin";
 type DrawingWrite = { writes: { file: string; contents: string }[] };
 type ResolvedWrite = EndpointResult<DrawingWrite>;
 
+// Threshold a real (if thin) drawing's viewBox can legitimately fall under in
+// ONE axis — a horizontal line or a wide flat strip is short in one
+// dimension, never both. Not imported from fitWorld.ts since this build-side
+// plugin and the UI's src/slides live in separate tsconfig projects
+// (tsconfig.node.json lists this project's files explicitly).
+const MIN_WORLD_DIMENSION = 40;
+
+/**
+ * Sidecar-shape guard: this is now a backstop, not the primary defense —
+ * DrawingSurface.save() already refuses to export an empty scene by element
+ * count. The discriminator that survives real drawings: an empty scene's
+ * exportToSvg is near-zero in BOTH axes (content bounds collapse to a point,
+ * padded by EXPORT_PADDING each side), while a thin real drawing is near-zero
+ * in at most one. Require both, so a single flagged axis alone never rejects
+ * legitimate content. A missing viewBox isn't flagged here — that reads as
+ * "not degenerate", matching this endpoint's prior posture of accepting any
+ * string starting `<svg`.
+ */
+export function hasDegenerateViewBox(svg: string): boolean {
+  const match = svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
+  if (!match) return false;
+  const [, width, height] = match;
+  return Number(width) < MIN_WORLD_DIMENSION && Number(height) < MIN_WORLD_DIMENSION;
+}
+
 /**
  * Validate a drawing write against the decks root. Same posture as
  * resolveDeckLayoutWrite: never scaffolds deck folders, never writes
@@ -32,6 +57,10 @@ export function resolveDeckDrawingWrite(
 
   if (typeof svg !== "string" || !svg.trimStart().startsWith("<svg")) {
     return { error: { status: 400, reason: "svg must be <svg> markup" } };
+  }
+
+  if (hasDegenerateViewBox(svg)) {
+    return { error: { status: 400, reason: "svg viewBox is degenerate (empty-scene export)" } };
   }
 
   const deckDir = resolveDeckDir(decksRoot, deckId);

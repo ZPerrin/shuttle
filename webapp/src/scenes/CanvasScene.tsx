@@ -114,7 +114,7 @@ const ExportPalette = import.meta.env.DEV
     )
   : null;
 
-const DEFAULT_OVERVIEW_SCALE = 0.5;
+export const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
 
 // Matches AppChrome's search-drawer panelSize (`min(30rem, 60vw)`) at the
@@ -191,6 +191,19 @@ export function createSlideAtPoint({
   };
 }
 
+/**
+ * Where a fresh stamp lands (P5a, ratified: no stamp auto-enters anything).
+ * Every stamp — new deck or new slide, whatever template — resolves to the
+ * same shape: an overview-scale `?slide=` address. That leaves the operator
+ * on the canvas scene with the new card promoted to stack lead instead of
+ * diving into a fit-scale presentation of it (`?slide=<id>`'s own default),
+ * and — since it is the one post-stamp address, full stop — never into the
+ * retired `?draw=` route.
+ */
+export function postStampAddress(stamped: { slideId: string }): string {
+  return `?slide=${stamped.slideId}&scale=${DEFAULT_OVERVIEW_SCALE}`;
+}
+
 /** What has focus on the canvas, and in what mode. */
 type CanvasSubject = {
   slideId: string;
@@ -222,31 +235,13 @@ export function CanvasScene({
   onAddressChange,
 }: CanvasSceneProps) {
   const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
-  const initialViewport = useMemo(() => {
-    if (activeDeck.id !== CANVAS_SCENE_ID) {
-      return undefined;
-    }
-
-    const size = canvasViewportSize();
-    // Arrive framed on the first deck (comfortably readable, with some canvas
-    // around it) rather than the distant fit-all overview; a URL address still
-    // overrides this in the one-shot boot effect below.
-    const firstDeckId = activeDeck.slides[0]?.deckId;
-    const firstDeckSlides = firstDeckId
-      ? activeDeck.slides.filter((slide) => slide.deckId === firstDeckId)
-      : activeDeck.slides;
-
-    return viewportForTarget(
-      viewportTargetForSlides({
-        slides: firstDeckSlides.length > 0 ? firstDeckSlides : activeDeck.slides,
-        viewportSize: size,
-        id: "canvas-scene-initial",
-        padding: 220,
-      }),
-      size,
-    );
-  }, [activeDeck]);
-  const { viewport, actions, setViewportImmediately } = useViewportController(initialViewport);
+  // The real addressless-boot framing (grid arrangement, fit-all overview) —
+  // and an addressed boot's framing — both need a real window size, so both
+  // are computed in the deferred boot effect below rather than here; seeding
+  // synchronously at mount would compute degenerate values in a 0x0
+  // automation mount. This is just the controller's own default until that
+  // effect can run.
+  const { viewport, actions, setViewportImmediately } = useViewportController();
   const initialFrames = useMemo(() => framesForDeck(activeDeck), [activeDeck]);
   const [slides, setSlides] = useState(activeDeck.slides);
   const [viewportTargets, setViewportTargets] = useState(activeDeck.viewportTargets);
@@ -1904,6 +1899,7 @@ export function CanvasScene({
       routeFrameIds,
       activeSlideId,
     });
+    const isComposedCanvas = activeDeck.id === CANVAS_SCENE_ID;
     let nextSlides = slides;
 
     function restoreAddressViewMode() {
@@ -1915,32 +1911,81 @@ export function CanvasScene({
     patchSubject(intent.subjectPatch);
     restoreAddressViewMode();
 
+    // The grid is the canvas scene's arrangement, not just its addressless
+    // boot's: every composed-canvas boot lands its collapsed decks on the
+    // grid — addressless, a bare `?layout=`, or an addressed slide/frame —
+    // and only the ADDRESS then decides where the camera looks (below). A
+    // single-deck scene has no whole-canvas arrangement to apply.
+    if (isComposedCanvas) {
+      nextSlides = arrangeDecksOnCanvas({
+        slides: nextSlides,
+        arrangement: "grid",
+        leadSlideId: intent.subjectPatch.slideId ?? activeSlideId,
+      });
+    }
+
     if (intent.deckLayoutMode) {
       const routeSlideIds = routeFrameIds.flatMap(
         (frameId) => framesById.get(frameId)?.slideId ?? [],
       );
 
       nextSlides = layoutSlidesForDeckMode({
-        slides,
+        slides: nextSlides,
         mode: intent.deckLayoutMode,
-        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+        isCanvasScene: isComposedCanvas,
         leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
 
+      // A deck rows out to the RIGHT of its anchor, further than one grid
+      // column is wide, so an addressed unstack has to push its neighbours
+      // clear exactly as the interactive expand does — otherwise the deck to
+      // the right paints over the very slide the address centered.
+      const expandedDeckId =
+        intent.deckLayoutMode === "unstacked" ? intent.subjectPatch.sourceDeckId : undefined;
+
+      if (isComposedCanvas && expandedDeckId) {
+        nextSlides = clearRightNeighborsForExpandedDeck(nextSlides, expandedDeckId);
+      }
+    }
+
+    if (nextSlides !== slides) {
       commitLayout(nextSlides);
-      if (activeDeck.id === CANVAS_SCENE_ID) {
+
+      if (isComposedCanvas) {
+        setDeckArrangementState("grid");
         setExpandedDeckId(
           intent.deckLayoutMode === "unstacked"
             ? intent.subjectPatch.sourceDeckId ?? null
             : null,
         );
-      } else {
+      } else if (intent.deckLayoutMode) {
         setDeckLayoutMode(intent.deckLayoutMode);
       }
     }
 
     const action = intent.viewportAction;
+
+    // Nothing camera-targeting in the address (addressless, a bare
+    // `?layout=`, or an unknown/stale id): the fit-all overview framing
+    // `canvas.overview` uses, over however the canvas is now arranged above —
+    // count-intelligent rather than a fixed column/row count.
+    if (action.kind === "none" && isComposedCanvas) {
+      const size = canvasViewportSize();
+
+      setViewportImmediately(
+        viewportForTarget(
+          viewportTargetForSlides({
+            slides: nextSlides,
+            viewportSize: size,
+            id: "boot-grid-overview",
+            padding: 96,
+          }),
+          size,
+        ),
+      );
+      return;
+    }
 
     if (action.kind === "coordinates") {
       setViewportImmediately({
@@ -1951,17 +1996,19 @@ export function CanvasScene({
       return;
     }
 
-    // A layout was just committed above: every focus helper's closure (targets,
-    // frames, layout mode) predates that commit, and focusSlideById would restack
-    // the stale slides over it. Derive the viewport from nextSlides directly.
-    if (intent.deckLayoutMode && (action.kind === "slide" || action.kind === "frame")) {
-      const targetSlideId =
-        action.kind === "slide" ? action.slideId : framesById.get(action.frameId)?.slideId;
-      const slide = nextSlides.find((candidate) => candidate.id === targetSlideId);
+    // The arrangement above already moved slides off their pre-effect
+    // positions: every focus helper's closure (targets, frames, layout mode)
+    // predates that commit, and focusSlideById would restack the stale
+    // slides over it. Derive the viewport from nextSlides directly whenever
+    // this effect actually changed the layout.
+    if (action.kind === "slide" && nextSlides !== slides) {
+      const slide = nextSlides.find((candidate) => candidate.id === action.slideId);
 
       if (slide) {
         const size = viewportSize();
-
+        // The contract centers an addressed slide at fit scale unless the
+        // address says otherwise; "stack" keeps the current zoom instead,
+        // same rule as the un-rearranged fallback below.
         setViewportImmediately(
           action.scale !== undefined || intent.deckLayoutMode === "stack"
             ? viewportForSlideAtScale({
@@ -1977,6 +2024,28 @@ export function CanvasScene({
                 size,
               ),
         );
+        restoreAddressViewMode();
+        return;
+      }
+    }
+
+    // Same rearranged-position problem as the slide branch above, but a
+    // frame's own target SCALE (author-declared, or already-committed) is
+    // the contract default here, not a freshly fit-computed one — only the
+    // CENTER needs to follow the slide to its just-arranged position.
+    if (action.kind === "frame" && nextSlides !== slides) {
+      const frame = framesById.get(action.frameId);
+      const slide = frame ? nextSlides.find((candidate) => candidate.id === frame.slideId) : undefined;
+
+      if (frame && slide) {
+        setViewportImmediately(
+          viewportForSlideAtScale({
+            slide,
+            scale: action.scale ?? frame.target.scale,
+            viewportSize: viewportSize(),
+          }),
+        );
+        restoreAddressViewMode();
         return;
       }
     }
@@ -2011,6 +2080,7 @@ export function CanvasScene({
       restoreAddressViewMode();
     }
   }, [
+    activeDeck,
     activeSlideId,
     bootSizeTick,
     commitLayout,
@@ -2214,14 +2284,8 @@ export function CanvasScene({
               const stamped = await requestScaffold(submission as ScaffoldRequestBody);
               // A full reload boots on the new slide's semantic address — the
               // registry is a build-time glob, so the stamped deck only exists
-              // for the app after the module graph reloads. A fresh diagram
-              // deck opens straight into its drawing surface instead.
-              const target =
-                stamped.template === "diagram" && submission.kind === "deck"
-                  ? `?draw=${stamped.deckId}`
-                  : `?slide=${stamped.slideId}`;
-
-              window.location.assign(target);
+              // for the app after the module graph reloads.
+              window.location.assign(postStampAddress(stamped));
             }}
           />
         </Suspense>

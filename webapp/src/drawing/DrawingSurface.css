@@ -1,6 +1,13 @@
 /* src/drawing/DrawingSurface.css */
+/* Absolute, not fixed: this mounts under the canvas scene's transformed
+   .canvas-plane, which becomes a transformed ancestor's containing block for
+   `position: fixed` — that biases every pointer-to-scene projection inside
+   Excalidraw (the taxonomy's screen-space vs layout-space trap). .diagram-
+   slide (this component's host, DiagramSlide.tsx) is already `position:
+   relative`, so absolute+inset:0 fills exactly that box regardless of any
+   transform further up the tree. */
 .drawing-surface {
-  position: fixed;
+  position: absolute;
   inset: 0;
   z-index: 60; /* above .presentation-scene (50) so slide cards/rails don't paint over it */
   display: flex;
@@ -11,102 +18,40 @@
   min-width: 0;
 }
 
+/* Same containing-block reasoning as .drawing-surface above. */
 .drawing-surface-missing {
-  position: fixed;
+  position: absolute;
   inset: 0;
   display: grid;
   place-items: center;
 }
 
-/* Top-right chips: blend into Excalidraw's own small/rounded/neutral look
-   (island background, default border/text colors) rather than importing
-   its internal button classes, which aren't part of the public API. */
-.drawing-surface-toprightui {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Shares geometry with the preview's .diagram-slide-author-toggle so the
-   Author/Preview button sits at the same top-right offset with the same
-   box metrics across both surfaces. */
-.drawing-surface-chip {
-  height: 2.25rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--default-border-color, rgba(128, 128, 128, 0.4));
-  border-radius: 0.5rem;
-  background: var(--island-bg-color, transparent);
-  color: var(--text-primary-color, inherit);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.drawing-surface-chip:hover {
-  background: var(--button-hover-bg, rgba(128, 128, 128, 0.15));
-}
-
-.drawing-surface-chip-primary {
-  border-color: var(--color-primary, #6965db);
-  color: var(--color-primary, #6965db);
-  font-weight: 600;
-}
-
 /* Dev authoring doesn't use the community library; hiding its trigger keeps
-   the top-right cluster (bindings trigger + Preview chip) flush against the
-   corner, matching the preview's Author button geometry. The default
-   trigger's inner div carries Excalidraw's own "default-sidebar-trigger"
-   class (see DefaultSidebar.tsx) — :has() targets only ITS <label> wrapper,
-   never ours (which carries drawing-surface-bindings-trigger instead). */
+   DiagramSlide's own mode island (Bindings/Preview, bottom-left) as the only
+   bindings control on screen. The default trigger's inner div carries
+   Excalidraw's own "default-sidebar-trigger" class (see DefaultSidebar.tsx)
+   — :has() targets only its <label> wrapper. */
 .drawing-surface label.sidebar-trigger__label-element:has(.default-sidebar-trigger) {
   display: none;
 }
 
-/* Excalidraw's own zoom island is redundant with our shared
-   ViewControlsIsland (below) and would otherwise double up the zoom
-   controls bottom-left. Hide it and shift undo/redo right to clear the
-   space our island now occupies. Measured live against the rendered
-   island (four buttons + gaps + padding = 167.79px) at 16px inset: island
-   right edge sits at 183.79px, so an 8px gap wants undo/redo starting at
-   ~192px — solved empirically for margin-left since it stacks with
-   Excalidraw's own footer-left flex gap/offsets ahead of this element.
-   Dev-only surface, so an upstream Excalidraw layout change breaks
-   visibly here, never in an artifact. */
+/* Excalidraw's own zoom island is redundant with the shared
+   ViewControlsIsland DiagramSlide renders in its persistent mode island and
+   would otherwise double up the zoom controls bottom-left. Hide it and shift
+   undo/redo right to clear the space that island occupies (widened further
+   by the Bindings/Preview toggle beside it) — 314.95px measured live via
+   getBoundingClientRect against the drawn-overview deck's presentation
+   stage. At 16px inset that puts its right edge at 330.95px; an 8px-gap
+   convention wants undo/redo starting at ~339px, solved empirically for
+   margin-left since it stacks with Excalidraw's own footer-left flex
+   gap/offsets ahead of this element. Dev-only surface, so an upstream
+   Excalidraw layout change breaks visibly here, never in an artifact. */
 .drawing-surface .zoom-actions {
   display: none;
 }
 
 .drawing-surface .undo-redo-buttons {
-  margin-left: 176px;
-}
-
-/* Embedded mode: DiagramSlide's persistent mode island sits beside the zoom
-   island, widening the bottom-left cluster to 314.95px (measured live via
-   getBoundingClientRect against the drawn-overview deck's presentation
-   stage). At 16px inset that puts its right edge at 330.95px; matching the
-   standalone 8px-gap convention wants undo/redo starting at ~339px. Source
-   order matters: this must follow the base rule above since both match an
-   embedded root (it still carries plain .drawing-surface too) at equal
-   specificity. */
-.drawing-surface--embedded .undo-redo-buttons {
   margin-left: 323px;
-}
-
-/* Same bottom-left inset as the preview's island, sitting above Excalidraw's
-   own footer-left island (whose zoom cluster is hidden above). This wrapper
-   is the one positioned box; ViewControlsIsland's own .diagram-slide-view-
-   controls rule ALSO carries position:absolute+inset (it needs that when
-   DiagramSlide renders it as a bare sibling of .diagram-slide), so it's
-   neutralized back to static here — otherwise the two absolute insets stack
-   and the island lands 16px further right/up than intended. */
-.drawing-surface-island {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  z-index: 4;
-}
-
-.drawing-surface-island .diagram-slide-view-controls {
-  position: static;
 }
 
 .drawing-surface-savestate {

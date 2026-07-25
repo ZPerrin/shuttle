@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_SLIDE_SIZE } from "../canvas/deckLayout";
-import { createSlideAtPoint } from "./CanvasScene";
+import { createSlideAtPoint, DEFAULT_OVERVIEW_SCALE, postStampAddress } from "./CanvasScene";
 
 // `createSlideAtPoint` was folded in from `deckLayout.ts` (review C5 — slide
 // minting is its own concept from per-deck layout and whole-canvas
@@ -35,5 +35,20 @@ describe("createSlideAtPoint", () => {
     });
 
     expect(second.slide.id).not.toBe(result.slide.id);
+  });
+});
+
+// P5a (ratified): no stamp auto-enters anything, for any template — the
+// diagram-deck special case that dove straight into `?draw=<id>` is gone,
+// and the ordinary ?slide= case no longer lands at fit scale either.
+describe("postStampAddress", () => {
+  it("resolves every stamp to the same overview-scale ?slide= address", () => {
+    expect(postStampAddress({ slideId: "scratch-deck-slide" })).toBe(
+      `?slide=scratch-deck-slide&scale=${DEFAULT_OVERVIEW_SCALE}`,
+    );
+  });
+
+  it("never resolves to the retired ?draw= route", () => {
+    expect(postStampAddress({ slideId: "diagram-deck-slide" })).not.toContain("draw=");
   });
 });

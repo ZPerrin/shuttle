@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resolveDeckDrawingWrite } from "./deckDrawingDevPlugin";
+import { hasDegenerateViewBox, resolveDeckDrawingWrite } from "./deckDrawingDevPlugin";
 
 let decksRoot: string;
 
@@ -44,6 +44,38 @@ describe("resolveDeckDrawingWrite", () => {
     expect(result).toEqual({ error: { status: 400, reason: "svg must be <svg> markup" } });
   });
 
+  it("rejects a degenerate (empty-scene) viewBox", () => {
+    const result = resolveDeckDrawingWrite(
+      decksRoot,
+      "demo",
+      validDrawing,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"></svg>',
+    );
+    expect(result).toEqual({
+      error: { status: 400, reason: "svg viewBox is degenerate (empty-scene export)" },
+    });
+  });
+
+  it("accepts a real viewBox well above the degenerate threshold", () => {
+    const result = resolveDeckDrawingWrite(
+      decksRoot,
+      "demo",
+      validDrawing,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540"><g data-element-id="a"></g></svg>',
+    );
+    expect("error" in result).toBe(false);
+  });
+
+  it("accepts a thin-but-real drawing (short in one axis only), e.g. a wide flat strip", () => {
+    const result = resolveDeckDrawingWrite(
+      decksRoot,
+      "demo",
+      validDrawing,
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 25"><g data-element-id="a"></g></svg>',
+    );
+    expect("error" in result).toBe(false);
+  });
+
   it("answers 404 for an unknown deck", () => {
     const result = resolveDeckDrawingWrite(decksRoot, "ghost", validDrawing, validSvg);
     expect(result).toEqual({ error: { status: 404, reason: 'unknown deck "ghost"' } });
@@ -67,5 +99,26 @@ describe("resolveDeckDrawingWrite", () => {
     for (const write of result.writes) writeFileSync(write.file, write.contents, "utf8");
 
     expect(JSON.parse(readFileSync(result.writes[0].file, "utf8"))).toEqual(validDrawing);
+  });
+});
+
+describe("hasDegenerateViewBox", () => {
+  it("flags a near-zero viewBox", () => {
+    expect(hasDegenerateViewBox('<svg viewBox="0 0 20 20"></svg>')).toBe(true);
+  });
+
+  it("passes a normal slide-sized viewBox", () => {
+    expect(hasDegenerateViewBox('<svg viewBox="0 0 960 540"></svg>')).toBe(false);
+  });
+
+  it("does not flag a missing viewBox", () => {
+    expect(hasDegenerateViewBox("<svg></svg>")).toBe(false);
+  });
+
+  it("does not flag a thin-but-real drawing that's short in only one axis", () => {
+    // A single horizontal line or wide flat strip — legitimate content, not
+    // the empty-scene degenerate case, which collapses in BOTH axes.
+    expect(hasDegenerateViewBox('<svg viewBox="0 0 800 25"></svg>')).toBe(false);
+    expect(hasDegenerateViewBox('<svg viewBox="0 0 25 800"></svg>')).toBe(false);
   });
 });
