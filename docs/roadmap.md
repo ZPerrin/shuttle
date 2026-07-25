@@ -7,18 +7,18 @@ updated: 2026-07-24
 
 ## Last Turn
 
-The `facet` demo deck landed as three interactive machine-learning views: model landscape, confidence-threshold confusion matrix, and linked slice filters. The presentation pairs shared filtering state with a restrained paper-and-ink editorial system, and the stale `service-overview` registry/test references left behind by its earlier removal are now gone.
+The deck-creation workflow landed end to end: one deterministic scaffold kit with two mouths — the `N` Create surface and `npm run new` — stamping three templates (blank / test bench / diagram) with a brief-as-ticket fill-in loop, immediate fs persistence, and git as the durability boundary. Structural riders: the bench graduated as **Test Bench** into `webapp/src/slides`, corpus assertions derive from the registry, per-deck shape tests colocated, five decks carry stamp anchors, authoring chrome (Create + Export palette) folds out of production builds, and the dev watcher now covers the out-of-root `decks/` tree. Ten subagent tasks, two adversarial reviews that caught seven real defects green gates couldn't see, gate 590 → 652.
 
 ## Next Turn
 
-Suggested: **O10's remaining core**, beginning with the C1 `CanvasScene` decomposition and carrying F1's `App.test` split with it. Ratify the reserved draw-down decisions at kickoff, then keep C2/C3 and the `ChromeSystem` split as separate operator-validated turns.
+Suggested: **O10's remaining core**, beginning with the C1 `CanvasScene` decomposition (it grew again this turn — the Create integration adds to the case) and carrying F1's `App.test` split with it. Ratify the reserved draw-down decisions at kickoff, then keep C2/C3 and the `ChromeSystem` split as separate operator-validated turns.
 
 ## Options
 
 The indexed menu of near-term work, each tagged to its milestone. Turns are drawn from here; weave adds, retires, and re-ranks options as sessions land.
 
 - **O10 (M0) — Finish the pre-OSS draw-down.**
-  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; batches ①②④ and most of ③ landed in the six-wave session (see Last Turn). Remaining: the **C1 CanvasScene decomposition** (six hook seams, F1's App.test split rides along, O3's camera-target derivation is its natural vehicle), **C2 deck-focus atom**, **C3 search-state single owner**, `ChromeSystem` component split (C6 step 2), and the remaining operator ratifications — license/Node-24/type-freeze, wheel-over-card gesture ownership. B2 decided 2026-07-24: no rewrite; dist/ artifacts exit git with O6. Absorbed O1.
+  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; batches ①②④ and most of ③ landed in the six-wave session (see Last Turn). Remaining: the **C1 CanvasScene decomposition** (six hook seams, F1's App.test split rides along, O3's camera-target derivation is its natural vehicle), **C2 deck-focus atom**, **C3 search-state single owner**, `ChromeSystem` component split (C6 step 2), and the remaining operator ratifications — license/Node-24/type-freeze, wheel-over-card gesture ownership, and the `/__shuttle/*` dev-endpoint family's inherited localhost-CORS posture (any localhost page can POST; scaffold now writes executable `.tsx`, so the family deserves an explicit decision). B2 decided 2026-07-24: no rewrite; dist/ artifacts exit git with O6. Absorbed O1.
 
 - **O2a (M1) — Excalidraw template follow-ups.**
   The tail the landed template left: optionally bound the author overlay to the slide's letterboxed rect in the presentation scene so its chrome corner is pixel-coincident with preview's (currently offset by the letterbox delta); and the upstream idea — Excalidraw's OSS API exposes no context-menu/selection-palette extension, so a "bind to slides" entry there means an upstream patch or a maintained fork, neither taken lightly.
@@ -38,6 +38,9 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 - **O8 (M3) — Finish the UI-polish subjective tail.**
   The pass landed functionally; what wants operator-eyes iteration on the live server: ⑤(b)'s active-slide / active-deck indicator styling (nothing glaring, tied to routes and global position), the winnowed copy's voice, and the freight ethereal score. (Drawer sizing and the right-rail composition were resolved in the O10 graduation — per-item `panelSize` and the operator-set default arrangement.) Plus one decision: a surface persists (hidden) through the presentation scene, so Escape peels the invisible surface before exiting — keep, or make Escape jump straight out of presentation.
 
+- **O12 (M1) — Deletion that plays well with persistence.**
+  The Create surface's inverse: delete a slide or deck from the app (and the CLI) through the same posture — a dev-endpoint write, immediate on disk, git as the undo story. A slide deletion is an anchored-append in reverse (index entry, shape-test id, component file); a deck deletion also clears the two authored rosters (`CANVAS_DECK_ORDER`, the anchored-decks list), the layout sidecar, and any README/taxonomy mention. Decide the gesture (and whether the endpoint refuses decks with uncommitted work, leaning on git status as the safety rail).
+
 - **O9 (M1) — the-lab bench follow-ups.**
   Two threads left by the bench-standardization pass. (a) Stateful slides mount **twice** in the presentation scene — the canvas scene stays mounted under the presentation layer, so each bench renders a second, independent copy (its own settings/tint state); inert in practice (hover-gating silences the hidden copy, the presentation layer blocks its clicks) but it means state doesn't carry across the scene flip, and it affects any stateful slide, not just the-lab. Decide whether the canvas scene should unmount (or freeze) under presentation. (b) Bench identity tint and experiment tuning are session-only — reset on reload; make them URL-addressable so a tuned prototype is shareable (the address contract now gives this rails to ride).
 
@@ -48,7 +51,7 @@ High-level and concise; detail lives in the options above.
 | #   | Milestone       | Scope                                                                                                                                                        |
 | --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | M0  | Cohesion        | Every module taxonomy-true and sounded; stored state either derived or defended.                                                                             |
-| M1  | Authoring power | Real presentations shipped routinely; drawing-as-presentation authoring (the Excalidraw register, landed); a reusable slide/style library decks opt into (`DiagramSlide` and the `definitions.map(...)` sugar are the embryos). |
+| M1  | Authoring power | Real presentations shipped routinely; drawing-as-presentation authoring (the Excalidraw register, landed); a reusable slide/style library decks opt into (the template system — blank / test bench / diagram — landed 2026-07-24 as its spine). |
 | M2  | Scale posture   | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites.                                                                       |
 | M3  | Control surface | The rail-shelf design pass landed; what remains is its validation batch, then presenter controls.                                                           |
 | M4  | Reach           | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them.                                                     |
