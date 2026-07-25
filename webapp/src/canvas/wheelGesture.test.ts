@@ -85,6 +85,25 @@ describe("attachPinchGestures", () => {
     release();
   });
 
+  it("stops the gesture reaching an ancestor that also zooms", () => {
+    // These bubble, and the canvas shell attaches the same listeners further
+    // up: without this a pinch over a diagram zoomed the diagram AND the
+    // canvas underneath it at the same time.
+    const host = document.createElement("div");
+    const target = document.createElement("div");
+    host.append(target);
+    const hostZoom = vi.fn();
+    const releaseHost = attachPinchGestures(host, hostZoom);
+    const release = attachPinchGestures(target, vi.fn());
+
+    target.dispatchEvent(gesture("gesturestart", 1));
+    target.dispatchEvent(gesture("gesturechange", 2));
+
+    expect(hostZoom).not.toHaveBeenCalled();
+    release();
+    releaseHost();
+  });
+
   it("ignores a degenerate scale rather than writing NaN into the viewport", () => {
     const target = document.createElement("div");
     const zoom = vi.fn();

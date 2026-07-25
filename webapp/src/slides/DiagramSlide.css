@@ -71,26 +71,6 @@
   transform: translateY(-2px) scale(1.012);
 }
 
-/* While a zoom gesture runs, the world scales under a stationary cursor, so
-   shapes slide past the pointer and :hover flickers on and off across bound
-   groups — every flicker restarting a 0.18s filter+transform transition,
-   while a drop-shadow on an SVG group repaints each frame. WebKit's filter
-   rendering is slow enough that this drops frames, and a continuous zoom
-   reads as stepping; over blank space, with nothing hovered, the same zoom
-   is smooth. Freeze the affordance for the duration of the gesture. */
-.diagram-slide-canvas.is-gesturing [data-bound-slides],
-.diagram-slide-canvas.is-gesturing [data-bound-slides] [data-content] {
-  transition: none;
-}
-
-.diagram-slide-canvas.is-gesturing [data-bound-slides]:hover {
-  filter: none;
-}
-
-.diagram-slide-canvas.is-gesturing [data-bound-slides]:hover [data-content] {
-  transform: none;
-}
-
 /* Labels and decorations paint above the shapes they annotate; only bound
    groups may catch the pointer, so interior clicks reach the hit surface. */
 .diagram-slide-world g:not([data-bound-slides]) {

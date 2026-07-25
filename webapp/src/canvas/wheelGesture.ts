@@ -86,13 +86,22 @@ export function attachPinchGestures(target: HTMLElement, zoom: PinchZoom): () =>
 
   let previousScale = 1;
 
-  const onStart = (event: Event) => {
+  // stopPropagation as well as preventDefault: these bubble, and the canvas
+  // shell attaches the same listeners further up. Without it a pinch over a
+  // diagram zooms the diagram AND the canvas underneath it — the wheel path
+  // has always stopped propagation for exactly this reason.
+  const claim = (event: Event) => {
     event.preventDefault();
+    event.stopPropagation();
+  };
+
+  const onStart = (event: Event) => {
+    claim(event);
     previousScale = (event as WebKitGestureEvent).scale ?? 1;
   };
 
   const onChange = (event: Event) => {
-    event.preventDefault();
+    claim(event);
     const gesture = event as WebKitGestureEvent;
     const scale = gesture.scale;
 
@@ -109,7 +118,7 @@ export function attachPinchGestures(target: HTMLElement, zoom: PinchZoom): () =>
   };
 
   const onEnd = (event: Event) => {
-    event.preventDefault();
+    claim(event);
     previousScale = 1;
   };
 
