@@ -18,7 +18,12 @@ import {
   type WorldFit,
 } from "./fitWorld";
 import { useDrilldown } from "./drilldownContext";
-import { claimPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "../canvas/wheelGesture";
+import {
+  attachPinchGestures,
+  isZoomWheel,
+  pixelDelta,
+  zoomFactorForDelta,
+} from "../canvas/wheelGesture";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
@@ -267,6 +272,11 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
 
+  // The gesture listener registers once; read the zoom through a ref so it
+  // always calls the current closure — `fit` changes on every resize.
+  const zoomAtClientPointRef = useRef(zoomAtClientPoint);
+  zoomAtClientPointRef.current = zoomAtClientPoint;
+
   // React delegates `onWheel` through a root listener it registers as
   // PASSIVE, where preventDefault is a silent no-op — so the browser keeps
   // its own pinch handling and takes the gesture away mid-zoom: page zoom in
@@ -287,10 +297,13 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
 
     canvas.addEventListener("wheel", claimWheel, { passive: false });
 
-    // Safari also emits its own pinch events and would otherwise run its page
-    // zoom over the top; claiming them is all that is needed, since the
-    // ctrl+wheel above already carries the gesture.
-    const releasePinch = claimPinchGestures(canvas);
+    // Safari's own pinch events, which must be both claimed and driven — see
+    // attachPinchGestures. They run ALONGSIDE the wheel handler above, never
+    // instead of it: standing the wheel down mid-gesture is what made this
+    // surface step while the canvas stayed smooth.
+    const releasePinch = attachPinchGestures(canvas, (factor, point) =>
+      zoomAtClientPointRef.current(factor, point.x, point.y),
+    );
 
     return () => {
       canvas.removeEventListener("wheel", claimWheel);

@@ -12,7 +12,7 @@ import type { ViewportFrame } from "./frames";
 import { type ChainNode } from "./chainGeometry";
 import { classifyDrag, previewForDrag } from "./dragPreview";
 import { useCanvasGestures } from "./useCanvasGestures";
-import { claimPinchGestures } from "./wheelGesture";
+import { attachPinchGestures } from "./wheelGesture";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
@@ -70,6 +70,10 @@ export function Canvas({
 }: CanvasProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
   const shellRef = useRef<HTMLElement | null>(null);
+  // The gesture listener registers once; read the actions through a ref so it
+  // always calls the current ones.
+  const gestureActionsRef = useRef(gestureActions);
+  gestureActionsRef.current = gestureActions;
 
   // React delegates `onWheel` through a root listener it registers as PASSIVE,
   // where preventDefault is a silent no-op — so the browser would keep its own
@@ -89,9 +93,12 @@ export function Canvas({
 
     shell.addEventListener("wheel", claimWheel, { passive: false });
 
-    // Safari also emits its own pinch events and would otherwise run its page
-    // zoom over the top; the ctrl+wheel above already carries the gesture.
-    const releasePinch = claimPinchGestures(shell);
+    // Safari's own pinch events, which must be both claimed and driven — see
+    // attachPinchGestures. They run alongside the wheel handler, never
+    // instead of it.
+    const releasePinch = attachPinchGestures(shell, (factor, point) =>
+      gestureActionsRef.current.zoomBy(factor, point),
+    );
 
     return () => {
       shell.removeEventListener("wheel", claimWheel);

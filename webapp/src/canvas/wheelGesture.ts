@@ -59,31 +59,67 @@ export function zoomFactorForDelta(deltaY: number): number {
   return Math.exp(-capped * ZOOM_SENSITIVITY);
 }
 
-/**
- * Suppress WebKit's own pinch handling, and nothing else.
- *
- * Safari emits non-standard `gesturestart`/`gesturechange`/`gestureend`
- * alongside the ctrl+wheel every browser sends, and leaves its page zoom and
- * tab overview as the default action for whoever doesn't claim them — which
- * is what took the gesture away mid-zoom and popped out to the tab overview.
- *
- * Claiming them is ALL this does. Zoom stays on the ctrl+wheel path, the one
- * both surfaces already share: driving zoom from the gesture stream as well
- * put two paths on one gesture, and suppressing the wheel while a gesture ran
- * traded Safari's smooth wheel stream for a coarser one — which is exactly
- * how the diagram came to step while the canvas, without that suppression,
- * stayed smooth.
- */
-export function claimPinchGestures(target: HTMLElement): () => void {
-  const claim = (event: Event) => event.preventDefault();
+/** Zoom by a multiplier anchored at a point in client (screen) coordinates. */
+export type PinchZoom = (factor: number, point: { x: number; y: number }) => void;
 
-  target.addEventListener("gesturestart", claim, { passive: false });
-  target.addEventListener("gesturechange", claim, { passive: false });
-  target.addEventListener("gestureend", claim, { passive: false });
+/**
+ * WebKit's own pinch events, which have to both be CLAIMED and DRIVE the
+ * zoom — established the hard way, from two observed states:
+ *
+ * - Leaving them unclaimed lets Safari run its page zoom and tab overview
+ *   over the top of the gesture.
+ * - Claiming them without driving zoom kills zoom in Safari outright, so
+ *   preventing the gesture's default also stops the ctrl+wheel Safari would
+ *   otherwise synthesize from it. Claiming is not free; it takes ownership.
+ *
+ * So this claims them AND zooms. Chrome and Firefox never fire these, and
+ * keep using the ctrl+wheel path; Safari fires both, and both zooming is what
+ * makes it smooth — the wheel stream fills the gaps between gesture events.
+ * Do NOT add a guard that stands the wheel down mid-gesture: with only the
+ * sparser gesture stream left, the zoom visibly steps.
+ *
+ * `gesturechange.scale` is CUMULATIVE across one gesture, so it is
+ * differentiated here into the per-event multiplier the zoom actions take.
+ */
+export function attachPinchGestures(target: HTMLElement, zoom: PinchZoom): () => void {
+  type WebKitGestureEvent = Event & { scale?: number; clientX?: number; clientY?: number };
+
+  let previousScale = 1;
+
+  const onStart = (event: Event) => {
+    event.preventDefault();
+    previousScale = (event as WebKitGestureEvent).scale ?? 1;
+  };
+
+  const onChange = (event: Event) => {
+    event.preventDefault();
+    const gesture = event as WebKitGestureEvent;
+    const scale = gesture.scale;
+
+    if (typeof scale !== "number" || !Number.isFinite(scale) || scale <= 0) {
+      return;
+    }
+
+    const factor = previousScale > 0 ? scale / previousScale : 1;
+    previousScale = scale;
+
+    if (Number.isFinite(factor) && factor > 0) {
+      zoom(factor, { x: gesture.clientX ?? 0, y: gesture.clientY ?? 0 });
+    }
+  };
+
+  const onEnd = (event: Event) => {
+    event.preventDefault();
+    previousScale = 1;
+  };
+
+  target.addEventListener("gesturestart", onStart, { passive: false });
+  target.addEventListener("gesturechange", onChange, { passive: false });
+  target.addEventListener("gestureend", onEnd, { passive: false });
 
   return () => {
-    target.removeEventListener("gesturestart", claim);
-    target.removeEventListener("gesturechange", claim);
-    target.removeEventListener("gestureend", claim);
+    target.removeEventListener("gesturestart", onStart);
+    target.removeEventListener("gesturechange", onChange);
+    target.removeEventListener("gestureend", onEnd);
   };
 }

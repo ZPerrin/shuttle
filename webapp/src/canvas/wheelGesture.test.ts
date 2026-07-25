@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { claimPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
+import { describe, expect, it, vi } from "vitest";
+import { attachPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
 
 /** Stand in for a WebKit GestureEvent, which jsdom has no constructor for. */
 function gesture(type: string, scale: number, clientX = 0, clientY = 0) {
@@ -42,13 +42,40 @@ describe("zoomFactorForDelta", () => {
 
 });
 
-// Safari emits its own gesturestart/gesturechange/gestureend alongside the
-// ctrl+wheel every browser sends, and runs its page zoom over the top of
-// anyone who doesn't claim them.
-describe("claimPinchGestures", () => {
+// Safari's pinch must be both CLAIMED and DRIVEN. Leaving these unclaimed
+// lets Safari run its page zoom and tab overview over the top; claiming them
+// without driving zoom kills zoom in Safari outright, because preventing the
+// gesture's default also stops the ctrl+wheel it would otherwise synthesize.
+describe("attachPinchGestures", () => {
+  it("differentiates the cumulative scale into per-event factors", () => {
+    const target = document.createElement("div");
+    const zoom = vi.fn();
+    const release = attachPinchGestures(target, zoom);
+
+    target.dispatchEvent(gesture("gesturestart", 1));
+    target.dispatchEvent(gesture("gesturechange", 1.5));
+    target.dispatchEvent(gesture("gesturechange", 3));
+
+    // 1 -> 1.5 -> 3 is 1.5x then 2x, not 1.5x then 3x.
+    expect(zoom.mock.calls.map(([factor]) => factor)).toEqual([1.5, 2]);
+    release();
+  });
+
+  it("anchors each step at the gesture's own client point", () => {
+    const target = document.createElement("div");
+    const zoom = vi.fn();
+    const release = attachPinchGestures(target, zoom);
+
+    target.dispatchEvent(gesture("gesturestart", 1));
+    target.dispatchEvent(gesture("gesturechange", 2, 300, 200));
+
+    expect(zoom).toHaveBeenCalledWith(2, { x: 300, y: 200 });
+    release();
+  });
+
   it("claims all three, or Safari runs its page zoom and tab overview", () => {
     const target = document.createElement("div");
-    const release = claimPinchGestures(target);
+    const release = attachPinchGestures(target, vi.fn());
 
     for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
       const event = gesture(type, 1.2);
@@ -58,29 +85,28 @@ describe("claimPinchGestures", () => {
     release();
   });
 
-  it("only suppresses — zoom stays on the ctrl+wheel path both surfaces share", () => {
-    // Driving zoom from the gesture stream too put two paths on one gesture,
-    // and standing the wheel down mid-gesture traded Safari's smooth wheel
-    // stream for a coarser one. That asymmetry is what made the diagram step
-    // while the canvas, which never had it, stayed smooth.
+  it("ignores a degenerate scale rather than writing NaN into the viewport", () => {
     const target = document.createElement("div");
-    const release = claimPinchGestures(target);
-    const before = target.outerHTML;
+    const zoom = vi.fn();
+    const release = attachPinchGestures(target, zoom);
 
     target.dispatchEvent(gesture("gesturestart", 1));
-    target.dispatchEvent(gesture("gesturechange", 3));
+    target.dispatchEvent(gesture("gesturechange", 0));
+    target.dispatchEvent(gesture("gesturechange", Number.NaN));
 
-    expect(target.outerHTML).toBe(before);
+    expect(zoom).not.toHaveBeenCalled();
     release();
   });
 
-  it("stops claiming after release", () => {
+  it("stops listening after release", () => {
     const target = document.createElement("div");
-    claimPinchGestures(target)();
+    const zoom = vi.fn();
+    attachPinchGestures(target, zoom)();
 
     const event = gesture("gesturechange", 2);
     target.dispatchEvent(event);
 
+    expect(zoom).not.toHaveBeenCalled();
     expect(event.defaultPrevented).toBe(false);
   });
 });
