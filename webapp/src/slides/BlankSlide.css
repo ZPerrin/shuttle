@@ -1,6 +1,7 @@
 /* webapp/src/slides/BlankSlide.css — the stamped placeholder's own face.
    Deck CSS never restyles this; a filled slide deletes the component. */
 .blank-slide {
+  container-type: size;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -19,14 +20,14 @@
 
 .blank-slide-id {
   font-family: ui-monospace, monospace;
-  font-size: clamp(0.7rem, 1.4vmin, 0.9rem);
+  font-size: clamp(0.7rem, 1.4cqh, 0.9rem);
   letter-spacing: 0.08em;
   opacity: 0.6;
   margin: 0;
 }
 
 .blank-slide-brief {
-  font-size: clamp(1rem, 3vmin, 1.6rem);
+  font-size: clamp(1rem, 3cqh, 1.6rem);
   line-height: 1.4;
   max-width: 34ch;
   margin: 0;

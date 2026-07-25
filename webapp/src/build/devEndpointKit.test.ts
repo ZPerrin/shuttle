@@ -153,6 +153,86 @@ describe("jsonPostEndpoint", () => {
     expect(res.ended).toBe(true);
   });
 
+  it("passes when Origin matches the request's own Host", async () => {
+    const handler = jsonPostEndpoint({
+      resolve: () => ({ value: 1 }),
+      onSuccess: () => undefined,
+    });
+    const req = new FakeReq("POST", {
+      "content-type": "application/json",
+      host: "localhost:5173",
+      origin: "http://localhost:5173",
+    });
+    const res = makeRes();
+
+    handler(req as never, res as never);
+    req.send("{}");
+    await flush();
+
+    expect(res.statusCode).toBe(204);
+  });
+
+  it("403s a mismatched Origin (the O10 cross-origin guard)", async () => {
+    const handler = jsonPostEndpoint({
+      resolve: () => ({ value: 1 }),
+      onSuccess: () => undefined,
+    });
+    const req = new FakeReq("POST", {
+      "content-type": "application/json",
+      host: "localhost:5173",
+      origin: "http://evil.example",
+    });
+    const res = makeRes();
+
+    handler(req as never, res as never);
+    req.send("{}");
+    await flush();
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toBe("cross-origin request refused");
+  });
+
+  it("403s a rebinding request whose Origin and Host agree on a non-loopback name", async () => {
+    // A DNS-rebinding page rebound to 127.0.0.1 sends a request the browser
+    // considers same-origin, so Origin and Host match each other — host
+    // agreement alone would wave it through. Only loopback names may write.
+    const handler = jsonPostEndpoint({
+      resolve: () => ({ value: 1 }),
+      onSuccess: () => undefined,
+    });
+    const req = new FakeReq("POST", {
+      "content-type": "application/json",
+      host: "evil.example:5173",
+      origin: "http://evil.example:5173",
+    });
+    const res = makeRes();
+
+    handler(req as never, res as never);
+    req.send("{}");
+    await flush();
+
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toBe("cross-origin request refused");
+  });
+
+  it("passes when Origin is absent (curl, `npm run new`, agents)", async () => {
+    const handler = jsonPostEndpoint({
+      resolve: () => ({ value: 1 }),
+      onSuccess: () => undefined,
+    });
+    const req = new FakeReq("POST", {
+      "content-type": "application/json",
+      host: "localhost:5173",
+    });
+    const res = makeRes();
+
+    handler(req as never, res as never);
+    req.send("{}");
+    await flush();
+
+    expect(res.statusCode).toBe(204);
+  });
+
   it("415s a POST without a JSON content-type (the CSRF guard)", () => {
     const handler = jsonPostEndpoint({
       resolve: () => ({ value: 1 }),

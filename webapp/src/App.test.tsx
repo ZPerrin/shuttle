@@ -425,6 +425,19 @@ describe("App canvas-native controls", () => {
     expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
   });
 
+  it("opens the Settings drawer on T", () => {
+    render(<App deck={fixtureDeck} />);
+
+    // The keymap resolving T to surface.settings is not enough on its own —
+    // an unhandled command id still swallows the keystroke, so assert the
+    // drawer's own content, not the binding.
+    fireEvent.keyDown(window, { key: "t" });
+    expect(screen.getByLabelText("Reduce motion")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "T" });
+    expect(screen.queryByLabelText("Reduce motion")).not.toBeInTheDocument();
+  });
+
   it("mints the ephemeral slide on N while the scaffold endpoint is absent", async () => {
     render(<App deck={fixtureDeck} />);
     await waitFor(() => expect(scaffoldClientMocks.initScaffold).toHaveBeenCalled());

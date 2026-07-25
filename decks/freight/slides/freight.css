@@ -132,7 +132,12 @@
 /* --- 01 · packing list --------------------------------------------------- */
 .freight-packing {
   position: absolute;
-  top: clamp(4.6rem, 16.5cqw, 6.6rem);
+  /* The 6.6rem ceiling was tuned for a one-line header; below ~1160cqw the
+     header (shared with every other freight slide, so widened here instead
+     of there) wraps to two lines and the old ceiling let the second line
+     land on the BOM head. 9.5rem clears the wrapped case at the narrower
+     container widths where it occurs. */
+  top: clamp(4.6rem, 16.5cqw, 9.5rem);
   right: clamp(1.4rem, 4.8cqw, 3rem);
   bottom: clamp(3.4rem, 11cqw, 5.4rem);
   left: clamp(1.4rem, 4.8cqw, 3rem);

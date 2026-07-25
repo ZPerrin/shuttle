@@ -12,8 +12,8 @@ export const CANVAS_DECK_ORDER = [
   "drawn-overview",
   "spectra",
   "the-lab",
-  "freight",
   "facet",
+  "freight",
 ];
 
 function byCanvasOrder(a: Deck, b: Deck): number {

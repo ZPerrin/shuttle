@@ -60,7 +60,13 @@ model analytics across experiment, threshold, and operational-slice views).
 - A slide renders in both scenes: as a padded card in the canvas scene and full-viewport
   in the presentation scene (`.presentation-scene-surface`). Author the content root at
   `width/height: 100%; overflow: hidden` with its own background, and keep internal
-  layout fluid (clamp, %, flex/grid) so both read as intentional.
+  layout fluid (clamp, %, flex/grid) so both read as intentional. The card and the
+  presentation window never share an aspect ratio, and `vw`/`vh`/`vmin` read the window
+  in both scenes — so a viewport-unit size is constant-pixel in the card and only
+  coincidentally right in fullscreen. Give the content root `container-type` and size
+  with container query units (`cqw`/`cqh`) instead; converge on `cqh` for font sizes and
+  other height-scaled measures the way `facet` does. `src/styles/deckCss.test.ts` guards
+  this: it fails on any `vw`/`vh`/`vmin`/`vmax` found in a deck's `slides/*.css`.
 - Scope all CSS under deck-prefixed class names or `[data-slide-id^="<deck>-"]`; never
   restyle `.slide`, `.presentation-scene`, or global tokens.
 - Treat a deck rename as one identifier retirement: search the old id first, then move

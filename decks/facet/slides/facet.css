@@ -40,7 +40,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(12rem, 0.8fr) auto;
   align-items: end;
-  gap: clamp(0.7rem, 2vw, 1.4rem);
+  gap: clamp(0.7rem, 2cqw, 1.4rem);
   min-width: 0;
   padding-bottom: clamp(0.25rem, 1.2cqh, 0.45rem);
   border-bottom: 1px solid var(--facet-faint);
@@ -575,7 +575,7 @@
 
 .facet-matrix button strong {
   font-family: var(--shuttle-type-display-family, inherit);
-  font-size: clamp(1.05rem, 2.1vw, 1.65rem);
+  font-size: clamp(1.05rem, 2.1cqh, 1.65rem);
   font-weight: 650;
   line-height: 1;
 }

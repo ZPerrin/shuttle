@@ -1617,6 +1617,9 @@ export function CanvasScene({
         case "surface.map":
           surfaces.toggle("map");
           return;
+        case "surface.settings":
+          surfaces.toggle("settings");
+          return;
         case "surface.search":
           if (surfaces.active === "search") {
             surfaces.dismiss();

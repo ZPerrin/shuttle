@@ -102,17 +102,49 @@ function hasJsonContentType(req: IncomingMessage): boolean {
   return Boolean(req.headers["content-type"]?.includes("application/json"));
 }
 
+/**
+ * Origin check (O10): browsers always attach `Origin` to a cross-origin POST,
+ * so a mismatched Origin means some other page on the machine fired this
+ * request, not the dev server's own app surfaces. A request with NO Origin
+ * header — curl, `npm run new`, an agent — is not a browser and passes
+ * unchanged; this is a same-origin guard, not an allowlist of callers.
+ * Compared against `Host` rather than a configured origin so it tracks
+ * whatever port the dev server actually bound.
+ */
+const LOOPBACK_HOSTNAMES = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+
+function hasAllowedOrigin(req: IncomingMessage): boolean {
+  const origin = req.headers.origin;
+  if (origin === undefined) return true;
+
+  const host = req.headers.host;
+  if (host === undefined) return false;
+
+  try {
+    const url = new URL(origin);
+    // Host agreement alone would self-validate a DNS-rebinding request, whose
+    // Origin and Host both name the attacker's domain once it resolves to
+    // loopback. The dev server is only ever reachable on loopback, so pin the
+    // hostname as well. Vite's own host check can't cover this: these
+    // middlewares register inside configureServer, ahead of the internal stack.
+    return url.host === host && LOOPBACK_HOSTNAMES.has(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
 export type EndpointResponse =
   | undefined
   | { status?: number; json: unknown }
   | { status?: number; text: string };
 
 /**
- * The shared ceremony: method gate (POST only, 405 otherwise) -> content-type
- * guard (415) -> bounded body read (413) -> JSON parse (400) -> `resolve`
- * (the pure, testable security/validation step; an `{ error }` result short
- * circuits with that status/reason) -> `onSuccess` (writes, module-graph
- * refresh, and the response shape) -> 204 by default.
+ * The shared ceremony: method gate (POST only, 405 otherwise) -> origin guard
+ * (403; a present-but-mismatched `Origin` refuses, absent passes) ->
+ * content-type guard (415) -> bounded body read (413) -> JSON parse (400) ->
+ * `resolve` (the pure, testable security/validation step; an `{ error }`
+ * result short circuits with that status/reason) -> `onSuccess` (writes,
+ * module-graph refresh, and the response shape) -> 204 by default.
  *
  * A thrown error from either `resolve` or `onSuccess` (e.g. a failed
  * `writeFile`) answers 500 with `String(error)`, matching every plugin's
@@ -131,6 +163,12 @@ export function jsonPostEndpoint<TBody = Record<string, unknown>, TResolved = un
     if (req.method !== "POST") {
       res.statusCode = 405;
       res.end();
+      return;
+    }
+
+    if (!hasAllowedOrigin(req)) {
+      res.statusCode = 403;
+      res.end("cross-origin request refused");
       return;
     }
 

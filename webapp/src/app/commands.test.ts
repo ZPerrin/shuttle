@@ -23,6 +23,7 @@ describe("commands", () => {
       "surface.map",
       "surface.search",
       "surface.export",
+      "surface.settings",
       "surface.dismiss",
       "chrome.toggle",
       "chrome.theme.toggle",
@@ -34,7 +35,7 @@ describe("commands", () => {
       { id: "zoom.in", label: "Zoom in", shortcut: "=", group: "canvas" },
       { id: "zoom.out", label: "Zoom out", shortcut: "-", group: "canvas" },
       { id: "canvas.reset", label: "Reset canvas", shortcut: "0", group: "canvas" },
-      { id: "canvas.overview", label: "Fit canvas scene", group: "canvas" },
+      { id: "canvas.overview", label: "Fit canvas scene", shortcut: "[", group: "canvas" },
       { id: "deck.expand.toggle", label: "Expand/collapse deck", shortcut: "E / ↵", group: "canvas" },
       { id: "arrange.column", label: "Arrange decks: column", shortcut: "1", group: "canvas" },
       { id: "arrange.row", label: "Arrange decks: row", shortcut: "2", group: "canvas" },
@@ -55,9 +56,21 @@ describe("commands", () => {
       { id: "surface.map", label: "Map", shortcut: "M", group: "surfaces" },
       { id: "surface.search", label: "Search slides", shortcut: "S", group: "surfaces" },
       { id: "surface.export", label: "Export deck…", shortcut: "X", group: "surfaces" },
+      { id: "surface.settings", label: "Settings", shortcut: "T", group: "surfaces" },
       { id: "surface.dismiss", label: "Dismiss", shortcut: "Esc", group: "surfaces" },
       { id: "chrome.toggle", label: "Toggle chrome", shortcut: "\\", group: "chrome" },
-      { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
+      { id: "chrome.theme.toggle", label: "Toggle dark mode", shortcut: "]", group: "chrome" },
     ]);
+  });
+
+  it("gives the settings command a palette row (the palette derives from commands.ts)", () => {
+    const settingsRow = commandCatalog.find((command) => command.id === "surface.settings");
+
+    expect(settingsRow).toEqual({
+      id: "surface.settings",
+      label: "Settings",
+      shortcut: "T",
+      group: "surfaces",
+    });
   });
 });

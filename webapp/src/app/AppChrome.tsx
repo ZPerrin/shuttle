@@ -186,6 +186,9 @@ export function AppChrome({
       id: "settings",
       kind: "shelf",
       label: "Settings",
+      // No mnemonicIndex: a tab renders its icon *or* its label, never both,
+      // so an underline here would never reach the DOM. T is discoverable
+      // through the command palette instead, like every other command.
       icon: <ShuttleMark />,
       panelLabel: "Settings",
       panel: settingsPanel,
