@@ -7,7 +7,7 @@ updated: 2026-07-25
 
 ## Choosing the turn
 
-- The roadmap's `## Next Turn` is the suggested opening move; `## Options` is the indexed menu (O-numbers against M-milestones). Absent operator direction, open the suggested turn; either party may swap in another option — by argument, mood, or coin flip. Say which option the session is taking.
+- Use [docs/roadmap.md](../docs/roadmap.md) as the product queue. Absent operator direction, start with the first unresolved `0.1.0` final-release decision; after `0.1.0`, start with the `0.2.0` priority item. Say which roadmap item the session is taking.
 
 - Pick one experiment from the rolling set below and actually try it this session; report how it went at weave.
 

@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-21
+updated: 2026-07-25
 ---
 # weave - how we close work here
 
@@ -18,14 +18,15 @@ A weave into master means the operator is done with the work unit entirely. Clos
 
 During distill, sweep the session for names: terms the operator used for parts of the system, and names the slice itself minted (a new component, gesture, or seam that got called something). Route each into the tables in [docs/taxonomy.md](../docs/taxonomy.md) — term, code anchor, one owning clause. If the operator's word and the code's word disagree, record the operator's term and flag the rename for the taxonomy sweep rather than inventing a third. The vocabulary accretes at every weave; the taxonomy doc is its only home.
 
-## Roadmap turn
+## Roadmap reconciliation
 
-Advance the turn structure in [docs/roadmap.md](../docs/roadmap.md) every close-out:
+Reconcile [docs/roadmap.md](../docs/roadmap.md) only when product scope or release
+truth changed:
 
-- Rewrite `## Last Turn` as a 1–3 sentence outcome of this session (what landed, not how).
-- Set `## Next Turn` to one suggested option from the menu (warp may still swap it).
-- Reconcile `## Options`: retire what landed or died, promote from `## Ideas` what turned near-term, keep every option indexed (O-number) and tagged to a milestone (M-number). A short menu, not a backlog.
-- Touch `## Milestones` only on real scope shifts.
+- Move landed work into ready scope or remove it from the queue.
+- Keep final-release decisions short and evidence-bound.
+- Promote deferred work only when it becomes near-term.
+- Do not maintain session-log headings in the roadmap.
 
 ## Retro (RSI)
 
