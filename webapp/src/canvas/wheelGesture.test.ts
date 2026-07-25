@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { attachPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
+import { describe, expect, it } from "vitest";
+import { claimPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
 
 /** Stand in for a WebKit GestureEvent, which jsdom has no constructor for. */
 function gesture(type: string, scale: number, clientX = 0, clientY = 0) {
@@ -40,106 +40,47 @@ describe("zoomFactorForDelta", () => {
     expect(zoomFactorForDelta(900)).toBeGreaterThan(0.7);
   });
 
-  it("never collapses two different deltas onto the same step", () => {
-    // The knee is soft, not a clamp. A hard clamp bounded the big deltas but
-    // made everything past it identical, so a browser reporting coarse pinch
-    // deltas (Safari's, especially in line mode) quantized into one repeated
-    // step instead of tracking the fingers.
-    const coarse = [30, 48, 64, 96, 120].map(zoomFactorForDelta);
-
-    for (let i = 1; i < coarse.length; i += 1) {
-      expect(coarse[i], `delta ${i}`).toBeLessThan(coarse[i - 1]);
-    }
-  });
-
-  it("keeps fine trackpad gradations proportional", () => {
-    // Small deltas sit in the knee's linear region, so twice the delta is
-    // very nearly twice the travel — the property that makes a pinch feel
-    // continuous rather than notched.
-    const one = Math.log(zoomFactorForDelta(-2));
-    const two = Math.log(zoomFactorForDelta(-4));
-
-    expect(two / one).toBeCloseTo(2, 1);
-  });
 });
 
-// Safari does not report a trackpad pinch as ctrl+wheel — it emits its own
-// gesturestart/gesturechange/gestureend, whose `scale` is CUMULATIVE across
-// the gesture rather than per-event.
-describe("attachPinchGestures", () => {
-  it("differentiates the cumulative scale into per-event factors", () => {
+// Safari emits its own gesturestart/gesturechange/gestureend alongside the
+// ctrl+wheel every browser sends, and runs its page zoom over the top of
+// anyone who doesn't claim them.
+describe("claimPinchGestures", () => {
+  it("claims all three, or Safari runs its page zoom and tab overview", () => {
     const target = document.createElement("div");
-    const zoom = vi.fn();
-    const pinch = attachPinchGestures(target, zoom);
-
-    target.dispatchEvent(gesture("gesturestart", 1));
-    target.dispatchEvent(gesture("gesturechange", 1.5));
-    target.dispatchEvent(gesture("gesturechange", 3));
-
-    // 1 -> 1.5 -> 3 is 1.5x then 2x, not 1.5x then 3x.
-    expect(zoom.mock.calls.map(([factor]) => factor)).toEqual([1.5, 2]);
-    pinch.dispose();
-  });
-
-  it("anchors each step at the gesture's own client point", () => {
-    const target = document.createElement("div");
-    const zoom = vi.fn();
-    const pinch = attachPinchGestures(target, zoom);
-
-    target.dispatchEvent(gesture("gesturestart", 1));
-    target.dispatchEvent(gesture("gesturechange", 2, 300, 200));
-
-    expect(zoom).toHaveBeenCalledWith(2, { x: 300, y: 200 });
-    pinch.dispose();
-  });
-
-  it("claims all three events, or Safari runs its page zoom and tab overview", () => {
-    const target = document.createElement("div");
-    const pinch = attachPinchGestures(target, vi.fn());
+    const release = claimPinchGestures(target);
 
     for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
       const event = gesture(type, 1.2);
       target.dispatchEvent(event);
       expect(event.defaultPrevented, type).toBe(true);
     }
-    pinch.dispose();
+    release();
   });
 
-  it("reports the gesture as active only between start and end", () => {
+  it("only suppresses — zoom stays on the ctrl+wheel path both surfaces share", () => {
+    // Driving zoom from the gesture stream too put two paths on one gesture,
+    // and standing the wheel down mid-gesture traded Safari's smooth wheel
+    // stream for a coarser one. That asymmetry is what made the diagram step
+    // while the canvas, which never had it, stayed smooth.
     const target = document.createElement("div");
-    const pinch = attachPinchGestures(target, vi.fn());
+    const release = claimPinchGestures(target);
+    const before = target.outerHTML;
 
-    expect(pinch.isActive()).toBe(false);
     target.dispatchEvent(gesture("gesturestart", 1));
-    // A wheel handler stands down on this, in case a build emits both shapes.
-    expect(pinch.isActive()).toBe(true);
-    target.dispatchEvent(gesture("gestureend", 1.4));
-    expect(pinch.isActive()).toBe(false);
-    pinch.dispose();
+    target.dispatchEvent(gesture("gesturechange", 3));
+
+    expect(target.outerHTML).toBe(before);
+    release();
   });
 
-  it("ignores a degenerate scale rather than writing NaN into the viewport", () => {
+  it("stops claiming after release", () => {
     const target = document.createElement("div");
-    const zoom = vi.fn();
-    const pinch = attachPinchGestures(target, zoom);
+    claimPinchGestures(target)();
 
-    target.dispatchEvent(gesture("gesturestart", 1));
-    target.dispatchEvent(gesture("gesturechange", 0));
-    target.dispatchEvent(gesture("gesturechange", Number.NaN));
+    const event = gesture("gesturechange", 2);
+    target.dispatchEvent(event);
 
-    expect(zoom).not.toHaveBeenCalled();
-    pinch.dispose();
-  });
-
-  it("stops listening after dispose", () => {
-    const target = document.createElement("div");
-    const zoom = vi.fn();
-    const pinch = attachPinchGestures(target, zoom);
-
-    pinch.dispose();
-    target.dispatchEvent(gesture("gesturestart", 1));
-    target.dispatchEvent(gesture("gesturechange", 2));
-
-    expect(zoom).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
   });
 });

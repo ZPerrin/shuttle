@@ -18,12 +18,7 @@ import {
   type WorldFit,
 } from "./fitWorld";
 import { useDrilldown } from "./drilldownContext";
-import {
-  attachPinchGestures,
-  isZoomWheel,
-  pixelDelta,
-  zoomFactorForDelta,
-} from "../canvas/wheelGesture";
+import { claimPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "../canvas/wheelGesture";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
@@ -90,7 +85,6 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // Slide-local light/dark, independent of shuttle's global theme.
   const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
   const canvasRef = useRef<HTMLDivElement>(null);
-  const pinchRef = useRef<ReturnType<typeof attachPinchGestures> | null>(null);
   const drag = useRef<
     { pointerId: number; x: number; y: number; viewX: number; viewY: number; scaleFactor: number } | null
   >(null);
@@ -189,11 +183,6 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     });
   };
 
-  // Read through a ref so the gesture listener, registered once, always calls
-  // the current closure — `fit` changes on every resize.
-  const zoomAtClientPointRef = useRef(zoomAtClientPoint);
-  zoomAtClientPointRef.current = zoomAtClientPoint;
-
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
     const canvas = event.currentTarget;
     const bounds = canvas.getBoundingClientRect();
@@ -210,15 +199,11 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
       // claims it — at fit scale it is the only way in.
       event.preventDefault();
       event.stopPropagation();
-      // Safari delivers the same gesture as a WebKit gesture event instead;
-      // if a build sends both, the gesture stream owns it and this stands down.
-      if (!pinchRef.current?.isActive()) {
-        zoomAtClientPoint(
-          zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)),
-          event.clientX,
-          event.clientY,
-        );
-      }
+      zoomAtClientPoint(
+        zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)),
+        event.clientX,
+        event.clientY,
+      );
       return;
     }
 
@@ -302,18 +287,14 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
 
     canvas.addEventListener("wheel", claimWheel, { passive: false });
 
-    // Safari reports a trackpad pinch as its own gesture events rather than
-    // ctrl+wheel, so without these the diagram never sees the gesture at all
-    // and Safari runs its page zoom (and tab overview) instead.
-    const pinch = attachPinchGestures(canvas, (factor, point) =>
-      zoomAtClientPointRef.current(factor, point.x, point.y),
-    );
-    pinchRef.current = pinch;
+    // Safari also emits its own pinch events and would otherwise run its page
+    // zoom over the top; claiming them is all that is needed, since the
+    // ctrl+wheel above already carries the gesture.
+    const releasePinch = claimPinchGestures(canvas);
 
     return () => {
       canvas.removeEventListener("wheel", claimWheel);
-      pinch.dispose();
-      pinchRef.current = null;
+      releasePinch();
     };
   }, []);
 
