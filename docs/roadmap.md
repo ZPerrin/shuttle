@@ -11,7 +11,7 @@ The deck-creation workflow landed end to end: one deterministic scaffold kit wit
 
 ## Next Turn
 
-Suggested: **O10's remaining core**, beginning with the C1 `CanvasScene` decomposition (it grew again this turn — the Create integration adds to the case) and carrying F1's `App.test` split with it. Ratify the reserved draw-down decisions at kickoff, then keep C2/C3 and the `ChromeSystem` split as separate operator-validated turns.
+Suggested: **O6 — publish the 0.1 demo decks** (promoted 2026-07-24 by operator direction; may partially fold into the in-flight 0.1 polish turn). GitHub Actions + Pages hosting for the demo-deck artifacts, README links to the live examples, and the B2 close-out: untrack `dist/`, `.gitignore` it, deck content stays in-repo. O10's remaining core (C1 decomposition + F1 App.test split) stays queued behind it.
 
 ## Options
 
@@ -63,5 +63,7 @@ Feature seeds, not yet thought through; weave promotes one to an indexed option 
 - **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Every visible slide renders its full live component at all scales while buried stacked slides skip React content entirely. The layout-space invariant now underpins this — slides are camera-agnostic, so culling can freeze or swap a card without the slide knowing — but culling itself stays deferred (feature-era, M2).
 
 - **Presenter controls** — slide route, viewport, progress, and live edit hooks without crowding the canvas scene. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
+
+- **Cross-deck composition** (seeded 2026-07-24) — compose a deck using slides borrowed from other decks as reference points, leveraging the route machinery: abstract routing enough that a composed deck still renders on the canvas and behaves as an individual deck while arbitrarily borrowing routed slides. The 0.1 polish spec's route-based diagram drill-down (P6) is the deliberate first seed — packaging must keep borrowed-slide routing intact in exported artifacts (all-inclusive: borrowed cargo packs too). Undecided visual seed: mark borrowing on the canvas scene (dotted route lines into the lending deck, or similar).
 
 - **Playwright as validation surface** — a real browser the agent drives deterministically: screenshots as shared evidence, scripted gestures as repeatable access patterns. Could displace much of the jsdom/Vitest weight and give operator and agent one fast design language for "show me it works." The `window.__shuttle` probe and the address contract are the seed; the in-app Browser pane's limits (frozen timelines, 0×0 mounts, backgrounded tabs) are the motivation.
