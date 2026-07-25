@@ -48,7 +48,10 @@ output is proven by golden tests: a stamped deck must pass
 The three slide templates:
 
 - **blank** — a scoped root (`width/height: 100%; overflow: hidden`, own
-  background, fresh CSS prefix) rendering its brief via `BlankSlide` (below).
+  background) rendering its brief via `BlankSlide` (below). The stamp carries
+  no CSS file of its own — `BlankSlide`'s placeholder face is shared across
+  every blank; a fresh CSS prefix arrives only once an author replaces the
+  placeholder with real content.
 - **test bench** — imports the graduated `TestBenchSlide`; stubs
   `ExperimentA/B` + `SettingsA/B` per the-lab's anatomy.
 - **diagram** — a `DiagramSlide` entry wired to a seeded `deck.drawing.json`
@@ -133,7 +136,8 @@ is `git clean`; finishing it is a commit. No database, no drafts, no sync.
   first-class.
 - **taxonomy.md** gains the template vocabulary: Template (the axis), Blank,
   Test Bench (renamed), Diagram Slide (already present), Deck Wrapper,
-  Summon.
+  Anchor, and **Create** (not Summon — the command was already labeled
+  "Create slide", and "summon" is the existing surfaces verb).
 
 ## Out of scope
 
