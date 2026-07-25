@@ -28,7 +28,11 @@ model analytics across experiment, threshold, and operational-slice views).
   boundary.
 - The shipped decks double as the three templates' demos: `the-lab` ↔ test bench,
   `drawn-overview` ↔ diagram, `clockwork` / `spectra` / `facet` ↔ blank-style bespoke
-  content, `freight` ↔ cargo conventions (below).
+  content, `freight` ↔ cargo conventions (below). They are reference, not machinery:
+  stamps draw only on `webapp/src` (the frames and the kit's own strings), so every
+  demo deck is safely deletable — the only fallout is a one-line edit each to the two
+  authored rosters that name them (`CANVAS_DECK_ORDER` in `webapp/src/decks/registry.ts`
+  and the anchored-deck list in `webapp/src/scaffold/anchoredDecks.test.ts`).
 - A deck opts into scaffolded slide appends by carrying three stamp anchors —
   `// shuttle:scaffold-imports` and `// shuttle:scaffold-slides` in `index.ts`,
   `// shuttle:scaffold-ids` in `deck.shape.test.ts` (`webapp/src/scaffold/anchors.ts`).
