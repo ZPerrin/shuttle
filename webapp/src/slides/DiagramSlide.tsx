@@ -185,14 +185,11 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
       return;
     }
 
-    // A scroll is navigation, and the diagram only owns it when it has
-    // somewhere to go — zoomed in past fit. Sitting at fit on a canvas card it
-    // lets the gesture bubble instead, so a two-finger scroll across the
-    // canvas doesn't snag on every diagram it crosses.
-    if (view.scale <= 1) {
-      return;
-    }
-
+    // The diagram owns every scroll, at any zoom. An earlier cut let one
+    // through while sitting at fit, so a two-finger pan across the canvas
+    // wouldn't snag on a diagram card — but fit is where every fresh load
+    // starts, so panning the diagram appeared broken until you had pinched
+    // first. A predictable surface beats a clever one.
     event.preventDefault();
     event.stopPropagation();
     setView((current) => ({

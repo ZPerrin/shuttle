@@ -273,36 +273,28 @@ describe("DiagramSlide", () => {
       return { ...utils, hostWheel, canvas, world };
     }
 
-    it("claims a pinch and zooms in, even sitting at fit scale", () => {
-      const { canvas, world, hostWheel } = renderUnderHost();
+    it("claims a pinch rather than letting it reach the host", () => {
+      const { canvas, hostWheel } = renderUnderHost();
 
-      // At fit scale a pinch is the only way into the diagram, so it claims
-      // one even with nowhere to pan.
       fireEvent.wheel(canvas, { deltaY: -40, ctrlKey: true });
-      expect(hostWheel).not.toHaveBeenCalled();
 
       // jsdom lays the canvas out at 0x0, so `fit.scale` — and with it the
-      // world's rendered scale() — is degenerate whatever `view.scale` does
-      // (the zoom math itself is unit-tested in fitWorld.test.ts). Prove the
-      // pinch zoomed IN by its consequence: the diagram only claims a scroll
-      // once it is past fit, and now it does, translating as it pans.
-      const zoomed = world.style.transform;
-      fireEvent.wheel(canvas, { deltaY: 120 });
-
+      // world's rendered scale() — is degenerate whatever `view.scale` does;
+      // the zoom math itself is unit-tested in fitWorld.test.ts. What is
+      // observable here is ownership, and that is the half that regressed.
       expect(hostWheel).not.toHaveBeenCalled();
-      expect(world.style.transform).not.toBe(zoomed);
     });
 
-    it("lets a scroll through to the host while sitting at fit", () => {
+    it("pans on a scroll while sitting at fit — where every fresh load starts", () => {
       const { canvas, world, hostWheel } = renderUnderHost();
       const before = world.style.transform;
 
       fireEvent.wheel(canvas, { deltaY: 120 });
 
-      // A two-finger scroll across the canvas must not snag on every diagram
-      // card it crosses.
-      expect(world.style.transform).toBe(before);
-      expect(hostWheel).toHaveBeenCalledTimes(1);
+      // An earlier cut let this one through to the host, which made panning
+      // the diagram look broken until you had pinched first.
+      expect(world.style.transform).not.toBe(before);
+      expect(hostWheel).not.toHaveBeenCalled();
     });
 
     it("claims a scroll and pans once zoomed past fit", () => {
