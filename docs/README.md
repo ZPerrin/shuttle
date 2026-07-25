@@ -1,17 +1,13 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-23
+updated: 2026-07-25
 ---
-# docs
+# Docs
 
-## Overview
+Durable project documentation lives here. Keep this directory as a map, not a
+backlog.
 
-Durable project documentation lives here.
-
-## Module Map
-
-- [charter.md](charter.md) - ethos of the project, why it exists
-- [taxonomy.md](taxonomy.md) - shared vocabulary for operators and agents
-- [roadmap.md](roadmap.md) - project roadmap
-- [reviews](reviews/) - dated review passes over the codebase; live until their findings land
+- [charter.md](charter.md) - why Shuttle exists.
+- [taxonomy.md](taxonomy.md) - shared product and code vocabulary.
+- [roadmap.md](roadmap.md) - active release scope and deferred queues.

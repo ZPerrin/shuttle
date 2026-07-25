@@ -186,7 +186,9 @@
 /* The dock drawer body — the containment-floor exemplar: a single tall column
    (rows reuse the command-index row family) that always outgrows its drawer,
    keeping the chrome scroll on show. */
-.tlc-dock-drawer-body {
+.tlc-dock-drawer-body,
+.tlc-map-drawer-body,
+.tlc-search-drawer-body {
   display: flex;
   flex-direction: column;
   width: 200px;
@@ -198,7 +200,9 @@
 /* Drawer bodies fill the strip drawer's fixed width (the bank drawers size to
    their own content instead). */
 .chr-drawer .tlc-settings-drawer-body,
-.chr-drawer .tlc-dock-drawer-body {
+.chr-drawer .tlc-dock-drawer-body,
+.chr-drawer .tlc-map-drawer-body,
+.chr-drawer .tlc-search-drawer-body {
   width: 100%;
   box-sizing: border-box;
 }
@@ -263,9 +267,8 @@
 
 /* ── The display-only zoom + theme cluster: a static ChromeControlTab, so the
       shared tab skin supplies its box, thickness, rounding, and hover-lift. This
-      only lays out the controls inside it. The cluster rides its OWN rail now
-      (see initialChromeLayout), so no float positions it — its right-aligned
-      home is the rail's offset. The gap + padding travel with the tab to every
+      only lays out the controls inside it. The cluster rides a layout-authored
+      rail, so no float positions it. The gap + padding travel with the tab to every
       edge and both modes (qualified only enough to outweigh the primitive's
       static-tab padding), so a dragged cluster keeps its skin wherever it lands. */
 .chr-tab[data-static="true"][data-edge].tlc-cluster {

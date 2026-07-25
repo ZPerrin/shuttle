@@ -1,41 +1,31 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 <p align="center">
-  <img src="webapp/public/favicon.svg" width="160" alt="Shuttle — a boat shuttle in profile, thread spool in teal">
+  <img src="webapp/public/favicon.svg" width="160" alt="Shuttle - a boat shuttle in profile, thread spool in teal">
 </p>
 
 <h1 align="center">Shuttle</h1>
 
-_<p align="center">A browser-based presentation lab — rich, interactive decks authored on an infinite canvas, 
-shipped as a single HTML file.</p>_  
-  
-  
+<p align="center"><em>A browser-based presentation lab: rich interactive decks authored on an infinite canvas and shipped as a single HTML file.</em></p>
 
+Shuttle gives a human and a coding agent one browser-native surface for building
+live slide decks. Each deck is a small React app: authored on the canvas,
+presented fullscreen, and exportable as a static artifact that runs in a modern
+browser.
 
-Shuttle provides just enough scaffolding for you and a coding agent to author rich, fully interactive slide decks in pure html and javascript.
+## Live Demo
 
-Each deck is a fully functioning and customizable react app, authored and organized on an infinite canvas, and bundled as a single html file that can be easily shared and run in any modern browser.
-
-Included are a handful of pre-built decks that serve as examples and templates both. Simply point your agent of choice at a clone of this project and ask it to spin up a new presentation based on something you like, or build one from scratch.
-
-## Live demo
-
-Open the [live Drawn Overview](https://zperrin.github.io/shuttle/), one self-contained Shuttle artifact that maps five representative capabilities to complete example decks. There is nothing to download or install.
+Open the [live Drawn Overview](https://zperrin.github.io/shuttle/). It maps the
+shipped demo decks and runs as one self-contained Shuttle export.
 
 ## Module Map
 
-- [decks](decks/) - where your decks live
-- [docs](docs/) - project documentation
-- [webapp](webapp/) - the app itself (self-contained npm project)
-
-## Stack
-
-The stack is intentionally light, but ultimately this is just an npm project - use what you want.
-
-React, TypeScript, and Vite for the shell + a handful of utilities.
+- [decks](decks/) - deck source, sidecars, and demo map.
+- [docs](docs/) - project charter, roadmap, taxonomy, and live review queues.
+- [webapp](webapp/) - the Vite/React app and build scripts.
 
 ## Getting Started
 
@@ -46,35 +36,37 @@ npm run dev
 ```
 
 ```bash
-npm run gate   # tsc + biome + vitest — a change isn't done until this passes
+npm run gate
 ```
 
-## Export a deck
+`npm run gate` runs TypeScript, Biome, and Vitest. A code change is not done
+until it passes.
+
+## Export A Deck
+
 ```bash
-# from webapp/
-npm run export -- <deck-id>   # writes dist/decks/<deck-id>/ at the repo root, runnable on any static host
-npm run export:all            # writes one artifact per shipped deck
+cd webapp
+npm run export -- <deck-id>
+npm run export:all
 ```
 
-Decks with binary cargo transcode it at export (WebP / AAC / H.264), so those builds need `ffmpeg` (audio + video) and `cwebp` (images) on your PATH. Decks without a `deck.export.json` sidecar skip this and export with no tools.
+Exports are written to `dist/decks/<deck-id>/` at the repo root and can be served
+by any static host. Decks with binary cargo transcode media during export, so
+those builds need `ffmpeg` and `cwebp` on `PATH`.
 
 ```bash
 # macOS
 brew install ffmpeg webp
 
-# Windows — ffmpeg via winget; cwebp ships in Google's libwebp (no winget pkg),
-# so download libwebp, unzip, and add its bin\ to PATH
+# Windows
 winget install Gyan.FFmpeg
 ```
 
-## A note on peer dependencies
+For `cwebp` on Windows, install Google's libwebp package and add its `bin\`
+folder to `PATH`.
+
+## Peer Dependency Note
 
 The in-app drawing authoring surface vendors Excalidraw, whose bundled Radix
-peer dependency pins React `<=18` against this project's React 19. This works
-fine under npm's default (non-strict) peer resolution — which is what `npm
-install` here uses — but will fail if you switch to a strict-peer setup
-(`npm install --strict-peer-deps`, pnpm's default, etc.).
-
----
-
-This project's docs and agent workflow are managed with [loom](https://github.com/ZPerrin/loom).
+peer dependency pins React `<=18` while Shuttle uses React 19. This works under
+npm's default peer resolution, but strict-peer installs can fail.
