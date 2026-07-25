@@ -6,7 +6,7 @@ import type { Plugin } from "vite";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, validateDeckDrawing } from "../drawing/drawingSidecar";
 import { isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
-import { censusSlideIds, listDeckIds } from "./deckScopePlugin";
+import { censusSlideOwners } from "./deckScopePlugin";
 
 type DrawingWrite = { writes: { file: string; contents: string }[] };
 type ResolvedWrite = EndpointResult<DrawingWrite>;
@@ -37,16 +37,13 @@ export function hasDegenerateViewBox(svg: string): boolean {
 }
 
 /**
- * Every slide id known anywhere in decks/ — the authoring-time gate is
- * global (a binding can name a slide the author hasn't materialized into
- * this deck's own index.ts yet, e.g. drawn before the import is wired), so
- * this is deliberately weaker than the export-time check in
- * deckScopePlugin.ts, which requires the id to resolve within this one
- * deck's own materialized set.
+ * Every slide id known anywhere in decks/ — the same registry-wide census
+ * `deckScopePlugin.ts`'s export-time guard now uses (materialization is
+ * automatic there: a real id anywhere resolves on its own, decks/README.md),
+ * so authoring-time and export-time agree on what counts as a real id.
  */
 function knownSlideIds(decksRoot: string): Set<string> {
-  const entryFiles = listDeckIds(decksRoot).map((id) => path.join(decksRoot, id, "index.ts"));
-  return censusSlideIds(decksRoot, entryFiles);
+  return new Set(censusSlideOwners(decksRoot).keys());
 }
 
 /**

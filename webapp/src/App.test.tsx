@@ -988,12 +988,20 @@ describe("App canvas-native controls", () => {
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
 
+    // A plain wheel is a two-finger scroll: it pans, so the grid slides but
+    // its step (which tracks scale) holds.
     fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
 
-    expect(
-      Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step")),
-    ).toBeCloseTo(48 * 1.15, 5);
-    expect(shell.style.getPropertyValue("--canvas-grid-x")).not.toBe("0px");
+    expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
+    expect(shell.style.getPropertyValue("--canvas-grid-y")).not.toBe("0px");
+
+    // ctrl+wheel is how a trackpad pinch reaches the page — that zooms, and
+    // the grid step follows the scale.
+    fireEvent.wheel(canvas, { deltaY: -120, ctrlKey: true, clientX: 100, clientY: 100 });
+
+    expect(Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step"))).toBeGreaterThan(
+      48,
+    );
   });
 
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {

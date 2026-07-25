@@ -425,14 +425,15 @@ describe("PresentationApp drill-down", () => {
     expect(presentSlideId()).toBe("diagram");
   });
 
-  it("pops out on X or Escape at any point in the run", () => {
+  it("pops out on Escape at any point in the run, and X does not", () => {
     render(<PresentationApp deck={drilldownDeck} />);
 
     openRun("Open run");
+    // X exited too, once, from a misheard dictation of the contract — it must
+    // now leave the corridor standing.
     fireEvent.keyDown(window, { key: "x" });
-    expect(presentSlideId()).toBe("diagram");
+    expect(presentSlideId()).not.toBe("diagram");
 
-    openRun("Open run");
     fireEvent.keyDown(window, { key: "Escape" });
     expect(presentSlideId()).toBe("diagram");
   });

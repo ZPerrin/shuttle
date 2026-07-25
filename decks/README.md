@@ -94,13 +94,28 @@ model analytics across experiment, threshold, and operational-slice views).
   sidecar means the committed bytes ship unchanged. Base64 inlining still ships every
   packed byte at 4/3 weight — budget against packed size × 1.33. Keep committed
   masters within a few MB per deck. The `freight` deck demonstrates the pipeline.
-- A diagram's drill-down can route to a slide from ANOTHER deck: borrow it with a direct
-  ESM import into the exporting deck's own `slides` array, by reference to the owning
-  deck's definition — never re-declare it, `composeCanvasScene` throws on a slide id
-  duplicated across decks. A borrowed slide may sit off-route as an orphan; that's fine
-  and intended. Deck builds scope by literal glob-rewrite (one deck per artifact,
-  `webapp/src/build/deckScopePlugin.ts`), and a direct import is the one mechanism that
-  survives that rewrite, so materialization is how cross-deck drill-down ships at all.
+- A diagram's drill-down can route to a slide from ANOTHER deck: bind it in the authoring
+  surface (or `__shuttleDrawing.setBindings`) and nothing more — **the binding IS the
+  declaration.** An author never writes an import or a splice for a borrowed slide;
+  materialization is automatic. Deck builds scope by literal glob-rewrite (one deck per
+  artifact, `webapp/src/build/deckScopePlugin.ts`), and only a direct ESM import survives
+  that rewrite, so on the exporting deck's own scoped build, `deckScopePlugin.ts`'s
+  `injectBorrowedSlides` reads the deck's own baked `deck.drawing.svg` `data-bound-slides`
+  ids (the shipped binding carrier — artifacts never read the json sidecar), works out
+  which ones aren't this deck's own, resolves each to its owning deck via a registry-wide
+  census (`censusSlideOwners`, the same one the authoring-time existence check in
+  `deckDrawingDevPlugin.ts` uses), and appends an import of that owning deck's own built
+  `index.ts` plus a splice into this deck's `content.slides`/`content.viewportTargets` —
+  by reference to the owning deck's own definition, never re-declared (`composeCanvasScene`
+  throws on a slide id duplicated across decks). A borrowed slide sits off-route as an
+  orphan; that's fine and intended. This transform is build-only (`apply: "build"`) and
+  runs only on the deck actually being exported, so dev and vitest are untouched: there
+  the registry composes every deck at once, each bound id is already live under its own
+  deck, and a second copy would be the very duplicate-id collision the transform's
+  scoping exists to avoid. A deck author's own `index.ts` carries no gate, no hand-picked
+  import list, and no mention of any other deck at all — `decks/drawn-overview/index.ts`
+  is the worked example (a bare diagram slide; nothing else).
+
   Borrowed cargo transcodes as it would in its owning deck's own artifact — a borrowed
   slide carries its owning deck's export settings, not the exporting deck's:
   `webapp/src/build/deckTranscodePlugin.ts` resolves each asset's transcode settings off
@@ -119,26 +134,24 @@ model analytics across experiment, threshold, and operational-slice views).
   (pass-through if it has none) — it does not vary per borrowed asset. Only the per-asset
   packing and the per-asset `masterBytes` entry follow the owning deck; a slide that wants
   to *display* packing settings textually, if ever borrowed cross-deck, would show the
-  exporting deck's settings rather than its own. A binding naming a slide id that resolves nowhere
-  fails loudly at both ends, never a silent dead link: the authoring-time drawing
-  endpoint (`webapp/src/build/deckDrawingDevPlugin.ts`) rejects it against a census of
-  every slide id known anywhere in `decks/`, and the export build
-  (`webapp/src/build/deckScopePlugin.ts`) fails if a baked `data-bound-slides` id isn't
-  materialized into the exporting deck's own `index.ts` specifically — a real slide id
-  that lives in some other, un-borrowed deck is still a dead link in that artifact. That
-  export-time check requires actual materialization, not textual reachability: an id is
-  only counted if the imported binding that carries it is referenced somewhere in this
-  deck's own declaration/export expressions (its `slides` array, typically) — a slide
-  imported-through but only, say, logged or inspected and never wired into the array
-  still fails the build, the id-imported-by-construction case the check exists for in
-  the first place. The check is a text-level scan, not a real module resolution, so it
-  has known residual slack, all in the direction of *loosening*, never hiding a dead
-  link: a binding referenced anywhere outside a bare unassigned call statement counts as
-  materializing even if what it's assigned to has nothing to do with slide content; a
-  multi-name import is followed whole once any one of its names is referenced, so an
-  unused sibling name's ids ride along; and a re-export (`export { x } from`, `export *
-  from`) is never followed, since it binds no local name this file's own expressions
-  could reference.
+  exporting deck's settings rather than its own.
+
+  A binding naming a slide id that resolves nowhere fails loudly at both ends, never a
+  silent dead link: the authoring-time drawing endpoint (`webapp/src/build/deckDrawingDevPlugin.ts`)
+  and the export build's `validateDeckDrawingBindings` (`webapp/src/build/deckScopePlugin.ts`)
+  now ask the identical question — does the id resolve to a real slide *anywhere* in
+  `decks/`? — against the same registry-wide census, so a binding that passes authoring-time
+  is guaranteed to be one `injectBorrowedSlides` can actually materialize at export time.
+  Each per-deck census is still the same text-level `id: "literal"` scan as before (not a
+  real module resolution), so it keeps its old residual slack, all in the direction of
+  *loosening*, never hiding a dead link: any `id: "literal"` reachable from a deck's own
+  `index.ts` counts, including a non-slide one (a DOM id, say) indistinguishable from a
+  slide id by this scan; a binding referenced anywhere outside a bare unassigned call
+  statement counts as materializing (relevant to a deck's own hand-authored imports, if
+  any remain) even if what it's assigned to has nothing to do with slide content; a
+  multi-name import is followed whole once any one of its names is referenced; and a
+  re-export (`export { x } from`, `export * from`) is never followed, since it binds no
+  local name the importing file's own expressions could reference.
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
 - The stamp IS the registration: creating through the kit lands `deck.meta.json`,

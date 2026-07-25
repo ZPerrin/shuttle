@@ -79,8 +79,9 @@ export function drilldownKeyAction(key: string, shiftKey: boolean): DrilldownKey
     case "ArrowUp":
     case "ArrowDown":
       return { kind: "block" };
-    case "x":
-    case "X":
+    // Escape alone pops out. X was briefly an exit too, from a misheard
+    // dictation of this contract; it is the export palette's key everywhere
+    // else, and a corridor is not a reason to take it away.
     case "Escape":
       return { kind: "exit" };
     default:

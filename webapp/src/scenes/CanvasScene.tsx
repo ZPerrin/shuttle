@@ -213,25 +213,26 @@ export function postStampAddress(stamped: { slideId: string }): string {
 }
 
 /**
- * The collision a drill-down run creates with the general keymap: X and
- * Escape already dispatch to `surface.export`/`surface.dismiss`, the arrow
- * keys to `nav.left`/`nav.right`/`nav.up`/`nav.down` — none of which know
- * about a run. While a run is active it takes precedence over all six —
- * X and Escape both mean "pop out of the run" instead of opening export or
- * peeling a surface, left/right walk the corridor instead of the deck
+ * The collision a drill-down run creates with the general keymap: Escape
+ * already dispatches to `surface.dismiss` and the arrow keys to
+ * `nav.left`/`nav.right`/`nav.up`/`nav.down` — none of which know about a
+ * run. While a run is active it takes precedence over all five —
+ * Escape means "pop out of the run" rather than peeling a surface,
+ * left/right walk the corridor instead of the deck
  * cursor or a slide's own route, and up/down are blocked outright: a
  * corridor is a corridor, with no vertical navigation of its own, so they
  * must not leak through to their ordinary meaning (which used to present a
  * foreign deck's slide mid-run — P6 review defect 3, matching the artifact
- * host's always-inert default via the shared `drilldownKeyAction`). Every
- * other command dispatches normally; a run does not intercept the whole
- * keymap, just these six collisions. Pulled out as a pure function (rather
+ * host's always-inert default via the shared `drilldownKeyAction`). X is
+ * deliberately NOT here: it opens the export palette everywhere, and a
+ * corridor is not a reason to take that away. Every other command
+ * dispatches normally; a run does not intercept the whole keymap, just
+ * these five collisions. Pulled out as a pure function (rather
  * than inlined per `case`) so the precedence is pinned by a direct test
  * instead of only by exercising the full dispatch switch.
  */
 export function drilldownCommandOverride(commandId: CommandId): DrilldownKeyAction | null {
   switch (commandId) {
-    case "surface.export":
     case "surface.dismiss":
       return { kind: "exit" };
     case "nav.right":

@@ -202,42 +202,168 @@ export function censusSlideIds(decksRoot: string, entryFiles: string[]): Set<str
 }
 
 /**
- * Export-time dead-link guard. The shipped binding carrier is the
- * `data-bound-slides` attribute baked into `deck.drawing.svg` (never the
- * json sidecar — see drawingSidecar.ts), so this reads the SVG directly. A
- * bound id must resolve within THIS deck's own materialized slide set —
- * the census walked from just this deck's `index.ts` — because that is
- * exactly what the exported artifact's single-deck build ends up
- * containing; a real slide id that lives in some other, un-borrowed deck
- * is still a dead link in this artifact. No diagram (no sidecar file) is
- * not an error — most decks carry no drawing at all.
+ * Every slide id's owning deck, censused independently per deck (each
+ * entry walked from just that deck's own `index.ts` — never crossing into
+ * another deck's folder for this purpose, unlike `censusSlideIds`' own
+ * import-following: a deck's on-disk `index.ts`, before any export-time
+ * injection, carries no cross-deck references of its own, so censusing it
+ * alone reflects true ownership). Since materialization is now automatic
+ * (decks/README.md), this is the full registry a bound id resolves
+ * against — the same set `injectBorrowedSlides` below draws on to find
+ * where a foreign id actually lives. First deck wins an id collision, but
+ * `composeCanvasScene`'s cross-deck duplicate-id throw means that never
+ * actually happens for two genuinely live decks.
  */
-export function validateDeckDrawingBindings(decksRoot: string, deckId: string): void {
-  const svgPath = path.join(decksRoot, deckId, "deck.drawing.svg");
-  if (!existsSync(svgPath)) return;
-
-  const svg = readFileSync(svgPath, "utf8");
-  const boundIds = new Set<string>();
-  for (const match of svg.matchAll(/data-bound-slides="([^"]*)"/g)) {
-    for (const id of match[1].split(/\s+/).filter(Boolean)) {
-      boundIds.add(id);
+export function censusSlideOwners(decksRoot: string): Map<string, string> {
+  const owners = new Map<string, string>();
+  for (const deckId of listDeckIds(decksRoot)) {
+    const ids = censusSlideIds(decksRoot, [path.join(decksRoot, deckId, "index.ts")]);
+    for (const id of ids) {
+      if (!owners.has(id)) owners.set(id, deckId);
     }
   }
-  if (boundIds.size === 0) return;
+  return owners;
+}
 
-  const materialized = censusSlideIds(decksRoot, [path.join(decksRoot, deckId, "index.ts")]);
-  const dead = [...boundIds].filter((id) => !materialized.has(id)).sort();
+/** Every `data-bound-slides` id baked into a deck's own `deck.drawing.svg`, in first-seen order. */
+function readBoundSlideIds(decksRoot: string, deckId: string): string[] {
+  const svgPath = path.join(decksRoot, deckId, "deck.drawing.svg");
+  if (!existsSync(svgPath)) return [];
+
+  const svg = readFileSync(svgPath, "utf8");
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const match of svg.matchAll(/data-bound-slides="([^"]*)"/g)) {
+    for (const id of match[1].split(/\s+/).filter(Boolean)) {
+      if (!seen.has(id)) {
+        seen.add(id);
+        ids.push(id);
+      }
+    }
+  }
+  return ids;
+}
+
+/**
+ * Export-time dead-link guard. The shipped binding carrier is the
+ * `data-bound-slides` attribute baked into `deck.drawing.svg` (never the
+ * json sidecar — see drawingSidecar.ts), so this reads the SVG directly.
+ * Materialization is automatic now (decks/README.md): a bound id is only a
+ * dead link if it resolves to no slide anywhere in decks/ at all — the
+ * same registry-wide census `injectBorrowedSlides` draws on to pick each
+ * foreign id's owning deck, so a bound id passing this guard is exactly
+ * one `injectBorrowedSlides` can actually materialize. No diagram (no
+ * sidecar file) is not an error — most decks carry no drawing at all.
+ */
+export function validateDeckDrawingBindings(decksRoot: string, deckId: string): void {
+  const boundIds = readBoundSlideIds(decksRoot, deckId);
+  if (boundIds.length === 0) return;
+
+  const owners = censusSlideOwners(decksRoot);
+  const dead = boundIds.filter((id) => !owners.has(id)).sort();
 
   if (dead.length > 0) {
     throw new Error(
-      `decks/${deckId}/deck.drawing.svg binds to slide id(s) not materialized into decks/${deckId}/index.ts: ` +
-        `${dead.join(", ")}. A borrowed slide must be imported by reference into the deck's own \`slides\` ` +
-        `array (decks/README.md), never re-declared.`,
+      `decks/${deckId}/deck.drawing.svg binds to slide id(s) that resolve to no slide anywhere in decks/: ` +
+        `${dead.join(", ")}.`,
     );
   }
 }
 
-/** Build-time module scoping for `SHUTTLE_DECK` exports, plus the export-time dead-link guard. */
+/**
+ * Auto-materialize this deck's own cross-deck drill-down targets into its
+ * `index.ts` at export-build transform time (decks/README.md) — the
+ * binding IS the declaration, so an author never hand-writes an import or
+ * a splice. Only fires on the deck's OWN `index.ts` (`id` must resolve to
+ * `decks/<deckId>/index.ts`) and only when its `deck.drawing.svg` binds an
+ * id this deck doesn't already carry itself — every other file, and every
+ * deck with no foreign bound ids, passes through untouched (returns null).
+ *
+ * Each foreign id is picked BY REFERENCE from its owning deck's own built
+ * `DeckContent` (a direct import of `../<owner>/index`, exactly
+ * `borrowedSlides.ts`'s old `pluck` pattern, now generated instead of
+ * hand-written) — never re-declared, which is what would trip
+ * `composeCanvasScene`'s cross-deck duplicate-id throw. The injected code
+ * lands appended after this file's own source: `export default content;`
+ * exports a live binding to the same object `content.slides = [...]`
+ * mutates, and ES modules finish evaluating top-to-bottom before an
+ * importer ever reads it, so mutating after the export statement is as
+ * visible to consumers as mutating before it.
+ *
+ * By construction every foreign id here already has an owner:
+ * `deckScopePlugin`'s `buildStart` runs `validateDeckDrawingBindings`
+ * (registry-wide) before any file transform, so an id with no owner
+ * anywhere already failed the build. What this can't see: a deck whose
+ * final default export isn't the literal `export default <name>;` shape
+ * (decks/README.md's authored convention, not enforced anywhere) — such a
+ * file is left untouched (returns null) rather than guessed at.
+ */
+export function injectBorrowedSlides(code: string, id: string, decksRoot: string, deckId: string): string | null {
+  const entryFile = path.join(decksRoot, deckId, "index.ts");
+  if (path.resolve(id) !== path.resolve(entryFile)) return null;
+
+  const boundIds = readBoundSlideIds(decksRoot, deckId);
+  if (boundIds.length === 0) return null;
+
+  const ownIds = censusSlideIds(decksRoot, [entryFile]);
+  const foreignIds = boundIds.filter((slideId) => !ownIds.has(slideId));
+  if (foreignIds.length === 0) return null;
+
+  const owners = censusSlideOwners(decksRoot);
+  const idsByOwner = new Map<string, string[]>();
+  for (const foreignId of foreignIds) {
+    const owner = owners.get(foreignId);
+    if (!owner) continue; // dead link; buildStart already failed the build for this case
+    const ids = idsByOwner.get(owner) ?? [];
+    ids.push(foreignId);
+    idsByOwner.set(owner, ids);
+  }
+  if (idsByOwner.size === 0) return null;
+
+  const exportMatch = code.match(/export default (\w+);?\s*$/);
+  if (!exportMatch) return null;
+  const contentName = exportMatch[1];
+
+  const ownerEntries = [...idsByOwner.entries()].sort(([a], [b]) => a.localeCompare(b));
+  const imports = ownerEntries
+    .map(([owner], index) => `import __shuttleBorrow${index} from ${JSON.stringify(`../${owner}/index`)};`)
+    .join("\n");
+  const groups = ownerEntries
+    .map(
+      ([, ids], index) =>
+        `  ...${JSON.stringify(ids)}.map((id) => {\n` +
+        `    const slide = __shuttleBorrow${index}.slides.find((candidate) => candidate.id === id);\n` +
+        `    if (!slide) throw new Error(\`decks/${deckId}: borrowed slide id "\${id}" not found in its owning deck\`);\n` +
+        `    return slide;\n` +
+        `  }),`,
+    )
+    .join("\n");
+
+  return (
+    `${code}\n` +
+    `${imports}\n\n` +
+    `// Auto-materialized cross-deck drill-down targets (decks/README.md) —\n` +
+    `// generated at export-build transform time by deckScopePlugin.ts's\n` +
+    `// injectBorrowedSlides from this deck's own deck.drawing.svg bindings.\n` +
+    `// Off slideRoute deliberately: drill-down targets, not stops.\n` +
+    `const __shuttleBorrowedSlides = [\n${groups}\n];\n` +
+    `${contentName}.slides = [...${contentName}.slides, ...__shuttleBorrowedSlides];\n` +
+    `${contentName}.viewportTargets = [\n` +
+    `  ...${contentName}.viewportTargets,\n` +
+    `  ...__shuttleBorrowedSlides.map((slide) => ({\n` +
+    `    id: slide.id,\n` +
+    `    x: slide.x + slide.width / 2,\n` +
+    `    y: slide.y + slide.height / 2,\n` +
+    `    scale: 1,\n` +
+    `  })),\n` +
+    `];\n`
+  );
+}
+
+/**
+ * Build-time module scoping for `SHUTTLE_DECK` exports, the export-time
+ * dead-link guard, and automatic cross-deck slide materialization.
+ */
 export function deckScopePlugin(deckId: string): Plugin {
   let decksRoot = "";
 
@@ -256,9 +382,22 @@ export function deckScopePlugin(deckId: string): Plugin {
         return null;
       }
 
-      const scoped = scopeDeckGlobs(code, deckId);
+      let output = code;
+      let changed = false;
 
-      return scoped === null ? null : { code: scoped };
+      const scoped = scopeDeckGlobs(output, deckId);
+      if (scoped !== null) {
+        output = scoped;
+        changed = true;
+      }
+
+      const borrowed = injectBorrowedSlides(output, id, decksRoot, deckId);
+      if (borrowed !== null) {
+        output = borrowed;
+        changed = true;
+      }
+
+      return changed ? { code: output } : null;
     },
   };
 }

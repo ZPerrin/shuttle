@@ -11,7 +11,7 @@ import {
 } from "@excalidraw/excalidraw";
 import "@excalidraw/excalidraw/index.css";
 import type { NormalizedZoomValue } from "@excalidraw/excalidraw/types";
-import { getDeck } from "../decks/registry";
+import { getDeck, getRegisteredDecks } from "../decks/registry";
 import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, type DrawingBindings } from "./drawingSidecar";
 import { stampDrawingSvg } from "./stampDrawingSvg";
 import { clampEditorZoom } from "../slides/fitWorld";
@@ -94,6 +94,10 @@ export function DrawingSurface({
   onSaveState?: (state: SaveState) => void;
 }) {
   const deck = getDeck(deckId);
+  // Static for the lifetime of the app (built at module load), so a plain
+  // memo with no deps is enough — the sidebar's cross-deck slide picker
+  // needs the full registry, not just this drawing's own deck.
+  const allDecks = useMemo(() => getRegisteredDecks(), []);
   const apiRef = useRef<ExcalidrawAPI | null>(null);
   const [initialData, setInitialData] = useState<
     { elements: unknown[] } | null | "loading" | "load-error"
@@ -480,6 +484,7 @@ export function DrawingSurface({
           <BindingsSidebar
             deck={deck}
             deckId={deckId}
+            allDecks={allDecks}
             bindings={bindings}
             selectedIds={selectedIds}
             docked={sidebarDocked}

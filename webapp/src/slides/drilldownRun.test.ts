@@ -69,10 +69,12 @@ describe("drilldownKeyAction", () => {
     expect(drilldownKeyAction(" ", true)).toEqual({ kind: "walk", delta: -1 });
   });
 
-  it("exits on x, X, or Escape", () => {
-    expect(drilldownKeyAction("x", false)).toEqual({ kind: "exit" });
-    expect(drilldownKeyAction("X", false)).toEqual({ kind: "exit" });
+  it("exits on Escape, and leaves X to the export palette", () => {
     expect(drilldownKeyAction("Escape", false)).toEqual({ kind: "exit" });
+    // X exited too, once, from a misheard dictation of the contract. It is
+    // the export key everywhere else and a corridor does not claim it.
+    expect(drilldownKeyAction("x", false)).toBeNull();
+    expect(drilldownKeyAction("X", false)).toBeNull();
   });
 
   it("blocks Home and End instead of jumping to either end", () => {

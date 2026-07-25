@@ -4,42 +4,9 @@ import type { AuthoredSlide } from "../../webapp/src/slides/types";
 import { CANVAS_SLIDE_SIZE } from "../../webapp/src/canvas/deckLayout";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { DiagramSlide } from "../../webapp/src/slides/DiagramSlide";
-import { ClassesSlide, ExtractionSlide, RoutingSlide } from "./slides/DetailSlides";
-import { BORROWED_SLIDES } from "./slides/borrowedSlides";
 import svgMarkup from "./deck.drawing.svg?raw";
 
-const GAP = 160;
 const { width, height } = CANVAS_SLIDE_SIZE;
-
-const detailSlides: AuthoredSlide[] = [
-  {
-    id: "drawn-overview-classes",
-    searchText: "drawn overview document classes contract fields validation",
-    x: width + GAP,
-    y: 0,
-    width,
-    height,
-    content: createElement(ClassesSlide),
-  },
-  {
-    id: "drawn-overview-routing",
-    searchText: "drawn overview classification routing compute filter",
-    x: (width + GAP) * 2,
-    y: 0,
-    width,
-    height,
-    content: createElement(RoutingSlide),
-  },
-  {
-    id: "drawn-overview-extraction",
-    searchText: "drawn overview extraction models composed contract",
-    x: (width + GAP) * 3,
-    y: 0,
-    width,
-    height,
-    content: createElement(ExtractionSlide),
-  },
-];
 
 const diagramSlide: AuthoredSlide = {
   id: "drawn-overview-diagram",
@@ -50,36 +17,29 @@ const diagramSlide: AuthoredSlide = {
   height,
   content: createElement(DiagramSlide, {
     svgMarkup,
-    slides: detailSlides,
+    // Unused by DiagramSlide itself (bound-id resolution moved host-side —
+    // see DiagramSlide.tsx's own comment); kept as [] rather than removed
+    // since the prop is still required by its type.
+    slides: [],
     title: "Drawn Overview",
     deckId: "drawn-overview",
   }),
 };
 
-const content: DeckContent = rowDeckContent([diagramSlide, ...detailSlides]);
+const content: DeckContent = rowDeckContent([diagramSlide]);
 
-// The diagram's cross-deck drill-down targets materialize into this deck's
-// own `slides` (decks/README.md) ONLY on drawn-overview's own scoped export
-// build — never in dev or vitest, where the registry composes every deck at
-// once (`App.tsx`'s `composeCanvasScene`) and each borrowed id is already
-// live under its owning deck; adding it here too would be the same id
-// registered twice and trip `composeCanvasScene`'s cross-deck duplicate
-// throw. A scoped export registers this deck alone, so that collision can't
-// happen there, and it's exactly where the exported `PresentationApp` needs
-// the borrowed slides present to resolve a run. Off `slideRoute`
-// deliberately: these are drill-down targets, not stops in the deck's own
-// route.
-if (typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__ === "drawn-overview") {
-  content.slides = [...content.slides, ...BORROWED_SLIDES];
-  content.viewportTargets = [
-    ...content.viewportTargets,
-    ...BORROWED_SLIDES.map((slide) => ({
-      id: slide.id,
-      x: slide.x + slide.width / 2,
-      y: slide.y + slide.height / 2,
-      scale: 1,
-    })),
-  ];
-}
+// The diagram's cross-deck drill-down targets (spectra/facet/freight, per
+// this deck's own deck.drawing.svg data-bound-slides) are no longer
+// hand-spliced here. A scoped export build auto-materializes them into
+// `content` above by a source transform — deckScopePlugin.ts's
+// injectBorrowedSlides appends its own import + splice statements after
+// this file's code runs, picking each borrowed slide by reference from its
+// owning deck's own built content (never re-declared — decks/README.md).
+// That transform is build-only and gated to the deck actually being
+// exported, so it never runs in dev or vitest: there the registry composes
+// every deck at once (App.tsx's composeCanvasScene), each bound id is
+// already live under its own deck, and splicing a second copy in here too
+// would be the same id registered twice, tripping composeCanvasScene's
+// cross-deck duplicate throw.
 
 export default content;

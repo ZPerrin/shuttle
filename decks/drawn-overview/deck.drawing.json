@@ -3,12 +3,12 @@
   "scene": {
     "type": "excalidraw",
     "version": 2,
-    "source": "http://127.0.0.1:5189",
+    "source": "http://localhost:5189",
     "elements": [
       {
         "id": "mjqtpLLPK7ND-60_JbsPl",
         "type": "rectangle",
-        "x": 81.1524843217681,
+        "x": 81.24216878675884,
         "y": 140.75852869077286,
         "width": 249.58984375,
         "height": 111.10937499999999,
@@ -27,8 +27,8 @@
           "type": 3
         },
         "seed": 526257278,
-        "version": 138,
-        "versionNonce": 702270463,
+        "version": 139,
+        "versionNonce": 1192544329,
         "isDeleted": false,
         "boundElements": [
           {
@@ -36,7 +36,7 @@
             "id": "uzmFZtruoreH0MVRS3W5f"
           }
         ],
-        "updated": 1784954893682,
+        "updated": 1784982440307,
         "link": null,
         "locked": false
       },
@@ -157,7 +157,7 @@
       {
         "id": "uzmFZtruoreH0MVRS3W5f",
         "type": "text",
-        "x": 104.25390625,
+        "x": 104.34359071499074,
         "y": 183.81321619077286,
         "width": 203.38671875,
         "height": 25,
@@ -174,11 +174,11 @@
         "index": "a4",
         "roundness": null,
         "seed": 1057812796,
-        "version": 143,
-        "versionNonce": 161477663,
+        "version": 144,
+        "versionNonce": 868669225,
         "isDeleted": false,
         "boundElements": [],
-        "updated": 1784954893682,
+        "updated": 1784982440307,
         "link": null,
         "locked": false,
         "text": "Rich Visualizations",
@@ -194,7 +194,7 @@
       {
         "id": "N_cFeOwlP8eql2Szs9S3U",
         "type": "text",
-        "x": 153.99024427735127,
+        "x": 153.99024427735128,
         "y": 360.40857879254975,
         "width": 201.919189453125,
         "height": 25,

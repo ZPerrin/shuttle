@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import type {
   CSSProperties,
   MouseEvent as ReactMouseEvent,
@@ -19,7 +19,7 @@ import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
 type CanvasProps = {
   slides: SlideDefinition[];
   viewport: ViewportState;
-  gestureActions: Pick<ViewportActions, "pan" | "zoom">;
+  gestureActions: Pick<ViewportActions, "pan" | "zoomBy">;
   activeSlideId?: string;
   activeDeckId?: string;
   framedSlideIds?: string[];
@@ -68,6 +68,28 @@ export function Canvas({
   onSlideReposition,
 }: CanvasProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
+  const shellRef = useRef<HTMLElement | null>(null);
+
+  // React delegates `onWheel` through a root listener it registers as PASSIVE,
+  // where preventDefault is a silent no-op — so the browser would keep its own
+  // wheel defaults (page scroll, and page zoom on a pinch) while the canvas
+  // panned or zoomed underneath. `touch-action` can't cover it either: a
+  // trackpad gesture reaches the page as a wheel event, not a touch. One
+  // non-passive native listener alongside the React handler is what actually
+  // claims the gesture.
+  useEffect(() => {
+    const shell = shellRef.current;
+
+    if (!shell) {
+      return;
+    }
+
+    const claimWheel = (event: WheelEvent) => event.preventDefault();
+
+    shell.addEventListener("wheel", claimWheel, { passive: false });
+
+    return () => shell.removeEventListener("wheel", claimWheel);
+  }, []);
   const hasComposedDecks = slides.some((slide) => slide.deckId);
   const routedSlideIds = useMemo(() => {
     const framesById = new Map(frames.map((frame) => [frame.id, frame]));
@@ -254,6 +276,7 @@ export function Canvas({
 
   return (
     <section
+      ref={shellRef}
       className="canvas-shell"
       aria-label="Infinite canvas"
       onWheel={gestureHandlers.onWheel}

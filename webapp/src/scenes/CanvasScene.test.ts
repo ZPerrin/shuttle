@@ -65,8 +65,8 @@ describe("postStampAddress", () => {
 // run" instead of their ordinary deck-nav meaning. `dispatchCommand` checks
 // this override before its own switch, so the run wins every time.
 describe("drilldownCommandOverride", () => {
-  it("X (surface.export) exits the run instead of opening export", () => {
-    expect(drilldownCommandOverride("surface.export")).toEqual({ kind: "exit" });
+  it("leaves X (surface.export) alone — a run does not claim the export key", () => {
+    expect(drilldownCommandOverride("surface.export")).toBeNull();
   });
 
   it("Escape (surface.dismiss) exits the run instead of its ordinary peel", () => {
