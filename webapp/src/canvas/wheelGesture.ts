@@ -58,3 +58,75 @@ export function zoomFactorForDelta(deltaY: number): number {
 
   return Math.exp(-capped * ZOOM_SENSITIVITY);
 }
+
+/** Zoom by a multiplier anchored at a point in client (screen) coordinates. */
+export type PinchZoom = (factor: number, point: { x: number; y: number }) => void;
+
+/**
+ * WebKit's own pinch events. Safari does NOT report a trackpad pinch as
+ * ctrl+wheel the way Chrome and Firefox do — it emits non-standard
+ * `gesturestart`/`gesturechange`/`gestureend`, and leaves its page zoom and
+ * tab overview as the default action for anyone who doesn't claim them.
+ *
+ * Without this a pinch in Safari reaches the canvas erratically at best,
+ * while the page itself zooms underneath — which reads as the surface
+ * fighting the gesture, or stalling wherever the browser grabbed it.
+ * Excalidraw handles these three, which is why the authoring surface stayed
+ * clean while everything layered beside it did not.
+ *
+ * `gesturechange.scale` is CUMULATIVE across one gesture, so it is
+ * differentiated here into the per-event multiplier the zoom actions take.
+ * `isActive()` lets a wheel handler stand down mid-gesture, in case a WebKit
+ * build emits both shapes for the same pinch.
+ */
+export function attachPinchGestures(
+  target: HTMLElement,
+  zoom: PinchZoom,
+): { dispose: () => void; isActive: () => boolean } {
+  type WebKitGestureEvent = Event & { scale?: number; clientX?: number; clientY?: number };
+
+  let active = false;
+  let previousScale = 1;
+
+  const onStart = (event: Event) => {
+    event.preventDefault();
+    active = true;
+    previousScale = (event as WebKitGestureEvent).scale ?? 1;
+  };
+
+  const onChange = (event: Event) => {
+    event.preventDefault();
+    const gesture = event as WebKitGestureEvent;
+    const scale = gesture.scale;
+
+    if (typeof scale !== "number" || !Number.isFinite(scale) || scale <= 0) {
+      return;
+    }
+
+    const factor = previousScale > 0 ? scale / previousScale : 1;
+    previousScale = scale;
+
+    if (Number.isFinite(factor) && factor > 0) {
+      zoom(factor, { x: gesture.clientX ?? 0, y: gesture.clientY ?? 0 });
+    }
+  };
+
+  const onEnd = (event: Event) => {
+    event.preventDefault();
+    active = false;
+    previousScale = 1;
+  };
+
+  target.addEventListener("gesturestart", onStart, { passive: false });
+  target.addEventListener("gesturechange", onChange, { passive: false });
+  target.addEventListener("gestureend", onEnd, { passive: false });
+
+  return {
+    isActive: () => active,
+    dispose: () => {
+      target.removeEventListener("gesturestart", onStart);
+      target.removeEventListener("gesturechange", onChange);
+      target.removeEventListener("gestureend", onEnd);
+    },
+  };
+}

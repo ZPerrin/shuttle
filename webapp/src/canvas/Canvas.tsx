@@ -12,6 +12,7 @@ import type { ViewportFrame } from "./frames";
 import { type ChainNode } from "./chainGeometry";
 import { classifyDrag, previewForDrag } from "./dragPreview";
 import { useCanvasGestures } from "./useCanvasGestures";
+import { attachPinchGestures } from "./wheelGesture";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
@@ -69,6 +70,10 @@ export function Canvas({
 }: CanvasProps) {
   const gestureHandlers = useCanvasGestures(gestureActions);
   const shellRef = useRef<HTMLElement | null>(null);
+  // The gesture listener registers once; read the actions through a ref so it
+  // always calls the current ones.
+  const gestureActionsRef = useRef(gestureActions);
+  gestureActionsRef.current = gestureActions;
 
   // React delegates `onWheel` through a root listener it registers as PASSIVE,
   // where preventDefault is a silent no-op — so the browser would keep its own
@@ -88,7 +93,17 @@ export function Canvas({
 
     shell.addEventListener("wheel", claimWheel, { passive: false });
 
-    return () => shell.removeEventListener("wheel", claimWheel);
+    // Safari reports a trackpad pinch as its own gesture events rather than
+    // ctrl+wheel, so the canvas would never see a Safari pinch at all while
+    // the page zoomed underneath instead.
+    const pinch = attachPinchGestures(shell, (factor, point) =>
+      gestureActionsRef.current.zoomBy(factor, point),
+    );
+
+    return () => {
+      shell.removeEventListener("wheel", claimWheel);
+      pinch.dispose();
+    };
   }, []);
   const hasComposedDecks = slides.some((slide) => slide.deckId);
   const routedSlideIds = useMemo(() => {
