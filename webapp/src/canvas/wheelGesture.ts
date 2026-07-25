@@ -54,9 +54,17 @@ const ZOOM_DELTA_CAP = 25;
 const ZOOM_SENSITIVITY = 0.012;
 
 export function zoomFactorForDelta(deltaY: number): number {
-  const capped = Math.max(-ZOOM_DELTA_CAP, Math.min(ZOOM_DELTA_CAP, deltaY));
+  // Soft knee, not a hard clamp. A hard clamp bounds the big deltas but makes
+  // every delta past the cap produce the IDENTICAL factor — so on a browser
+  // whose pinch reports coarse deltas (Safari's land above the cap, more so
+  // in line mode, where each is multiplied by 16) the zoom quantizes into one
+  // repeated step instead of tracking the fingers. tanh is linear for small
+  // deltas, so a trackpad's fine gradations survive intact, and asymptotic
+  // for large ones, so a mouse notch still can't jump an octave — but no two
+  // different deltas ever collapse onto the same step.
+  const eased = ZOOM_DELTA_CAP * Math.tanh(deltaY / ZOOM_DELTA_CAP);
 
-  return Math.exp(-capped * ZOOM_SENSITIVITY);
+  return Math.exp(-eased * ZOOM_SENSITIVITY);
 }
 
 /** Zoom by a multiplier anchored at a point in client (screen) coordinates. */

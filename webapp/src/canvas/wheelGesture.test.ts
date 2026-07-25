@@ -39,6 +39,28 @@ describe("zoomFactorForDelta", () => {
     expect(zoomFactorForDelta(-900)).toBeLessThan(1.4);
     expect(zoomFactorForDelta(900)).toBeGreaterThan(0.7);
   });
+
+  it("never collapses two different deltas onto the same step", () => {
+    // The knee is soft, not a clamp. A hard clamp bounded the big deltas but
+    // made everything past it identical, so a browser reporting coarse pinch
+    // deltas (Safari's, especially in line mode) quantized into one repeated
+    // step instead of tracking the fingers.
+    const coarse = [30, 48, 64, 96, 120].map(zoomFactorForDelta);
+
+    for (let i = 1; i < coarse.length; i += 1) {
+      expect(coarse[i], `delta ${i}`).toBeLessThan(coarse[i - 1]);
+    }
+  });
+
+  it("keeps fine trackpad gradations proportional", () => {
+    // Small deltas sit in the knee's linear region, so twice the delta is
+    // very nearly twice the travel — the property that makes a pinch feel
+    // continuous rather than notched.
+    const one = Math.log(zoomFactorForDelta(-2));
+    const two = Math.log(zoomFactorForDelta(-4));
+
+    expect(two / one).toBeCloseTo(2, 1);
+  });
 });
 
 // Safari does not report a trackpad pinch as ctrl+wheel — it emits its own
