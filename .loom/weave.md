@@ -18,15 +18,22 @@ A weave into master means the operator is done with the work unit entirely. Clos
 
 During distill, sweep the session for names: terms the operator used for parts of the system, and names the slice itself minted (a new component, gesture, or seam that got called something). Route each into the tables in [docs/taxonomy.md](../docs/taxonomy.md) — term, code anchor, one owning clause. If the operator's word and the code's word disagree, record the operator's term and flag the rename for the taxonomy sweep rather than inventing a third. The vocabulary accretes at every weave; the taxonomy doc is its only home.
 
-## Roadmap reconciliation
+## Roadmap turn
 
-Reconcile [docs/roadmap.md](../docs/roadmap.md) only when product scope or release
-truth changed:
+Keep [docs/roadmap.md](../docs/roadmap.md) cohesive at every close-out without
+turning the numbered release sections into a session log:
 
-- Move landed work into ready scope or remove it from the queue.
-- Keep final-release decisions short and evidence-bound.
-- Promote deferred work only when it becomes near-term.
-- Do not maintain session-log headings in the roadmap.
+- Rewrite `## Last Turn` as a 1-3 sentence outcome of this session (what landed,
+  not how).
+- Set `## Next Turn` to one suggested option from `## Options`; warp may still
+  swap it.
+- Reconcile `## Options` as the short active menu using release-named ids
+  (`0.1.0-H#`, `0.1.0-R#`, `0.1.0-D#`, `0.2.0-P#`): retire what landed or died,
+  promote only work that has become near-term, and keep it short enough for
+  startup context.
+- Keep the numbered release headings as durable scope and release truth. Touch
+  Ready Scope, Final Release Decisions, Follow-Through Queue, or Unpinned Ideas
+  only when product truth changed.
 
 ## Retro (RSI)
 
