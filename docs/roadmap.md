@@ -8,6 +8,43 @@ updated: 2026-07-25
 Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`,
 `0.2.x`) without pulling the next minor's scope forward.
 
+## Last Turn
+
+The release state moved forward: Pages is live for Drawn Overview,
+metadata-gated authored-content deletion landed, and the history rewrite has a
+decided scope, runbook, and policy but waits for final freeze before execution.
+The docs weft also exposed a harness regression: `loom.toml` still requested
+turn headings that the roadmap no longer carried, so the Loom restoration is now
+the active turn.
+
+## Next Turn
+
+**0.1.0-H1 - finish the Loom harness restoration.** Apply the approved retune,
+run doc-scan, doc-slicer, and doc-linter, then confirm SessionStart carries
+`Last Turn`, `Next Turn`, `Options`, and `Module Map` without pulling full
+release sections into startup context.
+
+Then, at release freeze: **0.1.0-R1 - execute the decided history rewrite.** If
+freeze has not been called and the harness is restored, the remaining release
+decision is **0.1.0-D1 - community-file posture**.
+
+## Options
+
+The active turn menu mirrors the release truth below. Pages proof and the
+metadata-gated deletion pass are done; weave keeps completed work in Ready Scope
+rather than in this menu.
+
+- **0.1.0-H1 - Loom harness restoration.** Restore the turn headings, startup
+  slice, and warp/weave maintenance contract without reverting the numbered
+  release roadmap.
+- **0.1.0-R1 - History rewrite execution at freeze.** Scope, runbook, and policy
+  are decided; do not execute until final release freeze, then run the agreed
+  rewrite, force-push, and clone/worktree refresh plan.
+- **0.1.0-D1 - Community-file posture.** Decide whether `CONTRIBUTING.md` and
+  `CODE_OF_CONDUCT.md` belong in `0.1.0`; if not, leave them out deliberately.
+- **0.2.0-P1 - Slide ownership, lifecycle, and culling.** Start the time-boxed
+  ownership investigation once `0.1.0` closes.
+
 ## 0.1.0 - Initial Release
 
 **Status: release preparation.**
@@ -21,29 +58,24 @@ Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`,
 - Single-file deck artifacts and shipped demo decks that double as examples.
 - Diagram authoring with explicit persistence: **Save to deck** commits without
   leaving, and **Preview** commits then exits. Autosave is not part of `0.1.0`.
-- Drawn Overview source, cross-deck bindings, export path, Pages workflow files,
-  and README route are prepared.
+- Pages-hosted Drawn Overview is live from the prepared workflow and README
+  route.
 - Projection-card treatment, the Lab demonstration against live alternatives,
   spatial navigation, smooth transitions, and overview framing are validated.
 - CORS hardening for every `/__shuttle/*` write endpoint is closed.
+- Initial metadata-gated authored-content deletion is in place: protected demo
+  decks fail closed, user-authored stamped content can be deleted, and git
+  remains undo for the `0.1.0` pass.
 - Open-source hygiene baseline is in place: MIT license, package metadata, Node
   24 engine, security posture, Biome gate, and CI workflow.
 
 ### Final Release Decisions
 
-1. **History footprint.** The current tree should not carry generated `dist/`
-   artifacts, but `.gitignore` still carries the old force-add guidance and the
-   pre-public repository history still needs an explicit accept-or-rewrite
-   decision if old generated assets remain in history. A rewrite requires agreed
-   targets, recoverable refs, a coordinated force-push, and clone/worktree
-   refresh.
-2. **Pages proof.** Enable or confirm the GitHub Pages source, run the deployment,
-   and verify the Drawn Overview URL, workflow logs, and artifact behavior. Do
-   not count workflow files or README links as deployment proof.
-3. **Initial authored-content deletion.** Add the narrow first pass for deleting
-   or un-authoring slides and decks that Shuttle can create, with git as undo.
-   This is not a general content-management system.
-4. **Community-file posture.** Decide whether `CONTRIBUTING.md` and
+1. **History rewrite execution.** Scope, runbook, and policy are decided.
+   Execute only at final release freeze: confirm target refs and backup refs,
+   perform the coordinated rewrite and force-push, then refresh clones and
+   worktrees. Until freeze, do not churn history.
+2. **Community-file posture.** Decide whether `CONTRIBUTING.md` and
    `CODE_OF_CONDUCT.md` belong in `0.1.0`; if not, leave them out deliberately.
 
 ### 0.1.x
