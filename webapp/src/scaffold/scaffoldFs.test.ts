@@ -44,6 +44,26 @@ describe("resolveScaffoldRequest", () => {
     ).toHaveProperty("error");
   });
 
+  it("rejects a traversal-shaped deck id before any path join", () => {
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "../escape",
+      name: "Intro",
+      template: "blank",
+    });
+    expect(result).toEqual({ error: { status: 400, reason: "invalid deck id" } });
+  });
+
+  it("rejects an over-long brief", () => {
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "deck",
+      name: "Capped",
+      template: "blank",
+      brief: "x".repeat(501),
+    });
+    expect(result).toEqual({ error: { status: 400, reason: "brief too long" } });
+  });
+
   it("rejects a deck that already exists", () => {
     seedDeck("taken");
     const result = resolveScaffoldRequest(decksRoot, {

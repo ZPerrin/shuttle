@@ -1602,9 +1602,12 @@ export function CanvasScene({
             return;
           }
 
-          // Target rule mirrors deck.expand: the hovered deck wins, else the
-          // expanded/active deck; nothing under consideration means empty
-          // canvas — a new deck.
+          // Target rule: the hovered deck wins, else the expanded deck, else
+          // (single-deck boot) the active source deck; nothing → empty canvas
+          // — a new deck. Deliberately NOT deck.expand's rule: the keyboard
+          // cursor (focusedDeckId) is excluded, because on the composite
+          // canvas it is effectively never null and would make new-deck
+          // creation unreachable without a mouse.
           const targetDeckId =
             hoveredDeckId ??
             expandedDeckId ??

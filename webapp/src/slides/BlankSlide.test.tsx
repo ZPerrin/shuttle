@@ -17,4 +17,10 @@ describe("BlankSlide", () => {
 
     expect(screen.getByText(/unfilled slide/i)).toBeInTheDocument();
   });
+
+  it("treats an empty or whitespace brief as absent", () => {
+    render(<BlankSlide slideId="field-notes-intro" brief="   " />);
+
+    expect(screen.getByText(/unfilled slide/i)).toBeInTheDocument();
+  });
 });

@@ -19,8 +19,9 @@ model analytics across experiment, threshold, and operational-slice views).
 ## Authoring conventions
 
 - Creation starts at the Create surface (`N` — hovering a deck stamps a new slide into
-  it, empty canvas stamps a new deck) or `npm run new -- deck|slide <name> [--template
-  blank|test-bench|diagram] [--brief "..."]` (from `webapp/`) — both mouths stamp
+  it, empty canvas stamps a new deck) or `npm run new -- deck "<name>"` /
+  `npm run new -- slide <deck-id> "<name>"` (`[--template blank|test-bench|diagram]
+  [--brief "..."]`, from `webapp/`) — both mouths stamp
   through the same scaffold kit (`webapp/src/scaffold/planScaffold.ts`), so the agentic
   and operator flows are one code path. Persistence is immediate: a stamp writes
   authored truth to disk at once, there is no draft state, and git is the durability

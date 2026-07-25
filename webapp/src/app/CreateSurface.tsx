@@ -115,6 +115,7 @@ export function CreateSurface({ context, onDismiss, onCreate }: CreateSurfacePro
           id={briefId}
           value={brief}
           onChange={(event) => setBrief(event.target.value)}
+          maxLength={500}
           placeholder="One line on what belongs here (optional)"
         />
         {error ? <p className="create-surface-error">{error}</p> : null}

@@ -30,15 +30,19 @@ export function deckMetaJson(deckId: string, title: string, brief?: string): str
 // The primitive is imported under an alias: the stamped component is named
 // `${pascalCase(slug)}Slide`, which collides with the bare `BlankSlide`
 // import whenever slug is the deck-scaffold's own default ("blank") — the
-// import specifier's text still carries "BlankSlide", so the fill-in
-// workflow's `grep -rl BlankSlide decks/` still finds it.
+// import path's text still carries "webapp/src/slides/BlankSlide", the
+// string the fill-in workflow's grep probes for.
 export function blankSlideModule(deckId: string, slug: string, brief?: string): string {
   const component = `${pascalCase(slug)}Slide`;
   const slideId = `${deckId}-${slug}`;
+  // A briefless stamp must omit the prop entirely so BlankSlide's own
+  // default brief renders — `brief={""}` would suppress it into an empty
+  // paragraph, exactly the blank rectangle the template exists to prevent.
+  const briefProp = brief?.trim() ? ` brief=${`{${q(brief.trim())}}`}` : "";
   return `import { BlankSlide as BlankSlidePrimitive } from "../../../webapp/src/slides/BlankSlide";
 
 export function ${component}() {
-  return <BlankSlidePrimitive slideId=${q(slideId)} brief=${`{${q(brief ?? "")}}`} />;
+  return <BlankSlidePrimitive slideId=${q(slideId)}${briefProp} />;
 }
 `;
 }
@@ -56,7 +60,7 @@ export function testBenchSlideModule(deckId: string, slug: string, brief?: strin
   // expression. Hoist it as a JSON-quoted constant instead (same posture as
   // every other embedded string here) and build the on-screen text with
   // plain concatenation, so the raw characters stay inert data.
-  const briefText = brief ?? "swap this stub for the experiment";
+  const briefText = brief?.trim() ? brief.trim() : "swap this stub for the experiment";
   return `import {
   TestBenchSettings as ScaffoldTestBenchSettings,
   TestBenchSettingsGroup,

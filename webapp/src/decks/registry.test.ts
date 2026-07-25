@@ -14,7 +14,10 @@ describe("deck registry", () => {
 
   it("orders the catalog by canvas order, unknown decks trailing alphabetically", () => {
     const ids = deckCatalog.map((meta) => meta.id);
-    const named = CANVAS_DECK_ORDER.filter((id) => ids.includes(id));
+    // Every canvas-ordered deck must actually register — a filter here would
+    // let a deck silently drop out of the roster and still pass. New decks
+    // are unaffected: they land in the alphabetical extras below.
+    const named = CANVAS_DECK_ORDER;
 
     expect(ids.slice(0, named.length)).toEqual(named);
 

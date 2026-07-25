@@ -6,14 +6,14 @@ updated: 2026-07-24
 # Deck creation workflow
 
 How new decks and slides come into being, for 0.1. One deterministic scaffold
-kit with two mouths — the web UI's summon gesture and a terminal command — so
+kit with two mouths — the web UI's Create surface and a terminal command — so
 the agentic flow and the operator flow are the same code path. No LLM codegen
 anywhere in the machinery: templates are string-stamped files; agents enter
 only to author content into a stamped blank.
 
 ## Decisions
 
-- The web UI is a **summoner, not an editor**: a hotkey stamps real files to
+- The web UI is a **stamper, not an editor**: a hotkey stamps real files to
   disk through a dev endpoint; content authoring stays with agents and the
   editor (plus the drawing surface for decks with drawings).
 - **Templates are slide templates** — blank / test bench / diagram — and that
@@ -30,9 +30,12 @@ only to author content into a stamped blank.
   stampable skeleton written into `decks/<id>/slides/`. `DiagramSlide` and the
   chrome system already follow this rule; Bench graduates now.
 - **New deck = N over empty canvas.** One gesture, context-resolved: N inside
-  a focused/expanded deck appends a slide to it; N over empty canvas summons a
-  new deck.
-- **Persistence is immediate and git is the durability boundary.** Summoning
+  a hovered/expanded deck appends a slide to it; N over empty canvas creates a
+  new deck. (As built, the keyboard focus cursor deliberately does not target
+  a deck for stamping — on the composite canvas it is never null, and would
+  make keyboard-only new-deck creation unreachable; hover or expansion
+  targets, focus alone does not.)
+- **Persistence is immediate and git is the durability boundary.** A stamp
   writes authored truth to disk at once; there is no draft state in the app.
 
 ## The scaffold kit
@@ -60,7 +63,7 @@ The three slide templates:
   stamping, the UI opens `?draw=<deckId>` so authoring starts in the drawing
   surface.
 
-The **deck wrapper** is the invariant stamp used when summoning onto empty
+The **deck wrapper** is the invariant stamp used when creating onto empty
 canvas: folder, `deck.meta.json`, `index.ts` via `rowDeckContent`, colocated
 shape test, and one slide of the chosen template inside.
 
@@ -75,10 +78,10 @@ never-scaffold posture.
 `npm run new -- <deck|slide> <name> [--template …] [--brief …]` (from
 `webapp/`) drives the same kit for terminal and agent use.
 
-## The summon flow
+## The create flow
 
 `slide.create` (already bound to `N`) grows its back half. With write-back
-connected: N opens a minimal summon surface — template choice, name, optional
+connected: N opens the minimal Create surface — template choice, name, optional
 one-line brief — stamps through the endpoint, Vite HMR mounts the blank, and
 the camera moves as `createSlideAtPoint` does today. The menu is the same
 three templates in both contexts; "diagram" is hidden inside a deck that
@@ -107,12 +110,12 @@ a blank rectangle.
 Three kinds of state, unchanged, now with creation slotted in:
 
 - **Authored truth** (committed): meta, `index.ts`, slides, drawing sidecars,
-  export sidecar. Scaffolds write these directly at summon time.
+  export sidecar. Scaffolds write these directly at stamp time.
 - **Machine-written local state** (gitignored): `deck.layout.json`, debounced
   write-back. Unchanged.
 - **Artifact**: `dist/`, produced at export. Unchanged.
 
-A summoned-but-unfilled deck is pending work in `git status`; abandoning it
+A stamped-but-unfilled deck is pending work in `git status`; abandoning it
 is `git clean`; finishing it is a commit. No database, no drafts, no sync.
 
 ## Enabling work
@@ -152,6 +155,6 @@ is `git clean`; finishing it is a commit. No database, no drafts, no sync.
 Golden tests on the kit (stamped output passes shape/lint/type as-is); unit
 tests on slug/prefix derivation and `index.ts` append edits; endpoint tests
 mirroring the drawing endpoint's validation suite (id traversal, non-deck
-paths, malformed payloads); an App-level test that the summon surface
+paths, malformed payloads); an App-level test that the Create surface
 respects write-back status; the existing per-deck suites keep covering the
 graduated Test Bench from its new home.

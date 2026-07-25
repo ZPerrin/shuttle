@@ -32,6 +32,10 @@ const IDENTIFIER_SAFE_SLUG_PATTERN = /^[a-z][a-z0-9-]*$/;
 
 const MAX_NAME_LENGTH = 80;
 
+// The brief lands verbatim (JSON-quoted, so inert) in three stamped files;
+// a cap keeps a paste accident from bloating index.ts and deck.meta.json.
+const MAX_BRIEF_LENGTH = 500;
+
 // The two anchored files a slide stamp is always allowed to rewrite (they
 // carry the anchor comments planScaffold appends above). Every other planned
 // write must land on a path that doesn't exist yet — otherwise a stamp would
@@ -63,6 +67,9 @@ export function resolveScaffoldRequest(
   }
   if (brief !== undefined && typeof brief !== "string") {
     return { error: { status: 400, reason: "brief must be a string" } };
+  }
+  if (typeof brief === "string" && brief.length > MAX_BRIEF_LENGTH) {
+    return { error: { status: 400, reason: "brief too long" } };
   }
 
   const slug = slugify(name);

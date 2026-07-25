@@ -64,19 +64,24 @@ the experiment is the slide.
 
 ## Spinning up a new test bench
 
-1. Copy [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) as the worked
-   example (or start from its skeleton): slide-level tuning state, an
-   `ExperimentA`/`ExperimentB` pair, a `SettingsA`/`SettingsB` pair, all handed
-   to `<TestBenchSlide slideId=… title=… />`.
+1. Stamp the skeleton: `npm run new -- slide the-lab "«Your Bench»" --template
+   test-bench` (from `webapp/`), or `N` while hovering this deck in the app —
+   either lands a registered `«YourBench».tsx` with the experiment/settings
+   stubs and appends the id to this deck's shape test in one green step. Then
+   grow it against [slides/ChromeLabSlide.tsx](slides/ChromeLabSlide.tsx) as
+   the worked example: slide-level tuning state, an
+   `ExperimentA`/`ExperimentB` pair, a `SettingsA`/`SettingsB` pair, all
+   handed to `<TestBenchSlide slideId=… titlePrefix=… />`.
 2. Your experiment's pane root is a full-bleed `position: absolute; inset: 0`
    element inside the frame pane. Create `«YourSlide».css` next to your slide
    file, import it from the slide, and keep every rule under a fresh prefix —
    your styles live only there, and TestBench.css is off-limits.
-3. Register the slide in [index.ts](index.ts) — id, `searchText`, and content;
-   the row layout and viewport targets derive automatically from array order.
-4. Add the new id to `EXPECTED_IDS` in `src/decks/the-lab.test.ts`, and bump
-   the global-search total in `src/App.test.tsx` (the `"«N» results"`
-   assertion) — every registered slide counts toward it.
+3. The stamp already registered the slide (index entry, `searchText`, and the
+   id in [deck.shape.test.ts](deck.shape.test.ts)); if you hand-rolled
+   instead, do those three yourself — row layout and viewport targets derive
+   from array order, and the global-search total derives from the registry,
+   so nothing in `webapp/src` needs touching. Tighten the stamped
+   `searchText` to describe the real experiment.
 5. Pane-scoped hotkeys follow the chrome slide's pattern: window listener,
    capture phase, gated on `useTestBenchPane().isPointerInside()`, and
    `preventDefault()` + `stopPropagation()` when claimed so the app's keymap
