@@ -134,9 +134,11 @@ is `git clean`; finishing it is a commit. No database, no drafts, no sync.
   example. Graduated frames are deck-author-facing API and carry the same
   stability posture as `rowDeckContent`.
 - **decks/README** documents the template↔demo mapping (the-lab ↔ test
-  bench, drawn-overview ↔ diagram, clockwork/spectra ↔ blank, freight ↔
-  cargo) and notes that bespoke decks like service-overview remain
-  first-class.
+  bench, drawn-overview ↔ diagram, clockwork/spectra/facet ↔ blank-style
+  bespoke content, freight ↔ cargo) and notes that unanchored bespoke decks
+  (drawn-overview) remain first-class — they simply refuse scaffolded
+  appends. (service-overview, the original bespoke example, was retired
+  before this landed: the drawing/diagram implementation made it obsolete.)
 - **taxonomy.md** gains the template vocabulary: Template (the axis), Blank,
   Test Bench (renamed), Diagram Slide (already present), Deck Wrapper,
   Anchor, and **Create** (not Summon — the command was already labeled
