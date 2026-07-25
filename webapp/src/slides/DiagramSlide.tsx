@@ -44,6 +44,110 @@ type DiagramSlideProps = {
 };
 
 const keepLocal = (event: { stopPropagation(): void }) => event.stopPropagation();
+const COORDINATE_HOVER_CLASS = "is-coordinate-hovered";
+
+type DiagramView = { x: number; y: number; scale: number };
+
+/**
+ * Invert the exact camera transform DiagramSlide writes onto its world.
+ * Keeping this math local avoids WebKit's getScreenCTM disagreement with a
+ * CSS-transformed HTML ancestor after the diagram has panned or zoomed.
+ */
+export function diagramPointFromClient(
+  canvas: Pick<HTMLDivElement, "clientWidth" | "getBoundingClientRect">,
+  fit: WorldFit,
+  view: DiagramView,
+  clientX: number,
+  clientY: number,
+): { x: number; y: number } | null {
+  const bounds = canvas.getBoundingClientRect();
+  const ancestorScale = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
+  const worldScale = fit.scale * view.scale;
+  if (
+    !Number.isFinite(ancestorScale) ||
+    ancestorScale <= 0 ||
+    !Number.isFinite(worldScale) ||
+    worldScale <= 0
+  ) {
+    return null;
+  }
+
+  const layoutX = (clientX - bounds.left) / ancestorScale;
+  const layoutY = (clientY - bounds.top) / ancestorScale;
+  return {
+    x: (layoutX - fit.left - view.x) / worldScale,
+    y: (layoutY - fit.top - view.y) / worldScale,
+  };
+}
+
+/**
+ * Resolve a stamped hit rectangle without giving the SVG subtree pointer
+ * ownership. Shuttle first removes its HTML/CSS camera, then `getCTM` keeps
+ * SVG-local rotated/scaled groups exact. The bounds fallback covers test
+ * DOMs and older engines without SVG matrix geometry.
+ */
+function boundGroupAtClientPoint(
+  canvas: HTMLDivElement,
+  fit: WorldFit,
+  view: DiagramView,
+  clientX: number,
+  clientY: number,
+): Element | null {
+  const diagramPoint = diagramPointFromClient(canvas, fit, view, clientX, clientY);
+  const groups = Array.from(
+    canvas.querySelectorAll<SVGGElement>("[data-bound-slides]"),
+  ).reverse();
+
+  for (const group of groups) {
+    const hitSurface = group.querySelector<SVGGraphicsElement>("[data-hit-surface]");
+    if (!hitSurface) continue;
+
+    const getCtm = hitSurface.getCTM;
+    const matrix = typeof getCtm === "function" ? getCtm.call(hitSurface) : null;
+
+    if (matrix && diagramPoint) {
+      const determinant = matrix.a * matrix.d - matrix.b * matrix.c;
+      if (Number.isFinite(determinant) && Math.abs(determinant) > Number.EPSILON) {
+        const translatedX = diagramPoint.x - matrix.e;
+        const translatedY = diagramPoint.y - matrix.f;
+        const point = {
+          x: (matrix.d * translatedX - matrix.c * translatedY) / determinant,
+          y: (-matrix.b * translatedX + matrix.a * translatedY) / determinant,
+        };
+        const x = Number(hitSurface.getAttribute("x") ?? 0);
+        const y = Number(hitSurface.getAttribute("y") ?? 0);
+        const width = Number(hitSurface.getAttribute("width"));
+        const height = Number(hitSurface.getAttribute("height"));
+
+        if (
+          Number.isFinite(width) &&
+          Number.isFinite(height) &&
+          point.x >= x &&
+          point.x <= x + width &&
+          point.y >= y &&
+          point.y <= y + height
+        ) {
+          return group;
+        }
+        continue;
+      }
+    }
+
+    const bounds = hitSurface.getBoundingClientRect();
+    if (
+      bounds.width > 0 &&
+      bounds.height > 0 &&
+      clientX >= bounds.left &&
+      clientX <= bounds.right &&
+      clientY >= bounds.top &&
+      clientY <= bounds.bottom
+    ) {
+      return group;
+    }
+  }
+
+  return null;
+}
 
 // Dev-only author toggle. The DEV ternary folds to null in production builds,
 // dropping the dynamic import (and Excalidraw) from every artifact.
@@ -97,6 +201,15 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // the very next click so its release doesn't drill down or bubble to the
   // canvas's click-to-present.
   const suppressClick = useRef(false);
+  const hoveredBoundGroup = useRef<Element | null>(null);
+
+  const setHoveredBoundGroup = (group: Element | null) => {
+    if (hoveredBoundGroup.current === group) return;
+    hoveredBoundGroup.current?.classList.remove(COORDINATE_HOVER_CLASS);
+    hoveredBoundGroup.current = group;
+    group?.classList.add(COORDINATE_HOVER_CLASS);
+    canvasRef.current?.classList.toggle("has-coordinate-hotspot", group !== null);
+  };
 
   const clampScale = (scale: number) => clampDiagramView(scale, fit.scale);
   const resetView = () => setView({ x: 0, y: 0, scale: 1 });
@@ -148,7 +261,15 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
       keepLocal(event);
       return;
     }
-    const group = (event.target as Element).closest("[data-bound-slides]");
+    const group =
+      (event.target as Element).closest("[data-bound-slides]") ??
+      boundGroupAtClientPoint(
+        event.currentTarget,
+        fit,
+        view,
+        event.clientX,
+        event.clientY,
+      );
     if (!group) {
       // Background clicks bubble: the canvas scene presents the slide,
       // exactly like every other deck's card.
@@ -227,10 +348,9 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
-    // A drawn hotspot click must stay a click: pointer capture would retarget
-    // the ensuing click to this canvas div and the drill-down would never fire
-    // (the ArchitectureSlide button exemption, ported to bound groups).
-    if ((event.target as Element).closest("[data-bound-slides]")) return;
+    // The SVG is pointer-transparent, so every press starts on this canvas.
+    // A no-motion release is resolved back to a bound group by coordinates in
+    // onCanvasClick; pointer capture therefore no longer costs drilldown.
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
     const canvas = event.currentTarget;
@@ -249,7 +369,19 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onPanMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!drag.current || drag.current.pointerId !== event.pointerId) return;
+    if (!drag.current || drag.current.pointerId !== event.pointerId) {
+      setHoveredBoundGroup(
+        boundGroupAtClientPoint(
+          event.currentTarget,
+          fit,
+          view,
+          event.clientX,
+          event.clientY,
+        ),
+      );
+      return;
+    }
+    setHoveredBoundGroup(null);
     event.stopPropagation();
     const origin = drag.current;
     if (Math.abs(event.clientX - origin.x) + Math.abs(event.clientY - origin.y) > 4) {
@@ -334,6 +466,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
         onPointerMove={onPanMove}
         onPointerUp={onPanEnd}
         onPointerCancel={onPanEnd}
+        onPointerLeave={() => setHoveredBoundGroup(null)}
       >
         <div
           className="diagram-slide-world"

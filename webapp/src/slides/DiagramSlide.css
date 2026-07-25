@@ -32,9 +32,18 @@
   cursor: grabbing;
 }
 
+.diagram-slide-canvas.has-coordinate-hotspot {
+  cursor: pointer;
+}
+
 .diagram-slide-world {
   position: absolute;
   transform-origin: 0 0;
+  /* Safari's pinch stays smooth only when the containing canvas owns the
+     initial hit. Keep the complete transformed SVG world pointer-transparent;
+     clicks and hover are resolved from stamped hit rectangles in screen
+     coordinates by DiagramSlide's canvas handlers. */
+  pointer-events: none;
 }
 
 .diagram-slide-world svg {
@@ -49,8 +58,13 @@
    never be overridden by CSS, and the hit rect stays outside the wrapper
    so the hover target never moves under the cursor. */
 .diagram-slide-world [data-bound-slides] {
-  cursor: pointer;
+  pointer-events: none;
   transition: filter 0.18s ease;
+}
+
+.diagram-slide-world [data-hit-surface] {
+  /* Overrides the stamp's pointer-events="all" presentation attribute. */
+  pointer-events: none;
 }
 
 .diagram-slide-world [data-bound-slides] [data-content] {
@@ -59,7 +73,7 @@
   transform-origin: center;
 }
 
-.diagram-slide-world [data-bound-slides]:hover {
+.diagram-slide-world [data-bound-slides].is-coordinate-hovered {
   /* Neutral shadow: reads as soft depth in light theme, and the dark theme's
      invert filter turns it into a chalk-white glow — never a color wash.
      Hover affordance is lift/scale + this shadow ONLY — no stroke accent
@@ -67,7 +81,7 @@
   filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
 }
 
-.diagram-slide-world [data-bound-slides]:hover [data-content] {
+.diagram-slide-world [data-bound-slides].is-coordinate-hovered [data-content] {
   transform: translateY(-2px) scale(1.012);
 }
 

@@ -1,12 +1,12 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { DiagramSlide } from "./DiagramSlide";
+import { DiagramSlide, diagramPointFromClient } from "./DiagramSlide";
 import { DrilldownContext } from "./drilldownContext";
 import type { SlideDefinition } from "./types";
 
 const svgMarkup =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
-  '<g data-element-id="a" data-bound-slides="s1 s2"><rect x="10" y="10" width="100" height="50"></rect></g>' +
+  '<g data-element-id="a" data-bound-slides="s1 s2"><rect data-hit-surface="" x="10" y="10" width="100" height="50"></rect></g>' +
   '<g data-element-id="b"><rect x="200" y="10" width="100" height="50"></rect></g>' +
   "</svg>";
 
@@ -35,7 +35,56 @@ function renderWithDrilldown(startRun: (runSlideIds: string[]) => void) {
   );
 }
 
+function mockHitSurfaceBounds(container: HTMLElement) {
+  const hitSurface = container.querySelector("[data-hit-surface]")!;
+  vi.spyOn(hitSurface, "getBoundingClientRect").mockReturnValue({
+    width: 100,
+    height: 50,
+    left: 10,
+    top: 10,
+    right: 110,
+    bottom: 60,
+    x: 10,
+    y: 10,
+    toJSON() {
+      return this;
+    },
+  } as DOMRect);
+}
+
 describe("DiagramSlide", () => {
+  it("projects client coordinates through ancestor scale and a panned, zoomed camera", () => {
+    const fit = { scale: 2, left: 40, top: 30, width: 1000, height: 600 };
+    const view = { x: -120, y: 80, scale: 1.5 };
+    const ancestorScale = 0.5;
+    const canvas = {
+      clientWidth: 1000,
+      getBoundingClientRect: () =>
+        ({
+          left: 100,
+          top: 50,
+          width: 500,
+        }) as DOMRect,
+    };
+    const toClient = (x: number, y: number) => ({
+      x: 100 + (fit.left + view.x + x * fit.scale * view.scale) * ancestorScale,
+      y: 50 + (fit.top + view.y + y * fit.scale * view.scale) * ancestorScale,
+    });
+
+    for (const point of [
+      { x: 10, y: 20 },
+      { x: 110, y: 20 },
+      { x: 110, y: 70 },
+      { x: 10, y: 70 },
+      { x: 60, y: 45 },
+    ]) {
+      const client = toClient(point.x, point.y);
+      expect(
+        diagramPointFromClient(canvas, fit, view, client.x, client.y),
+      ).toEqual(point);
+    }
+  });
+
   it("renders the SVG inline with its bound groups", () => {
     const { container } = renderSlide();
     expect(container.querySelector('[data-bound-slides="s1 s2"]')).not.toBeNull();
@@ -47,6 +96,49 @@ describe("DiagramSlide", () => {
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
     expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
+  });
+
+  it("resolves a canvas-targeted click from stamped hit geometry", () => {
+    const startRun = vi.fn();
+    const { container } = renderWithDrilldown(startRun);
+    mockHitSurfaceBounds(container);
+
+    fireEvent.click(container.querySelector(".diagram-slide-canvas")!, {
+      clientX: 50,
+      clientY: 30,
+    });
+
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
+  });
+
+  it("keeps coordinate drilldown immediate after a pinch", () => {
+    const startRun = vi.fn();
+    const { container } = renderWithDrilldown(startRun);
+    const canvas = container.querySelector(".diagram-slide-canvas")!;
+    mockHitSurfaceBounds(container);
+
+    fireEvent.wheel(canvas, { deltaY: -20, ctrlKey: true, clientX: 50, clientY: 30 });
+    // React refreshes the trusted innerHTML node as the transformed world
+    // rerenders; restore jsdom's otherwise-missing layout geometry.
+    mockHitSurfaceBounds(container);
+    fireEvent.click(canvas, { clientX: 50, clientY: 30 });
+
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
+  });
+
+  it("drives the hotspot hover affordance from canvas pointer movement", () => {
+    const { container } = renderSlide();
+    const canvas = container.querySelector(".diagram-slide-canvas")!;
+    const group = container.querySelector('[data-element-id="a"]')!;
+    mockHitSurfaceBounds(container);
+
+    fireEvent.pointerMove(canvas, { clientX: 50, clientY: 30 });
+    expect(group).toHaveClass("is-coordinate-hovered");
+    expect(canvas).toHaveClass("has-coordinate-hotspot");
+
+    fireEvent.pointerMove(canvas, { clientX: 200, clientY: 200 });
+    expect(group).not.toHaveClass("is-coordinate-hovered");
+    expect(canvas).not.toHaveClass("has-coordinate-hotspot");
   });
 
   it("ignores clicks on unbound groups", () => {

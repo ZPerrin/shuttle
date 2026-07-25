@@ -1,19 +1,17 @@
 ---
 kind: roadmap
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 # Roadmap
 
 ## Last Turn
 
-The 0.1 polish turn: nine grounded pain points from the operator's dump, decomposed into seven waves of parallel subagents. The canvas now boots to a grid of every deck at fit-all framing, and arrangement is a property of the canvas rather than of how you arrived. The diagram drill-down rides the route instead of a modal — one shared corridor reducer driven by both hosts, proven in the dev app and in a compiled artifact — and `drawn-overview` became the 0.1 demo, drilling into spectra, facet and freight with borrowed cargo that packs and transcodes as it would at home. `?draw=` and `DrilldownModal` retired; the dev server answers to `localhost` and its write endpoints refuse cross-origin and rebinding callers; `]`/`[`/`T` bound; deck CSS off viewport units behind a contract test; Spectra's Life slide went from 128ms a frame to under 10. Every wave's opus review found defects green gates could not see. Gate 652 → 743.
-
-Superseded — the deck-creation workflow landed end to end: one deterministic scaffold kit with two mouths — the `N` Create surface and `npm run new` — stamping three templates (blank / test bench / diagram) with a brief-as-ticket fill-in loop, immediate fs persistence, and git as the durability boundary. Structural riders: the bench graduated as **Test Bench** into `webapp/src/slides`, corpus assertions derive from the registry, per-deck shape tests colocated, five decks carry stamp anchors, authoring chrome (Create + Export palette) folds out of production builds, and the dev watcher now covers the out-of-root `decks/` tree. Ten subagent tasks, two adversarial reviews that caught seven real defects green gates couldn't see, gate 590 → 652.
+Safari diagram-preview zoom now stays smooth over both blank and bound geometry: the SVG world is pointer-transparent, so the canvas owns every pinch from its first event. Canvas-level coordinate delegation preserves exact hotspot hover and drill-down through ancestor scaling, pan, zoom, and SVG-local transforms; the operator ratified smooth pinch, edge-to-edge hit coverage, immediate post-pinch clicks, and drag suppression in Safari.
 
 ## Next Turn
 
-**O14 — the Safari diagram-zoom stutter** (promoted 2026-07-25 by operator direction, ahead of O6). Teammates will author as well as view, and this is glaringly visible in the surface they author through. Take it with a Safari in front of you; it cannot be reproduced in the harness browser, and four speculative fixes made it worse before that was accepted.
+**O15 — decide diagram authoring persistence.** Verify what currently saves and how discoverable it is, then let the operator feel out the flow before choosing autosave.
 
 Then: **O6 — publish the 0.1 demo decks.** It did not fold into the polish turn, and it now has a lead artifact it lacked before: `drawn-overview` drills into three other decks and packs their cargo, so one self-contained HTML is the demo the README should open with. GitHub Actions + Pages hosting, README links, and the B2 close-out: untrack `dist/`, `.gitignore` it, deck content stays in-repo.
 
@@ -47,19 +45,8 @@ The indexed menu of near-term work, each tagged to its milestone. Turns are draw
 - **O12 (M1) — Deletion that plays well with persistence.**
   The Create surface's inverse: delete a slide or deck from the app (and the CLI) through the same posture — a dev-endpoint write, immediate on disk, git as the undo story. A slide deletion is an anchored-append in reverse (index entry, shape-test id, component file); a deck deletion also clears the two authored rosters (`CANVAS_DECK_ORDER`, the anchored-decks list), the layout sidecar, and any README/taxonomy mention. Decide the gesture (and whether the endpoint refuses decks with uncommitted work, leaning on git status as the safety rail).
 
-- **O14 (M3) — The Safari diagram-zoom stutter.**
-  In **Safari only**, pinch-zooming the diagram preview steps and stutters instead of gliding. Panning is fine; zoom is fine everywhere else, including the canvas scene in the same browser and the same slide presented in the presentation scene. The harness browser is Chromium and does not reproduce it — this needs a Safari.
-
-  **The discriminating repro (operator's, and it is the good one):** the stutter tracks the **bounding box of the drawn content**, not the shapes. Cursor inside that (invisible) box ⇒ choppy; outside it, in the blank area of the same canvas ⇒ smooth. That is what makes it feel intermittent — it depends where the pointer happens to sit.
-
-  **Already ruled out, at some cost — do not re-derive:**
-  - *Event plumbing.* The canvas scene and the diagram call the same `zoomFactorForDelta` over the same events; the canvas is smooth in Safari. Whatever differs is not what reaches the handler.
-  - *Sensitivity and the delta clamp.* Same function, same constants, smooth on the canvas. Tuning them (twice) changed nothing.
-  - *The `:hover` affordance on bound groups* (`drop-shadow` + transform on a 0.18s transition, plausibly thrashing as shapes slide past a stationary cursor). Freezing it during a gesture did **not** help, and regressed Chromium — a flickering white halo on every deck. Reverted; the negative result is the useful part, and the bounding-box repro is consistent with it, since the box is not where `:hover` lives.
-
-  **Where to look next:** hit-testing or paint cost over the SVG's own box in WebKit — the box is the SVG element's extent, not any group's. Note the reference implementation is in-tree: Excalidraw's authoring surface, one click away in the same slide, is smooth in the same browser on the same drawing.
-
-  **Rider that constrains any fix** (learned by breaking it): Safari's pinch must be both *claimed and driven*. Leaving `gesturestart`/`gesturechange`/`gestureend` unclaimed lets Safari run its page zoom and tab overview over the top; claiming them without driving zoom kills zoom outright, because preventing the gesture default also suppresses the ctrl+wheel Safari would otherwise synthesize. And never stand the wheel handler down mid-gesture — the gesture stream alone is sparser, and that asymmetry was itself a stepping bug (`attachPinchGestures`, `webapp/src/canvas/wheelGesture.ts`).
+- **O15 (M1) — Decide diagram authoring persistence.**
+  Confirm the current save semantics and their visibility first: whether persistence depends on an explicit action hidden in Excalidraw's hamburger, the Preview/Done path, or something else the operator can reliably discover. Then decide whether diagram edits should auto-persist. If adopted, keep Shuttle's immediate-on-disk, git-as-undo posture and make saving, success, and failure unmistakable; make no broad behavior change until the operator has validated the present authoring flow.
 
 - **O13 (M2) — Canvas selection, and the gesture half that pays for it.**
   Marquee selection on the canvas scene, Excalidraw-style: drag on empty background draws a rubber band, and a selected set becomes the subject of bulk actions. Deferred deliberately until it has a consumer — **O12's deletion is the natural one** (select a slide or a whole deck, delete with confirmation), and selection built without a consumer is a guess at its own semantics. Two costs are already scouted. (a) **There is no selection concept in the tree at all** — `CanvasSubject` tracks exactly one `activeSlideId`; a set, its styling, and its semantics are all new. (b) **Drag-on-empty currently pans** (`useCanvasGestures.ts:52-89`, pinned by `useCanvasGestures.test.tsx:19`), which is exactly the gesture a marquee wants, so pan has to move to space-held drag and middle-button drag — neither exists today (no `event.button` handling anywhere, no Space in the keymap). The two-finger/pinch wheel work landing separately supplies the trackpad half of that relocation, so a mouse-only user is what remains. Rider decision it forces: `DiagramSlide` owns its own pointer gestures and `stopPropagation`s them, so the same card-versus-canvas ownership question O10 tracks for the wheel applies to drag.
