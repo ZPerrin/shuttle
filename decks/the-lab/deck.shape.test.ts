@@ -5,6 +5,7 @@ import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssert
 const EXPECTED_IDS = [
   "the-lab-attention",
   "the-lab-chrome",
+  "the-lab-slide-card-treatments",
   // shuttle:scaffold-ids
 ];
 

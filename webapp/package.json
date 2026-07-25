@@ -14,9 +14,9 @@
   },
   "type": "module",
   "scripts": {
-    "dev": "vite --host=127.0.0.1",
+    "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview --host=127.0.0.1",
+    "preview": "vite preview",
     "export": "node scripts/export-deck.mjs",
     "export:all": "node scripts/export-deck.mjs --all",
     "new": "node --import ./scripts/ts-ext-resolver-register.mjs scripts/new.mjs",

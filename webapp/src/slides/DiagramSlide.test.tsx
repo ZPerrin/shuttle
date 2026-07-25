@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { DiagramSlide } from "./DiagramSlide";
+import { DrilldownContext } from "./drilldownContext";
 import type { SlideDefinition } from "./types";
 
 const svgMarkup =
@@ -20,118 +21,53 @@ function renderSlide() {
   );
 }
 
+// The dev canvas scene and the exported artifact host both drive the actual
+// run (resolving ids, walking, popping out) through `drilldownRun.ts` and
+// their own `CanvasSubject`/route state — see `CanvasScene.test.ts` and
+// `PresentationApp.test.tsx`. DiagramSlide's own contract ends at "parse the
+// click's bound ids, hand them raw to whichever host is listening"; these
+// tests cover only that handoff.
+function renderWithDrilldown(startRun: (runSlideIds: string[]) => void) {
+  return render(
+    <DrilldownContext.Provider value={{ startRun }}>
+      <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+    </DrilldownContext.Provider>,
+  );
+}
+
 describe("DiagramSlide", () => {
   it("renders the SVG inline with its bound groups", () => {
     const { container } = renderSlide();
     expect(container.querySelector('[data-bound-slides="s1 s2"]')).not.toBeNull();
   });
 
-  it("opens the drill-down modal on a bound group click, at the first bound slide", () => {
-    const { container } = renderSlide();
+  it("starts a drill-down run through the host context on a bound group click", () => {
+    const startRun = vi.fn();
+    const { container } = renderWithDrilldown(startRun);
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("Detail one")).toBeInTheDocument();
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
   });
 
   it("ignores clicks on unbound groups", () => {
-    const { container } = renderSlide();
+    const startRun = vi.fn();
+    const { container } = renderWithDrilldown(startRun);
     fireEvent.click(container.querySelector('[data-element-id="b"]')!);
 
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(startRun).not.toHaveBeenCalled();
   });
 
-  it("pages forward and pops back to the diagram at the end of the run", () => {
+  it("does nothing when rendered outside any drill-down host (default no-op context)", () => {
     const { container } = renderSlide();
-    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(screen.getByText("Detail two")).toBeInTheDocument();
-    fireEvent.keyDown(window, { key: "ArrowRight" });
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(() =>
+      fireEvent.click(container.querySelector('[data-element-id="a"]')!),
+    ).not.toThrow();
   });
 
-  it("captures Space and keeps it from reaching a presentation-style bubble listener on window", () => {
-    const { container } = renderSlide();
-    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
-
-    // Stand-in for PresentationApp's window keydown listener, which is a
-    // plain (bubble-phase) listener on window — the same node the modal's
-    // capture-phase listener is on. Dispatching on a descendant (not window
-    // itself) exercises the real capture-then-bubble path so stopPropagation
-    // during capture actually pre-empts this later bubble-phase call.
-    const presentationKeymapSpy = vi.fn();
-    window.addEventListener("keydown", presentationKeymapSpy);
-    try {
-      fireEvent.keyDown(document.body, { key: " " });
-
-      expect(screen.getByText("Detail two")).toBeInTheDocument();
-      expect(presentationKeymapSpy).not.toHaveBeenCalled();
-    } finally {
-      window.removeEventListener("keydown", presentationKeymapSpy);
-    }
-  });
-
-  it("pops back to the diagram when paging backward from the first slide", () => {
-    const { container } = renderSlide();
-    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
-
-    fireEvent.keyDown(window, { key: "ArrowLeft" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("closes on Escape", () => {
-    const { container } = renderSlide();
-    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
-    fireEvent.keyDown(window, { key: "Escape" });
-
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("yields keys to a text-entry target inside the drilled-down slide", () => {
-    const slidesWithInput: SlideDefinition[] = [
-      {
-        id: "s1",
-        x: 0,
-        y: 0,
-        width: 400,
-        height: 300,
-        content: (
-          <p>
-            Detail one
-            <input aria-label="notes" />
-          </p>
-        ),
-      },
-      { id: "s2", x: 0, y: 0, width: 400, height: 300, content: <p>Detail two</p> },
-    ];
-    const svgMarkupTwoSlides =
-      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
-      '<g data-element-id="a" data-bound-slides="s1 s2"><rect x="10" y="10" width="100" height="50"></rect></g>' +
-      "</svg>";
-    const { container } = render(
-      <DiagramSlide svgMarkup={svgMarkupTwoSlides} slides={slidesWithInput} title="Demo diagram" />,
-    );
-    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
-
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByText("Detail one")).toBeInTheDocument();
-
-    const input = screen.getByLabelText("notes");
-
-    fireEvent.keyDown(input, { key: "ArrowRight" });
-    expect(screen.getByText("Detail one")).toBeInTheDocument();
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    fireEvent.keyDown(input, { key: "Escape" });
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-
-    fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.queryByRole("dialog")).toBeNull();
-  });
-
-  it("opens the drill-down from a full pointer sequence (real clicks are preceded by pointerdown)", () => {
-    const { container } = renderSlide();
+  it("starts a run from a full pointer sequence (real clicks are preceded by pointerdown)", () => {
+    const startRun = vi.fn();
+    const { container } = renderWithDrilldown(startRun);
     const group = container.querySelector('[data-element-id="a"]')!;
 
     // A real mouse click is pointerdown → pointerup → click on the same target.
@@ -139,7 +75,7 @@ describe("DiagramSlide", () => {
     fireEvent.pointerUp(group, { pointerId: 1 });
     fireEvent.click(group);
 
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
   });
 
   it("still pans from a pointerdown on empty diagram space", () => {
@@ -188,19 +124,22 @@ describe("DiagramSlide", () => {
 
   it("lets background clicks bubble so the canvas can present the slide", () => {
     const spy = vi.fn();
+    const startRun = vi.fn();
     const { container } = render(
       <div onClick={spy}>
-        <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+        <DrilldownContext.Provider value={{ startRun }}>
+          <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+        </DrilldownContext.Provider>
       </div>,
     );
 
     fireEvent.click(container.querySelector(".diagram-slide-world")!);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(startRun).not.toHaveBeenCalled();
 
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
     expect(spy).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
   });
 
   it("shows the author toggle only when a deckId is provided", () => {
@@ -223,17 +162,45 @@ describe("DiagramSlide", () => {
     expect(container.querySelector(".diagram-slide-view-controls")).not.toBeNull();
   });
 
-  it("drops bound slide ids that don't resolve to a slide", () => {
+  it("forwards bound ids raw, unresolved — the host drops what doesn't exist", () => {
+    // A binding may name a slide in another deck entirely (P6 cross-deck
+    // drill-down), which this deck-local `slides` list can't see, so
+    // DiagramSlide no longer filters at all: "ghost" rides along exactly
+    // like "s1" and it's the host's job (see CanvasScene.test.ts,
+    // PresentationApp.test.tsx) to resolve against the real census and drop
+    // what doesn't exist there.
     const svgMarkupWithGhostBinding =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
       '<g data-element-id="a" data-bound-slides="ghost s1"><rect x="10" y="10" width="100" height="50"></rect></g>' +
       "</svg>";
+    const startRun = vi.fn();
     const { container } = render(
-      <DiagramSlide svgMarkup={svgMarkupWithGhostBinding} slides={detailSlides} />,
+      <DrilldownContext.Provider value={{ startRun }}>
+        <DiagramSlide svgMarkup={svgMarkupWithGhostBinding} slides={detailSlides} />
+      </DrilldownContext.Provider>,
     );
     fireEvent.click(container.querySelector('[data-element-id="a"]')!);
 
-    expect(screen.getByText("Detail one")).toBeInTheDocument();
+    expect(startRun).toHaveBeenCalledWith(["ghost", "s1"]);
+  });
+
+  it("starts a run naming a slide absent from this deck's own slides prop", () => {
+    // The deck-local prop resolution this replaced would have dropped
+    // "foreign" silently; forwarding it raw is what lets a real cross-deck
+    // binding reach the host at all.
+    const svgMarkupWithForeignBinding =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
+      '<g data-element-id="a" data-bound-slides="foreign"><rect x="10" y="10" width="100" height="50"></rect></g>' +
+      "</svg>";
+    const startRun = vi.fn();
+    const { container } = render(
+      <DrilldownContext.Provider value={{ startRun }}>
+        <DiagramSlide svgMarkup={svgMarkupWithForeignBinding} slides={detailSlides} />
+      </DrilldownContext.Provider>,
+    );
+    fireEvent.click(container.querySelector('[data-element-id="a"]')!);
+
+    expect(startRun).toHaveBeenCalledWith(["foreign"]);
   });
 
   it("diagram theme toggles locally without touching the document theme", () => {
@@ -280,5 +247,66 @@ describe("DiagramSlide", () => {
     fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     fireEvent.click(screen.getByRole("button", { name: "Reset diagram view" }));
     expect(world.style.transform).toBe(initialTransform);
+  });
+
+  // The diagram speaks the canvas scene's wheel vocabulary (canvas/
+  // wheelGesture): a pinch arrives as ctrl+wheel and zooms, everything else
+  // is a scroll and pans. What differs is ownership — a card-sized diagram
+  // must not swallow a scroll that was meant for the canvas underneath it.
+  describe("wheel gestures", () => {
+    // The real host is the canvas scene, whose own wheel handler sits on an
+    // ancestor in the same React tree — so "the diagram claims this gesture"
+    // means exactly "the ancestor's handler does not run". `defaultPrevented`
+    // cannot stand in for it: React delegates wheel through a PASSIVE root
+    // listener, where preventDefault is a no-op (which is why the canvas
+    // shell attaches its own non-passive listener).
+    function renderUnderHost() {
+      const hostWheel = vi.fn();
+      const utils = render(
+        <div onWheel={hostWheel}>
+          <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+        </div>,
+      );
+      const canvas = utils.container.querySelector(".diagram-slide-canvas") as HTMLElement;
+      const world = utils.container.querySelector(".diagram-slide-world") as HTMLElement;
+
+      return { ...utils, hostWheel, canvas, world };
+    }
+
+    it("claims a pinch rather than letting it reach the host", () => {
+      const { canvas, hostWheel } = renderUnderHost();
+
+      fireEvent.wheel(canvas, { deltaY: -40, ctrlKey: true });
+
+      // jsdom lays the canvas out at 0x0, so `fit.scale` — and with it the
+      // world's rendered scale() — is degenerate whatever `view.scale` does;
+      // the zoom math itself is unit-tested in fitWorld.test.ts. What is
+      // observable here is ownership, and that is the half that regressed.
+      expect(hostWheel).not.toHaveBeenCalled();
+    });
+
+    it("pans on a scroll while sitting at fit — where every fresh load starts", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+      const before = world.style.transform;
+
+      fireEvent.wheel(canvas, { deltaY: 120 });
+
+      // An earlier cut let this one through to the host, which made panning
+      // the diagram look broken until you had pinched first.
+      expect(world.style.transform).not.toBe(before);
+      expect(hostWheel).not.toHaveBeenCalled();
+    });
+
+    it("claims a scroll and pans once zoomed past fit", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      const zoomed = world.style.transform;
+
+      fireEvent.wheel(canvas, { deltaY: 120 });
+
+      expect(world.style.transform).not.toBe(zoomed);
+      expect(hostWheel).not.toHaveBeenCalled();
+    });
   });
 });

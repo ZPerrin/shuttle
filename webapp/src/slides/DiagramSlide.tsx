@@ -9,8 +9,21 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from "react";
-import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
-import { DrilldownModal } from "./DrilldownModal";
+import {
+  absoluteZoomPercent,
+  clampDiagramView,
+  continuityView,
+  fitWorld,
+  parseSvgSize,
+  type WorldFit,
+} from "./fitWorld";
+import { useDrilldown } from "./drilldownContext";
+import {
+  attachPinchGestures,
+  isZoomWheel,
+  pixelDelta,
+  zoomFactorForDelta,
+} from "../canvas/wheelGesture";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
@@ -19,7 +32,11 @@ import "./DiagramSlide.css";
 type DiagramSlideProps = {
   /** Committed, stamped deck.drawing.svg markup. */
   svgMarkup: string;
-  /** The deck's slides; bound slide ids resolve against these. */
+  /** Unused by this component (P6 defect 4: bound-id resolution moved
+   *  host-side, since a binding may name a slide in another deck entirely,
+   *  which this deck-local list cannot see — see `DrilldownContext`). Kept
+   *  in the type so existing callers passing their deck's slide list don't
+   *  need to change. */
   slides: SlideDefinition[];
   title?: string;
   /** Enables the dev-only author toggle; the deck whose drawing this slide renders. */
@@ -43,7 +60,7 @@ const AuthorSurface = import.meta.env.DEV
  * delegated drill-down clicks on [data-bound-slides] groups. The hotspots
  * ARE the drawn shapes — no overlay to drift.
  */
-export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideProps) {
+export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // Live-session override set by a Done handoff from the author surface: the
   // stamped svg it just committed, rendered immediately instead of waiting
   // for a fresh navigation to recompose the registry from disk (see the
@@ -51,7 +68,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [svgOverride, setSvgOverride] = useState<string | null>(null);
   const activeSvg = svgOverride ?? svgMarkup;
   const world = useMemo(() => parseSvgSize(activeSvg), [activeSvg]);
-  const [open, setOpen] = useState<{ label: string; slides: SlideDefinition[] } | null>(null);
+  const { startRun } = useDrilldown();
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
   const [authoring, setAuthoring] = useState(false);
@@ -81,12 +98,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   // canvas's click-to-present.
   const suppressClick = useRef(false);
 
-  const slidesById = useMemo(
-    () => new Map(slides.map((slide) => [slide.id, slide])),
-    [slides],
-  );
-
-  const clampScale = (scale: number) => Math.min(2.5, Math.max(0.55, scale));
+  const clampScale = (scale: number) => clampDiagramView(scale, fit.scale);
   const resetView = () => setView({ x: 0, y: 0, scale: 1 });
   const zoomAtCenter = (factor: number) =>
     setView((current) => {
@@ -117,12 +129,15 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   };
 
   const openDrilldown = (group: Element) => {
+    // `data-bound-slides` is the shipped carrier and its parsing stays here;
+    // resolving those ids to slides does not — a bound id may name a slide
+    // in another deck entirely (P6 cross-deck drill-down), which this deck's
+    // own `slides` prop cannot see. The host resolves against the real
+    // census instead (see `DrilldownContext`) and drops whatever doesn't
+    // exist there.
     const boundIds = (group.getAttribute("data-bound-slides") ?? "").split(" ").filter(Boolean);
-    const boundSlides = boundIds
-      .map((id) => slidesById.get(id))
-      .filter((slide): slide is SlideDefinition => slide !== undefined);
-    if (boundSlides.length === 0) return;
-    setOpen({ label: title ?? "Detail", slides: boundSlides });
+    if (boundIds.length === 0) return;
+    startRun(boundIds);
   };
 
   const onCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -143,27 +158,72 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     openDrilldown(group);
   };
 
-  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
-    const canvas = event.currentTarget;
+  /**
+   * Zoom by a multiplier anchored at a client point — the one place the
+   * anchoring math lives, so a wheel pinch and a WebKit gesture cannot drift
+   * apart. `bounds` is screen space (any ancestor canvas-zoom transform
+   * affects it) while fit/view are layout space, hence the scale factor.
+   */
+  const zoomAtClientPoint = (factor: number, clientX: number, clientY: number) => {
+    const canvas = canvasRef.current;
+
+    if (!canvas) {
+      return;
+    }
+
     const bounds = canvas.getBoundingClientRect();
-    // bounds is screen space (affected by any ancestor canvas-zoom CSS
-    // transform); fit/view live in layout space (canvas.clientWidth). Divide
-    // by the live scale factor to anchor the zoom under the cursor
-    // correctly at any canvas zoom level.
     const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
-    const cursorX = (event.clientX - bounds.left) / scaleFactor;
-    const cursorY = (event.clientY - bounds.top) / scaleFactor;
+    const cursorX = (clientX - bounds.left) / scaleFactor;
+    const cursorY = (clientY - bounds.top) / scaleFactor;
+
     setView((current) => {
-      const nextScale = clampScale(current.scale * Math.exp(-event.deltaY * 0.0015));
+      const nextScale = clampScale(current.scale * factor);
       const ratio = nextScale / current.scale;
+
       return {
         scale: nextScale,
         x: cursorX - fit.left - (cursorX - fit.left - current.x) * ratio,
         y: cursorY - fit.top - (cursorY - fit.top - current.y) * ratio,
       };
     });
+  };
+
+  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    const canvas = event.currentTarget;
+    const bounds = canvas.getBoundingClientRect();
+    // bounds is screen space (affected by any ancestor canvas-zoom CSS
+    // transform); fit/view live in layout space (canvas.clientWidth). Divide
+    // by the live scale factor to stay in the diagram's own coordinates at
+    // any canvas zoom level.
+    const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
+
+    // Same vocabulary as the canvas scene (see canvas/wheelGesture): a pinch
+    // arrives as ctrl+wheel and zooms, everything else is a scroll and pans.
+    if (isZoomWheel(event)) {
+      // A pinch says "magnify what is under my cursor", so the diagram always
+      // claims it — at fit scale it is the only way in.
+      event.preventDefault();
+      event.stopPropagation();
+      zoomAtClientPoint(
+        zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)),
+        event.clientX,
+        event.clientY,
+      );
+      return;
+    }
+
+    // The diagram owns every scroll, at any zoom. An earlier cut let one
+    // through while sitting at fit, so a two-finger pan across the canvas
+    // wouldn't snag on a diagram card — but fit is where every fresh load
+    // starts, so panning the diagram appeared broken until you had pinched
+    // first. A predictable surface beats a clever one.
+    event.preventDefault();
+    event.stopPropagation();
+    setView((current) => ({
+      ...current,
+      x: current.x - pixelDelta(event.deltaX, event.deltaMode) / scaleFactor,
+      y: current.y - pixelDelta(event.deltaY, event.deltaMode) / scaleFactor,
+    }));
   };
 
   const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
@@ -211,6 +271,45 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
     event.currentTarget.classList.remove("is-panning");
     event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
+
+  // The gesture listener registers once; read the zoom through a ref so it
+  // always calls the current closure — `fit` changes on every resize.
+  const zoomAtClientPointRef = useRef(zoomAtClientPoint);
+  zoomAtClientPointRef.current = zoomAtClientPoint;
+
+  // React delegates `onWheel` through a root listener it registers as
+  // PASSIVE, where preventDefault is a silent no-op — so the browser keeps
+  // its own pinch handling and takes the gesture away mid-zoom: page zoom in
+  // Chrome, the tab overview in Safari. The diagram's own zoom then appears
+  // to stall wherever the browser grabbed it, which reads as a cap rather
+  // than as the browser winning. One non-passive listener is what actually
+  // claims the gesture; the React handler above still does the work.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+
+    if (!canvas) {
+      return;
+    }
+
+    // Typed as Event, not WheelEvent: React's WheelEvent shadows the DOM one
+    // in this module, and preventDefault is all this listener needs.
+    const claimWheel = (event: Event) => event.preventDefault();
+
+    canvas.addEventListener("wheel", claimWheel, { passive: false });
+
+    // Safari's own pinch events, which must be both claimed and driven — see
+    // attachPinchGestures. They run ALONGSIDE the wheel handler above, never
+    // instead of it: standing the wheel down mid-gesture is what made this
+    // surface step while the canvas stayed smooth.
+    const releasePinch = attachPinchGestures(canvas, (factor, point) =>
+      zoomAtClientPointRef.current(factor, point.x, point.y),
+    );
+
+    return () => {
+      canvas.removeEventListener("wheel", claimWheel);
+      releasePinch();
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -333,9 +432,6 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
             }}
           />
         </Suspense>
-      )}
-      {open && (
-        <DrilldownModal slides={open.slides} label={open.label} onClose={() => setOpen(null)} />
       )}
     </div>
   );

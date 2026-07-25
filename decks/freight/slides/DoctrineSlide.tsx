@@ -118,72 +118,77 @@ export function DoctrineSlide() {
         <strong>Decks export as single, compressed HTML files</strong>
       </header>
 
-      <div className="freight-packing">
-        <div className="freight-settings">
-          <span className="freight-setting">image — {imageSummary(settingsView.image)}</span>
-          <span className="freight-setting">audio — {audioSummary(settingsView.audio)}</span>
-          <span className="freight-setting">video — {videoSummary(settingsView.video)}</span>
+      {/* Packing list and note share one flex column (freight.css) so the
+          note's actual wrapped height reserves its own room instead of a
+          guessed band the BOM table can grow into. */}
+      <div className="freight-doctrine-body">
+        <div className="freight-packing">
+          <div className="freight-settings">
+            <span className="freight-setting">image — {imageSummary(settingsView.image)}</span>
+            <span className="freight-setting">audio — {audioSummary(settingsView.audio)}</span>
+            <span className="freight-setting">video — {videoSummary(settingsView.video)}</span>
+          </div>
+
+          <table className="freight-bom">
+            <thead>
+              <tr>
+                <th scope="col">File</th>
+                <th scope="col">Source</th>
+                <th scope="col">Compressed</th>
+                <th scope="col">Ratio</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => (
+                <tr key={row.file}>
+                  <td className="freight-bom-file">{row.file}</td>
+                  <td className="freight-bom-num">
+                    <WeightCell bytes={row.masterBytes} />
+                  </td>
+                  <td className="freight-bom-num freight-bom-packed">
+                    {row.packedBytes !== undefined ? (
+                      <WeightCell bytes={row.packedBytes} />
+                    ) : (
+                      compressedFallback
+                    )}
+                  </td>
+                  <td className="freight-bom-ratio">{formatRatio(row.masterBytes, row.packedBytes)}</td>
+                </tr>
+              ))}
+            </tbody>
+            {rows.length > 0 ? (
+              <tfoot>
+                <tr>
+                  <th scope="row">total</th>
+                  <td className="freight-bom-num">
+                    {totals.master !== undefined ? formatBytes(totals.master) : "—"}
+                  </td>
+                  <td className="freight-bom-num freight-bom-packed">
+                    {totals.packed !== undefined ? formatBytes(totals.packed) : compressedFallback}
+                  </td>
+                  <td className="freight-bom-ratio">{formatRatio(totals.master, totals.packed)}</td>
+                </tr>
+              </tfoot>
+            ) : null}
+          </table>
+
+          {totals.inlined !== undefined ? (
+            <p className="freight-inlined">shipped ≈ {formatBytes(totals.inlined)}</p>
+          ) : null}
+
+          {!baked && !serviceAvailable ? (
+            <p className="freight-offline">export service unavailable</p>
+          ) : null}
+
+          {baked ? (
+            <div className="freight-stamp" aria-hidden="true">
+              Compressed at export
+            </div>
+          ) : null}
         </div>
 
-        <table className="freight-bom">
-          <thead>
-            <tr>
-              <th scope="col">File</th>
-              <th scope="col">Source</th>
-              <th scope="col">Compressed</th>
-              <th scope="col">Ratio</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.file}>
-                <td className="freight-bom-file">{row.file}</td>
-                <td className="freight-bom-num">
-                  <WeightCell bytes={row.masterBytes} />
-                </td>
-                <td className="freight-bom-num freight-bom-packed">
-                  {row.packedBytes !== undefined ? (
-                    <WeightCell bytes={row.packedBytes} />
-                  ) : (
-                    compressedFallback
-                  )}
-                </td>
-                <td className="freight-bom-ratio">{formatRatio(row.masterBytes, row.packedBytes)}</td>
-              </tr>
-            ))}
-          </tbody>
-          {rows.length > 0 ? (
-            <tfoot>
-              <tr>
-                <th scope="row">total</th>
-                <td className="freight-bom-num">
-                  {totals.master !== undefined ? formatBytes(totals.master) : "—"}
-                </td>
-                <td className="freight-bom-num freight-bom-packed">
-                  {totals.packed !== undefined ? formatBytes(totals.packed) : compressedFallback}
-                </td>
-                <td className="freight-bom-ratio">{formatRatio(totals.master, totals.packed)}</td>
-              </tr>
-            </tfoot>
-          ) : null}
-        </table>
-
-        {totals.inlined !== undefined ? (
-          <p className="freight-inlined">shipped ≈ {formatBytes(totals.inlined)}</p>
-        ) : null}
-
-        {!baked && !serviceAvailable ? (
-          <p className="freight-offline">export service unavailable</p>
-        ) : null}
-
-        {baked ? (
-          <div className="freight-stamp" aria-hidden="true">
-            Compressed at export
-          </div>
-        ) : null}
+        <p className="freight-note">{baked ? ARTIFACT_NOTE : DEV_NOTE}</p>
       </div>
-
-      <p className="freight-note">{baked ? ARTIFACT_NOTE : DEV_NOTE}</p>
     </div>
   );
 }

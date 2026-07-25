@@ -30,7 +30,14 @@ export function SettingsDrawer({
 
   return (
     <div className="settings-drawer-body">
-      <h3 className="command-index-heading">Settings</h3>
+      {/* The shelf tab is the ShuttleMark, so it carries no letter to
+          underline — this heading is where the T hint can live. Borrowed
+          treatment, not the shelf's own TabLabel: a panel title is content,
+          and routing it through the chrome component would make every future
+          drawer heading a tab. */}
+      <h3 className="command-index-heading">
+        Se<span className="chr-tab-mnemonic">t</span>tings
+      </h3>
       <div className="settings-drawer-row">
         <span>Reduce motion</span>
         <input

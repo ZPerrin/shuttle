@@ -2,16 +2,27 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
-import { GLOBAL_DECK_STRIDE } from "./decks/canvasScene";
 import { getRegisteredDecks } from "./decks/registry";
+import { DECK_GRID_STRIDE, gridColumnsForDeckCount } from "./canvas/deckArrangement";
+import { CANVAS_SLIDE_SIZE } from "./canvas/deckLayout";
+import { postStampAddress } from "./scenes/CanvasScene";
 
-// The canvas scene stacks each registered deck at `deckIndex * GLOBAL_DECK_STRIDE`
-// (see composeCanvasScene), so a deck's row offset — and the total slide count
-// used by global search — shifts whenever a deck is added/reordered upstream.
-// Deriving both from the live registry here keeps these assertions honest
-// without hardcoding a deck-set snapshot that registry changes would break.
-function deckRowY(deckId: string) {
-  return getRegisteredDecks().findIndex((deck) => deck.id === deckId) * GLOBAL_DECK_STRIDE;
+// Every canvas-scene boot lands its decks on the grid arrangement (P2/F3) —
+// addressless, an addressed slide/frame, all of them — so a deck's on-screen
+// position is always its grid cell, never the authored column stack. Derived
+// from the live registry so a registered-deck change can't silently desync
+// this from production math, and the column count comes from the same
+// `gridColumnsForDeckCount` `arrangeDecksOnCanvas` uses rather than a
+// re-derived copy that a column-rule change could leave stale.
+function deckGridPosition(deckId: string) {
+  const decks = getRegisteredDecks();
+  const index = decks.findIndex((deck) => deck.id === deckId);
+  const columns = gridColumnsForDeckCount(decks.length);
+
+  return {
+    x: (index % columns) * DECK_GRID_STRIDE.x,
+    y: Math.floor(index / columns) * DECK_GRID_STRIDE.y,
+  };
 }
 
 function totalRegisteredSlideCount() {
@@ -140,11 +151,15 @@ describe("App canvas-native controls", () => {
     expect(readout).toHaveTextContent("Active deckClockworkclockwork");
     expect(readout).toHaveTextContent("Slides1/5");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
+    // The addressless boot lands on the grid arrangement (P2), not the
+    // authored column stack, so each collapsed deck sits at its grid cell.
+    const freightGrid = deckGridPosition("freight");
+    const spectraGrid = deckGridPosition("spectra");
     expect(screen.getByTestId("slide-node-freight-doctrine")).toHaveStyle({
-      transform: `translate3d(0px, ${deckRowY("freight")}px, 0)`,
+      transform: `translate3d(${freightGrid.x}px, ${freightGrid.y}px, 0)`,
     });
     expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
-      transform: `translate3d(0px, ${deckRowY("spectra")}px, 0)`,
+      transform: `translate3d(${spectraGrid.x}px, ${spectraGrid.y}px, 0)`,
     });
     expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
       "data-deck-active",
@@ -163,7 +178,7 @@ describe("App canvas-native controls", () => {
       "unstacked",
     );
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
+      transform: `translate3d(${spectraGrid.x + 1280}px, ${spectraGrid.y}px, 0)`,
     });
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
@@ -181,8 +196,9 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(readout).toHaveTextContent("Slidespectra-life");
 
-    // No deck lies to the right in the default column arrangement, so the route
-    // end clamps here instead of cycling back to the first slide.
+    // Spectra sits in the grid boot's rightmost column (P2), so no deck lies
+    // to its right either — the route end clamps here instead of cycling
+    // back to the first slide.
     fireEvent.keyDown(window, { key: "ArrowRight" });
     expect(readout).toHaveTextContent("Slidespectra-life");
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
@@ -213,8 +229,12 @@ describe("App canvas-native controls", () => {
       "stack",
     );
     expect(spectra).toHaveAttribute("data-deck-layout", "unstacked");
+    // Rowed out from its grid cell (P2's addressless boot), not the authored
+    // column position: the 1280px stride is the row layout's own (deckLayout's
+    // DECK_ROW_GAP-based math), added to spectra's grid-cell anchor.
+    const spectraGrid = deckGridPosition("spectra");
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
+      transform: `translate3d(${spectraGrid.x + 1280}px, ${spectraGrid.y}px, 0)`,
     });
     expect(
       [...document.querySelectorAll(".route-graph-edge")].map(
@@ -423,6 +443,19 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "x" });
 
     expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
+  });
+
+  it("opens the Settings drawer on T", () => {
+    render(<App deck={fixtureDeck} />);
+
+    // The keymap resolving T to surface.settings is not enough on its own —
+    // an unhandled command id still swallows the keystroke, so assert the
+    // drawer's own content, not the binding.
+    fireEvent.keyDown(window, { key: "t" });
+    expect(screen.getByLabelText("Reduce motion")).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: "T" });
+    expect(screen.queryByLabelText("Reduce motion")).not.toBeInTheDocument();
   });
 
   it("mints the ephemeral slide on N while the scaffold endpoint is absent", async () => {
@@ -955,12 +988,20 @@ describe("App canvas-native controls", () => {
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
 
+    // A plain wheel is a two-finger scroll: it pans, so the grid slides but
+    // its step (which tracks scale) holds.
     fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
 
-    expect(
-      Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step")),
-    ).toBeCloseTo(48 * 1.15, 5);
-    expect(shell.style.getPropertyValue("--canvas-grid-x")).not.toBe("0px");
+    expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
+    expect(shell.style.getPropertyValue("--canvas-grid-y")).not.toBe("0px");
+
+    // ctrl+wheel is how a trackpad pinch reaches the page — that zooms, and
+    // the grid step follows the scale.
+    fireEvent.wheel(canvas, { deltaY: -120, ctrlKey: true, clientX: 100, clientY: 100 });
+
+    expect(Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step"))).toBeGreaterThan(
+      48,
+    );
   });
 
   it("coalesces rapid viewport changes instead of writing history on every tick", async () => {
@@ -1070,6 +1111,31 @@ describe("App canvas-native controls", () => {
     expect(readCanvasPlane().scale).toBeCloseTo(fit, 2);
   });
 
+  it("clears the right-hand neighbour when an address unstacks a deck on the grid", async () => {
+    window.history.replaceState(null, "", "/?slide=facet-threshold&layout=unstacked");
+    render(<App />);
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("slide=facet-threshold");
+    });
+
+    const nodeX = (slideId: string) => {
+      const transform = screen.getByTestId(`slide-node-${slideId}`).style.transform;
+
+      return Number(transform.match(/translate3d\((-?[\d.]+)px/)?.[1]);
+    };
+    const facet = getRegisteredDecks().find((deck) => deck.id === "facet");
+    const facetRightEdge =
+      Math.max(...(facet?.slides ?? []).map((slide) => nodeX(slide.id))) +
+      CANVAS_SLIDE_SIZE.width;
+
+    // A deck rows out further than one grid column is wide, so freight —
+    // facet's right-hand neighbour in the grid — has to be pushed clear.
+    // Without that, freight's collapsed stack paints over facet-threshold,
+    // and the address centers a slide the operator cannot see.
+    expect(nodeX("freight-doctrine")).toBeGreaterThanOrEqual(facetRightEdge);
+  });
+
   it("centers a stack-addressed frame at its target scale, not the boot zoom", async () => {
     window.history.replaceState(null, "", "/?frame=clockwork-title-frame-001");
     render(<App />);
@@ -1083,13 +1149,46 @@ describe("App canvas-native controls", () => {
     expect(readCanvasPlane().scale).toBe(1);
   });
 
+  it("frames a bare ?layout= boot instead of leaving the viewport at its {0,0,1} default (F3 defect 1)", () => {
+    // No slide/frame/coordinates addressed, only a per-deck layout mode — the
+    // grid branch used to require `action.kind === "none"` AND no layout
+    // intent, so this fell through every branch and the camera never moved
+    // off the controller's raw default.
+    window.history.replaceState(null, "", "/?layout=unstacked");
+    render(<App />);
+
+    expect(readCanvasPlane()).not.toEqual({ x: 0, y: 0, scale: 1 });
+  });
+
+  it("keeps the grid arrangement under a post-stamp reload instead of reverting to the authored column (F3 defect 2)", () => {
+    // postStampAddress's exact shape: an addressed slide at the overview
+    // scale, same as a stamp reload. The addressed deck's arrangement used to
+    // be the only path that skipped the grid branch (action.kind !== "none"),
+    // so every OTHER deck fell back to its authored column position.
+    window.history.replaceState(null, "", postStampAddress({ slideId: "freight-doctrine" }));
+    render(<App />);
+
+    const freightGrid = deckGridPosition("freight");
+    const spectraGrid = deckGridPosition("spectra");
+
+    expect(screen.getByTestId("slide-node-freight-doctrine")).toHaveStyle({
+      transform: `translate3d(${freightGrid.x}px, ${freightGrid.y}px, 0)`,
+    });
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
+      transform: `translate3d(${spectraGrid.x}px, ${spectraGrid.y}px, 0)`,
+    });
+  });
+
   it("boots an addressed unstacked deck with true row geometry, not a restacked pile", async () => {
     // A reload of an expanded-deck session boots via `slide=X&layout=unstacked`.
-    // The boot effect commits the row layout first; the focus helpers' closures
-    // predate that commit, so falling into focusSlideById would restack the
-    // STALE slides into a pile over the just-committed row. The second slide's
-    // position is the geometry proof: 1280px row stride (same as the passing
-    // click-to-expand test above), not the 28px/22px pile stride.
+    // The boot effect commits the grid arrangement, then the row layout on top
+    // of it; the focus helpers' closures predate that commit, so falling into
+    // focusSlideById would restack the STALE slides into a pile over the
+    // just-committed row. The second slide's position is the geometry proof:
+    // spectra's grid-cell anchor plus the 1280px row stride (same as the
+    // passing click-to-expand test above), not the 28px/22px pile stride —
+    // and not the authored column anchor either (F3: grid is the arrangement
+    // for every boot, not just the addressless one).
     window.history.replaceState(null, "", "/?slide=spectra-bounce&layout=unstacked");
     render(<App />);
 
@@ -1097,8 +1196,9 @@ describe("App canvas-native controls", () => {
       "data-deck-layout",
       "unstacked",
     );
+    const spectraGrid = deckGridPosition("spectra");
     expect(screen.getByTestId("slide-node-spectra-plasma")).toHaveStyle({
-      transform: `translate3d(1280px, ${deckRowY("spectra")}px, 0)`,
+      transform: `translate3d(${spectraGrid.x + 1280}px, ${spectraGrid.y}px, 0)`,
     });
     await waitFor(() => {
       expect(window.location.search).toContain("layout=unstacked");

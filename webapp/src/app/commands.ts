@@ -18,6 +18,7 @@ export type CommandId =
   | "surface.map"
   | "surface.search"
   | "surface.export"
+  | "surface.settings"
   | "surface.dismiss"
   | "chrome.toggle"
   | "chrome.theme.toggle";
@@ -68,7 +69,13 @@ export const keybindings: KeybindingEntry[] = [
     keys: ["0"],
     displayShortcut: "0",
   },
-  { id: "canvas.overview", label: "Fit canvas scene", group: "canvas" },
+  {
+    id: "canvas.overview",
+    label: "Fit canvas scene",
+    group: "canvas",
+    keys: ["["],
+    displayShortcut: "[",
+  },
   {
     id: "deck.expand.toggle",
     label: "Expand/collapse deck",
@@ -170,6 +177,13 @@ export const keybindings: KeybindingEntry[] = [
     displayShortcut: "X",
   },
   {
+    id: "surface.settings",
+    label: "Settings",
+    group: "surfaces",
+    keys: ["t", "T"],
+    displayShortcut: "T",
+  },
+  {
     id: "surface.dismiss",
     label: "Dismiss",
     group: "surfaces",
@@ -183,7 +197,13 @@ export const keybindings: KeybindingEntry[] = [
     keys: ["\\"],
     displayShortcut: "\\",
   },
-  { id: "chrome.theme.toggle", label: "Toggle dark mode", group: "chrome" },
+  {
+    id: "chrome.theme.toggle",
+    label: "Toggle dark mode",
+    group: "chrome",
+    keys: ["]"],
+    displayShortcut: "]",
+  },
 ];
 
 export const commandCatalog: CommandDefinition[] = keybindings.map((entry) => {

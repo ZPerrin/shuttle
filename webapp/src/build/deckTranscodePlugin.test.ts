@@ -55,6 +55,24 @@ describe("deckTranscodePlugin", () => {
     });
   });
 
+  it("bakes a borrowed deck's own asset weight too, not just the exporting deck's", async () => {
+    const root = await makeRoot(VALID_SIDECAR);
+    const borrowedAssets = path.join(root, "..", "decks", "borrowed", "assets");
+    await mkdir(borrowedAssets, { recursive: true });
+    await writeFile(path.join(borrowedAssets, "cargo.png"), Buffer.alloc(500));
+
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+
+    const cfg: { root?: string; define?: Record<string, string> } = { root, define: {} };
+    await config(cfg);
+
+    expect(JSON.parse(cfg.define!.__SHUTTLE_EXPORT_SETTINGS__)).toEqual({
+      settings: { version: 1, image: { codec: "webp", quality: 80 } },
+      masterBytes: { "plate.png": 1000, "cargo.png": 500 },
+    });
+  });
+
   it("throws when the sidecar is malformed", async () => {
     const root = await makeRoot({ version: 9 });
     const plugin = deckTranscodePlugin("fixture", okRunner);
@@ -63,7 +81,7 @@ describe("deckTranscodePlugin", () => {
     await expect(config({ root, define: {} })).rejects.toThrow(/not a valid export sidecar/);
   });
 
-  it("leaves the define untouched and resolveId inert when no sidecar exists", async () => {
+  it("bakes pass-through settings (never null) and leaves resolveId inert when no sidecar exists anywhere", async () => {
     const root = await mkdtemp(path.join(os.tmpdir(), "shuttle-transcode-"));
     const plugin = deckTranscodePlugin("fixture", okRunner);
     const config = plugin.config as ConfigHook;
@@ -72,7 +90,13 @@ describe("deckTranscodePlugin", () => {
     const cfg: { root?: string; define?: Record<string, string> } = { root, define: {} };
     await config(cfg);
 
-    expect(cfg.define).toEqual({});
+    // Baked, not null: an exported artifact must never fall back to the
+    // dev-only live-fetch path (decks/README.md; usePackedReadout.ts) just
+    // because the deck it's built from happens to carry no sidecar.
+    expect(JSON.parse(cfg.define!.__SHUTTLE_EXPORT_SETTINGS__)).toEqual({
+      settings: { version: 1 },
+      masterBytes: {},
+    });
     expect(
       await resolveId("../assets/plate.png", path.join(root, "..", "decks", "fixture", "slides", "cargo.ts")),
     ).toBeNull();
@@ -125,6 +149,79 @@ describe("deckTranscodePlugin", () => {
 
     expect(await resolveId("../assets/notes.md", importer)).toBeNull();
     expect(await resolveId("./format", importer)).toBeNull();
+  });
+
+  it("packs a borrowed deck's own asset by ITS OWN sidecar, not the exporting deck's", async () => {
+    // A materialized slide (decks/README.md) keeps its asset import relative
+    // to ITS OWN deck folder, not the exporting one — "borrowed" here means
+    // the importer lives under a sibling decks/<id>/ entirely. The borrowed
+    // deck's sidecar (avif) deliberately differs from the exporting deck's
+    // own (webp, from makeRoot) so a wrong-owner lookup would be caught.
+    const root = await makeRoot(VALID_SIDECAR);
+    const borrowedDir = path.join(root, "..", "decks", "borrowed");
+    const borrowedAssets = path.join(borrowedDir, "assets");
+    await mkdir(borrowedAssets, { recursive: true });
+    await writeFile(path.join(borrowedAssets, "cargo.png"), Buffer.alloc(500));
+    await writeFile(
+      path.join(borrowedDir, "deck.export.json"),
+      JSON.stringify({ version: 1, image: { codec: "avif", quality: 60 } }),
+    );
+
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root, define: {} });
+    const resolved = await resolveId(
+      "../assets/cargo.png",
+      path.join(root, "..", "decks", "borrowed", "slides", "cargo.ts"),
+    );
+
+    const cacheDir = path.resolve(root, "node_modules", ".cache", "shuttle-transcode");
+    expect(resolved).not.toBeNull();
+    expect(resolved!.startsWith(cacheDir + path.sep)).toBe(true);
+    expect(resolved!.endsWith("cargo.avif")).toBe(true);
+  });
+
+  it("packs a borrowed asset by its owner's sidecar even when the exporting deck has none of its own", async () => {
+    // The production shape this guards: drawn-overview (no deck.export.json)
+    // borrows freight's (which has one) reel/stills — the borrowed cargo
+    // must still transcode, per the owner's settings, with no sidecar on
+    // the exporting side at all.
+    const parent = await mkdtemp(path.join(os.tmpdir(), "shuttle-transcode-"));
+    const configRoot = path.join(parent, "webapp");
+    await mkdir(configRoot, { recursive: true });
+    await mkdir(path.join(parent, "decks", "bare"), { recursive: true });
+    const ownerAssets = path.join(parent, "decks", "owner", "assets");
+    await mkdir(ownerAssets, { recursive: true });
+    await writeFile(path.join(ownerAssets, "cargo.png"), Buffer.alloc(500));
+    await writeFile(path.join(parent, "decks", "owner", "deck.export.json"), JSON.stringify(VALID_SIDECAR));
+
+    const plugin = deckTranscodePlugin("bare", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root: configRoot, define: {} });
+    const resolved = await resolveId(
+      "../assets/cargo.png",
+      path.join(parent, "decks", "owner", "slides", "cargo.ts"),
+    );
+
+    const cacheDir = path.resolve(configRoot, "node_modules", ".cache", "shuttle-transcode");
+    expect(resolved).not.toBeNull();
+    expect(resolved!.startsWith(cacheDir + path.sep)).toBe(true);
+    expect(resolved!.endsWith("cargo.webp")).toBe(true);
+  });
+
+  it("returns null for a path outside decks/ entirely", async () => {
+    const root = await makeRoot(VALID_SIDECAR);
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root, define: {} });
+
+    expect(await resolveId("../../elsewhere/plate.png", path.join(root, "src", "app.ts"))).toBeNull();
   });
 
   it("throws when the runner fails, so the build never silently ships masters", async () => {

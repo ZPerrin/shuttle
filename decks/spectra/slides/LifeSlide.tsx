@@ -9,9 +9,13 @@ import { randomLife, stepLife, type LifeGrid } from "./life";
  * a tally counts generation and population, and when a run stalls — dies out,
  * settles into a still life, or locks into a period-two flicker — it holds the
  * final tally for a beat and reseeds. Alive cells glow in a left-to-right
- * palette sweep. The canvas is sized in layout space (see the deck's other
- * slides) so it stays crisp at any canvas zoom, and all motion is gated on
- * prefers-reduced-motion: no-preference — the still frame is one random soup.
+ * palette sweep, blitted from a per-column sprite cache rather than blurred
+ * live — the glow is the whole cost of this slide, so it is paid once per
+ * resize instead of once per cell per frame. The canvas is sized in layout
+ * space (see the deck's other slides) so it stays crisp at any canvas zoom,
+ * one rAF loop drives both the rule and the repaint, and all motion is gated
+ * on prefers-reduced-motion: no-preference — the still frame is one random
+ * soup that still takes paint under the cursor.
  */
 
 const COLS = 64;
@@ -65,6 +69,47 @@ export function LifeSlide() {
     let width = 0;
     let height = 0;
     let cell = 0;
+    let dirty = false;
+
+    // One pre-rendered glow per column colour. Blurring live cost a separate
+    // shadow pass per living cell — ~130ms a frame for a typical soup, which
+    // saturated a core and stuttered every canvas transition around it. Baking
+    // the identical rounded rect + shadow once per resize turns a frame into
+    // ~700 blits of a small sprite instead.
+    let sprites: HTMLCanvasElement[] = [];
+    let spriteSize = 0;
+    let spriteMargin = 0;
+
+    const buildSprites = () => {
+      const pad = cell * 0.14;
+      const side = cell - pad * 2;
+      if (side <= 0) {
+        sprites = [];
+        return;
+      }
+      const radius = Math.max(1, side * 0.3);
+      const blur = cell * 0.85;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // The shadow reaches roughly `blur` past the shape; half again clears its tail.
+      spriteMargin = Math.ceil(blur * 1.5);
+      spriteSize = Math.ceil(side + spriteMargin * 2);
+      sprites = columnColor.map((color) => {
+        const sprite = document.createElement("canvas");
+        sprite.width = Math.round(spriteSize * dpr);
+        sprite.height = Math.round(spriteSize * dpr);
+        const sctx = sprite.getContext("2d");
+        if (sctx) {
+          sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          sctx.shadowBlur = blur;
+          sctx.shadowColor = color;
+          sctx.fillStyle = color;
+          roundRectPath(sctx, spriteMargin, spriteMargin, side, side, radius);
+          sctx.fill();
+        }
+        return sprite;
+      });
+    };
+
     const measure = () => {
       // Layout space, not screen space (see BounceSlide/Flow/Plasma): stay at
       // native resolution and let the canvas plane scale the composite.
@@ -75,6 +120,7 @@ export function LifeSlide() {
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       cell = Math.min(width / COLS, height / ROWS);
+      buildSprites();
     };
 
     let grid: LifeGrid = randomLife(COLS, ROWS, DENSITY, Math.random);
@@ -110,25 +156,22 @@ export function LifeSlide() {
 
     const draw = () => {
       ctx.clearRect(0, 0, width, height);
-      const ox = (width - cell * COLS) / 2;
-      const oy = (height - cell * ROWS) / 2;
+      if (sprites.length === 0) {
+        return;
+      }
       const pad = cell * 0.14;
-      const side = cell - pad * 2;
-      const radius = Math.max(1, side * 0.3);
-      ctx.shadowBlur = cell * 0.85;
+      // Each sprite carries its own glow margin, so the blit lands margin-out
+      // from where the cell itself starts.
+      const ox = (width - cell * COLS) / 2 + pad - spriteMargin;
+      const oy = (height - cell * ROWS) / 2 + pad - spriteMargin;
       for (let y = 0; y < ROWS; y += 1) {
         for (let x = 0; x < COLS; x += 1) {
           if (!grid[y * COLS + x]) {
             continue;
           }
-          const color = columnColor[x];
-          ctx.fillStyle = color;
-          ctx.shadowColor = color;
-          roundRectPath(ctx, ox + x * cell + pad, oy + y * cell + pad, side, side, radius);
-          ctx.fill();
+          ctx.drawImage(sprites[x], ox + x * cell, oy + y * cell, spriteSize, spriteSize);
         }
       }
-      ctx.shadowBlur = 0;
     };
 
     const reseed = () => {
@@ -136,7 +179,7 @@ export function LifeSlide() {
       prev = grid;
       prev2 = grid;
       generation = 0;
-      draw();
+      dirty = true;
       updateTally(population(grid));
     };
 
@@ -148,8 +191,18 @@ export function LifeSlide() {
       typeof window.matchMedia === "function" &&
       window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
-    let timer = 0;
-    let holdTimer = 0;
+    // One rAF loop rather than a 110ms interval: the interval landed its redraw
+    // at an arbitrary point inside the browser's frame budget (and kept firing
+    // in a background tab), so neighbouring canvas transitions inherited the
+    // stutter. The loop accumulates real time, steps the rule when it owes a
+    // generation, and repaints at most once per frame.
+    let raf = 0;
+    let paintRaf = 0;
+    let running = false;
+    let last = 0;
+    let owed = 0;
+    let holdLeft = 0;
+
     const advance = () => {
       const next = stepLife(grid, COLS, ROWS);
       generation += 1;
@@ -161,20 +214,87 @@ export function LifeSlide() {
       prev2 = prev;
       prev = grid;
       grid = next;
-      draw();
+      dirty = true;
       updateTally(pop);
 
       if (stalled) {
-        window.clearInterval(timer);
-        holdTimer = window.setTimeout(() => {
-          reseed();
-          timer = window.setInterval(advance, STEP_MS);
-        }, RESEED_HOLD_MS);
+        // Hold the closing tally for a beat, then a fresh soup.
+        holdLeft = RESEED_HOLD_MS;
+        owed = 0;
       }
     };
 
+    const frame = (now: number) => {
+      raf = requestAnimationFrame(frame);
+      // Clamp long gaps (tab switch, debugger) so a resumed loop never
+      // fast-forwards a hundred generations in one step.
+      const dt = Math.min(250, now - last);
+      last = now;
+
+      if (holdLeft > 0) {
+        holdLeft -= dt;
+        if (holdLeft <= 0) {
+          reseed();
+        }
+      } else {
+        owed += dt;
+        while (owed >= STEP_MS && holdLeft <= 0) {
+          owed -= STEP_MS;
+          advance();
+        }
+      }
+
+      if (dirty) {
+        draw();
+        dirty = false;
+      }
+    };
+
+    const start = () => {
+      if (running || !wantsMotion) {
+        return;
+      }
+      running = true;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    };
+
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      raf = 0;
+    };
+
+    const handleVisibility = () => {
+      if (document.hidden) {
+        stop();
+      } else {
+        start();
+      }
+    };
+
+    /**
+     * Coalesce a repaint into the next frame. The running loop already draws
+     * once a frame; when it isn't running (reduced motion, hidden tab) a
+     * one-shot carries the paint so a stir still shows up immediately.
+     */
+    const requestDraw = () => {
+      dirty = true;
+      if (running || paintRaf !== 0) {
+        return;
+      }
+      paintRaf = requestAnimationFrame(() => {
+        paintRaf = 0;
+        if (dirty) {
+          draw();
+          dirty = false;
+        }
+      });
+    };
+
     if (wantsMotion) {
-      timer = window.setInterval(advance, STEP_MS);
+      start();
+      document.addEventListener("visibilitychange", handleVisibility);
     }
 
     // Paint life under the cursor. Non-capturing (like Flow's stir), so it
@@ -205,7 +325,7 @@ export function LifeSlide() {
         }
       }
       if (painted) {
-        draw();
+        requestDraw();
       }
     };
     const onPointerMove = (event: PointerEvent) => paintAt(event.clientX, event.clientY);
@@ -213,14 +333,15 @@ export function LifeSlide() {
 
     const observer = new ResizeObserver(() => {
       measure();
-      draw();
+      requestDraw();
     });
     observer.observe(host);
 
     return () => {
-      window.clearInterval(timer);
-      window.clearTimeout(holdTimer);
+      stop();
+      cancelAnimationFrame(paintRaf);
       host.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("visibilitychange", handleVisibility);
       observer.disconnect();
     };
   }, []);

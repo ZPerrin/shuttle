@@ -2,13 +2,15 @@ import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { ViewportActions } from "./useViewportController";
 import { DRAG_START_THRESHOLD } from "../lib/dom";
+import { isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
 
-type GestureActions = Pick<ViewportActions, "pan" | "zoom">;
+type GestureActions = Pick<ViewportActions, "pan" | "zoomBy">;
 
 type DragPoint = {
   x: number;
   y: number;
 };
+
 
 export function useCanvasGestures(actions: GestureActions) {
   const activePointerIdRef = useRef<number | null>(null);
@@ -99,9 +101,23 @@ export function useCanvasGestures(actions: GestureActions) {
   function onWheel(event: ReactWheelEvent<HTMLElement>) {
     event.preventDefault();
 
-    actions.zoom(event.deltaY < 0 ? "in" : "out", {
-      x: event.clientX,
-      y: event.clientY,
+    // A trackpad PINCH reaches the page as a wheel event with ctrlKey set —
+    // the browser synthesizes the modifier, so a pinch and a real Ctrl+wheel
+    // are indistinguishable by design and both mean zoom. Everything else is
+    // a two-finger scroll, which every other canvas tool pans with.
+    if (isZoomWheel(event)) {
+      actions.zoomBy(zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)), {
+        x: event.clientX,
+        y: event.clientY,
+      });
+      return;
+    }
+
+    // Scrolling down walks the camera down the canvas, so the content moves
+    // up — the viewport offset moves against the delta.
+    actions.pan({
+      dx: -pixelDelta(event.deltaX, event.deltaMode),
+      dy: -pixelDelta(event.deltaY, event.deltaMode),
     });
   }
 

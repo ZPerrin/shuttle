@@ -1,0 +1,305 @@
+/* SlideCardTreatments.css — `sct-` prefix, imported only by
+   SlideCardTreatments.tsx. P7 bench: two candidate treatments for the real
+   canvas-scene `.slide` card (webapp/src/styles/global.css:235-247 and its
+   accent-state family :157-232,996-1056). Nothing here touches global.css —
+   these are scaled mock cards for comparison, not the real card. */
+
+.sct-board {
+  box-sizing: border-box;
+  container-type: size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  color: var(--shuttle-color-ink);
+  font-family: var(--shuttle-type-mono-family, monospace);
+}
+
+/* container-type lives on .sct-board itself, so a cq* unit written here would
+   query the VIEWPORT, not this element (decks/README.md) — fluid sizing below
+   lives on descendants (.sct-header, .sct-grid, .sct-tile). */
+.sct-header {
+  flex: none;
+  /* The bench frame's own title bar hangs from the pane's top edge; clear its
+     full height rather than its width, so the candidate name can't be struck
+     through by the prototype pill when the board is short enough to wrap. */
+  padding: 30px 16px 8px;
+}
+
+.sct-header-name {
+  margin: 0 0 4px;
+  font-size: clamp(0.8rem, 4.4cqh, 1rem);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.sct-header-thesis,
+.sct-header-stance {
+  margin: 0 0 3px;
+  max-width: 62ch;
+  font-family: var(--shuttle-type-display-family, sans-serif);
+  font-size: clamp(0.62rem, 3cqh, 0.74rem);
+  line-height: 1.35;
+  color: var(--shuttle-color-muted);
+}
+
+.sct-header-stance {
+  color: var(--shuttle-color-ink);
+  font-weight: 600;
+}
+
+.sct-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: clamp(0.5rem, 2.4cqw, 1rem);
+  padding: 0 16px 16px;
+}
+
+.sct-tile {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  /* A scaled stand-in for --shuttle-radius-slide (28px on a full 960x540
+     card) — proportionally similar on a tile a fraction of that size. */
+  border-radius: 10px;
+}
+
+.sct-tile-label {
+  font-size: clamp(0.52rem, 2.6cqh, 0.64rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--shuttle-color-muted);
+}
+
+/* ---- Candidate A: Warm Paper — pinned constant regardless of pane theme
+   (literal hex, not a theme token), so it reads identically whichever way
+   this pane's own Theme tab is flipped. ---- */
+.sct-tile[data-candidate="paper"] {
+  background: #f8f4ec;
+  border: 1px solid rgba(64, 46, 26, 0.16);
+  box-shadow:
+    var(--shuttle-elevation-panel),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.sct-tile[data-candidate="paper"] .sct-tile-label {
+  color: rgba(64, 46, 26, 0.68);
+}
+
+/* ---- Candidate B: Themed Panel — follows the pane's own light/dark via the
+   real panel token, and borders with the same ink-mix pattern already used
+   on every other panel in the app (global.css:555,578,983) instead of a
+   pinned hairline. ---- */
+.sct-tile[data-candidate="panel"] {
+  background: var(--shuttle-color-panel);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 14%, transparent);
+  box-shadow: var(--shuttle-elevation-panel);
+}
+
+/* ---- Shared accent-state family — candidate-agnostic overrides applied on
+   top of whichever resting rule above already set background (untouched here,
+   matching the real family: hover/dragging/orphan never repaint the card,
+   only its border/shadow/position). These two rules drop any box-shadow the
+   resting rule set, including paper's inset sheen — restored below,
+   candidate-scoped, since panel never had a sheen to lose. ---- */
+.sct-tile[data-state="hover"] {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent-warm) 62%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent-warm) 12%, transparent),
+    var(--shuttle-elevation-floating);
+}
+
+.sct-tile[data-state="dragging"] {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 50%, transparent);
+  box-shadow: var(--shuttle-elevation-floating);
+  transform: scale(1.04);
+}
+
+.sct-tile[data-state="orphan"] {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+}
+
+/* Paper keeps its top sheen through hover/dragging too — every other paper
+   state carries it (resting, active-slide, active-deck, and orphan by
+   inheritance, since the orphan rule above never touches box-shadow); a lifted
+   sheet doesn't lose its light because it's being handled. Two-attribute
+   selectors so this wins over the shared rules above regardless of source
+   order. */
+.sct-tile[data-candidate="paper"][data-state="hover"] {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent-warm) 12%, transparent),
+    var(--shuttle-elevation-floating),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.sct-tile[data-candidate="paper"][data-state="dragging"] {
+  box-shadow:
+    var(--shuttle-elevation-floating),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* ---- Active slide / active deck — O8's open item, folded in here. Each
+   candidate answers with its own quieter mark rather than reusing the
+   current corner-flag verbatim, tuned to the resting look it sits on. ---- */
+
+/* Paper: a soft warm glow ring for the active SLIDE, one step heavier for the
+   active DECK — the two read as a family (ring weight/opacity only), no
+   added geometry, matching the paper candidate's soft-lift language. */
+.sct-tile[data-candidate="paper"][data-state="active-slide"] {
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent),
+    var(--shuttle-elevation-panel),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.sct-tile[data-candidate="paper"][data-state="active-deck"] {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent) 14%, transparent),
+    var(--shuttle-elevation-panel),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+/* Panel: a small corner dot for the active SLIDE (quieter than the current
+   corner-flag triangle) and a thin top accent stripe for the active DECK —
+   two distinct, minimal marks consistent with the panel candidate's
+   flatter, UI-native language. */
+.sct-tile[data-candidate="panel"][data-state="active-slide"] {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent);
+}
+
+.sct-tile[data-candidate="panel"][data-state="active-slide"]::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--shuttle-color-accent);
+}
+
+.sct-tile[data-candidate="panel"][data-state="active-deck"] {
+  box-shadow: inset 0 2px 0 var(--shuttle-color-accent);
+}
+
+/* ---- Calibration sections — the state-family grid above answers neither
+   "what does this look like on the real 960x540 card" (its tiles are
+   portrait) nor "is the indicator visible at the zoom the operator actually
+   runs" (it renders at 1:1 only). Both sit under one heading rhythm so they
+   read as bench instrumentation, not more of the state family. ---- */
+.sct-section {
+  flex: none;
+  padding: 4px 16px 16px;
+}
+
+.sct-section-title {
+  margin: 0 0 8px;
+  font-size: clamp(0.52rem, 2.6cqh, 0.64rem);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--shuttle-color-muted);
+}
+
+/* True 16:9 (960:540) tiles — same resting/state selectors as the grid above,
+   just at the real ratio instead of the grid's incidental portrait one, so
+   corner radius / border weight / indicator size read as they will on the
+   actual card. */
+.sct-landscape-row {
+  display: flex;
+  gap: clamp(0.5rem, 2.4cqw, 1rem);
+}
+
+.sct-tile-landscape {
+  flex: 1 1 0;
+  min-width: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+/* Zoom preview — a fixed-size copy of the same 16:9 tile (so the frame math
+   below is exact regardless of pane width), transform: scale()'d to the
+   operator's actual canvas-grid zoom. The indicators are literal px (1px
+   ring, 6px dot, 2px stripe); scaling the tile, not the indicator, is what
+   makes them read as they truly will at 11-38% zoom. */
+.sct-zoom-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(0.75rem, 3cqw, 1.5rem);
+}
+
+.sct-zoom-group-label {
+  margin: 0 0 6px;
+  font-size: clamp(0.5rem, 2.4cqh, 0.6rem);
+  color: var(--shuttle-color-muted);
+}
+
+.sct-zoom-items {
+  display: flex;
+  gap: clamp(0.75rem, 3cqw, 1.25rem);
+}
+
+.sct-zoom-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.sct-zoom-item-label {
+  font-size: clamp(0.48rem, 2.2cqh, 0.56rem);
+  color: var(--shuttle-color-muted);
+}
+
+/* The frame is the scaled-down footprint the tile actually occupies at that
+   zoom (base tile size x scale) — overflow hidden so the transform can't spill
+   past it, a dashed outline so a near-invisible tile still has a findable edge. */
+.sct-zoom-frame {
+  position: relative;
+  flex: none;
+  overflow: hidden;
+  border: 1px dashed color-mix(in srgb, var(--shuttle-color-muted) 45%, transparent);
+}
+
+.sct-zoom-frame[data-zoom="11"] {
+  width: 27px;
+  height: 15px;
+}
+
+.sct-zoom-frame[data-zoom="38"] {
+  width: 92px;
+  height: 51px;
+}
+
+/* The base tile itself: fixed absolute size (a quarter of the real 960x540
+   card, at the real ratio) so scale() below is exact, then pinned to the
+   frame's top-left corner as the transform origin so it scales down into the
+   frame rather than around its own center. */
+.sct-tile-zoom-base {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 240px;
+  height: 135px;
+  aspect-ratio: auto;
+  transform-origin: top left;
+}
+
+.sct-zoom-tile-scaled[data-zoom="11"] {
+  transform: scale(0.11);
+}
+
+.sct-zoom-tile-scaled[data-zoom="38"] {
+  transform: scale(0.38);
+}

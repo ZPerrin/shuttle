@@ -57,9 +57,17 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Enter" }))).toBe("deck.expand.toggle");
   });
 
+  it("maps the fit-canvas and theme-toggle bracket keys", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("canvas.overview");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBe("chrome.theme.toggle");
+  });
+
+  it("maps the settings summon key in either case", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "t" }))).toBe("surface.settings");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "T" }))).toBe("surface.settings");
+  });
+
   it("returns null for the retired route keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBeNull();
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "o" }))).toBeNull();
     expect(commandForKeyboardEvent(keyboardEvent({ key: "O" }))).toBeNull();
   });

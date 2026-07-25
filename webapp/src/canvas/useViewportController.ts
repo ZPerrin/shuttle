@@ -66,6 +66,13 @@ export type FocusOptions = {
 export type ViewportActions = {
   pan: (delta: { dx: number; dy: number }) => void;
   zoom: (direction: ZoomDirection, point: Point) => void;
+  /**
+   * Continuous zoom by a multiplier, anchored at `point`. A trackpad pinch
+   * arrives as a stream of small deltas, so it needs a scale factor rather
+   * than {@link ViewportActions.zoom}'s fixed in/out step — that step is the
+   * right grain for a keypress or a button, and far too coarse for a gesture.
+   */
+  zoomBy: (factor: number, point: Point) => void;
   reset: () => void;
   focus: (target: ViewportTarget, size: Size, options?: FocusOptions) => void;
 };
@@ -136,6 +143,15 @@ export function useViewportController(initialViewport: ViewportState = resetView
           zoomAtPoint(viewportRef.current, {
             point,
             nextScale: computeZoomScale(viewportRef.current.scale, direction),
+          }),
+        );
+      },
+      zoomBy(factor, point) {
+        cancelFlight();
+        applyViewport(
+          zoomAtPoint(viewportRef.current, {
+            point,
+            nextScale: viewportRef.current.scale * factor,
           }),
         );
       },

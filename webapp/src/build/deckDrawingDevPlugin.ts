@@ -3,12 +3,48 @@ import { existsSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { DECK_DRAWING_ENDPOINT, validateDeckDrawing } from "../drawing/drawingSidecar";
+import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, validateDeckDrawing } from "../drawing/drawingSidecar";
 import { isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
+import { censusSlideOwners } from "./deckScopePlugin";
 
 type DrawingWrite = { writes: { file: string; contents: string }[] };
 type ResolvedWrite = EndpointResult<DrawingWrite>;
+
+// Threshold a real (if thin) drawing's viewBox can legitimately fall under in
+// ONE axis — a horizontal line or a wide flat strip is short in one
+// dimension, never both. Not imported from fitWorld.ts since this build-side
+// plugin and the UI's src/slides live in separate tsconfig projects
+// (tsconfig.node.json lists this project's files explicitly).
+const MIN_WORLD_DIMENSION = 40;
+
+/**
+ * Sidecar-shape guard: this is now a backstop, not the primary defense —
+ * DrawingSurface.save() already refuses to export an empty scene by element
+ * count. The discriminator that survives real drawings: an empty scene's
+ * exportToSvg is near-zero in BOTH axes (content bounds collapse to a point,
+ * padded by EXPORT_PADDING each side), while a thin real drawing is near-zero
+ * in at most one. Require both, so a single flagged axis alone never rejects
+ * legitimate content. A missing viewBox isn't flagged here — that reads as
+ * "not degenerate", matching this endpoint's prior posture of accepting any
+ * string starting `<svg`.
+ */
+export function hasDegenerateViewBox(svg: string): boolean {
+  const match = svg.match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/);
+  if (!match) return false;
+  const [, width, height] = match;
+  return Number(width) < MIN_WORLD_DIMENSION && Number(height) < MIN_WORLD_DIMENSION;
+}
+
+/**
+ * Every slide id known anywhere in decks/ — the same registry-wide census
+ * `deckScopePlugin.ts`'s export-time guard now uses (materialization is
+ * automatic there: a real id anywhere resolves on its own, decks/README.md),
+ * so authoring-time and export-time agree on what counts as a real id.
+ */
+function knownSlideIds(decksRoot: string): Set<string> {
+  return new Set(censusSlideOwners(decksRoot).keys());
+}
 
 /**
  * Validate a drawing write against the decks root. Same posture as
@@ -30,8 +66,28 @@ export function resolveDeckDrawingWrite(
     return { error: { status: 400, reason: drawingReason } };
   }
 
+  const known = knownSlideIds(decksRoot);
+  const unresolved = new Set<string>();
+  for (const binding of Object.values(parseDeckDrawing(drawing).bindings)) {
+    for (const slideId of binding.slideIds) {
+      if (!known.has(slideId)) unresolved.add(slideId);
+    }
+  }
+  if (unresolved.size > 0) {
+    return {
+      error: {
+        status: 400,
+        reason: `binding references unknown slide id(s): ${[...unresolved].sort().join(", ")}`,
+      },
+    };
+  }
+
   if (typeof svg !== "string" || !svg.trimStart().startsWith("<svg")) {
     return { error: { status: 400, reason: "svg must be <svg> markup" } };
+  }
+
+  if (hasDegenerateViewBox(svg)) {
+    return { error: { status: 400, reason: "svg viewBox is degenerate (empty-scene export)" } };
   }
 
   const deckDir = resolveDeckDir(decksRoot, deckId);

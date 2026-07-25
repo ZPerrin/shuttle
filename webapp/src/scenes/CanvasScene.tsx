@@ -18,6 +18,7 @@ import {
 } from "../app/SearchPalette";
 import type { CreateContext, CreateSubmission } from "../app/CreateSurface";
 import { commandForKeyboardEvent } from "../app/keymap";
+import { isTextEntryTarget } from "../lib/dom";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { AppChrome } from "../app/AppChrome";
 import { useMovableChrome } from "../chrome/movableChrome";
@@ -57,6 +58,13 @@ import { CANVAS_SCENE_ID } from "../decks/canvasScene";
 import { deckHasDrawing } from "../decks/deckDrawings";
 import type { Deck } from "../decks/types";
 import type { SlideDefinition } from "../slides/types";
+import { DrilldownContext } from "../slides/drilldownContext";
+import {
+  drilldownKeyAction,
+  startDrilldownRun,
+  stepDrilldownRun,
+  type DrilldownKeyAction,
+} from "../slides/drilldownRun";
 import {
   serializeCanvasAddress,
   type CanvasAddress,
@@ -114,7 +122,7 @@ const ExportPalette = import.meta.env.DEV
     )
   : null;
 
-const DEFAULT_OVERVIEW_SCALE = 0.5;
+export const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
 
 // Matches AppChrome's search-drawer panelSize (`min(30rem, 60vw)`) at the
@@ -191,6 +199,77 @@ export function createSlideAtPoint({
   };
 }
 
+/**
+ * Where a fresh stamp lands (P5a, ratified: no stamp auto-enters anything).
+ * Every stamp — new deck or new slide, whatever template — resolves to the
+ * same shape: an overview-scale `?slide=` address. That leaves the operator
+ * on the canvas scene with the new card promoted to stack lead instead of
+ * diving into a fit-scale presentation of it (`?slide=<id>`'s own default),
+ * and — since it is the one post-stamp address, full stop — never into the
+ * retired `?draw=` route.
+ */
+export function postStampAddress(stamped: { slideId: string }): string {
+  return `?slide=${stamped.slideId}&scale=${DEFAULT_OVERVIEW_SCALE}`;
+}
+
+/**
+ * The collision a drill-down run creates with the general keymap: Escape
+ * already dispatches to `surface.dismiss` and the arrow keys to
+ * `nav.left`/`nav.right`/`nav.up`/`nav.down` — none of which know about a
+ * run. While a run is active it takes precedence over all five —
+ * Escape means "pop out of the run" rather than peeling a surface,
+ * left/right walk the corridor instead of the deck
+ * cursor or a slide's own route, and up/down are blocked outright: a
+ * corridor is a corridor, with no vertical navigation of its own, so they
+ * must not leak through to their ordinary meaning (which used to present a
+ * foreign deck's slide mid-run — P6 review defect 3, matching the artifact
+ * host's always-inert default via the shared `drilldownKeyAction`). X is
+ * deliberately NOT here: it opens the export palette everywhere, and a
+ * corridor is not a reason to take that away. Every other command
+ * dispatches normally; a run does not intercept the whole keymap, just
+ * these five collisions. Pulled out as a pure function (rather
+ * than inlined per `case`) so the precedence is pinned by a direct test
+ * instead of only by exercising the full dispatch switch.
+ */
+export function drilldownCommandOverride(commandId: CommandId): DrilldownKeyAction | null {
+  switch (commandId) {
+    case "surface.dismiss":
+      return { kind: "exit" };
+    case "nav.right":
+      return { kind: "walk", delta: 1 };
+    case "nav.left":
+      return { kind: "walk", delta: -1 };
+    case "nav.up":
+    case "nav.down":
+      return { kind: "block" };
+    default:
+      return null;
+  }
+}
+
+/**
+ * A diagram drill-down in progress: the bound run being traversed, the
+ * current position in it, and the diagram slide to return to when the run
+ * ends (forward past the last slide, backward past the first, X, or
+ * Escape). Lives on the subject rather than on `DiagramSlide` because the
+ * diagram itself unmounts while a run's target slide presents.
+ *
+ * `returnToPresentation` records whether `returnSlideId` was already being
+ * presented when the run started (a click inside an active presentation)
+ * versus a click on a small, unpresented canvas card: exiting must land
+ * back in whichever scene the run actually started from — re-presenting
+ * the diagram in the first case, but clearing `presentedSlideId` in the
+ * second, so a card-started run pops out to the card in one Escape instead
+ * of leaving the operator in the presentation scene over it (P6 review
+ * defect 5).
+ */
+type DrilldownSubject = {
+  runSlideIds: string[];
+  index: number;
+  returnSlideId: string;
+  returnToPresentation: boolean;
+};
+
 /** What has focus on the canvas, and in what mode. */
 type CanvasSubject = {
   slideId: string;
@@ -199,7 +278,32 @@ type CanvasSubject = {
   routeIndex: number;
   presentedSlideId: string | null;
   hoveredDeckId: string | null;
+  drilldown: DrilldownSubject | null;
 };
+
+/**
+ * `patchSubject`'s reconciliation choke point: a patch that changes
+ * `presentedSlideId` without also specifying `drilldown` ends any active
+ * run. `[`/`0`/search and every other command that changes or tears down
+ * what's presented patch the subject through here, and none of them know
+ * about a run, so a run left alive behind a torn-down presentation would
+ * outlive it and hijack the next arrow key (P6 review defect 2). The run's
+ * own bookkeeping (`presentSlide` followed by a patch that sets `drilldown`
+ * to the new step) is exempt because it always carries `drilldown` in its
+ * own, later patch — two batched updates land in call order, so the run's
+ * patch re-establishes it after this one's `presentedSlideId` change
+ * momentarily clears it. Pulled out as a pure function, like
+ * `drilldownCommandOverride`, so this reconciliation is pinned by a direct
+ * test instead of only by exercising every command that presents or
+ * un-presents something.
+ */
+export function reconcileDrilldownOnPatch(
+  patch: Partial<CanvasSubject>,
+): Partial<CanvasSubject> {
+  const endsRun = "presentedSlideId" in patch && !("drilldown" in patch);
+
+  return endsRun ? { ...patch, drilldown: null } : patch;
+}
 
 /**
  * The scene's current address, reported upward on every subject, layout, or
@@ -222,31 +326,13 @@ export function CanvasScene({
   onAddressChange,
 }: CanvasSceneProps) {
   const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
-  const initialViewport = useMemo(() => {
-    if (activeDeck.id !== CANVAS_SCENE_ID) {
-      return undefined;
-    }
-
-    const size = canvasViewportSize();
-    // Arrive framed on the first deck (comfortably readable, with some canvas
-    // around it) rather than the distant fit-all overview; a URL address still
-    // overrides this in the one-shot boot effect below.
-    const firstDeckId = activeDeck.slides[0]?.deckId;
-    const firstDeckSlides = firstDeckId
-      ? activeDeck.slides.filter((slide) => slide.deckId === firstDeckId)
-      : activeDeck.slides;
-
-    return viewportForTarget(
-      viewportTargetForSlides({
-        slides: firstDeckSlides.length > 0 ? firstDeckSlides : activeDeck.slides,
-        viewportSize: size,
-        id: "canvas-scene-initial",
-        padding: 220,
-      }),
-      size,
-    );
-  }, [activeDeck]);
-  const { viewport, actions, setViewportImmediately } = useViewportController(initialViewport);
+  // The real addressless-boot framing (grid arrangement, fit-all overview) —
+  // and an addressed boot's framing — both need a real window size, so both
+  // are computed in the deferred boot effect below rather than here; seeding
+  // synchronously at mount would compute degenerate values in a 0x0
+  // automation mount. This is just the controller's own default until that
+  // effect can run.
+  const { viewport, actions, setViewportImmediately } = useViewportController();
   const initialFrames = useMemo(() => framesForDeck(activeDeck), [activeDeck]);
   const [slides, setSlides] = useState(activeDeck.slides);
   const [viewportTargets, setViewportTargets] = useState(activeDeck.viewportTargets);
@@ -314,6 +400,7 @@ export function CanvasScene({
       routeIndex: 0,
       presentedSlideId: null,
       hoveredDeckId: null,
+      drilldown: null,
     };
   });
   const {
@@ -323,6 +410,7 @@ export function CanvasScene({
     routeIndex: activeRouteIndex,
     presentedSlideId,
     hoveredDeckId,
+    drilldown,
   } = subject;
 
   /**
@@ -331,7 +419,7 @@ export function CanvasScene({
    * slide, frame, route index, and presentation mode disagreeing.
    */
   const patchSubject = useCallback((patch: Partial<CanvasSubject>) => {
-    setSubject((current) => ({ ...current, ...patch }));
+    setSubject((current) => ({ ...current, ...reconcileDrilldownOnPatch(patch) }));
   }, []);
   // The last cursor position (screen px) — where a newly created slide lands.
   const pointRef = useRef(viewportCenter());
@@ -869,6 +957,123 @@ export function CanvasScene({
       });
     },
     [activeDeck.id, frames, patchSubject, routeFrameIds],
+  );
+
+  /**
+   * Pop a drill-down run back out to the diagram it started from — X,
+   * Escape, or either end of the corridor (see `stepDrilldownRun`/
+   * `walkDrilldownRun` below). A run started from an active presentation
+   * re-presents the diagram through the same `presentSlide` path a run's
+   * own slides go through — ordinary presentation, not a bespoke close.
+   * A run started from an unpresented canvas card instead clears
+   * `presentedSlideId` and lands the subject back on the card: the
+   * viewport is already sitting there (whatever framed the click before
+   * the run began), so this is bookkeeping, not a camera move (P6 review
+   * defect 5 — re-presenting unconditionally took two Escapes to get back
+   * to a card-started run's actual origin).
+   */
+  const exitDrilldownRun = useCallback(() => {
+    if (!drilldown) {
+      return;
+    }
+
+    const returnSlide = slides.find((slide) => slide.id === drilldown.returnSlideId);
+
+    if (!returnSlide) {
+      // No presentedSlideId change here for patchSubject's choke point (see
+      // its own comment) to auto-clear the run through, so clear it directly.
+      patchSubject({ drilldown: null });
+      return;
+    }
+
+    if (drilldown.returnToPresentation) {
+      presentSlide(returnSlide);
+      return;
+    }
+
+    const frame = frames.find((candidate) => candidate.slideId === returnSlide.id);
+    const routeIndex = frame ? routeFrameIds.indexOf(frame.id) : -1;
+
+    patchSubject({
+      slideId: returnSlide.id,
+      sourceDeckId: returnSlide.deckId ?? activeDeck.id,
+      frameId: frame?.id,
+      presentedSlideId: null,
+      ...(routeIndex >= 0 ? { routeIndex } : {}),
+    });
+  }, [activeDeck.id, drilldown, frames, patchSubject, presentSlide, routeFrameIds, slides]);
+
+  /** Walk the active run by `delta` (arrow keys, Space, PageUp/PageDown —
+   *  whichever host key mapped here). `stepDrilldownRun` reports "exit" for
+   *  a step past either end; a run slide id that no longer resolves (e.g. a
+   *  deleted slide) exits the same way rather than stranding the corridor. */
+  const walkDrilldownRun = useCallback(
+    (delta: number) => {
+      if (!drilldown) {
+        return;
+      }
+
+      const step = stepDrilldownRun(drilldown, delta);
+
+      if (step.kind === "exit") {
+        exitDrilldownRun();
+        return;
+      }
+
+      const nextSlide = slides.find(
+        (slide) => slide.id === drilldown.runSlideIds[step.index],
+      );
+
+      if (!nextSlide) {
+        exitDrilldownRun();
+        return;
+      }
+
+      presentSlide(nextSlide);
+      patchSubject({ drilldown: { ...drilldown, index: step.index } });
+    },
+    [drilldown, exitDrilldownRun, patchSubject, presentSlide, slides],
+  );
+
+  /** The `DrilldownContext` channel `DiagramSlide` calls on a bound-element
+   *  click: `DiagramSlide` forwards the raw bound ids unresolved (P6 defect
+   *  4 — a binding may name a slide in another deck, which its own
+   *  deck-local `slides` prop can't see), so resolve them here against this
+   *  scene's own slide census — `slides`, the full composed canvas across
+   *  every registered deck in the real dev app — dropping whatever doesn't
+   *  exist there, then present the run's first survivor. Remembers the
+   *  diagram slide currently presented (or active, for a small-card click)
+   *  as where a pop-out returns to, and whether it was already being
+   *  presented — a card-started run pops back to the card, not into the
+   *  presentation scene (P6 defect 5). */
+  const beginDrilldownRun = useCallback(
+    (runSlideIds: string[]) => {
+      const slideIds = new Set(slides.map((slide) => slide.id));
+      const resolvedIds = runSlideIds.filter((id) => slideIds.has(id));
+      const state = startDrilldownRun(resolvedIds);
+
+      if (!state) {
+        return;
+      }
+
+      const targetSlide = slides.find((slide) => slide.id === state.runSlideIds[state.index]);
+
+      if (!targetSlide) {
+        return;
+      }
+
+      const returnToPresentation = presentedSlideId !== null;
+      const returnSlideId = presentedSlideId ?? activeSlideId;
+
+      presentSlide(targetSlide);
+      patchSubject({ drilldown: { ...state, returnSlideId, returnToPresentation } });
+    },
+    [activeSlideId, patchSubject, presentSlide, presentedSlideId, slides],
+  );
+
+  const drilldownContextValue = useMemo(
+    () => ({ startRun: beginDrilldownRun }),
+    [beginDrilldownRun],
   );
 
   const presentSlideFromCanvas = useCallback(
@@ -1552,6 +1757,28 @@ export function CanvasScene({
 
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
+      // A drill-down run wins the X/Escape/arrow collision with their
+      // ordinary meanings (export, dismiss, deck nav) — see
+      // `drilldownCommandOverride`. Every other command falls through to
+      // the switch below unaffected, run or no run.
+      if (drilldown) {
+        const override = drilldownCommandOverride(commandId);
+
+        if (override?.kind === "exit") {
+          exitDrilldownRun();
+          return;
+        }
+
+        if (override?.kind === "walk") {
+          walkDrilldownRun(override.delta);
+          return;
+        }
+
+        if (override?.kind === "block") {
+          return;
+        }
+      }
+
       switch (commandId) {
         case "zoom.in":
           previousOverviewScaleRef.current = viewport.scale;
@@ -1616,6 +1843,9 @@ export function CanvasScene({
           return;
         case "surface.map":
           surfaces.toggle("map");
+          return;
+        case "surface.settings":
+          surfaces.toggle("settings");
           return;
         case "surface.search":
           if (surfaces.active === "search") {
@@ -1715,6 +1945,8 @@ export function CanvasScene({
         case "surface.dismiss":
           // Peel one layer per press: the open surface, then the presentation
           // scene, then (on the canvas scene) an expanded deck back to focus mode.
+          // (A drill-down run peels first — see the drilldownCommandOverride
+          // guard above this switch, which returns before this case runs.)
           if (surfaces.active) {
             surfaces.dismiss();
             return;
@@ -1830,6 +2062,8 @@ export function CanvasScene({
       activeDeck,
       activeSlideId,
       activeSourceDeckId,
+      drilldown,
+      exitDrilldownRun,
       exportSurfaceReady,
       expandedDeckId,
       focusAdjacentRouteFrame,
@@ -1844,6 +2078,7 @@ export function CanvasScene({
       surfaces.active,
       surfaces.dismiss,
       surfaces.toggle,
+      walkDrilldownRun,
       patchSubject,
       slides,
       toggleDeckStack,
@@ -1854,6 +2089,38 @@ export function CanvasScene({
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
+      // A drill-down run owns a wider key set than the general canvas keymap
+      // binds — Space and PageUp/PageDown/Home/End have no canvas-scene
+      // command at all (see commands.ts) — but ONLY while a run is active,
+      // so an idle canvas never gains a global Space/PageDown binding (the
+      // artifact host binds these unconditionally; matching that here would
+      // change unrelated scrolling/paging behavior outside a run). Arrow
+      // keys, X, and Escape stay on the general keymap below — they already
+      // have canvas-scene meanings, and dispatchCommand branches on an
+      // active run for each via `drilldownCommandOverride`, which shares
+      // this same `drilldownKeyAction` table so the two paths can't
+      // disagree. isTextEntryTarget mirrors the modal's own exemption:
+      // typing inside a bound slide's own input/textarea keeps its own
+      // arrow/Home/End handling.
+      if (drilldown && !isTextEntryTarget(event.target)) {
+        switch (event.key) {
+          case " ":
+          case "PageDown":
+          case "PageUp":
+          case "Home":
+          case "End": {
+            const action = drilldownKeyAction(event.key, event.shiftKey);
+
+            event.preventDefault();
+
+            if (action?.kind === "walk") {
+              walkDrilldownRun(action.delta);
+            }
+            return;
+          }
+        }
+      }
+
       const commandId = commandForKeyboardEvent(event);
 
       if (!commandId) {
@@ -1869,7 +2136,7 @@ export function CanvasScene({
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [dispatchCommand]);
+  }, [dispatchCommand, drilldown, walkDrilldownRun]);
 
   const handlePaletteCommand = useCallback(
     (commandId: CommandId) => {
@@ -1901,6 +2168,7 @@ export function CanvasScene({
       routeFrameIds,
       activeSlideId,
     });
+    const isComposedCanvas = activeDeck.id === CANVAS_SCENE_ID;
     let nextSlides = slides;
 
     function restoreAddressViewMode() {
@@ -1912,32 +2180,81 @@ export function CanvasScene({
     patchSubject(intent.subjectPatch);
     restoreAddressViewMode();
 
+    // The grid is the canvas scene's arrangement, not just its addressless
+    // boot's: every composed-canvas boot lands its collapsed decks on the
+    // grid — addressless, a bare `?layout=`, or an addressed slide/frame —
+    // and only the ADDRESS then decides where the camera looks (below). A
+    // single-deck scene has no whole-canvas arrangement to apply.
+    if (isComposedCanvas) {
+      nextSlides = arrangeDecksOnCanvas({
+        slides: nextSlides,
+        arrangement: "grid",
+        leadSlideId: intent.subjectPatch.slideId ?? activeSlideId,
+      });
+    }
+
     if (intent.deckLayoutMode) {
       const routeSlideIds = routeFrameIds.flatMap(
         (frameId) => framesById.get(frameId)?.slideId ?? [],
       );
 
       nextSlides = layoutSlidesForDeckMode({
-        slides,
+        slides: nextSlides,
         mode: intent.deckLayoutMode,
-        isCanvasScene: activeDeck.id === CANVAS_SCENE_ID,
+        isCanvasScene: isComposedCanvas,
         leadSlideId: intent.subjectPatch.slideId,
         orderedSlideIds: routeSlideIds,
       });
 
+      // A deck rows out to the RIGHT of its anchor, further than one grid
+      // column is wide, so an addressed unstack has to push its neighbours
+      // clear exactly as the interactive expand does — otherwise the deck to
+      // the right paints over the very slide the address centered.
+      const expandedDeckId =
+        intent.deckLayoutMode === "unstacked" ? intent.subjectPatch.sourceDeckId : undefined;
+
+      if (isComposedCanvas && expandedDeckId) {
+        nextSlides = clearRightNeighborsForExpandedDeck(nextSlides, expandedDeckId);
+      }
+    }
+
+    if (nextSlides !== slides) {
       commitLayout(nextSlides);
-      if (activeDeck.id === CANVAS_SCENE_ID) {
+
+      if (isComposedCanvas) {
+        setDeckArrangementState("grid");
         setExpandedDeckId(
           intent.deckLayoutMode === "unstacked"
             ? intent.subjectPatch.sourceDeckId ?? null
             : null,
         );
-      } else {
+      } else if (intent.deckLayoutMode) {
         setDeckLayoutMode(intent.deckLayoutMode);
       }
     }
 
     const action = intent.viewportAction;
+
+    // Nothing camera-targeting in the address (addressless, a bare
+    // `?layout=`, or an unknown/stale id): the fit-all overview framing
+    // `canvas.overview` uses, over however the canvas is now arranged above —
+    // count-intelligent rather than a fixed column/row count.
+    if (action.kind === "none" && isComposedCanvas) {
+      const size = canvasViewportSize();
+
+      setViewportImmediately(
+        viewportForTarget(
+          viewportTargetForSlides({
+            slides: nextSlides,
+            viewportSize: size,
+            id: "boot-grid-overview",
+            padding: 96,
+          }),
+          size,
+        ),
+      );
+      return;
+    }
 
     if (action.kind === "coordinates") {
       setViewportImmediately({
@@ -1948,17 +2265,19 @@ export function CanvasScene({
       return;
     }
 
-    // A layout was just committed above: every focus helper's closure (targets,
-    // frames, layout mode) predates that commit, and focusSlideById would restack
-    // the stale slides over it. Derive the viewport from nextSlides directly.
-    if (intent.deckLayoutMode && (action.kind === "slide" || action.kind === "frame")) {
-      const targetSlideId =
-        action.kind === "slide" ? action.slideId : framesById.get(action.frameId)?.slideId;
-      const slide = nextSlides.find((candidate) => candidate.id === targetSlideId);
+    // The arrangement above already moved slides off their pre-effect
+    // positions: every focus helper's closure (targets, frames, layout mode)
+    // predates that commit, and focusSlideById would restack the stale
+    // slides over it. Derive the viewport from nextSlides directly whenever
+    // this effect actually changed the layout.
+    if (action.kind === "slide" && nextSlides !== slides) {
+      const slide = nextSlides.find((candidate) => candidate.id === action.slideId);
 
       if (slide) {
         const size = viewportSize();
-
+        // The contract centers an addressed slide at fit scale unless the
+        // address says otherwise; "stack" keeps the current zoom instead,
+        // same rule as the un-rearranged fallback below.
         setViewportImmediately(
           action.scale !== undefined || intent.deckLayoutMode === "stack"
             ? viewportForSlideAtScale({
@@ -1974,6 +2293,28 @@ export function CanvasScene({
                 size,
               ),
         );
+        restoreAddressViewMode();
+        return;
+      }
+    }
+
+    // Same rearranged-position problem as the slide branch above, but a
+    // frame's own target SCALE (author-declared, or already-committed) is
+    // the contract default here, not a freshly fit-computed one — only the
+    // CENTER needs to follow the slide to its just-arranged position.
+    if (action.kind === "frame" && nextSlides !== slides) {
+      const frame = framesById.get(action.frameId);
+      const slide = frame ? nextSlides.find((candidate) => candidate.id === frame.slideId) : undefined;
+
+      if (frame && slide) {
+        setViewportImmediately(
+          viewportForSlideAtScale({
+            slide,
+            scale: action.scale ?? frame.target.scale,
+            viewportSize: viewportSize(),
+          }),
+        );
+        restoreAddressViewMode();
         return;
       }
     }
@@ -2008,6 +2349,7 @@ export function CanvasScene({
       restoreAddressViewMode();
     }
   }, [
+    activeDeck,
     activeSlideId,
     bootSizeTick,
     commitLayout,
@@ -2100,130 +2442,126 @@ export function CanvasScene({
   const grid = gridForViewport(viewport);
 
   return (
-    <main
-      className="app-shell"
-      aria-label="Shuttle app"
-      style={
-        {
-          "--canvas-grid-step": `${grid.step}px`,
-          "--canvas-grid-x": `${grid.x}px`,
-          "--canvas-grid-y": `${grid.y}px`,
-        } as CSSProperties
-      }
-    >
-      <Canvas
-        slides={slides}
-        viewport={viewport}
-        gestureActions={actions}
-        activeSlideId={canvasActiveSlideId}
-        activeDeckId={activeSourceDeckId}
-        framedSlideIds={framedSlideIds}
-        deckLayoutMode={deckLayoutMode}
-        expandedDeckId={expandedDeckId}
-        focusedDeckId={
-          activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null ? focusedDeckId : null
+    <DrilldownContext.Provider value={drilldownContextValue}>
+      <main
+        className="app-shell"
+        aria-label="Shuttle app"
+        style={
+          {
+            "--canvas-grid-step": `${grid.step}px`,
+            "--canvas-grid-x": `${grid.x}px`,
+            "--canvas-grid-y": `${grid.y}px`,
+          } as CSSProperties
         }
-        settlingDeckId={settlingDeckId}
-        onDeckSettleEnd={clearSettlingDeck}
-        onDeckHover={hoverDeck}
-        onDeckActivate={activateDeck}
-        onSlideClick={presentSlideFromCanvas}
-        onPointerTrack={setPoint}
-        frames={frames}
-        routeFrameIds={routeFrameIds}
-        onDeckReorder={applyDeckOrder}
-        onOrphanSlide={orphanSlide}
-        onInsertSlide={insertSlide}
-        onSlideReposition={repositionSlide}
-      />
-      {/* Rails also show when a surface is active, so opening one (e.g. S) while
-          chrome is hidden isn't an invisible no-op. */}
-      {(isChromeVisible || surfaces.active !== null) && !presentedSlideId ? (
-        <AppChrome
-          activeSurface={surfaces.active}
-          onToggleSurface={surfaces.toggle}
-          onDismissSurfaces={surfaces.dismiss}
-          zoomPercent={Math.round(viewport.scale * 100)}
-          onCommand={dispatchCommand}
-          theme={theme}
-          arrangement={deckArrangement}
-          exportAvailable={exportSurfaceReady}
-          movable={movableChrome}
-          layout={chromeLayout}
-          setLayout={setChromeLayout}
-          commandPanel={
-            <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
+      >
+        <Canvas
+          slides={slides}
+          viewport={viewport}
+          gestureActions={actions}
+          activeSlideId={canvasActiveSlideId}
+          activeDeckId={activeSourceDeckId}
+          framedSlideIds={framedSlideIds}
+          deckLayoutMode={deckLayoutMode}
+          expandedDeckId={expandedDeckId}
+          focusedDeckId={
+            activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null ? focusedDeckId : null
           }
-          settingsPanel={
-            <SettingsDrawer
-              motion={motionPref}
-              onToggleMotion={toggleMotionPref}
-              movableChrome={movableChrome}
-              onToggleMovableChrome={toggleMovableChrome}
-              onResetChrome={resetChromeLayout}
-            />
-          }
-          exportPanel={
-            ExportPalette ? (
-              <Suspense fallback={null}>
-                <ExportPalette deckId={activeSourceDeckId} />
-              </Suspense>
-            ) : null
-          }
-          mapPanel={
-            <ReadoutDrawer
-              presentationId={activeDeck.id}
-              activeDeckId={contextualDeckId}
-              activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
-              activeDeckSlideIndex={contextualSlideIndex}
-              activeDeckSlideTotal={contextualSlides.length}
-              isDeckHoverContext={Boolean(hoveredDeckId)}
-              activeSlideId={activeSlideId}
-              activeFrameId={activeFrameId}
-              routeIndex={activeRouteIndex}
-              routeTotal={routeFrameIds.length}
-              deckLayoutMode={contextualLayoutMode}
-              viewport={viewport}
-              persistStatus={persistStatus}
-            />
-          }
-          searchPanel={
-            <SearchPalette
-              isOpen={isSearchOpen}
-              slides={searchSlides}
-              activeSlideId={activeSlideId}
-              onPreview={previewSearchSlide}
-              onAccept={() => surfaces.close("search")}
-              onQueryChange={updateSearchQuery}
-            />
-          }
+          settlingDeckId={settlingDeckId}
+          onDeckSettleEnd={clearSettlingDeck}
+          onDeckHover={hoverDeck}
+          onDeckActivate={activateDeck}
+          onSlideClick={presentSlideFromCanvas}
+          onPointerTrack={setPoint}
+          frames={frames}
+          routeFrameIds={routeFrameIds}
+          onDeckReorder={applyDeckOrder}
+          onOrphanSlide={orphanSlide}
+          onInsertSlide={insertSlide}
+          onSlideReposition={repositionSlide}
         />
-      ) : null}
-      {/* The Create surface has no rail tab of its own: it is summoned by N,
-          stamps, and the page navigates to what it stamped. */}
-      {CreateSurface && surfaces.active === "create" && createContext ? (
-        <Suspense fallback={null}>
-          <CreateSurface
-            context={createContext}
-            onDismiss={surfaces.dismiss}
-            onCreate={async (submission: CreateSubmission) => {
-              const { requestScaffold } = await import("../persistence/scaffoldClient");
-              const stamped = await requestScaffold(submission as ScaffoldRequestBody);
-              // A full reload boots on the new slide's semantic address — the
-              // registry is a build-time glob, so the stamped deck only exists
-              // for the app after the module graph reloads. A fresh diagram
-              // deck opens straight into its drawing surface instead.
-              const target =
-                stamped.template === "diagram" && submission.kind === "deck"
-                  ? `?draw=${stamped.deckId}`
-                  : `?slide=${stamped.slideId}`;
-
-              window.location.assign(target);
-            }}
+        {/* Rails also show when a surface is active, so opening one (e.g. S) while
+            chrome is hidden isn't an invisible no-op. */}
+        {(isChromeVisible || surfaces.active !== null) && !presentedSlideId ? (
+          <AppChrome
+            activeSurface={surfaces.active}
+            onToggleSurface={surfaces.toggle}
+            onDismissSurfaces={surfaces.dismiss}
+            zoomPercent={Math.round(viewport.scale * 100)}
+            onCommand={dispatchCommand}
+            theme={theme}
+            arrangement={deckArrangement}
+            exportAvailable={exportSurfaceReady}
+            movable={movableChrome}
+            layout={chromeLayout}
+            setLayout={setChromeLayout}
+            commandPanel={
+              <CommandIndex commands={paletteCommands} onCommand={handlePaletteCommand} />
+            }
+            settingsPanel={
+              <SettingsDrawer
+                motion={motionPref}
+                onToggleMotion={toggleMotionPref}
+                movableChrome={movableChrome}
+                onToggleMovableChrome={toggleMovableChrome}
+                onResetChrome={resetChromeLayout}
+              />
+            }
+            exportPanel={
+              ExportPalette ? (
+                <Suspense fallback={null}>
+                  <ExportPalette deckId={activeSourceDeckId} />
+                </Suspense>
+              ) : null
+            }
+            mapPanel={
+              <ReadoutDrawer
+                presentationId={activeDeck.id}
+                activeDeckId={contextualDeckId}
+                activeDeckTitle={contextualDeck?.title ?? activeDeck.title}
+                activeDeckSlideIndex={contextualSlideIndex}
+                activeDeckSlideTotal={contextualSlides.length}
+                isDeckHoverContext={Boolean(hoveredDeckId)}
+                activeSlideId={activeSlideId}
+                activeFrameId={activeFrameId}
+                routeIndex={activeRouteIndex}
+                routeTotal={routeFrameIds.length}
+                deckLayoutMode={contextualLayoutMode}
+                viewport={viewport}
+                persistStatus={persistStatus}
+              />
+            }
+            searchPanel={
+              <SearchPalette
+                isOpen={isSearchOpen}
+                slides={searchSlides}
+                activeSlideId={activeSlideId}
+                onPreview={previewSearchSlide}
+                onAccept={() => surfaces.close("search")}
+                onQueryChange={updateSearchQuery}
+              />
+            }
           />
-        </Suspense>
-      ) : null}
-      <PresentationScene slide={presentedSlide} />
-    </main>
+        ) : null}
+        {/* The Create surface has no rail tab of its own: it is summoned by N,
+            stamps, and the page navigates to what it stamped. */}
+        {CreateSurface && surfaces.active === "create" && createContext ? (
+          <Suspense fallback={null}>
+            <CreateSurface
+              context={createContext}
+              onDismiss={surfaces.dismiss}
+              onCreate={async (submission: CreateSubmission) => {
+                const { requestScaffold } = await import("../persistence/scaffoldClient");
+                const stamped = await requestScaffold(submission as ScaffoldRequestBody);
+                // A full reload boots on the new slide's semantic address — the
+                // registry is a build-time glob, so the stamped deck only exists
+                // for the app after the module graph reloads.
+                window.location.assign(postStampAddress(stamped));
+              }}
+            />
+          </Suspense>
+        ) : null}
+        <PresentationScene slide={presentedSlide} />
+      </main>
+    </DrilldownContext.Provider>
   );
 }

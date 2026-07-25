@@ -16,6 +16,7 @@
 
   position: relative;
   isolation: isolate;
+  container-type: size;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -29,7 +30,13 @@
     100% 100%;
   color: var(--cw-ink);
   font-family: var(--shuttle-type-mono-family, ui-monospace, monospace);
-  font-size: clamp(0.62rem, 1.15vw, 0.82rem);
+  /* A cq* unit here would query this element's own container-type: size,
+     which resolves against the nearest ANCESTOR container instead — there is
+     none, so it would fall through to the viewport, the exact bug this fixed.
+     0.82rem is the clamp's own ceiling: the plate's base type pinned there at
+     any realistic fullscreen window under the old vw rule, so it's the
+     composition-preserving constant. */
+  font-size: 0.82rem;
   line-height: 1.45;
 }
 
@@ -37,7 +44,10 @@
 .clockwork-plate::after {
   content: "";
   position: absolute;
-  inset: clamp(0.55rem, 1.5vw, 1.1rem);
+  /* Was a 1.5 viewport-width percentage; rescaled by 1512/900 (see
+     .clockwork-caption) so it still pins at the 1.1rem ceiling at the
+     1512x900 reference — this site was missed by the original rescale pass. */
+  inset: clamp(0.55rem, 2.52cqh, 1.1rem);
   z-index: 4;
   border: 1px solid var(--cw-hairline);
   outline: 1px solid var(--cw-hairline-faint);
@@ -58,8 +68,13 @@
 
 .clockwork-caption {
   position: absolute;
-  top: clamp(1.3rem, 3.4vw, 2.6rem);
-  left: clamp(1.3rem, 3.4vw, 2.6rem);
+  /* top's cqh and left's cqw shared one 3.4 coefficient back when both were
+     vw (both width-relative, so naturally equal). cqh queries the container's
+     height, a different basis (900 vs 1512 at the 1512x900 reference this
+     deck is tuned against) — 3.4 * (1512/900) restores the same computed
+     value there, so top still pins at the 2.6rem ceiling alongside left. */
+  top: clamp(1.3rem, 5.71cqh, 2.6rem);
+  left: clamp(1.3rem, 3.4cqw, 2.6rem);
   z-index: 5;
   display: grid;
   gap: 0.3rem;
@@ -75,7 +90,10 @@
 
 .clockwork-caption strong {
   font-family: var(--shuttle-type-display-family, inherit);
-  font-size: clamp(1.05rem, 2.3vw, 1.8rem);
+  /* Was a 2.3 viewport-width percentage; rescaled by 1512/900 (see
+     .clockwork-caption) so it still pins at the 1.8rem ceiling at the
+     1512x900 reference. */
+  font-size: clamp(1.05rem, 3.86cqh, 1.8rem);
   font-weight: 650;
   letter-spacing: 0.06em;
 }
@@ -88,8 +106,9 @@
 
 .clockwork-readout {
   position: absolute;
-  right: clamp(1.3rem, 3.4vw, 2.6rem);
-  top: clamp(1.3rem, 3.4vw, 2.6rem);
+  right: clamp(1.3rem, 3.4cqw, 2.6rem);
+  /* Rescaled by 1512/900, same reasoning as .clockwork-caption's top. */
+  top: clamp(1.3rem, 5.71cqh, 2.6rem);
   z-index: 5;
   display: grid;
   gap: 0.28rem;
@@ -119,8 +138,9 @@
 
 .clockwork-footnote {
   position: absolute;
-  left: clamp(1.3rem, 3.4vw, 2.6rem);
-  bottom: clamp(1.3rem, 3.4vw, 2.6rem);
+  left: clamp(1.3rem, 3.4cqw, 2.6rem);
+  /* Rescaled by 1512/900, same reasoning as .clockwork-caption's top. */
+  bottom: clamp(1.3rem, 5.71cqh, 2.6rem);
   z-index: 5;
   max-width: 60%;
   color: var(--cw-ink-soft);
@@ -138,9 +158,10 @@
 
 .clockwork-controls {
   position: absolute;
-  right: clamp(1.3rem, 3.4vw, 2.6rem);
-  bottom: clamp(1.3rem, 3.4vw, 2.6rem);
-  left: clamp(1.3rem, 3.4vw, 2.6rem);
+  right: clamp(1.3rem, 3.4cqw, 2.6rem);
+  /* Rescaled by 1512/900, same reasoning as .clockwork-caption's top. */
+  bottom: clamp(1.3rem, 5.71cqh, 2.6rem);
+  left: clamp(1.3rem, 3.4cqw, 2.6rem);
   z-index: 6;
   display: flex;
   flex-wrap: wrap;
@@ -192,7 +213,7 @@
 }
 
 .clockwork-controls input[type="range"] {
-  width: clamp(4.5rem, 10vw, 9rem);
+  width: clamp(4.5rem, 10cqw, 9rem);
   accent-color: var(--cw-accent);
 }
 
@@ -218,19 +239,28 @@
 
 .clockwork-title-block {
   position: absolute;
-  left: clamp(1.8rem, 6vw, 4.5rem);
+  left: clamp(1.8rem, 6cqw, 4.5rem);
   top: 50%;
   transform: translateY(-52%);
   z-index: 5;
   display: grid;
-  gap: clamp(0.4rem, 1.4vw, 0.9rem);
+  /* Was a 1.4 viewport-width percentage; rescaled by 1512/900 (see
+     .clockwork-caption) so it still pins at the 0.9rem ceiling at the
+     reference window. */
+  gap: clamp(0.4rem, 2.35cqh, 0.9rem);
   max-width: 52%;
 }
 
 .clockwork-title-block h1 {
   margin: 0;
   font-family: var(--shuttle-type-display-family, inherit);
-  font-size: clamp(2.4rem, 8.2vw, 6.2rem);
+  /* Was clamp(2.4rem, 8.2%, 6.2rem) of viewport width: 8.2% of the 1512x900
+     reference window's 1512px is 124px, past the 6.2rem/99.2px ceiling, so
+     the title always pinned there — 99.2px is the deck's tuned fullscreen
+     title. Rescaled by 1512/900 so the cqh version still clears the ceiling
+     at that reference (13.78% of 900 is also 124px); the card scales down
+     from that preserved composition via its own smaller container height. */
+  font-size: clamp(2.4rem, 13.78cqh, 6.2rem);
   font-weight: 700;
   letter-spacing: 0.08em;
   line-height: 0.98;
@@ -238,20 +268,24 @@
 
 .clockwork-title-block .clockwork-subtitle {
   color: var(--cw-ink-soft);
-  font-size: clamp(0.72rem, 1.6vw, 1.05rem);
+  /* Was a 1.6 viewport-width percentage; rescaled by 1512/900 so it still
+     pins at the 1.05rem ceiling at the reference window. */
+  font-size: clamp(0.72rem, 2.69cqh, 1.05rem);
   letter-spacing: 0.3em;
   text-transform: uppercase;
 }
 
 .clockwork-title-block .clockwork-rule {
-  width: clamp(4rem, 12vw, 9rem);
+  width: clamp(4rem, 12cqw, 9rem);
   height: 1px;
   background: var(--cw-accent);
 }
 
 .clockwork-title-block .clockwork-title-note {
   color: var(--cw-ink-soft);
-  font-size: clamp(0.58rem, 1.1vw, 0.78rem);
+  /* Was a 1.1 viewport-width percentage; rescaled by 1512/900 so it still
+     pins at the 0.78rem ceiling at the reference window. */
+  font-size: clamp(0.58rem, 1.85cqh, 0.78rem);
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
