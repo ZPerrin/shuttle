@@ -3,6 +3,7 @@ import { DEFAULT_DECK_ID, EXPORTED_DECK_ID, getDeck } from "../decks/registry";
 import type { Deck } from "../decks/types";
 import { isTextEntryTarget } from "../lib/dom";
 import { PresentationScene } from "../scenes/PresentationScene";
+import { PresentationTouchControls, usePresentationSwipe } from "./PresentationTouchControls";
 import { DrilldownContext } from "../slides/drilldownContext";
 import {
   drilldownKeyAction,
@@ -285,12 +286,37 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   const progressIndex = drilldown ? drilldown.index : stopIndex;
   const progressLength = drilldown ? drilldown.runSlideIds.length : stops.length;
   const showPresentationControls = progressLength > 1;
+  const canGoPrevious = progressIndex > 0;
+  const canGoNext = progressIndex < progressLength - 1;
   const previousControlLabel = drilldown ? "Previous slide" : "Previous stop";
   const nextControlLabel = drilldown ? "Next slide" : "Next stop";
-  const goToPrevious = () =>
-    drilldown ? walkDrilldownRun(-1) : goToStop(stopIndex - 1);
-  const goToNext = () =>
-    drilldown ? walkDrilldownRun(1) : goToStop(stopIndex + 1);
+  const goToPrevious = useCallback(
+    () => (drilldown ? walkDrilldownRun(-1) : goToStop(stopIndex - 1)),
+    [drilldown, goToStop, stopIndex, walkDrilldownRun],
+  );
+  const goToNext = useCallback(
+    () => (drilldown ? walkDrilldownRun(1) : goToStop(stopIndex + 1)),
+    [drilldown, goToStop, stopIndex, walkDrilldownRun],
+  );
+  const exitPresentation = useCallback(() => {
+    if (drilldown) {
+      exitDrilldownRun();
+      return;
+    }
+
+    if (window.history.length > 1) {
+      window.history.back();
+      return;
+    }
+
+    goToStop(0);
+  }, [drilldown, exitDrilldownRun, goToStop]);
+  const swipeHandlers = usePresentationSwipe({
+    canGoPrevious,
+    canGoNext,
+    onPrevious: goToPrevious,
+    onNext: goToNext,
+  });
 
   return (
     <DrilldownContext.Provider value={drilldownContextValue}>
@@ -300,6 +326,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
         aria-label="Presentation"
         data-idle={isIdle ? "true" : "false"}
         tabIndex={-1}
+        {...swipeHandlers}
       >
         <PresentationScene slide={slide} />
         {showPresentationControls && (
@@ -325,6 +352,16 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
             </button>
           </nav>
         )}
+        <PresentationTouchControls
+          progressLabel={`${progressIndex + 1} / ${progressLength}`}
+          previousLabel={previousControlLabel}
+          nextLabel={nextControlLabel}
+          canGoPrevious={canGoPrevious}
+          canGoNext={canGoNext}
+          onPrevious={goToPrevious}
+          onNext={goToNext}
+          onExit={exitPresentation}
+        />
       </main>
     </DrilldownContext.Provider>
   );

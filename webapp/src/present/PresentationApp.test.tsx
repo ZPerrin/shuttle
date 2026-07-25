@@ -244,14 +244,124 @@ describe("PresentationApp controls", () => {
   it("pages with the controls and reports progress", () => {
     render(<PresentationApp deck={fixtureDeck} />);
 
-    expect(screen.getByText("1 / 5")).toBeInTheDocument();
+    expect(screen.getAllByText("1 / 5")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Next stop" }));
     expect(presentSlideId()).toBe("annotation");
-    expect(screen.getByText("2 / 5")).toBeInTheDocument();
+    expect(screen.getAllByText("2 / 5")).toHaveLength(2);
 
     fireEvent.click(screen.getByRole("button", { name: "Previous stop" }));
     expect(presentSlideId()).toBe("origin");
+  });
+
+  it("pages with the touch controls and reports progress", () => {
+    render(<PresentationApp deck={fixtureDeck} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Touch next stop" }));
+    expect(presentSlideId()).toBe("annotation");
+    expect(screen.getAllByText("2 / 5")).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Touch previous stop" }));
+    expect(presentSlideId()).toBe("origin");
+  });
+
+  it("swipes touch left and right between stops", () => {
+    render(<PresentationApp deck={fixtureDeck} />);
+    const shell = screen.getByRole("main");
+
+    fireEvent.pointerDown(shell, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 320,
+      clientY: 180,
+    });
+    fireEvent.pointerMove(shell, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 230,
+      clientY: 186,
+    });
+    fireEvent.pointerUp(shell, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 230,
+      clientY: 186,
+    });
+
+    expect(presentSlideId()).toBe("annotation");
+
+    fireEvent.pointerDown(shell, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 230,
+      clientY: 180,
+    });
+    fireEvent.pointerMove(shell, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 320,
+      clientY: 186,
+    });
+    fireEvent.pointerUp(shell, {
+      pointerId: 2,
+      pointerType: "touch",
+      clientX: 320,
+      clientY: 186,
+    });
+
+    expect(presentSlideId()).toBe("origin");
+  });
+
+  it("does not turn a desktop mouse drag into viewer navigation", () => {
+    render(<PresentationApp deck={fixtureDeck} />);
+    const shell = screen.getByRole("main");
+
+    fireEvent.pointerDown(shell, {
+      pointerId: 1,
+      pointerType: "mouse",
+      clientX: 320,
+      clientY: 180,
+    });
+    fireEvent.pointerMove(shell, {
+      pointerId: 1,
+      pointerType: "mouse",
+      clientX: 230,
+      clientY: 186,
+    });
+    fireEvent.pointerUp(shell, {
+      pointerId: 1,
+      pointerType: "mouse",
+      clientX: 230,
+      clientY: 186,
+    });
+
+    expect(presentSlideId()).toBe("origin");
+  });
+
+  it("leaves touch gestures on in-slide interactive controls with the slide", () => {
+    render(<PresentationApp deck={{ ...fixtureDeck, slideRoute: ["data", "media"] }} />);
+    const button = screen.getByRole("button", { name: "Swap data" });
+
+    fireEvent.pointerDown(button, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 320,
+      clientY: 180,
+    });
+    fireEvent.pointerMove(button, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 230,
+      clientY: 186,
+    });
+    fireEvent.pointerUp(button, {
+      pointerId: 1,
+      pointerType: "touch",
+      clientX: 230,
+      clientY: 186,
+    });
+
+    expect(presentSlideId()).toBe("data");
   });
 
   it("disables the controls at their ends", () => {
@@ -301,7 +411,7 @@ describe("PresentationApp hash resume", () => {
     render(<PresentationApp deck={fixtureDeck} />);
 
     expect(presentSlideId()).toBe("data");
-    expect(screen.getByText("3 / 5")).toBeInTheDocument();
+    expect(screen.getAllByText("3 / 5")).toHaveLength(2);
   });
 
   it("boots at the first stop for an unrecognized hash", () => {
@@ -356,16 +466,27 @@ describe("PresentationApp drill-down", () => {
     expect(screen.getByRole("button", { name: "Next stop" })).toBeInTheDocument();
 
     openRun("Open run");
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getAllByText("1 / 2")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Next slide" })).toBeEnabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
 
     expect(presentSlideId()).toBe("detail-b");
-    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getAllByText("2 / 2")).toHaveLength(2);
     expect(screen.getByRole("button", { name: "Previous slide" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
+  });
+
+  it("exits a linked drill-down run from the touch controls", () => {
+    render(<PresentationApp deck={drilldownDeck} />);
+
+    openRun("Open run");
+    expect(presentSlideId()).toBe("detail-a");
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit deck" }));
+
+    expect(presentSlideId()).toBe("diagram");
   });
 
   it("hides pagination on a one-slide map and reveals it only inside its run", () => {
@@ -387,7 +508,7 @@ describe("PresentationApp drill-down", () => {
     expect(
       screen.getByRole("navigation", { name: "Presentation controls" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getAllByText("1 / 2")).toHaveLength(2);
 
     fireEvent.keyDown(window, { key: "Escape" });
 

@@ -10,44 +10,26 @@ Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`,
 
 ## Last Turn
 
-The release state moved forward: Pages is live for Drawn Overview,
-metadata-gated authored-content deletion landed, and the history rewrite has a
-decided scope, runbook, and policy but waits for final freeze before execution.
-The docs weft also exposed a harness regression: `loom.toml` still requested
-turn headings that the roadmap no longer carried, so the Loom restoration is now
-the active turn.
+The `0.1.0` release freeze closed: Loom's turn headings were restored, the
+history rewrite was executed and pushed, the community/security file posture was
+settled, and the published deck viewer gained mobile-safe navigation controls.
 
 ## Next Turn
 
-**0.1.0-H1 - finish the Loom harness restoration.** Apply the approved retune,
-run doc-scan, doc-slicer, and doc-linter, then confirm SessionStart carries
-`Last Turn`, `Next Turn`, `Options`, and `Module Map` without pulling full
-release sections into startup context.
-
-Then, at release freeze: **0.1.0-R1 - execute the decided history rewrite.** If
-freeze has not been called and the harness is restored, the remaining release
-decision is **0.1.0-D1 - community-file posture**.
+**0.2.0-P1 - slide ownership, lifecycle, and culling.** Start the time-boxed
+ownership investigation now that `0.1.0` is delivered. Use `0.1.x` only for
+narrow release fixes.
 
 ## Options
 
-The active turn menu mirrors the release truth below. Pages proof and the
-metadata-gated deletion pass are done; weave keeps completed work in Ready Scope
-rather than in this menu.
-
-- **0.1.0-H1 - Loom harness restoration.** Restore the turn headings, startup
-  slice, and warp/weave maintenance contract without reverting the numbered
-  release roadmap.
-- **0.1.0-R1 - History rewrite execution at freeze.** Scope, runbook, and policy
-  are decided; do not execute until final release freeze, then run the agreed
-  rewrite, force-push, and clone/worktree refresh plan.
-- **0.1.0-D1 - Community-file posture.** Decide whether `CONTRIBUTING.md` and
-  `CODE_OF_CONDUCT.md` belong in `0.1.0`; if not, leave them out deliberately.
+- **0.1.x - Release fixes only.** Patch narrow regressions against the shipped
+  release; do not reopen the release feature set.
 - **0.2.0-P1 - Slide ownership, lifecycle, and culling.** Start the time-boxed
   ownership investigation once `0.1.0` closes.
 
 ## 0.1.0 - Initial Release
 
-**Status: release preparation.**
+**Status: delivered.**
 
 ### Ready Scope
 
@@ -56,6 +38,9 @@ rather than in this menu.
 - App and CLI Create flows for blank, test-bench, and diagram slides.
 - Committed deck drawings with cross-deck drill-down.
 - Single-file deck artifacts and shipped demo decks that double as examples.
+- Published deck viewer mobile pass: touch-friendly previous/next controls,
+  horizontal swipe navigation where the slide content does not own the gesture,
+  and an exit affordance for linked drill-downs.
 - Diagram authoring with explicit persistence: **Save to deck** commits without
   leaving, and **Preview** commits then exits. Autosave is not part of `0.1.0`.
 - Pages-hosted Drawn Overview is live from the prepared workflow and README
@@ -67,16 +52,13 @@ rather than in this menu.
   decks fail closed, user-authored stamped content can be deleted, and git
   remains undo for the `0.1.0` pass.
 - Open-source hygiene baseline is in place: MIT license, package metadata, Node
-  24 engine, security posture, Biome gate, and CI workflow.
+  24 engine, Biome gate, and CI workflow.
 
 ### Final Release Decisions
 
-1. **History rewrite execution.** Scope, runbook, and policy are decided.
-   Execute only at final release freeze: confirm target refs and backup refs,
-   perform the coordinated rewrite and force-push, then refresh clones and
-   worktrees. Until freeze, do not churn history.
-2. **Community-file posture.** Decide whether `CONTRIBUTING.md` and
-   `CODE_OF_CONDUCT.md` belong in `0.1.0`; if not, leave them out deliberately.
+Closed at release freeze: the coordinated history rewrite was executed and
+pushed, `SECURITY.md` was removed without replacement, and contribution/code of
+conduct files remain out of `0.1.0`.
 
 ### 0.1.x
 

@@ -218,6 +218,19 @@ describe("global canvas CSS", () => {
     expect(controlsBlock).toContain("transition: opacity");
   });
 
+  it("keeps touch presentation controls scoped to mobile/coarse-pointer viewers", () => {
+    const touchBlock = blockFor(".presentation-touch-controls {");
+
+    expect(touchBlock).toContain("display: none;");
+    expect(css).toContain("@media (max-width: 720px), (pointer: coarse)");
+    expect(css).toContain(".presentation-controls:not(.presentation-touch-controls) {");
+    expect(css).toContain(".presentation-touch-controls button {");
+    expect(css).toContain("min-width: 48px;");
+    expect(css).toContain(
+      '.presentation-shell[data-idle="true"] .presentation-touch-controls {',
+    );
+  });
+
   it("declares the chrome system token contract at :root with the promoted skin", () => {
     const rootBlock = blockFor(":root {");
     const promoted: Record<string, string> = {

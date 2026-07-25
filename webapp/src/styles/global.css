@@ -370,6 +370,11 @@ select {
   min-height: 0;
 }
 
+.presentation-shell {
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+
 .presentation-controls {
   position: fixed;
   right: var(--shuttle-space-3);
@@ -428,6 +433,10 @@ select {
   font-size: 0.7rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+.presentation-touch-controls {
+  display: none;
 }
 
 .app-brand-mark {
@@ -698,6 +707,48 @@ select {
   .app-stats {
     width: 100%;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .presentation-controls:not(.presentation-touch-controls) {
+    display: none;
+  }
+
+  .presentation-touch-controls {
+    left: 50%;
+    right: auto;
+    bottom: max(var(--shuttle-space-3), calc(env(safe-area-inset-bottom, 0px) + var(--shuttle-space-3)));
+    display: flex;
+    gap: var(--shuttle-space-2);
+    max-width: calc(100vw - var(--shuttle-space-4));
+    min-height: 56px;
+    padding: 6px;
+    opacity: 0.96;
+    transform: translateX(-50%);
+  }
+
+  .presentation-shell[data-idle="true"] .presentation-touch-controls {
+    opacity: 0.96;
+    pointer-events: auto;
+  }
+
+  .presentation-touch-controls button {
+    width: auto;
+    min-width: 48px;
+    height: 44px;
+    padding: 0 var(--shuttle-space-3);
+    border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 10%, transparent);
+    background: color-mix(in srgb, var(--shuttle-color-panel) 88%, transparent);
+    font-size: 0.88rem;
+    font-weight: 650;
+  }
+
+  .presentation-touch-controls .presentation-progress {
+    min-width: 3.5rem;
+    font-size: 0.78rem;
+    text-align: center;
+    white-space: nowrap;
   }
 }
 
