@@ -23,8 +23,8 @@ Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`,
   leaving, and **Preview** commits then exits. Autosave is not part of `0.1.0`.
 - Drawn Overview source, cross-deck bindings, export path, Pages workflow files,
   and README route are prepared.
-- Projection-card treatment, spatial navigation, smooth transitions, and
-  overview framing are validated.
+- Projection-card treatment, the Lab demonstration against live alternatives,
+  spatial navigation, smooth transitions, and overview framing are validated.
 - CORS hardening for every `/__shuttle/*` write endpoint is closed.
 - Open-source hygiene baseline is in place: MIT license, package metadata, Node
   24 engine, security posture, Biome gate, and CI workflow.

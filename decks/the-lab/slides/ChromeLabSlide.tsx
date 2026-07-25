@@ -43,10 +43,10 @@ import "./ChromeLabSlide.css";
  * rewrite; the content lives in an edge-agnostic ITEM REGISTRY keyed by id, with
  * the rail supplying each item's edge at render time.
  *
- * The starting layout (both panes, identical) is a left-edge STRIP (brand/
- * settings mark + arrange control, ride-along, 30% down), a bottom BANK (command
- * + dock — two independent shelves), and the display cluster on its own bottom
- * rail floated toward the right (see initialChromeLayout for why it's split off).
+ * Pane A starts as a recognizable reference to the shipped Shuttle chrome:
+ * right-edge surfaces, left-edge authoring controls, and a bottom view cluster.
+ * Pane B starts as a deliberately more experimental edge split using the same
+ * primitives, so the bench reads as a real A/B prototype comparison at rest.
  *
  * Pane A and pane B stay INDEPENDENTLY stateful: each owns its own tuning and
  * layout state and its own settings drawer, so a slider — or, later, a drag —
@@ -59,46 +59,68 @@ import "./ChromeLabSlide.css";
  * lands in the right file.
  */
 
-type SurfaceId = "command" | "settings" | "dock";
+type SurfaceId = "command" | "settings" | "dock" | "map" | "search";
 
-/** The test bench's starting arrangement — both panes, matching the pre-graduation
- *  consolidated variant exactly: a left-edge STRIP (settings mark + arrange,
- *  ride-along) at 30% down, a bottom BANK (command + dock, flush inline at the
- *  left), and the display cluster on its OWN bottom rail floated toward the
- *  right.
- *
- *  The cluster gets its own rail so the space between it and the command/dock
- *  bank is REAL dockable gap between two rails — the drag UI can hint a detached
- *  drop there — instead of a `margin-left:auto` float inside a single rail (which
- *  made the whole rail's union span the edge and swallowed every bottom drop).
- *  Its offset lands the tab where the old float did: right edge ~1rem inside the
- *  pane. Derived for the test bench's measured pane layout width of 431px (canonical
- *  960x540 slide, two panes) — the 136px-wide cluster tab sits 1rem (16px) from
- *  the right, so its left edge wants x≈279; a bottom bank rail insets its content
- *  1rem from the offset, so offset = (279 − 16) / 431 ≈ 0.61. */
-function initialChromeLayout(): ChromeLayoutState {
+/** Pane A: the app's shipped chrome arrangement, scaled into the bench pane. */
+function shippedChromeLayout(): ChromeLayoutState {
+  return {
+    rails: [
+      {
+        id: "right-strip",
+        edge: "right",
+        mode: "strip",
+        offset: 0.32,
+        itemIds: ["command", "map", "search"],
+      },
+      {
+        id: "left-strip",
+        edge: "left",
+        mode: "strip",
+        offset: 0.42,
+        itemIds: ["settings", "arrange"],
+      },
+      {
+        id: "bottom-strip",
+        edge: "bottom",
+        mode: "strip",
+        offset: 0.44,
+        itemIds: ["cluster"],
+      },
+    ],
+  };
+}
+
+/** Pane B: a competing chunky edge split, still using the same chrome system. */
+function exploratoryChromeLayout(): ChromeLayoutState {
   return {
     rails: [
       {
         id: "left-strip",
         edge: "left",
         mode: "strip",
-        offset: 0.3,
-        itemIds: ["settings", "arrange"],
+        offset: 0.22,
+        itemIds: ["settings"],
       },
       {
-        id: "bottom-bank",
-        edge: "bottom",
+        id: "top-bank",
+        edge: "top",
         mode: "bank",
-        offset: null,
+        offset: 0.08,
         itemIds: ["command", "dock"],
       },
       {
-        id: "bottom-cluster",
+        id: "right-bank",
+        edge: "right",
+        mode: "bank",
+        offset: 0.55,
+        itemIds: ["map", "search"],
+      },
+      {
+        id: "bottom-tools",
         edge: "bottom",
         mode: "bank",
-        offset: 0.61,
-        itemIds: ["cluster"],
+        offset: 0.42,
+        itemIds: ["arrange", "cluster"],
       },
     ],
   };
@@ -509,6 +531,35 @@ function LabCommandIndex() {
   );
 }
 
+function LabMapDrawer() {
+  return (
+    <div className="tlc-map-drawer-body">
+      <h3 className="tlc-command-index-heading">Map</h3>
+      {["active deck", "route position", "viewport", "layout mode"].map((label) => (
+        <button type="button" className="tlc-command-index-row" key={label}>
+          <span className="tlc-command-index-label">{label}</span>
+          <kbd>live</kbd>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function LabSearchDrawer() {
+  const rows = ["the-lab-attention", "the-lab-chrome", "the-lab-slide-card-treatments"];
+  return (
+    <div className="tlc-search-drawer-body">
+      <h3 className="tlc-command-index-heading">Search</h3>
+      {rows.map((row, index) => (
+        <button type="button" className="tlc-command-index-row" key={row}>
+          <span className="tlc-command-index-label">{row}</span>
+          <kbd>{index + 1}</kbd>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The DOCK drawer is deliberately empty — the tab exists to feel a second
  *  bottom-bank shelf roll out, not to hold anything yet. */
 function LabDockDrawer() {
@@ -596,10 +647,12 @@ function ChromeEmulation({
   tuning,
   dragEnabled,
   colors,
+  initialLayout,
 }: {
   tuning: Tuning;
   dragEnabled: boolean;
   colors: ChromeColors;
+  initialLayout: () => ChromeLayoutState;
 }) {
   const bench = useTestBenchPane();
   const { label } = bench;
@@ -615,7 +668,7 @@ function ChromeEmulation({
   const [autoSave, setAutoSave] = useState(false);
   // The chrome arrangement as data — test-bench-lifetime (resets on remount), per
   // pane, so each side stays independent. The drag controller rewrites it.
-  const [layout, setLayout] = useState<ChromeLayoutState>(initialChromeLayout);
+  const [layout, setLayout] = useState<ChromeLayoutState>(initialLayout);
   const activeSurfaceRef = useRef<SurfaceId | null>(null);
   activeSurfaceRef.current = activeSurface;
   // The pane element is the layout-coordinate root every drag measurement and
@@ -714,6 +767,22 @@ function ChromeEmulation({
       hotkey: "d",
       panelLabel: "Dock",
       panel: <LabDockDrawer />,
+    },
+    map: {
+      id: "map",
+      kind: "shelf",
+      label: "MAP",
+      hotkey: "m",
+      panelLabel: "Canvas map",
+      panel: <LabMapDrawer />,
+    },
+    search: {
+      id: "search",
+      kind: "shelf",
+      label: "SEARCH",
+      hotkey: "f",
+      panelLabel: "Search",
+      panel: <LabSearchDrawer />,
     },
     cluster: {
       id: "cluster",
@@ -910,7 +979,14 @@ function ChromeExperimentA({
   dragEnabled: boolean;
   colors: ChromeColors;
 }) {
-  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} colors={colors} />;
+  return (
+    <ChromeEmulation
+      tuning={tuning}
+      dragEnabled={dragEnabled}
+      colors={colors}
+      initialLayout={shippedChromeLayout}
+    />
+  );
 }
 
 function ChromeExperimentB({
@@ -922,10 +998,14 @@ function ChromeExperimentB({
   dragEnabled: boolean;
   colors: ChromeColors;
 }) {
-  // Both panes render the same layout-driven component from an identical initial
-  // ChromeLayoutState; each owns its own state, so they diverge only once a
-  // slider (or, later, a drag) moves one side.
-  return <ChromeEmulation tuning={tuning} dragEnabled={dragEnabled} colors={colors} />;
+  return (
+    <ChromeEmulation
+      tuning={tuning}
+      dragEnabled={dragEnabled}
+      colors={colors}
+      initialLayout={exploratoryChromeLayout}
+    />
+  );
 }
 
 type ChromeSettingsProps = {
@@ -1010,17 +1090,25 @@ function ChromeSettingsB(props: ChromeSettingsProps) {
 }
 
 export function ChromeLabSlide() {
-  // Standardized initial condition: both panes start from the SAME settings —
-  // production geometry, the drawer setting down as smoothly as it rises (close
-  // mirrors open). State stays per-pane, so each side remains independently
-  // tunable from its own settings drawer.
-  const INITIAL_TUNING: Tuning = { ...DEFAULT_TUNING, closeMs: DEFAULT_TUNING.openMs };
-  // Pane A carries the operator-promoted tuning (2026-07-21 taste pass): the
-  // serialized delta against the shared initial is hoverLift 3 and the teal
-  // accent below — every other knob matched the standard pane at rest.
-  const INITIAL_TUNING_A: Tuning = { ...INITIAL_TUNING, hoverLift: 3 };
-  const [tuningA, setTuningA] = useState<Tuning>(INITIAL_TUNING_A);
-  const [tuningB, setTuningB] = useState<Tuning>(INITIAL_TUNING);
+  // Pane A is the landed Shuttle reference. Pane B starts visibly exploratory:
+  // chunkier tabs, more air between banked tabs, a small peek tuck, and a bolder
+  // back-out drawer motion. Both remain independently tunable.
+  const SHIPPED_TUNING: Tuning = { ...DEFAULT_TUNING, closeMs: DEFAULT_TUNING.openMs, hoverLift: 3 };
+  const EXPLORATORY_TUNING: Tuning = {
+    ...DEFAULT_TUNING,
+    openMs: 360,
+    closeMs: 280,
+    overshoot: 0.35,
+    tabDepth: 38,
+    corner: 14,
+    tabGap: 8,
+    hoverLift: 5,
+    mnemWeight: 3,
+    peek: 5,
+    ghostOpacity: 0.72,
+  };
+  const [tuningA, setTuningA] = useState<Tuning>(SHIPPED_TUNING);
+  const [tuningB, setTuningB] = useState<Tuning>(EXPLORATORY_TUNING);
   // Drag is a per-pane capability (default on) — a boolean, so it rides beside
   // the numeric Tuning rather than inside it (TestBenchSliders is number-only).
   const [dragEnabledA, setDragEnabledA] = useState(true);
@@ -1031,7 +1119,12 @@ export function ChromeLabSlide() {
   // fill/seams/inks matched the dark theme's inherited values exactly, so they
   // stay null (inherit) and the pane still themes correctly in light.
   const [colorsA, setColorsA] = useState<ChromeColors>({ ...NO_CHROME_COLORS, accent: "#1599b4" });
-  const [colorsB, setColorsB] = useState<ChromeColors>(NO_CHROME_COLORS);
+  const [colorsB, setColorsB] = useState<ChromeColors>({
+    ...NO_CHROME_COLORS,
+    panel: "#f7efe2",
+    grid: "#8b6b3e",
+    accent: "#d05c26",
+  });
 
   return (
     <TestBenchSlide

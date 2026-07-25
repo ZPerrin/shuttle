@@ -21,6 +21,6 @@ updated: 2026-07-25
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-24: For a new visual deck, lock one slide's visual thesis with the operator before multiplying the system across the route. The functional three-slide `facet` build needed a whole-deck restyle after its first operator look; a single-slide taste checkpoint would have shortened that loop without reducing the interaction ambition.
+- 2026-07-25: For visual deck polish, inspect the addressed presentation scene with browser geometry before tuning by CSS instinct. The Lab deck's deck-level card looked plausible in code but measured only 25-28px wide in the preview; DOM ratios plus a screenshot localized the fix quickly.
 - 2026-07-24: Verify the worktree before feature work, not just the branch: `git symbolic-ref --short HEAD` (the warp hook once reported success on a detached HEAD) AND a green base gate — the deck-creation branch was cut from a red base (an orphaned deleted-deck test) and the first implementer burned a stash-archaeology loop proving the failure was pre-existing. Repair or merge master before dispatching. (Folds in the earlier branch-postcondition bullet.)
 - 2026-07-25: In a rolling multi-worktree consolidation, checkpoint the integrated branch after each approved source import and green gate. Leaving the whole release delta dirty on a detached worktree until weave made provenance and closeout unnecessarily fragile.

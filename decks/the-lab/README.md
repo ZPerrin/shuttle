@@ -15,7 +15,10 @@ leaving the presentation surface.
 
 For an agent, it demonstrates the `TestBenchSlide` pattern. The reusable frame
 lives in `webapp/src/slides/`; each experiment lives in this deck under its own
-component and CSS prefix. Stamp a new bench with:
+component and CSS prefix. Panes open in light mode by default; their Theme tabs
+remain pane-local. The current deck includes attention-field, Chrome Treatment,
+and Slide Card Treatments benches, with Slide Card showing the selected
+Projection Card against a handled alternate. Stamp a new bench with:
 
 ```bash
 npm run new -- slide the-lab "<name>" --template test-bench --brief "..."
