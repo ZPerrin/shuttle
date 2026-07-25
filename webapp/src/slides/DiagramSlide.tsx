@@ -98,6 +98,22 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // canvas's click-to-present.
   const suppressClick = useRef(false);
 
+  // A zoom gesture moves shapes past a stationary cursor, so :hover flickers
+  // across bound groups and their filter/transform transitions thrash — see
+  // the `.is-gesturing` block in DiagramSlide.css for why that reads as a
+  // stepping zoom in WebKit. This flag freezes the affordance for the gesture
+  // and releases it shortly after the last event.
+  const [gesturing, setGesturing] = useState(false);
+  const gestureIdle = useRef<number | undefined>(undefined);
+
+  const markGesturing = () => {
+    setGesturing(true);
+    window.clearTimeout(gestureIdle.current);
+    gestureIdle.current = window.setTimeout(() => setGesturing(false), 180);
+  };
+
+  useEffect(() => () => window.clearTimeout(gestureIdle.current), []);
+
   const clampScale = (scale: number) => clampDiagramView(scale, fit.scale);
   const resetView = () => setView({ x: 0, y: 0, scale: 1 });
   const zoomAtCenter = (factor: number) =>
@@ -170,6 +186,8 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     if (!canvas) {
       return;
     }
+
+    markGesturing();
 
     const bounds = canvas.getBoundingClientRect();
     const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
@@ -326,7 +344,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     <div className="diagram-slide" data-diagram-theme={diagramTheme}>
       <div
         ref={canvasRef}
-        className="diagram-slide-canvas"
+        className={gesturing ? "diagram-slide-canvas is-gesturing" : "diagram-slide-canvas"}
         aria-label={title ?? "Interactive diagram"}
         onClick={onCanvasClick}
         onWheel={onWheel}
