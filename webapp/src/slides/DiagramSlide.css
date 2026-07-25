@@ -120,7 +120,7 @@
   text-decoration: underline;
   text-decoration-color: var(
     --shuttle-color-thematic,
-    var(--shuttle-color-accent, #2962ff)
+    var(--shuttle-color-accent, #1599b4)
   );
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;

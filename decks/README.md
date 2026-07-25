@@ -18,7 +18,8 @@ truth lives beside the deck source:
   to delete to reset.
 
 Create decks and slides through the in-app Create surface (`N`) or from
-`webapp/`:
+`webapp/`. On the canvas, hover a deck or slide to append a slide there; leave
+the pointer over empty canvas to create a new deck.
 
 ```bash
 npm run new -- deck "<name>"
@@ -26,7 +27,15 @@ npm run new -- slide <deck-id> "<name>" --template blank|test-bench|diagram --br
 ```
 
 Both paths stamp files immediately. There is no draft state; git is the undo
-and review boundary.
+and review boundary. New decks are stamped as user-authored and deletion-allowed;
+missing or malformed ownership fails closed as protected.
+
+Shipped demo decks are Shuttle-authored protected content. Each carries
+`ownership.author = "shuttle"` and `ownership.deletion = "protected"` in
+`deck.meta.json`, and the shipped roster is explicit in
+`webapp/src/decks/ownership.ts`. Create and CLI slide appends refuse those decks
+until per-slide ownership exists, so UI-authored content is never stranded inside
+protected demo material.
 
 Conversational authoring works too: ask an agent for a new deck from scratch, or
 name one of the shipped demos below as the pattern to copy. The result should

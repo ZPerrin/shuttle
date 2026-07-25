@@ -21,7 +21,13 @@ function joinSearchText(parts: (string | undefined)[]): string {
 
 export function deckMetaJson(deckId: string, title: string, brief?: string): string {
   return `${JSON.stringify(
-    { id: deckId, title, description: brief ?? "", tags: [] },
+    {
+      id: deckId,
+      title,
+      description: brief ?? "",
+      tags: [],
+      ownership: { author: "user", deletion: "allowed" },
+    },
     null,
     2,
   )}\n`;

@@ -6,6 +6,7 @@ import {
   deckCatalog,
   getDeck,
 } from "./registry";
+import { SHIPPED_DEMO_DECK_IDS } from "./ownership";
 
 describe("deck registry", () => {
   it("defaults to the clockwork deck", () => {
@@ -26,6 +27,16 @@ describe("deck registry", () => {
 
     for (const meta of deckCatalog) {
       expect(meta.title).toBeTruthy();
+    }
+  });
+
+  it("protects every shipped demo deck with explicit ownership metadata", () => {
+    expect(CANVAS_DECK_ORDER).toEqual(SHIPPED_DEMO_DECK_IDS);
+
+    for (const deckId of SHIPPED_DEMO_DECK_IDS) {
+      const meta = deckCatalog.find((candidate) => candidate.id === deckId);
+
+      expect(meta?.ownership).toEqual({ author: "shuttle", deletion: "protected" });
     }
   });
 

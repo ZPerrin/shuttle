@@ -2,5 +2,9 @@
   "id": "clockwork",
   "title": "Clockwork",
   "description": "Machines drawn from math: gears, linkages, and escapements that really mesh.",
-  "tags": ["simulation", "svg", "technical"]
+  "tags": ["simulation", "svg", "technical"],
+  "ownership": {
+    "author": "shuttle",
+    "deletion": "protected"
+  }
 }

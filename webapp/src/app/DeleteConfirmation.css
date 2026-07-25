@@ -1,0 +1,116 @@
+.delete-confirmation {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shuttle-space-3);
+  width: min(29rem, calc(100vw - var(--shuttle-space-8)));
+  max-height: min(36rem, calc(100dvh - var(--shuttle-space-8)));
+  padding: var(--shuttle-space-4);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-danger) 34%, var(--shuttle-color-grid));
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 96%, transparent);
+  box-shadow: var(--shuttle-elevation-floating);
+  color: var(--shuttle-color-ink);
+  transform: translate(-50%, -50%);
+  overflow: auto;
+}
+
+.delete-confirmation-header {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.delete-confirmation-header span,
+.delete-confirmation-plan span {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.delete-confirmation-header strong {
+  font-size: 1.15rem;
+}
+
+.delete-confirmation-summary,
+.delete-confirmation-note,
+.delete-confirmation-error {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.delete-confirmation-note {
+  color: var(--shuttle-color-muted);
+}
+
+.delete-confirmation-plan {
+  display: grid;
+  gap: var(--shuttle-space-3);
+}
+
+.delete-confirmation-plan div {
+  display: grid;
+  gap: var(--shuttle-space-2);
+  padding-top: var(--shuttle-space-3);
+  border-top: 1px solid var(--shuttle-color-grid);
+}
+
+.delete-confirmation-plan ul,
+.delete-confirmation-warnings {
+  display: grid;
+  gap: var(--shuttle-space-1);
+  max-height: 8rem;
+  margin: 0;
+  padding-left: var(--shuttle-space-4);
+  overflow: auto;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.78rem;
+}
+
+.delete-confirmation-warnings {
+  color: var(--shuttle-color-muted);
+}
+
+.delete-confirmation-error {
+  color: var(--shuttle-color-danger);
+}
+
+.delete-confirmation-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--shuttle-space-2);
+  padding-top: var(--shuttle-space-2);
+}
+
+.delete-confirmation-actions button {
+  min-width: 5.5rem;
+  padding: var(--shuttle-space-2) var(--shuttle-space-3);
+  border: 1px solid var(--shuttle-color-grid);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 88%, transparent);
+  color: var(--shuttle-color-ink);
+  cursor: pointer;
+}
+
+.delete-confirmation-actions button:hover:not(:disabled),
+.delete-confirmation-actions button:focus-visible {
+  background: var(--shuttle-color-panel-alt);
+  outline: none;
+}
+
+.delete-confirmation-actions .delete-confirmation-submit {
+  border-color: color-mix(in srgb, var(--shuttle-color-danger) 48%, transparent);
+  background: color-mix(in srgb, var(--shuttle-color-danger) 16%, var(--shuttle-color-panel));
+  color: var(--shuttle-color-danger);
+}
+
+.delete-confirmation-actions button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}

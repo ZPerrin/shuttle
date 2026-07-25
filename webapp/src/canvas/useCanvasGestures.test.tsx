@@ -55,6 +55,19 @@ describe("useCanvasGestures", () => {
     expect(onZoomBy).not.toHaveBeenCalled();
   });
 
+  it("zooms on an unmodified vertical mouse-wheel notch", () => {
+    const onPan = vi.fn();
+    const onZoomBy = vi.fn();
+    render(<GestureHarness onPan={onPan} onZoomBy={onZoomBy} />);
+
+    fireEvent.wheel(screen.getByTestId("canvas-shell"), { deltaY: -120, clientX: 300, clientY: 200 });
+
+    expect(onPan).not.toHaveBeenCalled();
+    expect(onZoomBy).toHaveBeenCalledTimes(1);
+    expect(onZoomBy.mock.calls[0][0]).toBeGreaterThan(1);
+    expect(onZoomBy.mock.calls[0][1]).toEqual({ x: 300, y: 200 });
+  });
+
   it("zooms on a pinch, which reaches the page as ctrl+wheel", () => {
     const onPan = vi.fn();
     const onZoomBy = vi.fn();
@@ -120,14 +133,23 @@ describe("useCanvasGestures", () => {
     expect(factor ** 30).toBeGreaterThan(2.5);
   });
 
-  it("normalizes line-mode pan deltas to pixels", () => {
+  it("normalizes small pixel pan deltas", () => {
     const onPan = vi.fn();
     render(<GestureHarness onPan={onPan} />);
 
-    // Most mouse wheels report lines, not pixels; unnormalized, a line-mode
-    // notch would travel a sixteenth as far as the same trackpad gesture.
+    fireEvent.wheel(screen.getByTestId("canvas-shell"), { deltaY: 3 });
+
+    expect(onPan).toHaveBeenCalledWith({ dx: -0, dy: -3 });
+  });
+
+  it("zooms line-mode mouse wheels rather than panning them", () => {
+    const onPan = vi.fn();
+    const onZoomBy = vi.fn();
+    render(<GestureHarness onPan={onPan} onZoomBy={onZoomBy} />);
+
     fireEvent.wheel(screen.getByTestId("canvas-shell"), { deltaY: 3, deltaMode: 1 });
 
-    expect(onPan).toHaveBeenCalledWith({ dx: -0, dy: -48 });
+    expect(onPan).not.toHaveBeenCalled();
+    expect(onZoomBy).toHaveBeenCalledTimes(1);
   });
 });

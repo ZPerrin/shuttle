@@ -93,6 +93,9 @@ does not settle slide ownership, lifecycle, or culling.
 - **Deletion follow-through.** Build on the narrow `0.1.0` delete/un-author pass
   with richer persistence, recovery, and management only where real use
   demonstrates the need.
+- **Seamless post-create navigation.** Investigate dynamic deck/module discovery
+  or an equivalent authoring architecture so newly created decks and slides can
+  appear without a full-page reload; keep the current reload for `0.1.0`.
 - **Canvas selection.** Pair marquee selection with deletion follow-through;
   first relocate empty-canvas mouse pan to explicit pan gestures.
 - **Pre-OSS structural draw-down.** Decompose `CanvasScene` and `App.test`,

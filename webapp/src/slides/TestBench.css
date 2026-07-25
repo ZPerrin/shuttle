@@ -38,7 +38,7 @@
   --shuttle-color-muted: #656b7a;
   --shuttle-color-panel: #ffffff;
   --shuttle-color-panel-alt: #eef3ff;
-  --shuttle-color-accent: #2962ff;
+  --shuttle-color-accent: #1599b4;
   --shuttle-color-accent-warm: #ff7a45;
   --shuttle-color-grid: rgba(21, 23, 31, 0.08);
   --shuttle-color-shadow: rgba(21, 23, 31, 0.18);
@@ -51,7 +51,7 @@
   --shuttle-color-muted: #9aa1b5;
   --shuttle-color-panel: #1d2029;
   --shuttle-color-panel-alt: #232a3d;
-  --shuttle-color-accent: #5b8cff;
+  --shuttle-color-accent: #1599b4;
   --shuttle-color-accent-warm: #ff8f61;
   --shuttle-color-grid: rgba(232, 234, 242, 0.08);
   --shuttle-color-shadow: rgba(0, 0, 0, 0.5);
@@ -97,7 +97,7 @@
 
 .tb-seam-handle[data-idle="true"]:hover .tb-seam-grip,
 .tb-seam-handle:active .tb-seam-grip {
-  background: color-mix(in srgb, var(--shuttle-color-accent, #4c8bf5) 78%, transparent);
+  background: color-mix(in srgb, var(--shuttle-color-accent, #1599b4) 78%, transparent);
 }
 
 /* The pane's title chrome: a test-bench-owned tab bank hugging the top-CENTER edge.

@@ -6,6 +6,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord, isValidDeckId } from "../build/devEndpointKit";
+import { protectedRefusalReason } from "../decks/ownership";
 import { slugify } from "./names";
 import {
   planScaffold,
@@ -35,6 +36,41 @@ const MAX_NAME_LENGTH = 80;
 // The brief lands verbatim (JSON-quoted, so inert) in three stamped files;
 // a cap keeps a paste accident from bloating index.ts and deck.meta.json.
 const MAX_BRIEF_LENGTH = 500;
+
+function readDeckMeta(deckDir: string, deckId: string): { id: string; title?: string; ownership?: unknown } | ScaffoldError {
+  const metaPath = path.join(deckDir, "deck.meta.json");
+
+  if (!existsSync(metaPath)) {
+    return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(metaPath, "utf8"));
+  } catch {
+    return {
+      error: {
+        status: 409,
+        reason: `deck "${deckId}" has malformed ownership metadata, so Shuttle treats it as protected.`,
+      },
+    };
+  }
+
+  if (!isRecord(parsed) || parsed.id !== deckId) {
+    return {
+      error: {
+        status: 409,
+        reason: `deck "${deckId}" has malformed ownership metadata, so Shuttle treats it as protected.`,
+      },
+    };
+  }
+
+  return {
+    id: deckId,
+    title: typeof parsed.title === "string" ? parsed.title : undefined,
+    ownership: parsed.ownership,
+  };
+}
 
 // The two anchored files a slide stamp is always allowed to rewrite (they
 // carry the anchor comments planScaffold appends above). Every other planned
@@ -96,8 +132,16 @@ export function resolveScaffoldRequest(
     }
     deckId = body.deckId;
     const deckDir = path.join(decksRoot, deckId);
-    if (!existsSync(path.join(deckDir, "deck.meta.json"))) {
-      return { error: { status: 404, reason: `unknown deck "${deckId}"` } };
+    const meta = readDeckMeta(deckDir, deckId);
+    if ("error" in meta) return meta;
+    const protectedReason = protectedRefusalReason(meta);
+    if (protectedReason) {
+      return {
+        error: {
+          status: 409,
+          reason: `${protectedReason} New slides cannot be appended until per-slide ownership is designed.`,
+        },
+      };
     }
     const indexPath = path.join(deckDir, "index.ts");
     if (!existsSync(indexPath)) {

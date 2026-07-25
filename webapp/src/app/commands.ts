@@ -14,6 +14,7 @@ export type CommandId =
   | "nav.down"
   | "slide.create"
   | "slide.frame.current"
+  | "content.delete"
   | "surface.command"
   | "surface.map"
   | "surface.search"
@@ -146,6 +147,13 @@ export const keybindings: KeybindingEntry[] = [
     group: "compose",
     keys: ["f", "F"],
     displayShortcut: "F",
+  },
+  {
+    id: "content.delete",
+    label: "Delete selected content",
+    group: "compose",
+    keys: ["Delete"],
+    displayShortcut: "Del",
   },
   {
     id: "surface.command",
