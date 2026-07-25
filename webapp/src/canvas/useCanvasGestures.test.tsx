@@ -105,6 +105,21 @@ describe("useCanvasGestures", () => {
     }
   });
 
+  it("moves a trackpad-sized delta enough to feel", () => {
+    const onZoomBy = vi.fn();
+    render(<GestureHarness onZoomBy={onZoomBy} />);
+
+    // The input that actually matters: a macOS pinch emits a burst of deltas
+    // around 1-5, so a rate tuned to a mouse's 120-unit notches makes a whole
+    // gesture travel a couple of percent. One small delta should move a few
+    // percent, and a burst of thirty should roughly triple.
+    fireEvent.wheel(screen.getByTestId("canvas-shell"), { deltaY: -3, ctrlKey: true });
+
+    const [factor] = onZoomBy.mock.calls[0];
+    expect(factor).toBeGreaterThan(1.02);
+    expect(factor ** 30).toBeGreaterThan(2.5);
+  });
+
   it("normalizes line-mode pan deltas to pixels", () => {
     const onPan = vi.fn();
     render(<GestureHarness onPan={onPan} />);

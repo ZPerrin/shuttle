@@ -41,9 +41,17 @@ export function pixelDelta(value: number, deltaMode: number): number {
  * notch can't jump several octaves, then read it as a multiplier — zoom is
  * multiplicative, so an exponential keeps the gesture's feel constant at
  * every scale.
+ *
+ * The sensitivity is tuned against a macOS trackpad pinch, which is the input
+ * that matters: it emits a burst of deltas around 1-5, so a rate that feels
+ * fine for a mouse's 120-unit notches makes a whole pinch gesture travel a
+ * couple of percent. 0.012 puts one unit of delta at ~1.2%, which matches the
+ * rate Excalidraw's own editor uses (`zoom + delta/100`, linearized about
+ * zoom 1) — the reference point, since the authoring surface sits right next
+ * to this one and switching between them should not feel like a gear change.
  */
-const ZOOM_DELTA_CAP = 60;
-const ZOOM_SENSITIVITY = 0.005;
+const ZOOM_DELTA_CAP = 25;
+const ZOOM_SENSITIVITY = 0.012;
 
 export function zoomFactorForDelta(deltaY: number): number {
   const capped = Math.max(-ZOOM_DELTA_CAP, Math.min(ZOOM_DELTA_CAP, deltaY));
