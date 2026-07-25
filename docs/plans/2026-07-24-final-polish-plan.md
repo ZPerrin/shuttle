@@ -33,18 +33,20 @@ Deviations from the plan as written:
   (the packing list overflowed its flex item onto the note anyway); the deck
   now carries `container-type: size` and a short-container block, because
   height is the only signal separating a card from the presentation surface.
-- **The `?draw=` retirement ruling held.** Censused, retired, taxonomy row
-  updated. No consumer objected.
+- **The `?draw=` retirement ruling held**, and the operator ratified it
+  2026-07-25. Censused, retired, taxonomy row updated.
 - **W2 (cross-deck demo) was added** once P6 made it possible — it is the
   first real use of the drill-down and the thing that exposed the borrowed-
   cargo export-settings bug.
 
 ### Open for the operator
 
-1. **Pick a card treatment** (P7). Two candidates on the-lab's bench.
-   Watch item: at the 11–38% zoom the canvas actually runs at, both
-   candidates' active indicators are effectively invisible — the indicator
-   wants sizing that survives the canvas transform before either ships.
+1. **Pick a card treatment** (P7) — **deferred to a later session
+   2026-07-25**; the bench stands until then. Two candidates on the-lab's
+   bench. Watch item for whoever picks up: at the 11–38% zoom the canvas
+   actually runs at, both candidates' active indicators are effectively
+   invisible — the indicator wants sizing that survives the canvas
+   transform before either ships.
 2. **The settings tab mnemonic** cannot exist as asked: a chrome tab renders
    its icon *or* its label, never both, and settings is the ShuttleMark. Say
    the word and it becomes a SETTINGS text tab matching the other four.
