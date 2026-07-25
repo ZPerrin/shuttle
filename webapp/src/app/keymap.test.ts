@@ -30,6 +30,7 @@ describe("keymap", () => {
   it("maps canvas-native pilot action keys", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "n" }))).toBe("slide.create");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "F" }))).toBe("slide.frame.current");
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "Delete" }))).toBe("content.delete");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "s" }))).toBe("surface.search");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Escape" }))).toBe("surface.dismiss");
   });

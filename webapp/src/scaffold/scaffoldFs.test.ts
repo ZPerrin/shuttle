@@ -16,10 +16,17 @@ afterEach(() => {
   rmSync(decksRoot, { recursive: true, force: true });
 });
 
-function seedDeck(id: string, options?: { anchored?: boolean; drawing?: boolean }) {
+function seedDeck(
+  id: string,
+  options?: { anchored?: boolean; drawing?: boolean; ownership?: unknown },
+) {
   const dir = path.join(decksRoot, id);
   mkdirSync(path.join(dir, "slides"), { recursive: true });
-  writeFileSync(path.join(dir, "deck.meta.json"), JSON.stringify({ id, title: id }));
+  const meta =
+    options && "ownership" in options
+      ? { id, title: id, ownership: options.ownership }
+      : { id, title: id, ownership: { author: "user", deletion: "allowed" } };
+  writeFileSync(path.join(dir, "deck.meta.json"), JSON.stringify(meta));
   writeFileSync(
     path.join(dir, "index.ts"),
     options?.anchored === false
@@ -82,6 +89,42 @@ describe("resolveScaffoldRequest", () => {
       template: "blank",
     });
     expect(result).toEqual({ error: { status: 404, reason: 'unknown deck "ghost"' } });
+  });
+
+  it("rejects a slide into a deck with no ownership stamp", () => {
+    seedDeck("legacy", { ownership: undefined });
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "legacy",
+      name: "Intro",
+      template: "blank",
+    });
+
+    expect(result).toEqual({
+      error: {
+        status: 409,
+        reason:
+          'Deck "legacy" has no ownership stamp, so Shuttle treats it as protected. New slides cannot be appended until per-slide ownership is designed.',
+      },
+    });
+  });
+
+  it("rejects a slide into a protected Shuttle-authored deck", () => {
+    seedDeck("clockwork", { ownership: { author: "shuttle", deletion: "protected" } });
+    const result = resolveScaffoldRequest(decksRoot, {
+      kind: "slide",
+      deckId: "clockwork",
+      name: "Intro",
+      template: "blank",
+    });
+
+    expect(result).toEqual({
+      error: {
+        status: 409,
+        reason:
+          '"clockwork" is a protected Shuttle demo deck and cannot be deleted from the UI. It is part of the shipped demo/Pages suite. New slides cannot be appended until per-slide ownership is designed.',
+      },
+    });
   });
 
   it("rejects a slide into an unanchored deck with 409", () => {
@@ -201,6 +244,9 @@ describe("executeScaffold", () => {
     await executeScaffold(result);
 
     const index = readFileSync(path.join(decksRoot, "field-notes", "index.ts"), "utf8");
+    const meta = JSON.parse(readFileSync(path.join(decksRoot, "field-notes", "deck.meta.json"), "utf8"));
+
     expect(index).toContain('"field-notes-blank"');
+    expect(meta.ownership).toEqual({ author: "user", deletion: "allowed" });
   });
 });

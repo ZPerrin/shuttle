@@ -55,7 +55,7 @@ describe("chrome system CSS contract", () => {
 
   it("uses the shared thematic color for mnemonic underlines", () => {
     expect(blockFor(".chr-tab-mnemonic {")).toContain(
-      "var(--shuttle-color-thematic, var(--shuttle-color-accent, #2962ff))",
+      "var(--shuttle-color-thematic, var(--shuttle-color-accent, #1599b4))",
     );
   });
 

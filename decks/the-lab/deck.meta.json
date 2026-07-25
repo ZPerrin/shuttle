@@ -2,5 +2,9 @@
   "id": "the-lab",
   "title": "The Lab",
   "description": "A two-pane A/B prototyping bench — reach for it when tuning anything visual. Its occupants: the visual attention field, and a rail/shelf chrome motion testbed.",
-  "tags": ["interactive", "tool", "prototype"]
+  "tags": ["interactive", "tool", "prototype"],
+  "ownership": {
+    "author": "shuttle",
+    "deletion": "protected"
+  }
 }

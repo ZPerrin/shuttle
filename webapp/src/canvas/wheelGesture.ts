@@ -6,10 +6,9 @@
  */
 
 /**
- * A trackpad PINCH reaches the page as a wheel event with `ctrlKey` set — the
+ * A trackpad PINCH reaches the page as a wheel event with `ctrlKey` set - the
  * browser synthesizes the modifier, so a pinch and a deliberate Ctrl+wheel are
- * indistinguishable by design, and both mean zoom. Everything else is a
- * two-finger scroll, which means pan.
+ * indistinguishable by design, and both mean zoom.
  */
 export function isZoomWheel(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
   return event.ctrlKey || event.metaKey;
@@ -22,6 +21,7 @@ export function isZoomWheel(event: { ctrlKey: boolean; metaKey: boolean }): bool
  */
 const LINE_DELTA_PX = 16;
 const PAGE_DELTA_PX = 400;
+const MOUSE_WHEEL_NOTCH_PX = 80;
 
 export function pixelDelta(value: number, deltaMode: number): number {
   if (deltaMode === 1) {
@@ -33,6 +33,33 @@ export function pixelDelta(value: number, deltaMode: number): number {
   }
 
   return value;
+}
+
+/**
+ * Canvas-level wheel intent. Pinch/modified wheel always zooms. A plain
+ * vertical mouse-wheel notch should also zoom on desktop Windows-style input,
+ * while precise trackpad scrolls keep panning: horizontal component, small
+ * pixel deltas, or diagonal movement all stay pan.
+ */
+export function isCanvasZoomWheel(event: {
+  ctrlKey: boolean;
+  metaKey: boolean;
+  deltaMode: number;
+  deltaX: number;
+  deltaY: number;
+}): boolean {
+  if (isZoomWheel(event)) {
+    return true;
+  }
+
+  const deltaX = pixelDelta(event.deltaX, event.deltaMode);
+  const deltaY = pixelDelta(event.deltaY, event.deltaMode);
+
+  if (Math.abs(deltaX) > 0 || Math.abs(deltaY) === 0) {
+    return false;
+  }
+
+  return event.deltaMode !== 0 || Math.abs(deltaY) >= MOUSE_WHEEL_NOTCH_PX;
 }
 
 /**

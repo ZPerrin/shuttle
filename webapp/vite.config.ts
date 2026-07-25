@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { configDefaults, defineConfig } from "vitest/config";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { deckDrawingDevPlugin } from "./src/build/deckDrawingDevPlugin";
+import { deckDeleteDevPlugin } from "./src/build/deckDeleteDevPlugin";
 import { deckExportDevPlugin } from "./src/build/deckExportDevPlugin";
 import { deckLayoutDevPlugin } from "./src/build/deckLayoutDevPlugin";
 import { deckScaffoldDevPlugin } from "./src/build/deckScaffoldDevPlugin";
@@ -17,6 +18,7 @@ export default defineConfig({
     react(),
     deckLayoutDevPlugin(),
     deckScaffoldDevPlugin(),
+    deckDeleteDevPlugin(),
     deckDrawingDevPlugin(),
     deckExportDevPlugin(),
     ...(isDeckBuild && deckId

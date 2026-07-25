@@ -15,6 +15,9 @@ type ReadoutDrawerProps = {
   deckLayoutMode?: DeckLayoutMode;
   viewport: ViewportState;
   persistStatus?: "off" | "on" | "error";
+  deleteAvailable?: boolean;
+  deleteLabel?: string;
+  onDelete?: () => void;
 };
 
 function roundScale(scale: number): number {
@@ -36,6 +39,9 @@ export function ReadoutDrawer({
   deckLayoutMode = "free",
   viewport,
   persistStatus = "off",
+  deleteAvailable = false,
+  deleteLabel = "Delete",
+  onDelete,
 }: ReadoutDrawerProps) {
   const routeLabel = routeTotal > 0 ? `${routeIndex + 1}/${routeTotal}` : "0/0";
 
@@ -98,6 +104,11 @@ export function ReadoutDrawer({
             <dd>{persistStatus}</dd>
           </div>
         </dl>
+        {deleteAvailable && onDelete ? (
+          <button type="button" className="readout-delete-action" onClick={onDelete}>
+            {deleteLabel}
+          </button>
+        ) : null}
     </div>
   );
 }

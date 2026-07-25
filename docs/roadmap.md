@@ -60,6 +60,7 @@ This is the highest-priority `0.2.0` cohesion work, not a pre-`0.1.0` full refac
 - **O5 — Rail-shelf validation.** Cover surface toggles, keymap, theme persistence, drag write-back, prime animation, layout persistence/reset, drawer depth, and strip alignment.
 - **O9 — Shareable lab state.** Make bench tint and tuning URL-addressable; cross-scene ownership belongs to O16.
 - **O12 — Deletion follow-through.** Build on the narrow `0.1.0` delete/un-author pass with richer persistence, recovery, and management only where real use demonstrates the need.
+- **O12a — Seamless post-create navigation.** Investigate dynamic deck/module discovery or an equivalent authoring architecture so newly created decks and slides can appear without a full-page reload; keep the current reload for `0.1.0`.
 - **O13 — Canvas selection.** Pair marquee selection with O12; first relocate empty-canvas mouse pan to explicit pan gestures.
 - **O10 — Pre-OSS draw-down.** Continue the [2026-07-23 review](reviews/2026-07-23-pre-oss-codebase-review.md) after release: `CanvasScene`/F1 test decomposition, deck-focus and search ownership, the `ChromeSystem` split, and remaining license, Node 24, type-freeze, and wheel-over-card ratifications.
 

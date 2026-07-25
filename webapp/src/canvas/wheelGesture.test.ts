@@ -1,5 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
-import { attachPinchGestures, isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
+import {
+  attachPinchGestures,
+  isCanvasZoomWheel,
+  isZoomWheel,
+  pixelDelta,
+  zoomFactorForDelta,
+} from "./wheelGesture";
 
 /** Stand in for a WebKit GestureEvent, which jsdom has no constructor for. */
 function gesture(type: string, scale: number, clientX = 0, clientY = 0) {
@@ -13,6 +19,23 @@ describe("isZoomWheel", () => {
     expect(isZoomWheel({ ctrlKey: true, metaKey: false })).toBe(true);
     expect(isZoomWheel({ ctrlKey: false, metaKey: true })).toBe(true);
     expect(isZoomWheel({ ctrlKey: false, metaKey: false })).toBe(false);
+  });
+});
+
+describe("isCanvasZoomWheel", () => {
+  it("zooms modified wheel and pinch-style events", () => {
+    expect(isCanvasZoomWheel({ ctrlKey: true, metaKey: false, deltaMode: 0, deltaX: 0, deltaY: -4 })).toBe(true);
+    expect(isCanvasZoomWheel({ ctrlKey: false, metaKey: true, deltaMode: 0, deltaX: 0, deltaY: -4 })).toBe(true);
+  });
+
+  it("zooms unmodified mouse-wheel notches", () => {
+    expect(isCanvasZoomWheel({ ctrlKey: false, metaKey: false, deltaMode: 1, deltaX: 0, deltaY: 3 })).toBe(true);
+    expect(isCanvasZoomWheel({ ctrlKey: false, metaKey: false, deltaMode: 0, deltaX: 0, deltaY: -120 })).toBe(true);
+  });
+
+  it("keeps precise trackpad scroll gestures as pan", () => {
+    expect(isCanvasZoomWheel({ ctrlKey: false, metaKey: false, deltaMode: 0, deltaX: 12, deltaY: 40 })).toBe(false);
+    expect(isCanvasZoomWheel({ ctrlKey: false, metaKey: false, deltaMode: 0, deltaX: 0, deltaY: 4 })).toBe(false);
   });
 });
 

@@ -67,6 +67,17 @@ const scaffoldClientMocks = vi.hoisted(() => ({
 
 vi.mock("./persistence/scaffoldClient", () => scaffoldClientMocks);
 
+const deleteClientMocks = vi.hoisted(() => ({
+  initDelete: vi.fn(async (): Promise<boolean> => false),
+  isDeleteAvailable: vi.fn((): boolean => false),
+  requestDeletePlan: vi.fn(),
+  executeDelete: vi.fn(),
+  resetDeleteForTests: vi.fn(),
+  DELETE_ENDPOINT: "/__shuttle/delete",
+}));
+
+vi.mock("./persistence/deleteClient", () => deleteClientMocks);
+
 function readTransformDelta(before: string, after: string) {
   const read = (transform: string) => {
     const match = transform.match(/translate3d\((-?[\d.]+)px, (-?[\d.]+)px/);
@@ -137,6 +148,10 @@ describe("App canvas-native controls", () => {
     scaffoldClientMocks.initScaffold.mockResolvedValue(false);
     scaffoldClientMocks.initScaffold.mockClear();
     scaffoldClientMocks.requestScaffold.mockClear();
+    deleteClientMocks.initDelete.mockResolvedValue(false);
+    deleteClientMocks.initDelete.mockClear();
+    deleteClientMocks.requestDeletePlan.mockClear();
+    deleteClientMocks.executeDelete.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -659,6 +674,97 @@ describe("App canvas-native controls", () => {
     );
   });
 
+  it("offers the delete command once the dev delete endpoint answers", async () => {
+    deleteClientMocks.initDelete.mockResolvedValue(true);
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(deleteClientMocks.initDelete).toHaveBeenCalled());
+
+    fireEvent.keyDown(window, { key: "c" });
+
+    await waitFor(() =>
+      expect(screen.getByRole("dialog", { name: "Command index" })).toHaveTextContent(
+        "Delete selected content",
+      ),
+    );
+  });
+
+  it("requests a delete plan for the active slide from the Delete hotkey", async () => {
+    deleteClientMocks.initDelete.mockResolvedValue(true);
+    deleteClientMocks.requestDeletePlan.mockResolvedValue({
+      target: { kind: "slide", deckId: "fixture", slideId: "origin" },
+      title: "origin",
+      summary: "Delete user-authored slide.",
+      deletePaths: ["fixture/slides/Origin.tsx"],
+      writePaths: ["fixture/index.ts"],
+      warnings: [],
+      nextAddress: "?slide=annotation",
+    });
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(deleteClientMocks.initDelete).toHaveBeenCalled());
+    fireEvent.keyDown(window, { key: "Delete" });
+
+    await screen.findByRole("dialog", { name: "Confirm delete" });
+    expect(deleteClientMocks.requestDeletePlan).toHaveBeenCalledWith({
+      kind: "slide",
+      deckId: "fixture",
+      slideId: "origin",
+    });
+  });
+
+  it("requests deck deletion when the active slide is the deck's only slide", async () => {
+    deleteClientMocks.initDelete.mockResolvedValue(true);
+    deleteClientMocks.requestDeletePlan.mockResolvedValue({
+      target: { kind: "deck", deckId: "fixture" },
+      title: "Fixture",
+      summary: "Delete user-authored deck.",
+      deletePaths: ["fixture/"],
+      writePaths: [],
+      warnings: [],
+      nextAddress: "?",
+    });
+
+    render(<App deck={{ ...fixtureDeck, slides: [fixtureDeck.slides[0]], slideRoute: ["origin"] }} />);
+
+    await waitFor(() => expect(deleteClientMocks.initDelete).toHaveBeenCalled());
+    fireEvent.keyDown(window, { key: "Delete" });
+
+    await screen.findByRole("dialog", { name: "Confirm delete" });
+    expect(deleteClientMocks.requestDeletePlan).toHaveBeenCalledWith({
+      kind: "deck",
+      deckId: "fixture",
+    });
+  });
+
+  it("exposes delete through the readout drawer when the endpoint is available", async () => {
+    deleteClientMocks.initDelete.mockResolvedValue(true);
+    deleteClientMocks.requestDeletePlan.mockResolvedValue({
+      target: { kind: "slide", deckId: "fixture", slideId: "origin" },
+      title: "origin",
+      summary: "Delete user-authored slide.",
+      deletePaths: [],
+      writePaths: ["fixture/index.ts"],
+      warnings: [],
+      nextAddress: "?slide=annotation",
+    });
+
+    render(<App deck={fixtureDeck} />);
+
+    await waitFor(() => expect(deleteClientMocks.initDelete).toHaveBeenCalled());
+    const readout = openReadout();
+    fireEvent.click(within(readout).getByRole("button", { name: "Delete slide" }));
+
+    await screen.findByRole("dialog", { name: "Confirm delete" });
+    expect(deleteClientMocks.requestDeletePlan).toHaveBeenCalledWith({
+      kind: "slide",
+      deckId: "fixture",
+      slideId: "origin",
+    });
+  });
+
   it("summons the Export Palette with X from the canvas scene once the service answers", async () => {
     exportClientMocks.fetchExportStatus.mockResolvedValue({
       available: true,
@@ -758,6 +864,50 @@ describe("App canvas-native controls", () => {
     // The active source deck is the stamp target; no ephemeral slide is minted.
     expect(surface).toHaveTextContent("New slide in fixture");
     expect(document.querySelector('[data-testid^="slide-node-slide-"]')).toBeNull();
+  });
+
+  it("creates a new deck from empty canvas even while another deck is expanded", async () => {
+    scaffoldClientMocks.initScaffold.mockResolvedValue(true);
+    render(<App />);
+
+    await act(async () => {
+      await scaffoldClientMocks.initScaffold.mock.results[0]?.value;
+    });
+
+    fireEvent.keyDown(window, { key: "e" });
+    fireEvent.pointerMove(screen.getByRole("region", { name: "Infinite canvas" }), {
+      pointerId: 1,
+      clientX: 24,
+      clientY: 24,
+    });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "n" });
+    });
+
+    expect(await screen.findByRole("region", { name: "Create" })).toHaveTextContent("New deck");
+  });
+
+  it("targets a hovered deck for slide creation instead of the expanded deck", async () => {
+    scaffoldClientMocks.initScaffold.mockResolvedValue(true);
+    render(<App />);
+
+    await act(async () => {
+      await scaffoldClientMocks.initScaffold.mock.results[0]?.value;
+    });
+
+    fireEvent.keyDown(window, { key: "e" });
+    fireEvent.pointerMove(screen.getByTestId("slide-node-clockwork-title"), {
+      pointerId: 1,
+      clientX: 320,
+      clientY: 180,
+    });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "n" });
+    });
+
+    expect(await screen.findByRole("region", { name: "Create" })).toHaveTextContent(
+      "New slide in clockwork",
+    );
   });
 
   it("creates, presents, restores, and searches back through visible controls", () => {
@@ -1254,16 +1404,15 @@ describe("App canvas-native controls", () => {
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
 
-    // A plain wheel is a two-finger scroll: it pans, so the grid slides but
-    // its step (which tracks scale) holds.
-    fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
+    // A precise two-axis trackpad scroll pans, so the grid slides but its step
+    // (which tracks scale) holds.
+    fireEvent.wheel(canvas, { deltaX: 12, deltaY: -40, clientX: 100, clientY: 100 });
 
     expect(shell.style.getPropertyValue("--canvas-grid-step")).toBe("48px");
     expect(shell.style.getPropertyValue("--canvas-grid-y")).not.toBe("0px");
 
-    // ctrl+wheel is how a trackpad pinch reaches the page — that zooms, and
-    // the grid step follows the scale.
-    fireEvent.wheel(canvas, { deltaY: -120, ctrlKey: true, clientX: 100, clientY: 100 });
+    // A vertical mouse-wheel notch zooms, and the grid step follows the scale.
+    fireEvent.wheel(canvas, { deltaY: -120, clientX: 100, clientY: 100 });
 
     expect(Number.parseFloat(shell.style.getPropertyValue("--canvas-grid-step"))).toBeGreaterThan(
       48,

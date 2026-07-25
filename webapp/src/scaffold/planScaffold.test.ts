@@ -42,8 +42,13 @@ describe("planScaffold: new deck", () => {
     ]);
 
     const index = plan.writes.find((w) => w.path === "field-notes/index.ts");
+    const meta = plan.writes.find((w) => w.path === "field-notes/deck.meta.json");
     expect(index?.contents).toContain('"field-notes-blank"');
     expect(index?.contents).toContain(SLIDES_ANCHOR);
+    expect(JSON.parse(meta?.contents ?? "{}").ownership).toEqual({
+      author: "user",
+      deletion: "allowed",
+    });
 
     // deck.meta.json is the registry's "this is a deck" signal — the dev
     // watcher must never see it before index.ts (and everything index.ts

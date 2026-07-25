@@ -223,7 +223,7 @@
 
 .chr-tab-mnemonic {
   text-decoration: underline;
-  text-decoration-color: var(--shuttle-color-thematic, var(--shuttle-color-accent, #2962ff));
+  text-decoration-color: var(--shuttle-color-thematic, var(--shuttle-color-accent, #1599b4));
   text-decoration-thickness: var(--chr-mnem-weight, 2px);
   text-underline-offset: 3px;
 }
@@ -316,9 +316,9 @@
    the visual pair of the join hint lighting up the target rail, so the merge
    reads at the cursor as well as at the rail. */
 .chr-tab[data-ghost="true"][data-merging="true"] {
-  border-color: var(--shuttle-color-accent, #2962ff);
+  border-color: var(--shuttle-color-accent, #1599b4);
   box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 55%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent, #1599b4) 55%, transparent),
     var(--shuttle-elevation-floating, 0 24px 80px rgba(21, 23, 31, 0.18));
 }
 
@@ -329,9 +329,9 @@
   z-index: 39;
   box-sizing: border-box;
   pointer-events: none;
-  border: 1.5px dashed var(--shuttle-color-accent, #2962ff);
+  border: 1.5px dashed var(--shuttle-color-accent, #1599b4);
   border-radius: var(--chr-corner, 8px);
-  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 8%, transparent);
+  background: color-mix(in srgb, var(--shuttle-color-accent, #1599b4) 8%, transparent);
 }
 
 /* The JOIN variant: a solid, brighter accent outline filling the TARGET rail's
@@ -340,8 +340,8 @@
 .chr-drop-hint[data-kind="join"] {
   border-style: solid;
   border-width: 2px;
-  background: color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 18%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent, #2962ff) 22%, transparent);
+  background: color-mix(in srgb, var(--shuttle-color-accent, #1599b4) 18%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent, #1599b4) 22%, transparent);
 }
 
 /* ── Static tab: same skin & thickness, but hosts inline controls (a segmented

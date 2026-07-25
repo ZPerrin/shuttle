@@ -50,7 +50,7 @@ describe("createSlideAtPoint", () => {
 describe("postStampAddress", () => {
   it("resolves every stamp to the same overview-scale ?slide= address", () => {
     expect(postStampAddress({ slideId: "scratch-deck-slide" })).toBe(
-      `?slide=scratch-deck-slide&scale=${DEFAULT_OVERVIEW_SCALE}`,
+      `?slide=scratch-deck-slide&layout=stack&scale=${DEFAULT_OVERVIEW_SCALE}`,
     );
   });
 

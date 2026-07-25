@@ -2,7 +2,7 @@ import { useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { ViewportActions } from "./useViewportController";
 import { DRAG_START_THRESHOLD } from "../lib/dom";
-import { isZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
+import { isCanvasZoomWheel, pixelDelta, zoomFactorForDelta } from "./wheelGesture";
 
 type GestureActions = Pick<ViewportActions, "pan" | "zoomBy">;
 
@@ -101,11 +101,9 @@ export function useCanvasGestures(actions: GestureActions) {
   function onWheel(event: ReactWheelEvent<HTMLElement>) {
     event.preventDefault();
 
-    // A trackpad PINCH reaches the page as a wheel event with ctrlKey set —
-    // the browser synthesizes the modifier, so a pinch and a real Ctrl+wheel
-    // are indistinguishable by design and both mean zoom. Everything else is
-    // a two-finger scroll, which every other canvas tool pans with.
-    if (isZoomWheel(event)) {
+    // Pinch/modified wheel zooms. A plain mouse-wheel notch also zooms, while
+    // precise trackpad scroll gestures keep panning the canvas.
+    if (isCanvasZoomWheel(event)) {
       actions.zoomBy(zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)), {
         x: event.clientX,
         y: event.clientY,

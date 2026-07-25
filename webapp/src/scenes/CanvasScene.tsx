@@ -11,6 +11,7 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 import { CommandIndex } from "../app/CommandIndex";
+import { DeleteConfirmation } from "../app/DeleteConfirmation";
 import {
   extractSearchableText,
   filterGlobalSlides,
@@ -21,6 +22,7 @@ import type { CreateContext, CreateSubmission } from "../app/CreateSurface";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { isTextEntryTarget } from "../lib/dom";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
+import { postNotice } from "../app/notices";
 import { AppChrome } from "../app/AppChrome";
 import { useMovableChrome } from "../chrome/movableChrome";
 import { useChromeLayout } from "../chrome/useChromeLayout";
@@ -43,6 +45,7 @@ import {
   subscribeWriteBackStatus,
 } from "../persistence/deckWriteBack";
 import type { ScaffoldRequestBody } from "../persistence/scaffoldClient";
+import type { DeletePlan, DeleteTarget } from "../persistence/deleteWire";
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
@@ -177,6 +180,10 @@ function searchPreviewViewportSize() {
   };
 }
 
+function errorMessage(cause: unknown): string {
+  return cause instanceof Error ? cause.message : String(cause);
+}
+
 /**
  * Mint a fresh, contentless slide centered on a cursor point (screen px),
  * projected into canvas space by the live viewport. Folded in from
@@ -221,7 +228,7 @@ export function createSlideAtPoint({
  * retired `?draw=` route.
  */
 export function postStampAddress(stamped: { slideId: string }): string {
-  return `?slide=${stamped.slideId}&scale=${DEFAULT_OVERVIEW_SCALE}`;
+  return `?slide=${stamped.slideId}&layout=stack&scale=${DEFAULT_OVERVIEW_SCALE}`;
 }
 
 /**
@@ -400,7 +407,13 @@ export function CanvasScene({
   // Create surface and stamps real files; without it (a static build), N
   // keeps minting the ephemeral in-memory slide.
   const [scaffoldAvailable, setScaffoldAvailable] = useState(false);
+  const [deleteAvailable, setDeleteAvailable] = useState(false);
   const [createContext, setCreateContext] = useState<CreateContext | null>(null);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{
+    plan: DeletePlan;
+    pending: boolean;
+    error: string | null;
+  } | null>(null);
   const [expandedDeckId, setExpandedDeckId] = useState<string | null>(null);
   // The deck the keyboard is "on" in deck-focus mode (expandedDeckId === null).
   // Seeded to the initial source deck; re-seated by pointer activation and by
@@ -563,6 +576,13 @@ export function CanvasScene({
           }
         }),
       );
+      void import("../persistence/deleteClient").then(({ initDelete }) =>
+        initDelete().then((enabled) => {
+          if (!cancelled) {
+            setDeleteAvailable(enabled);
+          }
+        }),
+      );
     }
 
     void initWriteBack().then((enabled) => {
@@ -619,11 +639,19 @@ export function CanvasScene({
   // rail tab, X) reads this, so no path can summon an empty drawer.
   const exportSurfaceReady = ExportPalette !== null && exportAvailable;
   const paletteCommands = useMemo(
-    () =>
-      exportSurfaceReady
-        ? commandCatalog
-        : commandCatalog.filter((command) => command.id !== "surface.export"),
-    [exportSurfaceReady],
+    () => {
+      let commands = commandCatalog;
+
+      if (!exportSurfaceReady) {
+        commands = commands.filter((command) => command.id !== "surface.export");
+      }
+      if (!deleteAvailable) {
+        commands = commands.filter((command) => command.id !== "content.delete");
+      }
+
+      return commands;
+    },
+    [deleteAvailable, exportSurfaceReady],
   );
 
   const setPoint = useCallback((point: { x: number; y: number }) => {
@@ -747,6 +775,40 @@ export function CanvasScene({
       ? "unstacked"
       : "stack"
     : deckLayoutMode;
+  const deleteTarget = useMemo<DeleteTarget | null>(() => {
+    if (presentedSlideId || drilldown) {
+      return null;
+    }
+
+    const activeDeleteDeckId = activeDeck.id === CANVAS_SCENE_ID ? activeSourceDeckId : activeDeck.id;
+    const activeDeleteDeckSlideCount = slides.filter(
+      (slide) => (slide.deckId ?? activeDeck.id) === activeDeleteDeckId,
+    ).length;
+
+    if (activeDeck.id === CANVAS_SCENE_ID && expandedDeckId === null) {
+      const deckId = focusedDeckId ?? activeSourceDeckId;
+
+      return deckId ? { kind: "deck", deckId } : null;
+    }
+
+    if (activeDeleteDeckId && activeDeleteDeckSlideCount <= 1) {
+      return { kind: "deck", deckId: activeDeleteDeckId };
+    }
+
+    return activeSlideId && activeDeleteDeckId
+      ? { kind: "slide", deckId: activeDeleteDeckId, slideId: activeSlideId }
+      : null;
+  }, [
+    activeDeck.id,
+    activeSlideId,
+    activeSourceDeckId,
+    drilldown,
+    expandedDeckId,
+    focusedDeckId,
+    presentedSlideId,
+    slides,
+  ]);
+  const deleteLabel = deleteTarget?.kind === "deck" ? "Delete deck" : "Delete slide";
   const searchSlides = useMemo<SearchItem[]>(() => {
     const sourceDecks = activeDeck.id === CANVAS_SCENE_ID ? registeredDecks : [activeDeck];
 
@@ -1889,6 +1951,49 @@ export function CanvasScene({
     ],
   );
 
+  const requestDeleteConfirmation = useCallback(() => {
+    if (!deleteAvailable) {
+      postNotice("Deletion requires the Shuttle dev server.");
+      return;
+    }
+    if (!deleteTarget) {
+      postNotice("Nothing deletable is selected.");
+      return;
+    }
+
+    surfaces.dismiss();
+    void import("../persistence/deleteClient")
+      .then(({ requestDeletePlan }) => requestDeletePlan(deleteTarget))
+      .then((plan) => setDeleteConfirmation({ plan, pending: false, error: null }))
+      .catch((error) => postNotice(errorMessage(error)));
+  }, [deleteAvailable, deleteTarget, surfaces.dismiss]);
+
+  const cancelDeleteConfirmation = useCallback(() => {
+    setDeleteConfirmation(null);
+  }, []);
+
+  const confirmDelete = useCallback(() => {
+    if (!deleteConfirmation || deleteConfirmation.pending) {
+      return;
+    }
+
+    const target = deleteConfirmation.plan.target;
+    setDeleteConfirmation((current) =>
+      current ? { ...current, pending: true, error: null } : current,
+    );
+
+    void import("../persistence/deleteClient")
+      .then(({ executeDelete }) => executeDelete(target))
+      .then((plan) => {
+        window.location.assign(plan.nextAddress);
+      })
+      .catch((error) => {
+        setDeleteConfirmation((current) =>
+          current ? { ...current, pending: false, error: errorMessage(error) } : current,
+        );
+      });
+  }, [deleteConfirmation]);
+
   const dispatchCommand = useCallback(
     (commandId: CommandId) => {
       // A drill-down run wins the X/Escape/arrow collision with their
@@ -2029,15 +2134,11 @@ export function CanvasScene({
             return;
           }
 
-          // Target rule: the hovered deck wins, else the expanded deck, else
-          // (single-deck boot) the active source deck; nothing → empty canvas
-          // — a new deck. Deliberately NOT deck.expand's rule: the keyboard
-          // cursor (focusedDeckId) is excluded, because on the composite
-          // canvas it is effectively never null and would make new-deck
-          // creation unreachable without a mouse.
+          // Target rule: only the hovered deck/slide means "append here".
+          // Empty canvas wins over expanded/focused context so `N` can stamp
+          // a new deck without forcing the operator to collapse first.
           const targetDeckId =
             hoveredDeckId ??
-            expandedDeckId ??
             (activeDeck.id !== CANVAS_SCENE_ID ? activeSourceDeckId : null);
 
           setCreateContext({
@@ -2049,6 +2150,9 @@ export function CanvasScene({
         }
         case "slide.frame.current":
           toggleFrameFocus();
+          return;
+        case "content.delete":
+          requestDeleteConfirmation();
           return;
         case "deck.expand.toggle": {
           if (activeDeck.id !== CANVAS_SCENE_ID) {
@@ -2111,6 +2215,10 @@ export function CanvasScene({
           // scene, then (on the canvas scene) an expanded deck back to focus mode.
           // (A drill-down run peels first — see the drilldownCommandOverride
           // guard above this switch, which returns before this case runs.)
+          if (deleteConfirmation) {
+            setDeleteConfirmation(null);
+            return;
+          }
           if (surfaces.active) {
             surfaces.dismiss();
             return;
@@ -2197,6 +2305,7 @@ export function CanvasScene({
       activeDeck,
       activeSlideId,
       activeSourceDeckId,
+      deleteConfirmation,
       drilldown,
       exitDrilldownRun,
       exportSurfaceReady,
@@ -2211,6 +2320,7 @@ export function CanvasScene({
       navigationDeckAnchors,
       presentedSlideId,
       presentSlide,
+      requestDeleteConfirmation,
       scaffoldAvailable,
       setCanvasDeckExpansion,
       setDeckArrangement,
@@ -2668,6 +2778,9 @@ export function CanvasScene({
                 deckLayoutMode={contextualLayoutMode}
                 viewport={viewport}
                 persistStatus={persistStatus}
+                deleteAvailable={deleteAvailable && deleteTarget !== null}
+                deleteLabel={deleteLabel}
+                onDelete={requestDeleteConfirmation}
               />
             }
             searchPanel={
@@ -2695,10 +2808,19 @@ export function CanvasScene({
                 // A full reload boots on the new slide's semantic address — the
                 // registry is a build-time glob, so the stamped deck only exists
                 // for the app after the module graph reloads.
-                window.location.assign(postStampAddress(stamped));
+                window.location.replace(postStampAddress(stamped));
               }}
             />
           </Suspense>
+        ) : null}
+        {deleteConfirmation ? (
+          <DeleteConfirmation
+            plan={deleteConfirmation.plan}
+            pending={deleteConfirmation.pending}
+            error={deleteConfirmation.error}
+            onCancel={cancelDeleteConfirmation}
+            onConfirm={confirmDelete}
+          />
         ) : null}
         <PresentationScene slide={presentedSlide} />
         </main>

@@ -2,5 +2,9 @@
   "id": "drawn-overview",
   "title": "Drawn Overview",
   "description": "A five-path Excalidraw map into Shuttle's authored visuals, interactive data, simulations, rapid prototypes, and single-HTML deck exports.",
-  "tags": ["demo", "excalidraw", "interactive", "cross-deck"]
+  "tags": ["demo", "excalidraw", "interactive", "cross-deck"],
+  "ownership": {
+    "author": "shuttle",
+    "deletion": "protected"
+  }
 }

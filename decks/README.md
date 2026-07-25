@@ -28,11 +28,12 @@ model analytics across experiment, threshold, and operational-slice views).
   boundary.
 - The shipped decks double as the three templates' demos: `the-lab` ↔ test bench,
   `drawn-overview` ↔ diagram, `clockwork` / `spectra` / `facet` ↔ blank-style bespoke
-  content, `freight` ↔ cargo conventions (below). They are reference, not machinery:
-  stamps draw only on `webapp/src` (the frames and the kit's own strings), so every
-  demo deck is safely deletable — the only fallout is a one-line edit each to the two
-  authored rosters that name them (`CANVAS_DECK_ORDER` in `webapp/src/decks/registry.ts`
-  and the anchored-deck list in `webapp/src/scaffold/anchoredDecks.test.ts`).
+  content, `freight` ↔ cargo conventions (below). They are protected Shuttle-authored
+  content: each carries `ownership.author = "shuttle"` and
+  `ownership.deletion = "protected"` in `deck.meta.json`, and the shipped roster is
+  explicit in `webapp/src/decks/ownership.ts`. The Create/CLI scaffold refuses slide
+  appends into those decks until per-slide ownership exists, so UI-authored content is
+  never stranded inside protected demo material.
 - A deck opts into scaffolded slide appends by carrying three stamp anchors —
   `// shuttle:scaffold-imports` and `// shuttle:scaffold-slides` in `index.ts`,
   `// shuttle:scaffold-ids` in `deck.shape.test.ts` (`webapp/src/scaffold/anchors.ts`).
@@ -155,8 +156,11 @@ model analytics across experiment, threshold, and operational-slice views).
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
 - The stamp IS the registration: creating through the kit lands `deck.meta.json`,
-  `index.ts`, and a colocated `deck.shape.test.ts` together in one green step, and
-  corpus-count assertions (search totals, the registry id list in
+  `index.ts`, and a colocated `deck.shape.test.ts` together in one green step. New
+  decks are stamped as `ownership.author = "user"` /
+  `ownership.deletion = "allowed"`, which is the deletion endpoint's durable
+  permission bit; missing or malformed ownership fails closed as protected. Corpus-count
+  assertions (search totals, the registry id list in
   `src/decks/registry.test.ts`) derive from the registry — a new deck touches only its
   own `decks/<id>/` folder. Hand-rolling a deck instead of stamping it carries the old
   warning forward: land a valid `deck.meta.json` plus a minimal `index.ts` (real slide

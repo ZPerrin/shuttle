@@ -4,7 +4,7 @@
   --shuttle-color-muted: #656b7a;
   --shuttle-color-panel: #ffffff;
   --shuttle-color-panel-alt: #eef3ff;
-  --shuttle-color-accent: #2962ff;
+  --shuttle-color-accent: #1599b4;
   --shuttle-color-thematic: var(--shuttle-color-accent);
   --shuttle-color-accent-warm: #ff7a45;
   --shuttle-color-grid: rgba(21, 23, 31, 0.08);
@@ -63,9 +63,6 @@
   --shuttle-color-muted: #9aa1b5;
   --shuttle-color-panel: #1d2029;
   --shuttle-color-panel-alt: #232a3d;
-  /* Promoted with the prototype A chrome skin (tuned in dark); light keeps
-     its own accent pending a light-theme taste pass. */
-  --shuttle-color-accent: #1599b4;
   --shuttle-color-accent-warm: #ff8f61;
   --shuttle-color-grid: rgba(232, 234, 242, 0.08);
   --shuttle-color-shadow: rgba(0, 0, 0, 0.5);
@@ -924,6 +921,24 @@ select {
 
 .readout-drawer-body .app-stat-wide dd {
   overflow-wrap: anywhere;
+}
+
+.readout-delete-action {
+  width: 100%;
+  padding: var(--shuttle-space-2) var(--shuttle-space-3);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-danger) 34%, var(--shuttle-color-grid));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-danger) 8%, transparent);
+  color: var(--shuttle-color-danger);
+  font-size: 0.82rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.readout-delete-action:hover,
+.readout-delete-action:focus-visible {
+  background: color-mix(in srgb, var(--shuttle-color-danger) 14%, var(--shuttle-color-panel));
+  outline: none;
 }
 
 .command-index-body {
