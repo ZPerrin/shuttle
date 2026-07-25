@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -14,8 +16,7 @@ import {
   SearchPalette,
   type SearchItem,
 } from "../app/SearchPalette";
-import { ExportPalette } from "../app/ExportPalette";
-import { CreateSurface, type CreateContext } from "../app/CreateSurface";
+import type { CreateContext, CreateSubmission } from "../app/CreateSurface";
 import { commandForKeyboardEvent } from "../app/keymap";
 import { ReadoutDrawer } from "../app/ReadoutDrawer";
 import { AppChrome } from "../app/AppChrome";
@@ -27,7 +28,6 @@ import { commandCatalog, type CommandId } from "../app/commands";
 import { loadTheme, toggleTheme, type ThemePreference } from "../app/theme";
 import { useSurfaces } from "../app/useSurfaces";
 import { setStoredMotion, storedMotion, type MotionPreference } from "../canvas/motion";
-import { fetchExportStatus } from "../persistence/exportClient";
 import {
   getWriteBackStatus,
   initWriteBack,
@@ -35,11 +35,7 @@ import {
   persistDeckLayout,
   subscribeWriteBackStatus,
 } from "../persistence/deckWriteBack";
-import {
-  initScaffold,
-  requestScaffold,
-  type ScaffoldRequestBody,
-} from "../persistence/scaffoldClient";
+import type { ScaffoldRequestBody } from "../persistence/scaffoldClient";
 import { serializeDeckLayout } from "../persistence/layoutSidecar";
 import { Canvas } from "../canvas/Canvas";
 import { gridForViewport } from "../canvas/grid";
@@ -98,6 +94,25 @@ import {
   routeIndexAfterRemoval,
   routeSlotsForSlides,
 } from "../canvas/slideRoute";
+
+// The authoring chrome, folded out of artifacts the way App.tsx folds the
+// drawing surface: the DEV ternary lives OUTSIDE the dynamic import, so a
+// production build evaluates it to null and never emits the chunk — the
+// palette markup, its stylesheet, and the dev-endpoint clients behind it all
+// leave the bundle. Both surfaces exist only where a dev server does: the
+// Create surface stamps through /__shuttle/scaffold, the Export palette drives
+// the export service. What ships is the viewing app.
+const CreateSurface = import.meta.env.DEV
+  ? lazy(() =>
+      import("../app/CreateSurface").then((module) => ({ default: module.CreateSurface })),
+    )
+  : null;
+
+const ExportPalette = import.meta.env.DEV
+  ? lazy(() =>
+      import("../app/ExportPalette").then((module) => ({ default: module.ExportPalette })),
+    )
+  : null;
 
 const DEFAULT_OVERVIEW_SCALE = 0.5;
 const APP_CHROME_SAFE_AREA = 200;
@@ -373,12 +388,18 @@ export function CanvasScene({
     let cancelled = false;
 
     // Same one-shot handshake for the scaffold endpoint — it gates whether N
-    // opens the Create surface at all.
-    void initScaffold().then((enabled) => {
-      if (!cancelled) {
-        setScaffoldAvailable(enabled);
-      }
-    });
+    // opens the Create surface at all. The client is imported dynamically
+    // inside the DEV branch so the endpoint path and its client leave the
+    // production bundle with the surface they serve.
+    if (CreateSurface !== null) {
+      void import("../persistence/scaffoldClient").then(({ initScaffold }) =>
+        initScaffold().then((enabled) => {
+          if (!cancelled) {
+            setScaffoldAvailable(enabled);
+          }
+        }),
+      );
+    }
 
     void initWriteBack().then((enabled) => {
       if (!enabled || cancelled) {
@@ -402,31 +423,43 @@ export function CanvasScene({
   }, []);
 
   // Probe the dev export service once: served by the app dev server means the
-  // "Export deck…" command is offered; a static build leaves it absent.
+  // "Export deck…" command is offered; a static build leaves it absent — and
+  // with the palette folded out of that build there is nothing to open, so the
+  // probe (and its client) never load there either.
   useEffect(() => {
-    if (typeof fetch !== "function") {
+    // `ExportPalette` is null in a folded build, so this returns before the
+    // dynamic import — which is why the client is imported here rather than at
+    // module scope: a static import would pin the export endpoints into every
+    // artifact whether or not the palette that uses them shipped.
+    if (ExportPalette === null || typeof fetch !== "function") {
       return;
     }
 
     let cancelled = false;
 
-    void fetchExportStatus(activeDeck.id).then((status) => {
-      if (!cancelled) {
-        setExportAvailable(status.available);
-      }
-    });
+    void import("../persistence/exportClient").then(({ fetchExportStatus }) =>
+      fetchExportStatus(activeDeck.id).then((status) => {
+        if (!cancelled) {
+          setExportAvailable(status.available);
+        }
+      }),
+    );
 
     return () => {
       cancelled = true;
     };
   }, [activeDeck.id]);
 
+  // One truth for "the export drawer can open": the palette shipped in this
+  // build AND the service answered. Everything export-facing (command index,
+  // rail tab, X) reads this, so no path can summon an empty drawer.
+  const exportSurfaceReady = ExportPalette !== null && exportAvailable;
   const paletteCommands = useMemo(
     () =>
-      exportAvailable
+      exportSurfaceReady
         ? commandCatalog
         : commandCatalog.filter((command) => command.id !== "surface.export"),
-    [exportAvailable],
+    [exportSurfaceReady],
   );
 
   const setPoint = useCallback((point: { x: number; y: number }) => {
@@ -1595,7 +1628,7 @@ export function CanvasScene({
           patchSubject({ presentedSlideId: null });
           return;
         case "slide.create": {
-          if (!scaffoldAvailable) {
+          if (CreateSurface === null || !scaffoldAvailable) {
             // Static host: today's ephemeral slide, unchanged.
             surfaces.dismiss();
             createSlide();
@@ -1668,8 +1701,10 @@ export function CanvasScene({
           setDeckArrangement("free");
           return;
         case "surface.export":
-          // Dev-only: absent when the export service did not answer the probe.
-          if (!exportAvailable) {
+          // Dev-only twice over: the palette is folded out of production
+          // builds, and even in dev it stays shut until the export service
+          // answers the probe. Either way X must never open an empty drawer.
+          if (!exportSurfaceReady) {
             return;
           }
           // Export lives on the bottom rail (canvas scene); leave any presentation
@@ -1795,7 +1830,7 @@ export function CanvasScene({
       activeDeck,
       activeSlideId,
       activeSourceDeckId,
-      exportAvailable,
+      exportSurfaceReady,
       expandedDeckId,
       focusAdjacentRouteFrame,
       focusedDeckId,
@@ -2112,7 +2147,7 @@ export function CanvasScene({
           onCommand={dispatchCommand}
           theme={theme}
           arrangement={deckArrangement}
-          exportAvailable={exportAvailable}
+          exportAvailable={exportSurfaceReady}
           movable={movableChrome}
           layout={chromeLayout}
           setLayout={setChromeLayout}
@@ -2128,7 +2163,13 @@ export function CanvasScene({
               onResetChrome={resetChromeLayout}
             />
           }
-          exportPanel={<ExportPalette deckId={activeSourceDeckId} />}
+          exportPanel={
+            ExportPalette ? (
+              <Suspense fallback={null}>
+                <ExportPalette deckId={activeSourceDeckId} />
+              </Suspense>
+            ) : null
+          }
           mapPanel={
             <ReadoutDrawer
               presentationId={activeDeck.id}
@@ -2160,24 +2201,27 @@ export function CanvasScene({
       ) : null}
       {/* The Create surface has no rail tab of its own: it is summoned by N,
           stamps, and the page navigates to what it stamped. */}
-      {surfaces.active === "create" && createContext ? (
-        <CreateSurface
-          context={createContext}
-          onDismiss={surfaces.dismiss}
-          onCreate={async (submission) => {
-            const stamped = await requestScaffold(submission as ScaffoldRequestBody);
-            // A full reload boots on the new slide's semantic address — the
-            // registry is a build-time glob, so the stamped deck only exists
-            // for the app after the module graph reloads. A fresh diagram
-            // deck opens straight into its drawing surface instead.
-            const target =
-              stamped.template === "diagram" && submission.kind === "deck"
-                ? `?draw=${stamped.deckId}`
-                : `?slide=${stamped.slideId}`;
+      {CreateSurface && surfaces.active === "create" && createContext ? (
+        <Suspense fallback={null}>
+          <CreateSurface
+            context={createContext}
+            onDismiss={surfaces.dismiss}
+            onCreate={async (submission: CreateSubmission) => {
+              const { requestScaffold } = await import("../persistence/scaffoldClient");
+              const stamped = await requestScaffold(submission as ScaffoldRequestBody);
+              // A full reload boots on the new slide's semantic address — the
+              // registry is a build-time glob, so the stamped deck only exists
+              // for the app after the module graph reloads. A fresh diagram
+              // deck opens straight into its drawing surface instead.
+              const target =
+                stamped.template === "diagram" && submission.kind === "deck"
+                  ? `?draw=${stamped.deckId}`
+                  : `?slide=${stamped.slideId}`;
 
-            window.location.assign(target);
-          }}
-        />
+              window.location.assign(target);
+            }}
+          />
+        </Suspense>
       ) : null}
       <PresentationScene slide={presentedSlide} />
     </main>

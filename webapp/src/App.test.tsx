@@ -429,9 +429,12 @@ describe("App canvas-native controls", () => {
     render(<App deck={fixtureDeck} />);
     await waitFor(() => expect(scaffoldClientMocks.initScaffold).toHaveBeenCalled());
 
-    fireEvent.keyDown(window, { key: "n" });
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "n" });
+    });
 
     // No form, no stamp — the static-host path is exactly today's behavior.
+    // (The surface is lazy, so the act() above gives a mount its chance.)
     expect(screen.queryByRole("region", { name: "Create" })).not.toBeInTheDocument();
     expect(scaffoldClientMocks.requestScaffold).not.toHaveBeenCalled();
 
@@ -451,7 +454,8 @@ describe("App canvas-native controls", () => {
       fireEvent.keyDown(window, { key: "n" });
     });
 
-    const surface = screen.getByRole("region", { name: "Create" });
+    // The surface is a DEV-folded lazy chunk, so its mount is async.
+    const surface = await screen.findByRole("region", { name: "Create" });
     // The active source deck is the stamp target; no ephemeral slide is minted.
     expect(surface).toHaveTextContent("New slide in fixture");
     expect(document.querySelector('[data-testid^="slide-node-slide-"]')).toBeNull();
