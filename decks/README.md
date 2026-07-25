@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 # Decks
 
@@ -94,6 +94,38 @@ model analytics across experiment, threshold, and operational-slice views).
   sidecar means the committed bytes ship unchanged. Base64 inlining still ships every
   packed byte at 4/3 weight — budget against packed size × 1.33. Keep committed
   masters within a few MB per deck. The `freight` deck demonstrates the pipeline.
+- A diagram's drill-down can route to a slide from ANOTHER deck: borrow it with a direct
+  ESM import into the exporting deck's own `slides` array, by reference to the owning
+  deck's definition — never re-declare it, `composeCanvasScene` throws on a slide id
+  duplicated across decks. A borrowed slide may sit off-route as an orphan; that's fine
+  and intended. Deck builds scope by literal glob-rewrite (one deck per artifact,
+  `webapp/src/build/deckScopePlugin.ts`), and a direct import is the one mechanism that
+  survives that rewrite, so materialization is how cross-deck drill-down ships at all.
+  Borrowed cargo packs the same as the exporting deck's own —
+  `webapp/src/build/deckTranscodePlugin.ts` recognizes any deck's `assets/` dir, not only
+  the one being exported, both for the pack-at-export swap and for the baked
+  `masterBytes` weight readout a borrowed slide reads through `entry?.masterBytes` — so a
+  borrowed slide's media never ships as unpacked master bytes and never silently loses
+  its own self-reported weight either. A binding naming a slide id that resolves nowhere
+  fails loudly at both ends, never a silent dead link: the authoring-time drawing
+  endpoint (`webapp/src/build/deckDrawingDevPlugin.ts`) rejects it against a census of
+  every slide id known anywhere in `decks/`, and the export build
+  (`webapp/src/build/deckScopePlugin.ts`) fails if a baked `data-bound-slides` id isn't
+  materialized into the exporting deck's own `index.ts` specifically — a real slide id
+  that lives in some other, un-borrowed deck is still a dead link in that artifact. That
+  export-time check requires actual materialization, not textual reachability: an id is
+  only counted if the imported binding that carries it is referenced somewhere in this
+  deck's own declaration/export expressions (its `slides` array, typically) — a slide
+  imported-through but only, say, logged or inspected and never wired into the array
+  still fails the build, the id-imported-by-construction case the check exists for in
+  the first place. The check is a text-level scan, not a real module resolution, so it
+  has known residual slack, all in the direction of *loosening*, never hiding a dead
+  link: a binding referenced anywhere outside a bare unassigned call statement counts as
+  materializing even if what it's assigned to has nothing to do with slide content; a
+  multi-name import is followed whole once any one of its names is referenced, so an
+  unused sibling name's ids ride along; and a re-export (`export { x } from`, `export *
+  from`) is never followed, since it binds no local name this file's own expressions
+  could reference.
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
 - The stamp IS the registration: creating through the kit lands `deck.meta.json`,

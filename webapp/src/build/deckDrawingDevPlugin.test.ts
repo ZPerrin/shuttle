@@ -15,6 +15,10 @@ beforeAll(() => {
     path.join(decksRoot, "demo", "deck.meta.json"),
     JSON.stringify({ id: "demo", title: "Demo" }),
   );
+  // Every fixture below binds to "s1" — it must resolve for the "accepts"
+  // cases to actually exercise the happy path, not just skip the new
+  // existence check by coincidence.
+  writeFileSync(path.join(decksRoot, "demo", "index.ts"), 'export const s1 = { id: "s1" };\n');
 });
 
 afterAll(() => {
@@ -79,6 +83,20 @@ describe("resolveDeckDrawingWrite", () => {
   it("answers 404 for an unknown deck", () => {
     const result = resolveDeckDrawingWrite(decksRoot, "ghost", validDrawing, validSvg);
     expect(result).toEqual({ error: { status: 404, reason: 'unknown deck "ghost"' } });
+  });
+
+  it("rejects a binding that names a slide id resolving nowhere in decks/", () => {
+    const drawingWithDeadLink = {
+      version: 1,
+      scene: { type: "excalidraw", version: 2, elements: [{ id: "a" }] },
+      bindings: { a: { slideIds: ["s1", "ghost-slide"] } },
+    };
+
+    const result = resolveDeckDrawingWrite(decksRoot, "demo", drawingWithDeadLink, validSvg);
+
+    expect(result).toEqual({
+      error: { status: 400, reason: "binding references unknown slide id(s): ghost-slide" },
+    });
   });
 
   it("resolves both sidecar writes with pretty JSON + trailing newlines", () => {

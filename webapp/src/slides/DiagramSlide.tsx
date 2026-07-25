@@ -10,7 +10,7 @@ import {
   type WheelEvent,
 } from "react";
 import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
-import { DrilldownModal } from "./DrilldownModal";
+import { useDrilldown } from "./drilldownContext";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
@@ -19,7 +19,11 @@ import "./DiagramSlide.css";
 type DiagramSlideProps = {
   /** Committed, stamped deck.drawing.svg markup. */
   svgMarkup: string;
-  /** The deck's slides; bound slide ids resolve against these. */
+  /** Unused by this component (P6 defect 4: bound-id resolution moved
+   *  host-side, since a binding may name a slide in another deck entirely,
+   *  which this deck-local list cannot see — see `DrilldownContext`). Kept
+   *  in the type so existing callers passing their deck's slide list don't
+   *  need to change. */
   slides: SlideDefinition[];
   title?: string;
   /** Enables the dev-only author toggle; the deck whose drawing this slide renders. */
@@ -43,7 +47,7 @@ const AuthorSurface = import.meta.env.DEV
  * delegated drill-down clicks on [data-bound-slides] groups. The hotspots
  * ARE the drawn shapes — no overlay to drift.
  */
-export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideProps) {
+export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // Live-session override set by a Done handoff from the author surface: the
   // stamped svg it just committed, rendered immediately instead of waiting
   // for a fresh navigation to recompose the registry from disk (see the
@@ -51,7 +55,7 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   const [svgOverride, setSvgOverride] = useState<string | null>(null);
   const activeSvg = svgOverride ?? svgMarkup;
   const world = useMemo(() => parseSvgSize(activeSvg), [activeSvg]);
-  const [open, setOpen] = useState<{ label: string; slides: SlideDefinition[] } | null>(null);
+  const { startRun } = useDrilldown();
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
   const [fit, setFit] = useState<WorldFit>({ scale: 1, left: 0, top: 0, ...world });
   const [authoring, setAuthoring] = useState(false);
@@ -80,11 +84,6 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   // the very next click so its release doesn't drill down or bubble to the
   // canvas's click-to-present.
   const suppressClick = useRef(false);
-
-  const slidesById = useMemo(
-    () => new Map(slides.map((slide) => [slide.id, slide])),
-    [slides],
-  );
 
   const clampScale = (scale: number) => Math.min(2.5, Math.max(0.55, scale));
   const resetView = () => setView({ x: 0, y: 0, scale: 1 });
@@ -117,12 +116,15 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
   };
 
   const openDrilldown = (group: Element) => {
+    // `data-bound-slides` is the shipped carrier and its parsing stays here;
+    // resolving those ids to slides does not — a bound id may name a slide
+    // in another deck entirely (P6 cross-deck drill-down), which this deck's
+    // own `slides` prop cannot see. The host resolves against the real
+    // census instead (see `DrilldownContext`) and drops whatever doesn't
+    // exist there.
     const boundIds = (group.getAttribute("data-bound-slides") ?? "").split(" ").filter(Boolean);
-    const boundSlides = boundIds
-      .map((id) => slidesById.get(id))
-      .filter((slide): slide is SlideDefinition => slide !== undefined);
-    if (boundSlides.length === 0) return;
-    setOpen({ label: title ?? "Detail", slides: boundSlides });
+    if (boundIds.length === 0) return;
+    startRun(boundIds);
   };
 
   const onCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -333,9 +335,6 @@ export function DiagramSlide({ svgMarkup, slides, title, deckId }: DiagramSlideP
             }}
           />
         </Suspense>
-      )}
-      {open && (
-        <DrilldownModal slides={open.slides} label={open.label} onClose={() => setOpen(null)} />
       )}
     </div>
   );

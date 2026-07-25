@@ -3,9 +3,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import type { Plugin } from "vite";
-import { DECK_DRAWING_ENDPOINT, validateDeckDrawing } from "../drawing/drawingSidecar";
+import { DECK_DRAWING_ENDPOINT, parseDeckDrawing, validateDeckDrawing } from "../drawing/drawingSidecar";
 import { isValidDeckId, jsonPostEndpoint, resolveDeckDir, type EndpointResult } from "./devEndpointKit";
 import { refreshSidecarModules } from "./deckLayoutDevPlugin";
+import { censusSlideIds, listDeckIds } from "./deckScopePlugin";
 
 type DrawingWrite = { writes: { file: string; contents: string }[] };
 type ResolvedWrite = EndpointResult<DrawingWrite>;
@@ -36,6 +37,19 @@ export function hasDegenerateViewBox(svg: string): boolean {
 }
 
 /**
+ * Every slide id known anywhere in decks/ — the authoring-time gate is
+ * global (a binding can name a slide the author hasn't materialized into
+ * this deck's own index.ts yet, e.g. drawn before the import is wired), so
+ * this is deliberately weaker than the export-time check in
+ * deckScopePlugin.ts, which requires the id to resolve within this one
+ * deck's own materialized set.
+ */
+function knownSlideIds(decksRoot: string): Set<string> {
+  const entryFiles = listDeckIds(decksRoot).map((id) => path.join(decksRoot, id, "index.ts"));
+  return censusSlideIds(decksRoot, entryFiles);
+}
+
+/**
  * Validate a drawing write against the decks root. Same posture as
  * resolveDeckLayoutWrite: never scaffolds deck folders, never writes
  * outside decks/<id>/.
@@ -53,6 +67,22 @@ export function resolveDeckDrawingWrite(
   const drawingReason = validateDeckDrawing(drawing);
   if (drawingReason) {
     return { error: { status: 400, reason: drawingReason } };
+  }
+
+  const known = knownSlideIds(decksRoot);
+  const unresolved = new Set<string>();
+  for (const binding of Object.values(parseDeckDrawing(drawing).bindings)) {
+    for (const slideId of binding.slideIds) {
+      if (!known.has(slideId)) unresolved.add(slideId);
+    }
+  }
+  if (unresolved.size > 0) {
+    return {
+      error: {
+        status: 400,
+        reason: `binding references unknown slide id(s): ${[...unresolved].sort().join(", ")}`,
+      },
+    };
   }
 
   if (typeof svg !== "string" || !svg.trimStart().startsWith("<svg")) {

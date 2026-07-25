@@ -55,6 +55,24 @@ describe("deckTranscodePlugin", () => {
     });
   });
 
+  it("bakes a borrowed deck's own asset weight too, not just the exporting deck's", async () => {
+    const root = await makeRoot(VALID_SIDECAR);
+    const borrowedAssets = path.join(root, "..", "decks", "borrowed", "assets");
+    await mkdir(borrowedAssets, { recursive: true });
+    await writeFile(path.join(borrowedAssets, "cargo.png"), Buffer.alloc(500));
+
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+
+    const cfg: { root?: string; define?: Record<string, string> } = { root, define: {} };
+    await config(cfg);
+
+    expect(JSON.parse(cfg.define!.__SHUTTLE_EXPORT_SETTINGS__)).toEqual({
+      settings: { version: 1, image: { codec: "webp", quality: 80 } },
+      masterBytes: { "plate.png": 1000, "cargo.png": 500 },
+    });
+  });
+
   it("throws when the sidecar is malformed", async () => {
     const root = await makeRoot({ version: 9 });
     const plugin = deckTranscodePlugin("fixture", okRunner);
@@ -125,6 +143,42 @@ describe("deckTranscodePlugin", () => {
 
     expect(await resolveId("../assets/notes.md", importer)).toBeNull();
     expect(await resolveId("./format", importer)).toBeNull();
+  });
+
+  it("packs a borrowed deck's own asset just like the exporting deck's own", async () => {
+    // A materialized slide (decks/README.md) keeps its asset import relative
+    // to ITS OWN deck folder, not the exporting one — "borrowed" here means
+    // the importer lives under a sibling decks/<id>/ entirely.
+    const root = await makeRoot(VALID_SIDECAR);
+    const borrowedAssets = path.join(root, "..", "decks", "borrowed", "assets");
+    await mkdir(borrowedAssets, { recursive: true });
+    await writeFile(path.join(borrowedAssets, "cargo.png"), Buffer.alloc(500));
+
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root, define: {} });
+    const resolved = await resolveId(
+      "../assets/cargo.png",
+      path.join(root, "..", "decks", "borrowed", "slides", "cargo.ts"),
+    );
+
+    const cacheDir = path.resolve(root, "node_modules", ".cache", "shuttle-transcode");
+    expect(resolved).not.toBeNull();
+    expect(resolved!.startsWith(cacheDir + path.sep)).toBe(true);
+    expect(resolved!.endsWith("cargo.webp")).toBe(true);
+  });
+
+  it("returns null for a path outside decks/ entirely", async () => {
+    const root = await makeRoot(VALID_SIDECAR);
+    const plugin = deckTranscodePlugin("fixture", okRunner);
+    const config = plugin.config as ConfigHook;
+    const resolveId = plugin.resolveId as ResolveIdHook;
+
+    await config({ root, define: {} });
+
+    expect(await resolveId("../../elsewhere/plate.png", path.join(root, "src", "app.ts"))).toBeNull();
   });
 
   it("throws when the runner fails, so the build never silently ships masters", async () => {

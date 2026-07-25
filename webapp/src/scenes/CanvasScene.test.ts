@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CANVAS_SLIDE_SIZE } from "../canvas/deckLayout";
-import { createSlideAtPoint, DEFAULT_OVERVIEW_SCALE, postStampAddress } from "./CanvasScene";
+import {
+  createSlideAtPoint,
+  DEFAULT_OVERVIEW_SCALE,
+  drilldownCommandOverride,
+  postStampAddress,
+  reconcileDrilldownOnPatch,
+} from "./CanvasScene";
 
 // `createSlideAtPoint` was folded in from `deckLayout.ts` (review C5 — slide
 // minting is its own concept from per-deck layout and whole-canvas
@@ -50,5 +56,76 @@ describe("postStampAddress", () => {
 
   it("never resolves to the retired ?draw= route", () => {
     expect(postStampAddress({ slideId: "diagram-deck-slide" })).not.toContain("draw=");
+  });
+});
+
+// The collision a drill-down run creates with keys the general keymap
+// already binds: X (surface.export) and Escape (surface.dismiss) both mean
+// "pop out of the run" while one is active, and the arrows mean "walk the
+// run" instead of their ordinary deck-nav meaning. `dispatchCommand` checks
+// this override before its own switch, so the run wins every time.
+describe("drilldownCommandOverride", () => {
+  it("X (surface.export) exits the run instead of opening export", () => {
+    expect(drilldownCommandOverride("surface.export")).toEqual({ kind: "exit" });
+  });
+
+  it("Escape (surface.dismiss) exits the run instead of its ordinary peel", () => {
+    expect(drilldownCommandOverride("surface.dismiss")).toEqual({ kind: "exit" });
+  });
+
+  it("arrow keys walk the run instead of the deck cursor/route", () => {
+    expect(drilldownCommandOverride("nav.right")).toEqual({ kind: "walk", delta: 1 });
+    expect(drilldownCommandOverride("nav.left")).toEqual({ kind: "walk", delta: -1 });
+  });
+
+  // P6 review defect 3: ArrowUp/ArrowDown used to fall through to their
+  // ordinary vertical-neighbor-deck navigation mid-run (presenting a
+  // FOREIGN deck's slide while the run stayed alive underneath) — the
+  // artifact host's own switch already left them inert, and this brings
+  // the dev host's general keymap into agreement instead of leaking past
+  // the drill-down override.
+  it("blocks ArrowUp/ArrowDown instead of navigating to a neighbor deck", () => {
+    expect(drilldownCommandOverride("nav.up")).toEqual({ kind: "block" });
+    expect(drilldownCommandOverride("nav.down")).toEqual({ kind: "block" });
+  });
+
+  it("leaves every other command alone", () => {
+    expect(drilldownCommandOverride("zoom.in")).toBeNull();
+    expect(drilldownCommandOverride("surface.search")).toBeNull();
+    expect(drilldownCommandOverride("deck.expand.toggle")).toBeNull();
+  });
+});
+
+// P6 review defect 2: a run used to outlive the presentation it lived in —
+// `[`, `0`, and `s` all patched `presentedSlideId: null` without clearing
+// `drilldown`, so the corridor stayed alive behind a dismissed
+// presentation and hijacked the next arrow key. `patchSubject` runs every
+// subject write through this one reconciliation instead of special-casing
+// each command.
+describe("reconcileDrilldownOnPatch", () => {
+  it("clears drilldown when a patch un-presents without saying anything about the run", () => {
+    expect(reconcileDrilldownOnPatch({ presentedSlideId: null })).toEqual({
+      presentedSlideId: null,
+      drilldown: null,
+    });
+  });
+
+  it("clears drilldown when a patch presents a DIFFERENT slide without saying anything about the run", () => {
+    expect(reconcileDrilldownOnPatch({ presentedSlideId: "some-slide" })).toEqual({
+      presentedSlideId: "some-slide",
+      drilldown: null,
+    });
+  });
+
+  it("leaves a patch alone when it explicitly specifies drilldown — the run's own bookkeeping", () => {
+    const runPatch = { drilldown: { runSlideIds: ["a"], index: 0, returnSlideId: "diagram", returnToPresentation: true } };
+
+    expect(reconcileDrilldownOnPatch(runPatch)).toBe(runPatch);
+  });
+
+  it("leaves a patch alone when it doesn't touch presentedSlideId at all", () => {
+    const patch = { hoveredDeckId: "some-deck" };
+
+    expect(reconcileDrilldownOnPatch(patch)).toBe(patch);
   });
 });
