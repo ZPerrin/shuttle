@@ -9,7 +9,14 @@ import {
   type PointerEvent,
   type WheelEvent,
 } from "react";
-import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
+import {
+  absoluteZoomPercent,
+  clampDiagramView,
+  continuityView,
+  fitWorld,
+  parseSvgSize,
+  type WorldFit,
+} from "./fitWorld";
 import { useDrilldown } from "./drilldownContext";
 import { isZoomWheel, pixelDelta, zoomFactorForDelta } from "../canvas/wheelGesture";
 import { ViewControlsIsland } from "./ViewControlsIsland";
@@ -86,7 +93,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // canvas's click-to-present.
   const suppressClick = useRef(false);
 
-  const clampScale = (scale: number) => Math.min(2.5, Math.max(0.55, scale));
+  const clampScale = (scale: number) => clampDiagramView(scale, fit.scale);
   const resetView = () => setView({ x: 0, y: 0, scale: 1 });
   const zoomAtCenter = (factor: number) =>
     setView((current) => {

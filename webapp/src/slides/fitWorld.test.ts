@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { absoluteZoomPercent, clampEditorZoom, continuityView, fitWorld, parseSvgSize } from "./fitWorld";
+import {
+  absoluteZoomPercent,
+  clampDiagramView,
+  clampEditorZoom,
+  continuityView,
+  fitWorld,
+  parseSvgSize,
+} from "./fitWorld";
 
 describe("fitWorld", () => {
   it("letterboxes a wide world into a tall container", () => {
@@ -125,5 +132,40 @@ describe("continuityView", () => {
     expect(view.scale).toBe(1);
     expect(Number.isFinite(view.x)).toBe(true);
     expect(Number.isFinite(view.y)).toBe(true);
+  });
+});
+
+// The preview's zoom bounds are ABSOLUTE (what the readout shows), not a
+// multiplier over fit — bounding the multiplier made how far you could pull
+// back depend on how much fit had already magnified the drawing.
+describe("clampDiagramView", () => {
+  it("gives the same absolute floor whatever scale the drawing fits at", () => {
+    // A card-sized fit and a wide-window fit of the same drawing must bottom
+    // out at the same absolute zoom, not at the same multiplier.
+    expect(clampDiagramView(0.001, 1.32) * 1.32).toBeCloseTo(0.15, 6);
+    expect(clampDiagramView(0.001, 3.6) * 3.6).toBeCloseTo(0.15, 6);
+  });
+
+  it("gives the same absolute ceiling whatever scale the drawing fits at", () => {
+    expect(clampDiagramView(1000, 1.32) * 1.32).toBeCloseTo(8, 6);
+    expect(clampDiagramView(1000, 3.6) * 3.6).toBeCloseTo(8, 6);
+  });
+
+  it("leaves fit itself reachable even when fit already exceeds the bounds", () => {
+    // A drawing that fits at 12x is already past the ceiling; its own resting
+    // view must not become illegal.
+    expect(clampDiagramView(1, 12)).toBe(1);
+    expect(clampDiagramView(1, 0.05)).toBe(1);
+  });
+
+  it("passes an in-range scale through untouched", () => {
+    expect(clampDiagramView(1.7, 1.32)).toBe(1.7);
+  });
+
+  it("falls back to a bare clamp when fit is degenerate", () => {
+    // jsdom lays the canvas out at 0x0, so fit.scale is 0 there.
+    expect(clampDiagramView(1, 0)).toBe(1);
+    expect(clampDiagramView(0.001, 0)).toBeCloseTo(0.15, 6);
+    expect(clampDiagramView(1000, Number.NaN)).toBeCloseTo(8, 6);
   });
 });

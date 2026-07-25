@@ -67,6 +67,35 @@ export function absoluteZoomPercent(fitScale: number, viewScale: number): number
 }
 
 /**
+ * How far the diagram preview's own view may travel, as ABSOLUTE zoom — the
+ * figure {@link absoluteZoomPercent} shows. The floor is deliberately
+ * generous: pulling back for context is the whole reason to zoom out.
+ */
+const MIN_DIAGRAM_ZOOM = 0.15;
+const MAX_DIAGRAM_ZOOM = 8;
+
+/**
+ * Clamp a diagram `view.scale` by the ABSOLUTE zoom it would produce, rather
+ * than by the multiplier itself.
+ *
+ * Bounding the multiplier made the reachable range depend on how much `fit`
+ * had already magnified the drawing: a small diagram on a wide window fits at
+ * ~3.6x, where the old fixed 0.55 floor stranded the operator at 200% with no
+ * way to pull back for context, while the same floor on a 960x540 card
+ * reached 73%. Same gesture, same drawing, wildly different limit.
+ *
+ * Fit itself (`view.scale` of 1) always stays reachable, whatever `fitScale`
+ * is — a bound must never make the drawing's own resting view illegal.
+ */
+export function clampDiagramView(scale: number, fitScale: number): number {
+  const fit = fitScale > 0 && Number.isFinite(fitScale) ? fitScale : 1;
+  const floor = Math.min(1, MIN_DIAGRAM_ZOOM / fit);
+  const ceiling = Math.max(1, MAX_DIAGRAM_ZOOM / fit);
+
+  return Math.min(ceiling, Math.max(floor, scale));
+}
+
+/**
  * Excalidraw's own zoom ceiling is 3000% (value 30); the floor matches
  * zoomAtCenterEditor's existing clamp in DrawingSurface. Lives here (not in
  * DrawingSurface.tsx, which pulls in @excalidraw/excalidraw at module scope)
