@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-22
+updated: 2026-07-24
 ---
 # AGENTS
 
@@ -16,6 +16,15 @@ updated: 2026-07-22
 - Shell-side edits (sed, `git mv`) invalidate the harness Edit tool's read state — re-read a file between shell edits and Edit/Write. BSD sed on this machine: `\b` silently no-ops (use `[^A-Za-z0-9_]` classes), quote-anchored patterns miss compound classNames, and character-class patterns rewrite CSS selector strings — census the exact token set first (`grep -rioE` + `sort -u`) from the repo root (root-level content dirs and test-facing strings carry vocabulary), then run the full gate between sweep batches.
 - Vocabulary migrations: two meanings of a word never coexist — vacate the word repo-wide first, then reintroduce it with the new meaning. State-cluster conversions (setter barrage → one atom): census every setter call site and convert compound sites before singles.
 - Before moving or deleting code, census dead exports: `grep -rl` each export minus its home file, sorted by consumer count — cheap, and it surfaces both dead code and the true module seams.
+
+## Deck Authoring
+
+- Stamp, don't hand-roll: `npm run new -- deck "<name>"` or `npm run new -- slide <deck-id> "<name>"` (`--template blank|test-bench|diagram`, `--brief "..."`, from `webapp/`) — the operator's `N` Create surface is the same kit. The stamp IS the registration: meta, index entry, and the deck's colocated `deck.shape.test.ts` land in one green step, and corpus assertions derive from the registry, so a new deck touches only `decks/<id>/`.
+- The operator sketches structure as briefed blanks; filling them is the standing agent task. `grep -rl "webapp/src/slides/BlankSlide" decks/*/slides/` lists unfilled slides (probe the import path — a default-slug blank exports a component *named* `BlankSlide`). Author each against its embedded brief, remove the import, tighten the stamped `searchText`.
+- Slide appends land above the three stamp anchors (`// shuttle:scaffold-imports` / `-slides` / `-ids`); an unanchored deck (drawn-overview, by design) refuses appends — hand-roll the full entry there, don't fake an anchor.
+- A CLI/agent-side stamp against a running dev server appears on the next reload (the scaffold plugin watches `decks/`). Deep conventions — sizing, CSS scoping, cargo, reduced-motion, export — live in `decks/README.md`; templates' worked examples are their demo decks (the-lab ↔ test bench, drawn-overview ↔ diagram).
+- Template lifecycle runs frame → stamp → menu: adding one means a frame in `webapp/src/slides/` (template = frame = taxonomy entry, per the naming law), a stamp in `templates.ts` wired through `planScaffold` (with a hostile-brief test — injection is this file's proven failure mode), a `CreateSurface` menu entry, then taxonomy row + demo deck. Prove any template change with the golden ritual: stamp a scratch deck, full gate green with it present, delete it, green again. Retire in reverse (menu first, frame last, only after a dead-export census); the taxonomy row goes with it.
+- Deck retirement: census the id repo-wide FIRST (`grep -rn "<id>"` — the skipped census is how service-overview left an orphaned test), then delete the folder and edit the two authored rosters that will fail loudly — `CANVAS_DECK_ORDER` (`webapp/src/decks/registry.ts`) and the anchored list in `webapp/src/scaffold/anchoredDecks.test.ts` — plus any README/taxonomy mention, then gate. Colocated shape tests die with the folder; nothing else should linger.
 
 ## Agentic Validation
 

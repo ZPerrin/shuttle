@@ -1,0 +1,247 @@
+/* ExportPalette — moved out of styles/global.css so the palette's CSS rides
+   its own dev-only chunk (see CanvasScene's DEV fold) instead of shipping in
+   every artifact's inlined stylesheet. */
+/* Export now lives in a bottom-rail drawer (the shelf panel supplies the card);
+   this is just the content column, capped so its tall control list scrolls
+   rather than running off the top of the viewport. */
+.export-palette {
+  display: flex;
+  flex-direction: column;
+  /* Sized by the export item's preferred panel size (AppChrome registry). */
+  width: 100%;
+  height: 100%;
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.export-palette-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--shuttle-space-3);
+  padding: var(--shuttle-space-4) var(--shuttle-space-4) var(--shuttle-space-2);
+}
+
+.export-palette-deck {
+  position: relative;
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.export-palette-deck > span {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.export-palette-deck strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.export-palette-deck-input {
+  margin-top: 0.25rem;
+  min-height: 2.1rem;
+  padding: 0 var(--shuttle-space-2);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 16%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
+  color: var(--shuttle-color-ink);
+  font: inherit;
+}
+
+.export-palette-deck-input:focus-visible {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--shuttle-color-accent) 20%, transparent);
+  outline-offset: 1px;
+}
+
+.export-palette-deck-list {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 1;
+  display: grid;
+  gap: 1px;
+  width: max(14rem, 100%);
+  max-height: calc(5 * 2.1em);
+  margin-top: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 12%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 98%, transparent);
+  box-shadow: var(--shuttle-elevation-floating);
+  overflow-y: auto;
+}
+
+.export-palette-deck-option {
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--shuttle-color-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.export-palette-deck-option-active,
+.export-palette-deck-option:hover {
+  background: var(--shuttle-color-panel-alt);
+}
+
+.export-palette-deck-empty {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  color: var(--shuttle-color-muted);
+  font-size: 0.82rem;
+}
+
+.export-palette-controls {
+  display: grid;
+  gap: var(--shuttle-space-2);
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+}
+
+.export-palette-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--shuttle-space-3);
+}
+
+.export-palette-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  font-size: 0.82rem;
+}
+
+.export-palette-field {
+  display: grid;
+  gap: 0.28rem;
+  min-width: 6rem;
+}
+
+.export-palette-field > span {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.export-palette-field select,
+.export-palette-field input {
+  min-height: 2.25rem;
+  padding: 0 var(--shuttle-space-2);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 16%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
+  color: var(--shuttle-color-ink);
+  font: inherit;
+}
+
+.export-palette-field select:disabled,
+.export-palette-field input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-palette-field select:focus-visible,
+.export-palette-field input:focus-visible {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--shuttle-color-accent) 20%, transparent);
+  outline-offset: 1px;
+}
+
+.export-palette-rows {
+  display: grid;
+  gap: 2px;
+  /* Five rows tall, then scroll within: em-based off the cell line-height so it
+     tracks the font size rather than a magic pixel height. */
+  max-height: calc(5 * 1.9em);
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+  border-top: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 8%, transparent);
+  overflow-y: auto;
+}
+
+.export-palette-cell {
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.82rem;
+  line-height: 1.9;
+  word-break: break-word;
+}
+
+.export-palette-unavailable,
+.export-palette-empty {
+  margin: 0;
+  padding: var(--shuttle-space-4);
+  border-top: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 8%, transparent);
+  color: var(--shuttle-color-muted);
+}
+
+.export-palette-footer {
+  display: grid;
+  gap: var(--shuttle-space-2);
+  padding: var(--shuttle-space-3) var(--shuttle-space-4) var(--shuttle-space-4);
+  border-top: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 8%, transparent);
+}
+
+.export-palette-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shuttle-space-3);
+  margin: 0;
+}
+
+.export-palette-total {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.export-palette-total dt {
+  margin: 0;
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.export-palette-total dd {
+  margin: 0;
+  font-family: var(--shuttle-type-mono-family);
+}
+
+.export-palette-run {
+  justify-self: start;
+  padding: var(--shuttle-space-2) var(--shuttle-space-4);
+  border: 0;
+  border-radius: 10px;
+  background: var(--shuttle-color-accent);
+  color: white;
+  cursor: pointer;
+}
+
+.export-palette-run:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.export-palette-result {
+  margin: 0;
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.82rem;
+  word-break: break-word;
+}
+
+.export-palette-result-error {
+  color: var(--shuttle-color-danger);
+}

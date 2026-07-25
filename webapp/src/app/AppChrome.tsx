@@ -303,7 +303,7 @@ export function AppChrome({
     drag && drag.verdict.kind === "join" && drag.verdict.railId === railId ? drag.verdict.index : null;
 
   // Render one rail from data: every AppChrome rail is a strip driving the
-  // ride-along primitive (the bank mode only exists for the-lab bench's
+  // ride-along primitive (the bank mode only exists for the-lab test bench's
   // ChromeLabSlide; AppChrome's own layout — default and stored — never mints
   // one, so there is no bank branch to render here). Ids missing from the
   // registry (export while unavailable) are skipped, not errored.

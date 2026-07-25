@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
-import spectra from "../../../decks/spectra";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import spectra from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
-const EXPECTED_IDS = ["spectra-bounce", "spectra-plasma", "spectra-life"];
+const EXPECTED_IDS = [
+  "spectra-bounce",
+  "spectra-plasma",
+  "spectra-life",
+  // shuttle:scaffold-ids
+];
 
 /** App.test.tsx asserts exact hit counts on these; spectra must stay out. */
 const RESERVED_SEARCH_TERMS: string[] = [];

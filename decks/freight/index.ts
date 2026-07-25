@@ -6,6 +6,7 @@ import { DoctrineSlide } from "./slides/DoctrineSlide";
 import { GifSlide } from "./slides/GifSlide";
 import { ReelSlide } from "./slides/ReelSlide";
 import { StillSlide } from "./slides/StillSlide";
+// shuttle:scaffold-imports
 
 // Progressive media showcase: the doctrine intro, then one embed per medium in
 // increasing stillness — video, an animated GIF loop, a still frame, and the
@@ -41,6 +42,7 @@ const definitions = [
       "embedded audio WAV AAC compressed chime waveform decoded samples ring play button Web Audio",
     content: createElement(ChimeSlide),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

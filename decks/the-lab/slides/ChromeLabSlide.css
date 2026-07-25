@@ -318,10 +318,10 @@
   margin-top: 2px;
   appearance: none;
   padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 30%, transparent);
   border-radius: 5px;
-  background: color-mix(in srgb, var(--tl-bench-wash, #ffffff) 60%, #ffffff);
-  color: var(--tl-bench-wash-ink, inherit);
+  background: color-mix(in srgb, var(--tb-bench-wash, #ffffff) 60%, #ffffff);
+  color: var(--tb-bench-wash-ink, inherit);
   font: inherit;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -330,7 +330,7 @@
 }
 
 .tlc-color-reset:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 12%, var(--tl-bench-wash, #ffffff));
+  background: color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 12%, var(--tb-bench-wash, #ffffff));
 }
 
 .tlc-color-reset:disabled {

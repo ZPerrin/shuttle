@@ -1,0 +1,142 @@
+/* CreateSurface — N's form, a centered Zen-minimal card. It is not a chrome
+   rail panel (it is summoned, acted on, and gone), so it carries its own
+   panel skin: the same token vocabulary the rail panels wear, so light and
+   dark both read without a hardcoded color anywhere. Layer 45 sits above the
+   chrome rails (40) and below the presentation scene (50). */
+.create-surface {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  margin: auto;
+  width: min(26rem, calc(100vw - 2rem));
+  height: fit-content;
+  display: flex;
+  flex-direction: column;
+  gap: var(--shuttle-space-3);
+  padding: var(--shuttle-space-4);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 12%, transparent);
+  border-radius: var(--shuttle-radius-panel);
+  background: color-mix(in srgb, var(--shuttle-color-panel) 94%, transparent);
+  backdrop-filter: blur(10px);
+  box-shadow: var(--shuttle-elevation-floating);
+  color: var(--shuttle-color-ink);
+}
+
+.create-surface-title {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.create-surface-title span {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.create-surface-title strong {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.create-surface-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shuttle-space-2);
+}
+
+.create-surface-templates {
+  display: flex;
+  gap: var(--shuttle-space-4);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.create-surface-templates legend,
+.create-surface-label {
+  color: var(--shuttle-color-muted);
+  font-family: var(--shuttle-type-mono-family);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.create-surface-templates legend {
+  padding: 0 0 var(--shuttle-space-1);
+}
+
+.create-surface-templates label {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.create-surface-templates input {
+  accent-color: var(--shuttle-color-accent);
+}
+
+.create-surface-label {
+  margin-top: var(--shuttle-space-1);
+}
+
+.create-surface-input {
+  min-height: 2.4rem;
+  padding: 0 var(--shuttle-space-2);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 16%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--shuttle-color-panel) 82%, transparent);
+  color: var(--shuttle-color-ink);
+  font: inherit;
+}
+
+.create-surface-input:focus-visible {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--shuttle-color-accent) 20%, transparent);
+  outline-offset: 1px;
+}
+
+.create-surface-error {
+  margin: 0;
+  color: var(--shuttle-color-danger);
+  font-size: 0.85rem;
+}
+
+.create-surface-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--shuttle-space-2);
+  margin-top: var(--shuttle-space-1);
+}
+
+.create-surface-actions button {
+  min-height: 2.2rem;
+  padding: 0 var(--shuttle-space-3);
+  border: 1px solid color-mix(in srgb, var(--shuttle-color-ink) 14%, transparent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.create-surface-actions button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--shuttle-color-ink) 6%, transparent);
+}
+
+.create-surface-actions .create-surface-submit {
+  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
+  background: color-mix(in srgb, var(--shuttle-color-accent) 14%, transparent);
+}
+
+.create-surface-actions .create-surface-submit:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--shuttle-color-accent) 22%, transparent);
+}
+
+.create-surface-actions button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

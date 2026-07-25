@@ -1,10 +1,12 @@
-// The Lab: every slide is a two-pane A/B bench — a shared frame (slides/Bench.tsx)
-// around a swappable experiment. To spin up a new bench, follow README.md here.
+// The Lab: every slide is a two-pane A/B test bench — a shared frame (the
+// graduated ../../webapp/src/slides/TestBench.tsx) around a swappable
+// experiment. To spin up a new test bench, follow README.md here.
 import { createElement } from "react";
 import type { DeckContent } from "../../webapp/src/decks/types";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { VisualAttentionSlide } from "./slides/VisualAttentionSlide";
 import { ChromeLabSlide } from "./slides/ChromeLabSlide";
+// shuttle:scaffold-imports
 
 const definitions = [
   {
@@ -19,6 +21,7 @@ const definitions = [
       "chrome motion testbed A/B two pane rail shelf tab drawer tag control edge dock bottom right readout command settings mnemonic hotkey open close duration easing overshoot spring peek panel width folder capsule tuning sliders animation styling behavior drag reorder snap glom grip dock detach ghost",
     content: createElement(ChromeLabSlide),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

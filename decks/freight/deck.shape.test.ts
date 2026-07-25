@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import freight from "../../../decks/freight";
-import { expectCanonicalDeckShape } from "./deckShapeAssertions";
+import freight from "./index";
+import { expectCanonicalDeckShape } from "../../webapp/src/decks/deckShapeAssertions";
 
 const EXPECTED_IDS = [
   "freight-doctrine",
@@ -8,6 +8,7 @@ const EXPECTED_IDS = [
   "freight-gif",
   "freight-still",
   "freight-chime",
+  // shuttle:scaffold-ids
 ];
 
 /** App.test.tsx asserts exact search-result counts on these; freight must stay off them. */

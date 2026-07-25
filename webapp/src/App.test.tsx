@@ -43,6 +43,19 @@ const exportClientMocks = vi.hoisted(() => ({
 
 vi.mock("./persistence/exportClient", () => exportClientMocks);
 
+// The scaffold endpoint is absent under the default mock — a static host —
+// so N keeps minting the ephemeral in-memory slide instead of opening the
+// Create surface.
+const scaffoldClientMocks = vi.hoisted(() => ({
+  initScaffold: vi.fn(async (): Promise<boolean> => false),
+  isScaffoldAvailable: vi.fn((): boolean => false),
+  requestScaffold: vi.fn(),
+  resetScaffoldForTests: vi.fn(),
+  SCAFFOLD_ENDPOINT: "/__shuttle/scaffold",
+}));
+
+vi.mock("./persistence/scaffoldClient", () => scaffoldClientMocks);
+
 function readTransformDelta(before: string, after: string) {
   const read = (transform: string) => {
     const match = transform.match(/translate3d\((-?[\d.]+)px, (-?[\d.]+)px/);
@@ -110,6 +123,9 @@ describe("App canvas-native controls", () => {
       settings: null,
     });
     exportClientMocks.fetchExportStatus.mockClear();
+    scaffoldClientMocks.initScaffold.mockResolvedValue(false);
+    scaffoldClientMocks.initScaffold.mockClear();
+    scaffoldClientMocks.requestScaffold.mockClear();
   });
 
   afterEach(() => vi.restoreAllMocks());
@@ -407,6 +423,42 @@ describe("App canvas-native controls", () => {
     fireEvent.keyDown(window, { key: "x" });
 
     expect(screen.queryByRole("dialog", { name: "Export palette" })).not.toBeInTheDocument();
+  });
+
+  it("mints the ephemeral slide on N while the scaffold endpoint is absent", async () => {
+    render(<App deck={fixtureDeck} />);
+    await waitFor(() => expect(scaffoldClientMocks.initScaffold).toHaveBeenCalled());
+
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "n" });
+    });
+
+    // No form, no stamp — the static-host path is exactly today's behavior.
+    // (The surface is lazy, so the act() above gives a mount its chance.)
+    expect(screen.queryByRole("region", { name: "Create" })).not.toBeInTheDocument();
+    expect(scaffoldClientMocks.requestScaffold).not.toHaveBeenCalled();
+
+    const createdNode = document.querySelector<HTMLElement>('[data-testid^="slide-node-slide-"]');
+    expect(createdNode?.getAttribute("data-slide-id")).toMatch(/^slide-[0-9a-f]{8}-/);
+  });
+
+  it("opens the Create surface on N once the scaffold endpoint answers", async () => {
+    scaffoldClientMocks.initScaffold.mockResolvedValue(true);
+    render(<App deck={fixtureDeck} />);
+    // Let the mount probe's resolution land in state before N is pressed.
+    await act(async () => {
+      await scaffoldClientMocks.initScaffold.mock.results[0]?.value;
+    });
+
+    await act(async () => {
+      fireEvent.keyDown(window, { key: "n" });
+    });
+
+    // The surface is a DEV-folded lazy chunk, so its mount is async.
+    const surface = await screen.findByRole("region", { name: "Create" });
+    // The active source deck is the stamp target; no ephemeral slide is minted.
+    expect(surface).toHaveTextContent("New slide in fixture");
+    expect(document.querySelector('[data-testid^="slide-node-slide-"]')).toBeNull();
   });
 
   it("creates, presents, restores, and searches back through visible controls", () => {

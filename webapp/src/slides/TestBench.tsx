@@ -10,15 +10,16 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { clientPointInLayout, fenceGesture } from "../../../webapp/src/chrome/interaction";
-import { currentTheme, type ThemePreference } from "../../../webapp/src/app/theme";
-import "./Bench.css";
+import { clientPointInLayout, fenceGesture } from "../chrome/interaction";
+import { currentTheme, type ThemePreference } from "../app/theme";
+import { isTextEntryTarget } from "../lib/dom";
+import "./TestBench.css";
 
 /**
- * The lab's shared A/B bench frame — the template half of the deck's
- * demo-and-template mandate. Every lab slide is a bench built from two layers:
+ * The lab's shared A/B test bench frame — the template half of the deck's
+ * demo-and-template mandate. Every lab slide is a test bench built from two layers:
  *
- *   FRAME (this file, `tl-*` styles): the two-pane split, and per pane a
+ *   FRAME (this file, `tb-*` styles): the two-pane split, and per pane a
  *   top-center title bar — the "Prototype A/B" title with the Settings cog and
  *   light/dark Theme tab attached — plus the settings drawer that opens over the
  *   OPPOSING pane (titled "Prototype «X» Settings"), and the S / Escape keys that
@@ -26,28 +27,28 @@ import "./Bench.css";
  *
  *   EXPERIMENT (the slide's own file, its own style prefix): everything else —
  *   the pane occupants and the settings contents, isolated in explicitly
- *   named per-pane components so it's unambiguous what a new bench swaps out.
+ *   named per-pane components so it's unambiguous what a new test bench swaps out.
  *
- * Settings convention: every control sits inside a BenchSettingsGroup whose
+ * Settings convention: every control sits inside a TestBenchSettingsGroup whose
  * title says what the group controls — command-index style — and A and B use
  * the same groups so the sides stay comparable.
  *
- * decks/the-lab/README.md is the spin-up recipe for a new bench slide.
+ * decks/the-lab/README.md is the spin-up recipe for a new test bench slide.
  */
 
-export type BenchPaneLabel = "A" | "B";
+export type TestBenchPaneLabel = "A" | "B";
 
-/** A pane's two-tone bench identity: the deep `solid` on frame equipment (seam
- *  tab, title bars) and the lighter `wash` behind the settings panel — so bench
- *  chrome never reads as the experiment's UI, even when the experiment IS UI.
- *  Standardized and fixed per pane — no longer tunable, so A and B always read
- *  as the same two-tone pair across every bench slide. */
-export type BenchTint = { solid: string; wash: string };
+/** A pane's two-tone test bench identity: the deep `solid` on frame equipment
+ *  (seam tab, title bars) and the lighter `wash` behind the settings panel — so
+ *  test bench chrome never reads as the experiment's UI, even when the
+ *  experiment IS UI. Standardized and fixed per pane — no longer tunable, so A
+ *  and B always read as the same two-tone pair across every test bench slide. */
+export type TestBenchTint = { solid: string; wash: string };
 
-/** The standardized bench identity, chosen at the chrome test-bed and frozen: a
+/** The standardized test bench identity, chosen at the chrome test-bed and frozen: a
  *  cool teal for A, a violet for B, each with its own near-white wash. */
-export const BENCH_TINT_A: BenchTint = { solid: "#0c6c9d", wash: "#e7eef1" };
-export const BENCH_TINT_B: BenchTint = { solid: "#891daa", wash: "#ece7ef" };
+export const TEST_BENCH_TINT_A: TestBenchTint = { solid: "#0c6c9d", wash: "#e7eef1" };
+export const TEST_BENCH_TINT_B: TestBenchTint = { solid: "#891daa", wash: "#ece7ef" };
 
 /** Readable ink for text over a hex fill (YIQ luminance threshold). */
 function readableInk(hex: string): string {
@@ -63,22 +64,22 @@ function readableInk(hex: string): string {
 }
 
 /** The CSS custom properties a tint drives, for a pane section or its drawer. */
-function tintStyle(tint: BenchTint): React.CSSProperties {
+function tintStyle(tint: TestBenchTint): React.CSSProperties {
   return {
-    "--tl-bench-solid": tint.solid,
-    "--tl-bench-solid-ink": readableInk(tint.solid),
-    "--tl-bench-wash": tint.wash,
-    "--tl-bench-wash-ink": readableInk(tint.wash),
+    "--tb-bench-solid": tint.solid,
+    "--tb-bench-solid-ink": readableInk(tint.solid),
+    "--tb-bench-wash": tint.wash,
+    "--tb-bench-wash-ink": readableInk(tint.wash),
   } as React.CSSProperties;
 }
 
-export type BenchPane = {
-  label: BenchPaneLabel;
+export type TestBenchPane = {
+  label: TestBenchPaneLabel;
   /** The slide's shared title prefix ("Visual Attention", "Chrome Treatment"),
    *  rendered before the frame's "Prototype «X»" words. */
   titlePrefix: string;
-  /** This pane's fixed two-tone bench identity, driving the frame's CSS vars. */
-  tint: BenchTint;
+  /** This pane's fixed two-tone test bench identity, driving the frame's CSS vars. */
+  tint: TestBenchTint;
   /** This pane's own light/dark theme, toggled by its seam Theme tab and applied
    *  to the pane's `data-theme` — each pane themes independently, so A can run
    *  light against B's dark. Experiments read this to theme their content. */
@@ -97,47 +98,32 @@ export type BenchPane = {
   settingsTabRef: RefObject<HTMLButtonElement | null>;
 };
 
-const PaneContext = createContext<BenchPane | null>(null);
+const PaneContext = createContext<TestBenchPane | null>(null);
 
 /** This pane's live theme, carried as a plain value so a toggle re-renders the
  *  experiment even though the pane contract object stays reference-stable (a new
  *  primitive here propagates through React's context bailout; a mutated field on
- *  the pane object would not). Read it with useBenchTheme(). */
-const BenchThemeContext = createContext<ThemePreference>("light");
+ *  the pane object would not). Read it with useTestBenchTheme(). */
+const TestBenchThemeContext = createContext<ThemePreference>("light");
 
 /** The pane's current light/dark theme, driven by its seam Theme tab. Prefer
- *  this over `useBenchPane().theme` for anything that must re-render on a flip
+ *  this over `useTestBenchPane().theme` for anything that must re-render on a flip
  *  (canvas retunes, `data-theme` on experiment chrome). */
-export function useBenchTheme(): ThemePreference {
-  return useContext(BenchThemeContext);
+export function useTestBenchTheme(): ThemePreference {
+  return useContext(TestBenchThemeContext);
 }
 
 /** The frame's per-pane contract, available anywhere under a pane OR inside
  *  that pane's settings drawer. */
-export function useBenchPane(): BenchPane {
+export function useTestBenchPane(): TestBenchPane {
   const pane = useContext(PaneContext);
   if (!pane) {
-    throw new Error("useBenchPane must render inside a BenchSlide pane or settings drawer");
+    throw new Error("useTestBenchPane must render inside a TestBenchSlide pane or settings drawer");
   }
   return pane;
 }
 
-/** Duplicated from src/app/keymap.ts: plain-letter hotkeys must not fire while
- *  a field is being typed in. Exported for experiments' own hotkey handlers. */
-export function isTextEntryTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) {
-    return false;
-  }
-
-  return (
-    target.isContentEditable ||
-    target.tagName === "INPUT" ||
-    target.tagName === "TEXTAREA" ||
-    target.tagName === "SELECT"
-  );
-}
-
-type BenchSlideProps = {
+type TestBenchSlideProps = {
   /** The deck-registered slide id, stamped as data-slide-id. */
   slideId: string;
   /** The experiment's shared title prefix, the same for both panes — pane
@@ -151,7 +137,7 @@ type BenchSlideProps = {
 };
 
 type PaneSectionProps = {
-  pane: BenchPane;
+  pane: TestBenchPane;
   /** Flip this pane's own theme (the title-bar Theme tab). */
   onToggleTheme: () => void;
   children: ReactNode;
@@ -163,7 +149,7 @@ type PaneSectionProps = {
 function SettingsCog() {
   return (
     <svg
-      className="tl-cog"
+      className="tb-cog"
       viewBox="0 0 24 24"
       width="14"
       height="14"
@@ -182,7 +168,7 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
   const { label, titlePrefix, tint, theme, settingsOpen, toggleSettings, settingsTabRef } = pane;
   return (
     <section
-      className="tl-pane"
+      className="tb-pane"
       data-theme={theme}
       style={tintStyle(tint)}
       onPointerEnter={() => {
@@ -193,20 +179,20 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
       }}
     >
       <PaneContext.Provider value={pane}>
-        <BenchThemeContext.Provider value={theme}>{children}</BenchThemeContext.Provider>
+        <TestBenchThemeContext.Provider value={theme}>{children}</TestBenchThemeContext.Provider>
       </PaneContext.Provider>
-      {/* The pane's title chrome: a bench-owned tab bank hugging the top-center
+      {/* The pane's title chrome: a test-bench-owned tab bank hugging the top-center
           edge — the "«prefix» Prototype «X»" title, then the Settings cog and the
           light/dark Theme tab attached flush to its right. It emulates the
           testbed's rail/shelf tab look without sharing its code, and stays
-          unmistakably frame equipment (the pane's solid bench tone). */}
-      <div className="tl-title-bar">
-        <p className="tl-pane-title">
+          unmistakably frame equipment (the pane's solid test bench tone). */}
+      <div className="tb-title-bar">
+        <p className="tb-pane-title">
           {titlePrefix} Prototype {label}
         </p>
         <button
           type="button"
-          className="tl-settings-tab"
+          className="tb-settings-tab"
           ref={settingsTabRef}
           aria-label={`Settings — pane ${label}`}
           aria-expanded={settingsOpen}
@@ -218,7 +204,7 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
         </button>
         <button
           type="button"
-          className="tl-theme-tab"
+          className="tb-theme-tab"
           aria-label={`Toggle light / dark theme — pane ${label}`}
           aria-pressed={theme === "dark"}
           onPointerDown={fenceGesture}
@@ -231,22 +217,22 @@ function PaneSection({ pane, onToggleTheme, children }: PaneSectionProps) {
   );
 }
 
-export function BenchSlide({
+export function TestBenchSlide({
   slideId,
   titlePrefix,
   paneA,
   paneB,
   settingsA,
   settingsB,
-}: BenchSlideProps) {
+}: TestBenchSlideProps) {
   // Which pane's settings drawer is open; it renders OVER the opposing pane so
   // the tuned side stays visible. `closing` keeps a just-dismissed drawer
   // mounted for its retract animation, then unmounts on animationend.
-  const [openSettings, setOpenSettings] = useState<BenchPaneLabel | null>(null);
-  const [closing, setClosing] = useState<BenchPaneLabel | null>(null);
+  const [openSettings, setOpenSettings] = useState<TestBenchPaneLabel | null>(null);
+  const [closing, setClosing] = useState<TestBenchPaneLabel | null>(null);
 
   // Per-pane theme: each pane's seam Theme tab flips only its own light/dark,
-  // seeded from the app's current theme so the bench opens matching its host.
+  // seeded from the app's current theme so the test bench opens matching its host.
   const [themeA, setThemeA] = useState<ThemePreference>(() => currentTheme());
   const [themeB, setThemeB] = useState<ThemePreference>(() => currentTheme());
   const flip = (value: ThemePreference): ThemePreference => (value === "dark" ? "light" : "dark");
@@ -255,7 +241,7 @@ export function BenchSlide({
 
   // Latest open side, read by the (stable) key handler and toggle without
   // re-subscribing the window listener each time it changes.
-  const openRef = useRef<BenchPaneLabel | null>(null);
+  const openRef = useRef<TestBenchPaneLabel | null>(null);
   openRef.current = openSettings;
   // True while the pointer is over the open drawer itself — the drawer sits
   // OUTSIDE both panes, so pane hover can't answer for it (see the S key below).
@@ -278,7 +264,7 @@ export function BenchSlide({
   }, []);
 
   const toggle = useCallback(
-    (side: BenchPaneLabel) => {
+    (side: TestBenchPaneLabel) => {
       if (openRef.current === side) {
         closeCurrent();
       } else {
@@ -333,11 +319,11 @@ export function BenchSlide({
   // Pane contracts. Hover state lives as a mutable field on the object itself
   // (written by the section's pointer handlers) so isPointerInside is stable
   // across renders and never re-registers experiment hotkey effects.
-  const paneCtxA = useMemo<BenchPane>(() => {
-    const pane: BenchPane & { _inside?: boolean } = {
+  const paneCtxA = useMemo<TestBenchPane>(() => {
+    const pane: TestBenchPane & { _inside?: boolean } = {
       label: "A",
       titlePrefix: "",
-      tint: BENCH_TINT_A,
+      tint: TEST_BENCH_TINT_A,
       theme: "light",
       settingsOpen: false,
       toggleSettings: () => toggle("A"),
@@ -346,11 +332,11 @@ export function BenchSlide({
     };
     return pane;
   }, [toggle]);
-  const paneCtxB = useMemo<BenchPane>(() => {
-    const pane: BenchPane & { _inside?: boolean } = {
+  const paneCtxB = useMemo<TestBenchPane>(() => {
+    const pane: TestBenchPane & { _inside?: boolean } = {
       label: "B",
       titlePrefix: "",
-      tint: BENCH_TINT_B,
+      tint: TEST_BENCH_TINT_B,
       theme: "light",
       settingsOpen: false,
       toggleSettings: () => toggle("B"),
@@ -420,9 +406,9 @@ export function BenchSlide({
   }, [paneCtxA, paneCtxB, closeCurrent, onToggleThemeA, onToggleThemeB]);
 
   return (
-    <div className="tl-slide" data-slide-id={slideId} ref={slideRef}>
+    <div className="tb-slide" data-slide-id={slideId} ref={slideRef}>
       <div
-        className="tl-split"
+        className="tb-split"
         style={{ gridTemplateColumns: `${splitPct}% ${100 - splitPct}%` }}
       >
         <PaneSection pane={paneCtxA} onToggleTheme={onToggleThemeA}>
@@ -439,7 +425,7 @@ export function BenchSlide({
           hidden from the pointer while a drawer is open so it can't be grabbed
           under the panel. */}
       <div
-        className="tl-seam-handle"
+        className="tb-seam-handle"
         style={{ left: `${splitPct}%` }}
         data-idle={openSettings === null && closing === null ? "true" : undefined}
         role="separator"
@@ -450,7 +436,7 @@ export function BenchSlide({
         onPointerUp={onSeamPointerUp}
         onPointerCancel={onSeamPointerUp}
       >
-        <span className="tl-seam-grip" />
+        <span className="tb-seam-grip" />
       </div>
 
       {/* Each drawer covers the OPPOSING half; its content re-enters the owning
@@ -460,9 +446,9 @@ export function BenchSlide({
           enter/leave feed the S-key gate above. */}
       {openSettings === "A" || closing === "A" ? (
         <div
-          className="tl-drawer tl-drawer-over-b"
+          className="tb-drawer tb-drawer-over-b"
           data-closing={closing === "A" ? "true" : undefined}
-          style={{ ...tintStyle(BENCH_TINT_A), width: `${100 - splitPct}%` }}
+          style={{ ...tintStyle(TEST_BENCH_TINT_A), width: `${100 - splitPct}%` }}
           onPointerEnter={() => {
             drawerInsideRef.current = true;
           }}
@@ -480,9 +466,9 @@ export function BenchSlide({
       ) : null}
       {openSettings === "B" || closing === "B" ? (
         <div
-          className="tl-drawer tl-drawer-over-a"
+          className="tb-drawer tb-drawer-over-a"
           data-closing={closing === "B" ? "true" : undefined}
-          style={{ ...tintStyle(BENCH_TINT_B), width: `${splitPct}%` }}
+          style={{ ...tintStyle(TEST_BENCH_TINT_B), width: `${splitPct}%` }}
           onPointerEnter={() => {
             drawerInsideRef.current = true;
           }}
@@ -502,7 +488,7 @@ export function BenchSlide({
   );
 }
 
-export type BenchSliderDef<T> = {
+export type TestBenchSliderDef<T> = {
   key: keyof T & string;
   label: string;
   min: number;
@@ -513,18 +499,18 @@ export type BenchSliderDef<T> = {
 /** Serialize a settings drawer's form controls into a paste-ready block, keyed
  *  by group heading and control label. Assumes the standard shell: every control
  *  is an `input`/`select` inside a `label` with a `span` name (slider, choice,
- *  color), OR a `.tl-radio` group row whose value is its checked radio, inside a
- *  `tl-bank-group`. Experiment-agnostic — it reads the rendered DOM, so new
+ *  color), OR a `.tb-radio` group row whose value is its checked radio, inside a
+ *  `tb-bank-group`. Experiment-agnostic — it reads the rendered DOM, so new
  *  controls are captured with no extra wiring. */
 function serializeSettings(root: HTMLElement, heading: string): string {
   const lines = [heading];
-  root.querySelectorAll(".tl-bank-group").forEach((group) => {
-    const groupTitle = group.querySelector(".tl-bank-group-title")?.textContent?.trim();
+  root.querySelectorAll(".tb-bank-group").forEach((group) => {
+    const groupTitle = group.querySelector(".tb-bank-group-title")?.textContent?.trim();
     lines.push("", groupTitle ? `[${groupTitle}]` : "[settings]");
     // A row is a control label or a radio-group div; the first `span` names it.
     // A radio group's value is its checked option, not the first radio in DOM
     // order, so prefer the checked one before falling back to the lone control.
-    group.querySelectorAll("label, .tl-radio").forEach((row) => {
+    group.querySelectorAll("label, .tb-radio").forEach((row) => {
       const name = row.querySelector("span")?.textContent?.trim();
       const control =
         row.querySelector<HTMLInputElement>('input[type="radio"]:checked') ??
@@ -540,14 +526,14 @@ function serializeSettings(root: HTMLElement, heading: string): string {
 /**
  * The standard settings shell: the "Prototype «X» Settings" title bar (with a
  * copy-to-clipboard action) over the experiment's grouped controls, reading
- * top-to-bottom in both panes. The pane's two-tone bench identity is fixed and
- * standardized (BENCH_TINT_A/B) rather than tuned here, so these groups are the
+ * top-to-bottom in both panes. The pane's two-tone test bench identity is fixed and
+ * standardized (TEST_BENCH_TINT_A/B) rather than tuned here, so these groups are the
  * experiment's own. What the controls ARE and the state they drive belongs to
  * the experiment — the frame only supplies the shell and the rhythm. Close with
  * the seam tab, S, or Escape.
  */
-export function BenchSettings({ children }: { children: ReactNode }) {
-  const { label, titlePrefix } = useBenchPane();
+export function TestBenchSettings({ children }: { children: ReactNode }) {
+  const { label, titlePrefix } = useTestBenchPane();
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -563,21 +549,21 @@ export function BenchSettings({ children }: { children: ReactNode }) {
   }, [label, titlePrefix]);
 
   return (
-    <div className="tl-bank" onPointerDown={fenceGesture}>
-      <header className="tl-bank-title">
+    <div className="tb-bank" onPointerDown={fenceGesture}>
+      <header className="tb-bank-title">
         <span>
           {titlePrefix} Prototype {label} Settings
         </span>
         <button
           type="button"
-          className="tl-bank-copy"
+          className="tb-bank-copy"
           onClick={copySettings}
           data-copied={copied ? "true" : undefined}
         >
           {copied ? "copied to clipboard ✓" : "copy to clipboard"}
         </button>
       </header>
-      <div className="tl-bank-body" ref={bodyRef}>
+      <div className="tb-bank-body" ref={bodyRef}>
         {children}
       </div>
     </div>
@@ -586,29 +572,29 @@ export function BenchSettings({ children }: { children: ReactNode }) {
 
 /** One group of controls under a heading that says what they control —
  *  command-index style. Both panes use the same groups. */
-export function BenchSettingsGroup({ title, children }: { title: string; children: ReactNode }) {
+export function TestBenchSettingsGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="tl-bank-group">
-      <h3 className="tl-bank-group-title">{title}</h3>
-      <div className="tl-bank-grid">{children}</div>
+    <section className="tb-bank-group">
+      <h3 className="tb-bank-group-title">{title}</h3>
+      <div className="tb-bank-grid">{children}</div>
     </section>
   );
 }
 
 /** Slider rows for a group: label, range input, live value. */
-export function BenchSliders<T extends Record<string, number>>({
+export function TestBenchSliders<T extends Record<string, number>>({
   sliders,
   values,
   onChange,
 }: {
-  sliders: BenchSliderDef<T>[];
+  sliders: TestBenchSliderDef<T>[];
   values: T;
   onChange: (next: T) => void;
 }) {
   return (
     <>
       {sliders.map(({ key, label: sliderLabel, min, max, step }) => (
-        <label key={key} className="tl-slider">
+        <label key={key} className="tb-slider">
           <span>{sliderLabel}</span>
           <input
             type="range"
@@ -627,7 +613,7 @@ export function BenchSliders<T extends Record<string, number>>({
 
 /** A dropdown row in the same rhythm as the slider rows, for discrete swaps
  *  (variants, modes) inside a group. */
-export function BenchChoice<V extends string>({
+export function TestBenchChoice<V extends string>({
   label,
   value,
   options,
@@ -639,7 +625,7 @@ export function BenchChoice<V extends string>({
   onChange: (next: V) => void;
 }) {
   return (
-    <label className="tl-choice">
+    <label className="tb-choice">
       <span>{label}</span>
       <select value={value} onChange={(event) => onChange(event.target.value as V)}>
         {options.map((option) => (
@@ -652,14 +638,14 @@ export function BenchChoice<V extends string>({
   );
 }
 
-/** A radio-group row in the same rhythm as BenchChoice — but the options sit
+/** A radio-group row in the same rhythm as TestBenchChoice — but the options sit
  *  inline as radios rather than folded into a dropdown, so every choice shows at
  *  once (an on/off or other small discrete swap the operator wants to eyeball as
- *  a set). Same label/value/options/onChange contract as BenchChoice, so a bench
- *  can trade one for the other. Not a `label` (its options carry the inputs), so
- *  serializeSettings picks it up by its `.tl-radio` class and reads the checked
+ *  a set). Same label/value/options/onChange contract as TestBenchChoice, so a
+ *  test bench can trade one for the other. Not a `label` (its options carry the inputs), so
+ *  serializeSettings picks it up by its `.tb-radio` class and reads the checked
  *  option's value. */
-export function BenchRadio<V extends string>({
+export function TestBenchRadio<V extends string>({
   label,
   value,
   options,
@@ -675,16 +661,16 @@ export function BenchRadio<V extends string>({
   // across renders and unique per instance.
   const name = useId();
   return (
-    <div className="tl-radio">
+    <div className="tb-radio">
       <span>{label}</span>
-      <div className="tl-radio-group" role="radiogroup" aria-label={label}>
+      <div className="tb-radio-group" role="radiogroup" aria-label={label}>
         {options.map((option) => (
           // The whole segment is clickable: the styled radio answers a hit on
           // the dot, the span's onClick answers a hit on the word. Both route to
           // the same onChange, so the redundant path is an idempotent no-op.
           <span
             key={option}
-            className="tl-radio-option"
+            className="tb-radio-option"
             data-active={option === value ? "true" : undefined}
             onClick={() => onChange(option)}
           >
@@ -704,8 +690,8 @@ export function BenchRadio<V extends string>({
 }
 
 /** A color-swatch row in the slider rows' rhythm — a native picker plus its
- *  hex, for the bench-identity tones (and any color an experiment tunes). */
-export function BenchColor({
+ *  hex, for the test-bench-identity tones (and any color an experiment tunes). */
+export function TestBenchColor({
   label,
   value,
   onChange,
@@ -715,7 +701,7 @@ export function BenchColor({
   onChange: (next: string) => void;
 }) {
   return (
-    <label className="tl-color">
+    <label className="tb-color">
       <span>{label}</span>
       <input type="color" value={value} onChange={(event) => onChange(event.target.value)} />
       <em>{value}</em>

@@ -4,6 +4,7 @@ import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { BounceSlide } from "./slides/BounceSlide";
 import { PlasmaSlide } from "./slides/PlasmaSlide";
 import { LifeSlide } from "./slides/LifeSlide";
+// shuttle:scaffold-imports
 
 const definitions = [
   {
@@ -24,6 +25,7 @@ const definitions = [
       "spectra conway game of life cellular automaton emergence rule generations population soup glider blinker oscillator still life reseed restart glow tally paint",
     content: createElement(LifeSlide),
   },
+  // shuttle:scaffold-slides
 ];
 
 const content: DeckContent = rowDeckContent(definitions);

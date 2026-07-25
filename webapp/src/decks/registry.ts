@@ -7,7 +7,7 @@ import type { Deck, DeckContent, DeckMeta } from "./types";
 // composeCanvasScene), so the running order lives here, not in each deck's
 // meta. A deck absent from this list trails after the named ones in discovery
 // (alphabetical) order, so adding a deck never silently drops it from the canvas.
-const CANVAS_DECK_ORDER = [
+export const CANVAS_DECK_ORDER = [
   "clockwork",
   "drawn-overview",
   "spectra",

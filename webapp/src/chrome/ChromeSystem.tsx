@@ -17,7 +17,8 @@ import type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem } fro
 export type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem };
 
 /**
- * ChromeSystem — a small, reusable set of chrome primitives for the bench.
+ * ChromeSystem — a small, reusable set of chrome primitives for the test
+ * bench.
  *
  * A RAIL pins tabs to one EDGE. A TAB is a fixed-thickness lip wearing the
  * chrome skin; it can be the lip of an openable SHELF, a host for inline
@@ -43,7 +44,8 @@ export type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem };
 /* ── Hotkeys: a first-class part of the system. A SCOPE owns one capture-phase
       window keydown listener and a registry of key → handler; any shelf, tab, or
       control under it binds a key that fires when the scope has focus. The scope's
-      `isActive` gate is the consumer's (the bench passes pointer-over-pane, so two
+      `isActive` gate is the consumer's (the test bench passes pointer-over-pane,
+      so two
       panes never both answer one press), and the scope fences a handled key from
       the host app's own keymap. Modifier chords and text-entry targets always pass
       through untouched. ──────────────────────────────────────────────────────── */

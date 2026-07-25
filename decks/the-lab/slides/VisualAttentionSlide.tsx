@@ -8,19 +8,19 @@ import {
 } from "./AttentionLayer";
 import { clientPointInLayout, descendantRectInLayout, fenceGesture } from "../../../webapp/src/chrome/interaction";
 import {
-  BenchChoice,
-  BenchSettings,
-  BenchSettingsGroup,
-  BenchSlide,
-  BenchSliders,
-  useBenchPane,
-  useBenchTheme,
-} from "./Bench";
-import type { BenchSliderDef } from "./Bench";
+  TestBenchChoice,
+  TestBenchSettings,
+  TestBenchSettingsGroup,
+  TestBenchSlide,
+  TestBenchSliders,
+  useTestBenchPane,
+  useTestBenchTheme,
+} from "../../../webapp/src/slides/TestBench";
+import type { TestBenchSliderDef } from "../../../webapp/src/slides/TestBench";
 import "./VisualAttentionSlide.css";
 
 /**
- * Visual Attention Prototype — a bench (see Bench.tsx) whose experiment is the
+ * Visual Attention Prototype — a test bench (see TestBench.tsx) whose experiment is the
  * generalized attention field, ported from the dev lab into a shareable deck
  * slide. Both panes run the real AttentionField + AttentionLayer with
  * independent live tuning; the frame's settings drawer opens OVER the opposing
@@ -93,7 +93,7 @@ const DEFAULT_TUNING: Tuning = {
 };
 
 /* The knobs, grouped by what they control (the settings-drawer convention). */
-const MATERIAL_SLIDERS: BenchSliderDef<Tuning>[] = [
+const MATERIAL_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "solidity", label: "solidity", min: 0, max: 1, step: 0.05 },
   { key: "coolDist", label: "cool dist", min: 0.3, max: 3, step: 0.05 },
   { key: "coolPeriod", label: "cool period s", min: 0.5, max: 10, step: 0.25 },
@@ -104,14 +104,14 @@ const MATERIAL_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "shimmer", label: "shimmer", min: 0, max: 0.4, step: 0.01 },
 ];
 
-const COMET_SLIDERS: BenchSliderDef<Tuning>[] = [
+const COMET_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "headRadius", label: "head radius", min: 16, max: 140, step: 2 },
   { key: "headHalfLifeMs", label: "half-life ms", min: 200, max: 4000, step: 50 },
   { key: "enterSeed", label: "enter seed", min: 0, max: 1, step: 0.05 },
   { key: "attackMs", label: "attack ms", min: 0, max: 500, step: 10 },
 ];
 
-const TAIL_SLIDERS: BenchSliderDef<Tuning>[] = [
+const TAIL_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "tailMs", label: "tail ms", min: 100, max: 2500, step: 50 },
   { key: "tailMaxPx", label: "tail max px", min: 60, max: 800, step: 10 },
   { key: "tailEndRadius", label: "end radius ×", min: 0.1, max: 1, step: 0.05 },
@@ -120,7 +120,7 @@ const TAIL_SLIDERS: BenchSliderDef<Tuning>[] = [
   { key: "joints", label: "joints", min: 2, max: 9, step: 1 },
 ];
 
-const OBJECT_SLIDERS: BenchSliderDef<Tuning>[] = [
+const OBJECT_SLIDERS: TestBenchSliderDef<Tuning>[] = [
   { key: "objectGlow", label: "object glow px", min: 20, max: 160, step: 5 },
   { key: "objectSustain", label: "hover sustain", min: 0, max: 1, step: 0.05 },
   { key: "reachPx", label: "reach px", min: 0, max: 300, step: 10 },
@@ -191,11 +191,11 @@ type AttentionBedProps = {
 /** One pane's occupant: the live field, its interactable cards, and the
  *  measurement that folds the frame's Settings tab in as a source. */
 function AttentionBed({ tuning, variant }: AttentionBedProps) {
-  const bench = useBenchPane();
+  const bench = useTestBenchPane();
   // The field's alpha retunes to THIS pane's own theme (its seam Theme tab), so
   // A and B can be compared under light and dark at once. Via context so the
   // flip re-renders even though the pane contract object is reference-stable.
-  const theme = useBenchTheme();
+  const theme = useTestBenchTheme();
   const rootRef = useRef<HTMLElement | null>(null);
   const sizeRef = useRef({ width: 1, height: 1 });
   // Object attention rides the real field model — the canvas's exact physics.
@@ -794,7 +794,7 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
   );
 }
 
-/* ── The experiments: what a new bench swaps out ────────────────────────── */
+/* ── The experiments: what a new test bench swaps out ─────────────────────── */
 
 /** Pane A's occupant — the unified model: a persistent glow hugging the
  *  element PLUS waves, sharing one cool-distance ramp. */
@@ -819,26 +819,26 @@ type AttentionSettingsProps = {
  *  The tail's discrete shape swap rides inside its group as a dropdown row. */
 function AttentionSettings({ tuning, variant, onChange, onVariant }: AttentionSettingsProps) {
   return (
-    <BenchSettings>
-      <BenchSettingsGroup title="Material & waves">
-        <BenchSliders sliders={MATERIAL_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Cursor comet">
-        <BenchSliders sliders={COMET_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Tail">
-        <BenchChoice
+    <TestBenchSettings>
+      <TestBenchSettingsGroup title="Material & waves">
+        <TestBenchSliders sliders={MATERIAL_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Cursor comet">
+        <TestBenchSliders sliders={COMET_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Tail">
+        <TestBenchChoice
           label="tail shape"
           value={variant}
           options={["capsule", "ribbon"] as const}
           onChange={onVariant}
         />
-        <BenchSliders sliders={TAIL_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-      <BenchSettingsGroup title="Objects & bridge">
-        <BenchSliders sliders={OBJECT_SLIDERS} values={tuning} onChange={onChange} />
-      </BenchSettingsGroup>
-    </BenchSettings>
+        <TestBenchSliders sliders={TAIL_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+      <TestBenchSettingsGroup title="Objects & bridge">
+        <TestBenchSliders sliders={OBJECT_SLIDERS} values={tuning} onChange={onChange} />
+      </TestBenchSettingsGroup>
+    </TestBenchSettings>
   );
 }
 
@@ -855,7 +855,7 @@ function AttentionSettingsB(props: AttentionSettingsProps) {
 export function VisualAttentionSlide() {
   // A: solid glow + short capsule tail. B: solid with far-reaching, shimmering
   // waves and a short ribbon tail. Same fixed hue ramp in both. Each pane themes
-  // itself via its seam Theme tab (read from the bench inside AttentionBed).
+  // itself via its seam Theme tab (read from the test bench inside AttentionBed).
   const [tuningA, setTuningA] = useState<Tuning>({
     ...DEFAULT_TUNING,
     solidity: 0.8,
@@ -884,7 +884,7 @@ export function VisualAttentionSlide() {
   const [variantB, setVariantB] = useState<Variant>("ribbon");
 
   return (
-    <BenchSlide
+    <TestBenchSlide
       slideId="the-lab-attention"
       titlePrefix="Visual Attention"
       paneA={<AttentionExperimentA tuning={tuningA} variant={variantA} />}

@@ -33,7 +33,7 @@ describe("chrome layout store", () => {
 
   it("degrades a layout naming an unknown item id to null", () => {
     const layout = defaultAppChromeLayout();
-    layout.rails[0].itemIds.push("dock"); // bench-only, not an app id
+    layout.rails[0].itemIds.push("dock"); // test-bench-only, not an app id
     window.localStorage.setItem(KEY, JSON.stringify(layout));
     expect(loadChromeLayout(APP_CHROME_ITEM_IDS)).toBeNull();
   });

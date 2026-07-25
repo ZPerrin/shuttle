@@ -1,10 +1,10 @@
-/* Bench.css — the lab's shared A/B bench FRAME (owned by Bench.tsx).
-   Everything here is `tl-` prefixed and belongs to the frame: the split, the
+/* TestBench.css — the graduated A/B test bench FRAME (owned by TestBench.tsx).
+   Everything here is `tb-` prefixed and belongs to the frame: the split, the
    pane titles, the seam Settings tabs, the drawer over the opposing pane, and
    the slider bank. Experiments never add rules here — each slide owns its own
-   stylesheet under its own prefix (see README.md). */
+   stylesheet under its own prefix (see decks/the-lab/README.md). */
 
-.tl-slide {
+.tb-slide {
   position: relative;
   width: 100%;
   height: 100%;
@@ -13,14 +13,14 @@
   font-family: var(--shuttle-type-mono-family, monospace);
 }
 
-.tl-split {
+.tb-split {
   display: grid;
   grid-template-columns: 1fr 1fr;
   width: 100%;
   height: 100%;
 }
 
-.tl-pane {
+.tb-pane {
   position: relative;
   overflow: hidden;
   /* Each pane paints its own themed canvas, so its Theme tab can run it light or
@@ -32,7 +32,7 @@
 /* Pane-scoped stand-ins for the app's theme token blocks (global.css :root and
    :root[data-theme="dark"]), so a pane's `data-theme` themes its content — cards,
    panels, ink — independently. Values verbatim from global.css. */
-.tl-pane[data-theme="light"] {
+.tb-pane[data-theme="light"] {
   --shuttle-color-canvas: #f6f7fb;
   --shuttle-color-ink: #15171f;
   --shuttle-color-muted: #656b7a;
@@ -45,7 +45,7 @@
   color: var(--shuttle-color-ink);
 }
 
-.tl-pane[data-theme="dark"] {
+.tb-pane[data-theme="dark"] {
   --shuttle-color-canvas: #14161d;
   --shuttle-color-ink: #e8eaf2;
   --shuttle-color-muted: #9aa1b5;
@@ -58,7 +58,7 @@
   color: var(--shuttle-color-ink);
 }
 
-.tl-pane + .tl-pane {
+.tb-pane + .tb-pane {
   border-left: 1px solid var(--shuttle-color-grid, rgba(127, 127, 127, 0.35));
 }
 
@@ -66,7 +66,7 @@
    split line. Below the settings tabs (z 3) so they keep their own seam clicks,
    and disabled (pointer-events off) while a drawer is open so it can't be
    grabbed under the panel. */
-.tl-seam-handle {
+.tb-seam-handle {
   position: absolute;
   z-index: 2;
   top: 0;
@@ -82,31 +82,31 @@
   user-select: none;
 }
 
-.tl-seam-handle[data-idle="true"] {
+.tb-seam-handle[data-idle="true"] {
   pointer-events: auto;
 }
 
 /* A hairline that sits over the pane divider — faint by default, brightening to
    the product accent on hover and while dragging so the seam reads as grabbable. */
-.tl-seam-grip {
+.tb-seam-grip {
   width: 2px;
   height: 100%;
   background: color-mix(in srgb, var(--shuttle-color-grid, rgba(127, 127, 127, 0.5)) 60%, transparent);
   transition: background-color 120ms ease-out;
 }
 
-.tl-seam-handle[data-idle="true"]:hover .tl-seam-grip,
-.tl-seam-handle:active .tl-seam-grip {
+.tb-seam-handle[data-idle="true"]:hover .tb-seam-grip,
+.tb-seam-handle:active .tb-seam-grip {
   background: color-mix(in srgb, var(--shuttle-color-accent, #4c8bf5) 78%, transparent);
 }
 
-/* The pane's title chrome: a bench-owned tab bank hugging the top-CENTER edge.
+/* The pane's title chrome: a test-bench-owned tab bank hugging the top-CENTER edge.
    It runs the "«prefix» Prototype «X»" title, then the Settings cog and the
    light/dark Theme tab flush to its right — one merged bank of tabs pulled down
    from the top edge, emulating the testbed's rail/shelf look without sharing its
-   code. Every segment wears the pane's solid bench tone, so the whole thing reads
+   code. Every segment wears the pane's solid test bench tone, so the whole thing reads
    as frame equipment, never the experiment beside it. */
-.tl-title-bar {
+.tb-title-bar {
   position: absolute;
   z-index: 3;
   top: 0;
@@ -117,33 +117,33 @@
   height: 24px;
 }
 
-/* Shared tab skin for every segment: solid bench tone, no top border (the bank
+/* Shared tab skin for every segment: solid test bench tone, no top border (the bank
    hugs the very top edge), and a -1px overlap so touching borders collapse to one
    hairline divider — the envelope-tab bank, now horizontal. Only the outer-bottom
    corners round; the top stays square against the edge it hugs. */
-.tl-title-bar > * {
+.tb-title-bar > * {
   box-sizing: border-box;
   height: 24px;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-solid, #5b7c8d) 70%, black);
+  border: 1px solid color-mix(in srgb, var(--tb-bench-solid, #5b7c8d) 70%, black);
   border-top: none;
-  background: var(--tl-bench-solid, #5b7c8d);
-  color: var(--tl-bench-solid-ink, #fff);
+  background: var(--tb-bench-solid, #5b7c8d);
+  color: var(--tb-bench-solid-ink, #fff);
 }
 
-.tl-title-bar > * + * {
+.tb-title-bar > * + * {
   margin-left: -1px;
 }
 
-.tl-title-bar > :first-child {
+.tb-title-bar > :first-child {
   border-radius: 0 0 0 8px;
 }
 
-.tl-title-bar > :last-child {
+.tb-title-bar > :last-child {
   border-radius: 0 0 8px 0;
 }
 
 /* The title segment — the words, non-interactive; the tabs beside it do the work. */
-.tl-pane-title {
+.tb-pane-title {
   display: flex;
   align-items: center;
   margin: 0;
@@ -155,8 +155,8 @@
 }
 
 /* The Settings tab — now a square icon tab wearing an options cog. The word and
-   its S-mnemonic are retired; the S hotkey still toggles it (see Bench.tsx). */
-.tl-settings-tab {
+   its S-mnemonic are retired; the S hotkey still toggles it (see TestBench.tsx). */
+.tb-settings-tab {
   appearance: none;
   display: flex;
   align-items: center;
@@ -167,12 +167,12 @@
   transition: filter 120ms ease-out;
 }
 
-.tl-cog {
+.tb-cog {
   display: block;
 }
 
 /* The light/dark Theme tab — a matching icon tab at the bank's far end. */
-.tl-theme-tab {
+.tb-theme-tab {
   appearance: none;
   display: flex;
   align-items: center;
@@ -185,28 +185,28 @@
   transition: filter 120ms ease-out;
 }
 
-.tl-settings-tab:hover,
-.tl-settings-tab[data-open="true"],
-.tl-theme-tab:hover {
+.tb-settings-tab:hover,
+.tb-settings-tab[data-open="true"],
+.tb-theme-tab:hover {
   filter: brightness(1.12);
 }
 
 /* The control drawer — rolls out over the OPPOSING half so the tuned pane stays
    visible; occupies exactly one pane's width. It undraws from the center tab: a
    clip-path wipe sweeping from the seam across the opposite pane on open. */
-.tl-drawer {
+.tb-drawer {
   position: absolute;
   z-index: 4;
   top: 0;
   bottom: 0;
   width: 50%;
-  /* Fully opaque, in the pane's lighter bench tone — the occluded pane should
+  /* Fully opaque, in the pane's lighter test bench tone — the occluded pane should
      not read through the controls, and the wash marks the whole panel as frame
      equipment. */
-  background: var(--tl-bench-wash, #e7eef1);
-  color: var(--tl-bench-wash-ink, #15171f);
-  border-left: 1px solid color-mix(in srgb, var(--tl-bench-wash, #e7eef1) 72%, black);
-  border-right: 1px solid color-mix(in srgb, var(--tl-bench-wash, #e7eef1) 72%, black);
+  background: var(--tb-bench-wash, #e7eef1);
+  color: var(--tb-bench-wash-ink, #15171f);
+  border-left: 1px solid color-mix(in srgb, var(--tb-bench-wash, #e7eef1) 72%, black);
+  border-right: 1px solid color-mix(in srgb, var(--tb-bench-wash, #e7eef1) 72%, black);
   animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   /* Hold the final clip through close so the retracted drawer doesn't flash
@@ -215,28 +215,28 @@
 }
 
 /* Pane A's drawer covers the right half, wiping rightward from the seam. */
-.tl-drawer-over-b {
+.tb-drawer-over-b {
   right: 0;
-  animation-name: tl-drawer-wipe-right;
+  animation-name: tb-drawer-wipe-right;
 }
 
 /* Pane B's drawer covers the left half, wiping leftward from the seam. */
-.tl-drawer-over-a {
+.tb-drawer-over-a {
   left: 0;
-  animation-name: tl-drawer-wipe-left;
+  animation-name: tb-drawer-wipe-left;
 }
 
 /* On dismiss each drawer retracts toward the seam — the exact reverse of its
    open wipe — before it unmounts. */
-.tl-drawer[data-closing="true"].tl-drawer-over-b {
-  animation-name: tl-drawer-unwipe-right;
+.tb-drawer[data-closing="true"].tb-drawer-over-b {
+  animation-name: tb-drawer-unwipe-right;
 }
 
-.tl-drawer[data-closing="true"].tl-drawer-over-a {
-  animation-name: tl-drawer-unwipe-left;
+.tb-drawer[data-closing="true"].tb-drawer-over-a {
+  animation-name: tb-drawer-unwipe-left;
 }
 
-@keyframes tl-drawer-wipe-right {
+@keyframes tb-drawer-wipe-right {
   from {
     clip-path: inset(0 100% 0 0);
   }
@@ -245,7 +245,7 @@
   }
 }
 
-@keyframes tl-drawer-wipe-left {
+@keyframes tb-drawer-wipe-left {
   from {
     clip-path: inset(0 0 0 100%);
   }
@@ -254,7 +254,7 @@
   }
 }
 
-@keyframes tl-drawer-unwipe-right {
+@keyframes tb-drawer-unwipe-right {
   from {
     clip-path: inset(0 0 0 0);
   }
@@ -263,7 +263,7 @@
   }
 }
 
-@keyframes tl-drawer-unwipe-left {
+@keyframes tb-drawer-unwipe-left {
   from {
     clip-path: inset(0 0 0 0);
   }
@@ -272,40 +272,40 @@
   }
 }
 
-.tl-bank {
+.tb-bank {
   display: flex;
   flex-direction: column;
   height: 100%;
   padding: 8px 12px 10px;
-  color: var(--tl-bench-wash-ink, #15171f);
+  color: var(--tb-bench-wash-ink, #15171f);
   font: 500 9px/1.4 var(--shuttle-type-mono-family, monospace);
 }
 
-/* The standardized "Prototype «X» Settings" title — a solid bench-tone bar
+/* The standardized "Prototype «X» Settings" title — a solid test-bench-tone bar
    bleeding to the drawer edges, marking the whole panel as frame equipment.
    Carries the copy-to-clipboard action on its trailing edge. */
-.tl-bank-title {
+.tb-bank-title {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   margin: -8px -12px 8px;
   padding: 6px 12px;
-  background: var(--tl-bench-solid, #5b7c8d);
-  color: var(--tl-bench-solid-ink, #fff);
+  background: var(--tb-bench-solid, #5b7c8d);
+  color: var(--tb-bench-solid-ink, #fff);
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 /* Copy the drawer's controls to the clipboard as a paste-ready block. */
-.tl-bank-copy {
+.tb-bank-copy {
   flex: none;
   appearance: none;
   padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 45%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tb-bench-solid-ink, #fff) 45%, transparent);
   border-radius: 5px;
-  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 12%, transparent);
+  background: color-mix(in srgb, var(--tb-bench-solid-ink, #fff) 12%, transparent);
   color: inherit;
   font: inherit;
   letter-spacing: 0.08em;
@@ -314,19 +314,19 @@
   transition: background-color 120ms ease-out;
 }
 
-.tl-bank-copy:hover {
-  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 22%, transparent);
+.tb-bank-copy:hover {
+  background: color-mix(in srgb, var(--tb-bench-solid-ink, #fff) 22%, transparent);
 }
 
 /* Confirmed copy: fill in solid so the "copied to clipboard ✓" flash reads at a
    glance as the click having landed. */
-.tl-bank-copy[data-copied="true"] {
-  background: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 32%, transparent);
-  border-color: color-mix(in srgb, var(--tl-bench-solid-ink, #fff) 70%, transparent);
+.tb-bank-copy[data-copied="true"] {
+  background: color-mix(in srgb, var(--tb-bench-solid-ink, #fff) 32%, transparent);
+  border-color: color-mix(in srgb, var(--tb-bench-solid-ink, #fff) 70%, transparent);
 }
 
 /* The scrolling column of control groups, top-to-bottom in both panes. */
-.tl-bank-body {
+.tb-bank-body {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -335,24 +335,24 @@
   overflow-y: auto;
 }
 
-.tl-bank-group {
+.tb-bank-group {
   display: block;
 }
 
 /* The group heading — says what the controls control, command-index style.
    Reads as a quieter shade of the wash ink so it recedes under the title. */
-.tl-bank-group-title {
+.tb-bank-group-title {
   margin: 0 0 4px;
   padding-bottom: 3px;
-  border-bottom: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 22%, transparent);
-  color: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 62%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 22%, transparent);
+  color: color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 62%, transparent);
   font-size: inherit;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.tl-bank-grid {
+.tb-bank-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 3px 12px;
@@ -360,22 +360,22 @@
 }
 
 /* A dropdown row in the slider rows' rhythm. */
-.tl-choice {
+.tb-choice {
   display: grid;
   grid-template-columns: 86px 1fr 34px;
   align-items: center;
   gap: 6px;
 }
 
-.tl-choice span {
+.tb-choice span {
   white-space: nowrap;
 }
 
-.tl-choice select {
-  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+.tb-choice select {
+  border: 1px solid color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 30%, transparent);
   border-radius: 6px;
-  background: color-mix(in srgb, var(--tl-bench-wash, #ffffff) 60%, #ffffff);
-  color: var(--tl-bench-wash-ink, inherit);
+  background: color-mix(in srgb, var(--tb-bench-wash, #ffffff) 60%, #ffffff);
+  color: var(--tb-bench-wash-ink, inherit);
   font: inherit;
   padding: 2px 6px;
   cursor: pointer;
@@ -385,18 +385,18 @@
 /* A radio-group row: label, then the options inline as radios — the dropdown's
    twin, every choice on show at once. Label column matches the other rows; the
    options take the rest of the width. */
-.tl-radio {
+.tb-radio {
   display: grid;
   grid-template-columns: 86px 1fr;
   align-items: center;
   gap: 6px;
 }
 
-.tl-radio > span {
+.tb-radio > span {
   white-space: nowrap;
 }
 
-.tl-radio-group {
+.tb-radio-group {
   display: flex;
   gap: 14px;
   justify-self: start;
@@ -404,86 +404,86 @@
 
 /* One option: the native radio plus its word, dimmed until it's the picked one
    (the active word firms up to the wash ink) so the set reads at a glance. */
-.tl-radio-option {
+.tb-radio-option {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   cursor: pointer;
-  color: color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 62%, transparent);
+  color: color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 62%, transparent);
 }
 
-.tl-radio-option[data-active="true"] {
-  color: var(--tl-bench-wash-ink, inherit);
+.tb-radio-option[data-active="true"] {
+  color: var(--tb-bench-wash-ink, inherit);
   font-weight: 600;
 }
 
-.tl-radio-option input[type="radio"] {
+.tb-radio-option input[type="radio"] {
   margin: 0;
-  accent-color: var(--tl-bench-solid, #5b7c8d);
+  accent-color: var(--tb-bench-solid, #5b7c8d);
   cursor: pointer;
 }
 
 /* A color-picker row: label, native swatch, live hex. Same grid as sliders. */
-.tl-color {
+.tb-color {
   display: grid;
   grid-template-columns: 86px 1fr 60px;
   align-items: center;
   gap: 6px;
 }
 
-.tl-color span {
+.tb-color span {
   white-space: nowrap;
 }
 
-.tl-color input[type="color"] {
+.tb-color input[type="color"] {
   width: 100%;
   height: 18px;
   padding: 0;
-  border: 1px solid color-mix(in srgb, var(--tl-bench-wash-ink, #15171f) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--tb-bench-wash-ink, #15171f) 30%, transparent);
   border-radius: 5px;
   background: none;
   cursor: pointer;
 }
 
-.tl-color em {
+.tb-color em {
   font-style: normal;
   text-align: right;
   text-transform: uppercase;
-  color: var(--tl-bench-wash-ink, inherit);
+  color: var(--tb-bench-wash-ink, inherit);
 }
 
-.tl-slider {
+.tb-slider {
   display: grid;
   grid-template-columns: 86px 1fr 34px;
   align-items: center;
   gap: 6px;
 }
 
-.tl-slider span {
+.tb-slider span {
   white-space: nowrap;
 }
 
-.tl-slider em {
+.tb-slider em {
   font-style: normal;
   text-align: right;
-  color: var(--tl-bench-wash-ink, inherit);
+  color: var(--tb-bench-wash-ink, inherit);
 }
 
-.tl-slider input[type="range"] {
+.tb-slider input[type="range"] {
   width: 100%;
-  accent-color: var(--tl-bench-solid, #5b7c8d);
+  accent-color: var(--tb-bench-solid, #5b7c8d);
 }
 
 /* At two columns the control grid gets roomier when the pane is wide. */
 @media (min-width: 900px) {
-  .tl-bank-grid {
+  .tb-bank-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 
 /* The drawer's sweep is motion; respect the OS reduced-motion preference. */
 @media (prefers-reduced-motion: reduce) {
-  .tl-drawer {
+  .tb-drawer {
     animation: none;
   }
 }

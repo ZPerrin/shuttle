@@ -1,6 +1,9 @@
 import { useCallback, useState } from "react";
 
-export type SurfaceId = "command" | "map" | "search" | "export" | "settings";
+// "create" is the one surface with no chrome-rail tab: it is summoned by N
+// (and only when the scaffold endpoint answers), acted on, and gone — so it
+// renders as its own centered overlay rather than as a rail panel.
+export type SurfaceId = "command" | "map" | "search" | "export" | "settings" | "create";
 
 /** One chrome surface open at a time; a surface's own summon toggles it away. */
 export function useSurfaces() {

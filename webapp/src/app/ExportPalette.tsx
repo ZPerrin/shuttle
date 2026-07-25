@@ -24,6 +24,7 @@ import {
 } from "../persistence/exportClient";
 import { deckCatalog } from "../decks/registry";
 import { postNotice } from "./notices";
+import "./ExportPalette.css";
 
 const TRANSCODE_DEBOUNCE_MS = 400;
 

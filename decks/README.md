@@ -18,6 +18,33 @@ model analytics across experiment, threshold, and operational-slice views).
 
 ## Authoring conventions
 
+- Creation starts at the Create surface (`N` — hovering a deck stamps a new slide into
+  it, empty canvas stamps a new deck) or `npm run new -- deck "<name>"` /
+  `npm run new -- slide <deck-id> "<name>"` (`[--template blank|test-bench|diagram]
+  [--brief "..."]`, from `webapp/`) — both mouths stamp
+  through the same scaffold kit (`webapp/src/scaffold/planScaffold.ts`), so the agentic
+  and operator flows are one code path. Persistence is immediate: a stamp writes
+  authored truth to disk at once, there is no draft state, and git is the durability
+  boundary.
+- The shipped decks double as the three templates' demos: `the-lab` ↔ test bench,
+  `drawn-overview` ↔ diagram, `clockwork` / `spectra` / `facet` ↔ blank-style bespoke
+  content, `freight` ↔ cargo conventions (below). They are reference, not machinery:
+  stamps draw only on `webapp/src` (the frames and the kit's own strings), so every
+  demo deck is safely deletable — the only fallout is a one-line edit each to the two
+  authored rosters that name them (`CANVAS_DECK_ORDER` in `webapp/src/decks/registry.ts`
+  and the anchored-deck list in `webapp/src/scaffold/anchoredDecks.test.ts`).
+- A deck opts into scaffolded slide appends by carrying three stamp anchors —
+  `// shuttle:scaffold-imports` and `// shuttle:scaffold-slides` in `index.ts`,
+  `// shuttle:scaffold-ids` in `deck.shape.test.ts` (`webapp/src/scaffold/anchors.ts`).
+  `clockwork`, `spectra`, `freight`, `the-lab`, and `facet` carry them; `drawn-overview`
+  deliberately does not — its hand-placed array has no append point — and the endpoint
+  answers 409 for a slide stamped into it.
+- Fill in a stamped blank: `grep -rl "webapp/src/slides/BlankSlide" decks/*/slides/` finds
+  every unfilled slide — grep the primitive's import path, not the bare `BlankSlide` name,
+  because a deck stamped with the default blank slug exports a component *named*
+  `BlankSlide` that keeps matching after it's filled. Author each hit against its
+  embedded brief, delete the import, and tighten the derived `searchText` to match the
+  real content.
 - Reach for `rowDeckContent(definitions)` (`src/decks/rowDeckContent.ts`) before writing a
   deck's positioning/targets/route coda by hand: give it slides in narrative order (id,
   `searchText`, `content`), and it row-places any slide missing `x`/`y`/`width`/`height`
@@ -63,14 +90,18 @@ model analytics across experiment, threshold, and operational-slice views).
   masters within a few MB per deck. The `freight` deck demonstrates the pipeline.
 - Exported artifacts parse their `#stop-<slide>` address at boot only, and a hash-only
   change never reloads — follow it with `location.reload()` when driving one.
-- Register before you author: land a valid `deck.meta.json` plus a minimal `index.ts`
-  (real slide ids, placeholder content) and run the full gate before slide authoring —
-  the registry's glob is eager, so a half-written folder breaks every registry-dependent
-  suite. Corpus-count assertions (search totals, deck row positions in `App.test.tsx`,
-  the registry id list) move in the same change.
-- Tests: a content-shape test in `src/decks/<id>.test.ts` calling
-  `expectCanonicalDeckShape` (`src/decks/deckShapeAssertions.ts`) — ids in order, slide
-  sizing, one viewport target and route entry per slide, unique ids, live content and
-  search text (pass `{ row: false }` for a hand-placed deck like `drawn-overview`) — plus
-  unit tests on extracted logic modules. jsdom has no real rAF, canvas, or WebGL — don't
-  mount heavy slides.
+- The stamp IS the registration: creating through the kit lands `deck.meta.json`,
+  `index.ts`, and a colocated `deck.shape.test.ts` together in one green step, and
+  corpus-count assertions (search totals, the registry id list in
+  `src/decks/registry.test.ts`) derive from the registry — a new deck touches only its
+  own `decks/<id>/` folder. Hand-rolling a deck instead of stamping it carries the old
+  warning forward: land a valid `deck.meta.json` plus a minimal `index.ts` (real slide
+  ids, placeholder content) and run the full gate before slide authoring — the
+  registry's glob is eager, so a half-written folder breaks every registry-dependent
+  suite.
+- Tests: a content-shape test colocated at `decks/<id>/deck.shape.test.ts` calling
+  `expectCanonicalDeckShape` (`../../webapp/src/decks/deckShapeAssertions.ts`) — ids in
+  order, slide sizing, one viewport target and route entry per slide, unique ids, live
+  content and search text (pass `{ row: false }` for a hand-placed deck like
+  `drawn-overview`) — plus unit tests on extracted logic modules. jsdom has no real
+  rAF, canvas, or WebGL — don't mount heavy slides.

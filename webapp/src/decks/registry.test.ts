@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   buildDecks,
+  CANVAS_DECK_ORDER,
   DEFAULT_DECK_ID,
   deckCatalog,
   getDeck,
@@ -11,17 +12,18 @@ describe("deck registry", () => {
     expect(DEFAULT_DECK_ID).toBe("clockwork");
   });
 
-  it("discovers filesystem decks and lists them in canvas order", () => {
+  it("orders the catalog by canvas order, unknown decks trailing alphabetically", () => {
     const ids = deckCatalog.map((meta) => meta.id);
+    // Every canvas-ordered deck must actually register — a filter here would
+    // let a deck silently drop out of the roster and still pass. New decks
+    // are unaffected: they land in the alphabetical extras below.
+    const named = CANVAS_DECK_ORDER;
 
-    expect(ids).toEqual([
-      "clockwork",
-      "drawn-overview",
-      "spectra",
-      "the-lab",
-      "freight",
-      "facet",
-    ]);
+    expect(ids.slice(0, named.length)).toEqual(named);
+
+    const extras = ids.slice(named.length);
+    expect(extras).toEqual([...extras].sort((a, b) => a.localeCompare(b)));
+
     for (const meta of deckCatalog) {
       expect(meta.title).toBeTruthy();
     }
