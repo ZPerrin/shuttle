@@ -223,12 +223,8 @@ export function RouteGraph({
   const burstRadius = Math.min(BURST_RADIUS_SCREEN_PX / scale, 320);
   const burstDotRadius = Math.min(BURST_DOT_SCREEN_PX / scale, 18);
 
-  function edgeStatus(index: number): "visited" | "current" | "upcoming" {
-    if (activeIndex === -1 || index > activeIndex) {
-      return "upcoming";
-    }
-
-    return index === activeIndex ? "current" : "visited";
+  function edgeStatus(index: number): "past" | "forward" {
+    return activeIndex !== -1 && index < activeIndex ? "past" : "forward";
   }
 
   return (

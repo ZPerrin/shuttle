@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 # AGENTS
 
@@ -53,6 +53,7 @@ Semantic beats coordinates: when `slide=`/`frame=` is present, `x`/`y` are ignor
 
 `window.__shuttleDrawing` (dev-only, mounted with the Excalidraw authoring surface) drives drawing authorship: `.seed(skeleton)`, `.setBindings(map)`, `.save()`, `.getApi()`. `save()` is routed through a ref, so it always calls the current save closure — no re-registration or staleness to work around. Custom elements rendered inside Excalidraw's chrome must set `color: inherit` — the UA default is black and vanishes on the dark editor theme.
 
+- Treat `deck.drawing.json` and `.svg` as one atomic authored pair during cross-worktree integration: name the authoritative source, hash both files before copying, and stop if the destination has uncommitted edits. A regenerated SVG without its matching scene/bindings is not a resolvable merge.
 - A CLI-side edit to a deck's `deck.drawing.svg` does NOT appear on a reload of an already-running dev server, unlike a `decks/` scaffold stamp: the static file serves fresh (`/@fs/…?raw` with a cache-buster returns the new bytes, last-modified updated) while the app's imported module and the rendered `data-bound-slides` stay stale for the life of the server, across full navigations. Boot a fresh server to verify a drawing-binding change.
 - The Browser pane is Chromium. A **Safari-only** rendering or gesture bug cannot be reproduced or verified here, so do not fix one blind — say so and ask the operator to run the discriminating check. Trackpad input differs by engine: Chrome and Firefox synthesize a pinch as ctrl+wheel, while WebKit emits `gesturestart`/`gesturechange`/`gestureend` that must be BOTH claimed and driven (claiming alone suppresses the ctrl+wheel Safari would otherwise synthesize, killing zoom).
 - Evidence-script mechanics: wrap in async IIFEs (top-level `await` fails); synthetic Enter never implicit-submits a form — click the submit control; synthetic keydowns commit only with awaited gaps (~400 ms) between dispatches, even inside one exec.

@@ -113,3 +113,15 @@
 .diagram-slide-islands .diagram-slide-view-controls {
   position: static;
 }
+
+/* Authoring actions follow the same visible-mnemonic grammar as Shuttle's
+   chrome tabs, even when DiagramSlide is rendered outside the full app shell. */
+.diagram-slide-mode-island .chr-tab-mnemonic {
+  text-decoration: underline;
+  text-decoration-color: var(
+    --shuttle-color-thematic,
+    var(--shuttle-color-accent, #2962ff)
+  );
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

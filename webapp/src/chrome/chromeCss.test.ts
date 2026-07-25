@@ -53,6 +53,12 @@ describe("chrome system CSS contract", () => {
     expect(openStripTab).toContain("width: var(--chr-tab-depth, 30px);");
   });
 
+  it("uses the shared thematic color for mnemonic underlines", () => {
+    expect(blockFor(".chr-tab-mnemonic {")).toContain(
+      "var(--shuttle-color-thematic, var(--shuttle-color-accent, #2962ff))",
+    );
+  });
+
   it("resets the open drawer's transform explicitly (not a per-axis translate(0) relying on the full-replace coincidence)", () => {
     const openDrawerBlock = blockFor('.chr-rail[data-mode="strip"][data-open="true"] .chr-drawer {');
     expect(openDrawerBlock).toContain("transform: none;");

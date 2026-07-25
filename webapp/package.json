@@ -19,6 +19,7 @@
     "preview": "vite preview",
     "export": "node scripts/export-deck.mjs",
     "export:all": "node scripts/export-deck.mjs --all",
+    "export:pages": "npm run export -- drawn-overview",
     "new": "node --import ./scripts/ts-ext-resolver-register.mjs scripts/new.mjs",
     "lint": "biome check . ../decks",
     "gate": "tsc -b && biome check . ../decks && vitest run",

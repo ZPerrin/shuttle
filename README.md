@@ -21,6 +21,10 @@ Each deck is a fully functioning and customizable react app, authored and organi
 
 Included are a handful of pre-built decks that serve as examples and templates both. Simply point your agent of choice at a clone of this project and ask it to spin up a new presentation based on something you like, or build one from scratch.
 
+## Live demo
+
+Open the [live Drawn Overview](https://zperrin.github.io/shuttle/), one self-contained Shuttle artifact that maps five representative capabilities to complete example decks. There is nothing to download or install.
+
 ## Module Map
 
 - [decks](decks/) - where your decks live

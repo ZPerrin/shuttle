@@ -5,6 +5,7 @@
   --shuttle-color-panel: #ffffff;
   --shuttle-color-panel-alt: #eef3ff;
   --shuttle-color-accent: #2962ff;
+  --shuttle-color-thematic: var(--shuttle-color-accent);
   --shuttle-color-accent-warm: #ff7a45;
   --shuttle-color-grid: rgba(21, 23, 31, 0.08);
   --shuttle-color-shadow: rgba(21, 23, 31, 0.18);
@@ -140,6 +141,7 @@ select {
   position: absolute;
   top: 0;
   left: 0;
+  cursor: grab;
   transform-origin: 0 0;
   transition:
     transform var(--shuttle-motion-smooth),
@@ -155,16 +157,8 @@ select {
 }
 
 .slide-node-dragging .slide {
-  border-color: color-mix(in srgb, var(--shuttle-color-accent) 50%, transparent);
-  box-shadow: var(--shuttle-elevation-floating);
-  transform: scale(1.02);
-}
-
-.slide-node-active .slide {
-  border-color: color-mix(in srgb, var(--shuttle-color-accent) 50%, transparent);
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 24%, transparent),
-    var(--shuttle-elevation-panel);
+  box-shadow: 0 18px 30px rgba(7, 8, 9, 0.31);
+  transform: translate3d(0, -9px, 0) scale(1.02);
 }
 
 @property --route-flow-offset {
@@ -191,7 +185,7 @@ select {
 
 .route-graph-edge {
   fill: none;
-  stroke: color-mix(in srgb, var(--shuttle-color-accent) 38%, transparent);
+  stroke: var(--shuttle-color-thematic);
   stroke-linecap: round;
   stroke-dashoffset: var(--route-flow-offset);
   transition: opacity 160ms ease;
@@ -205,16 +199,16 @@ select {
   }
 }
 
-.route-graph-edge[data-edge-status="visited"] {
-  stroke: color-mix(in srgb, var(--shuttle-color-ink) 20%, transparent);
+.route-graph-edge[data-edge-status="past"] {
+  stroke: color-mix(in srgb, var(--shuttle-color-muted) 55%, transparent);
 }
 
-.route-graph-edge[data-edge-status="current"] {
-  stroke: rgba(255, 122, 69, 0.6);
+.route-graph-edge[data-edge-status="forward"] {
+  stroke: var(--shuttle-color-thematic);
 }
 
 .route-graph-edge[data-edge-forming="true"] {
-  stroke: color-mix(in srgb, var(--shuttle-color-accent) 60%, transparent);
+  stroke: var(--shuttle-color-thematic);
 }
 
 .route-graph-ghost {
@@ -227,42 +221,30 @@ select {
   fill: var(--shuttle-color-accent);
 }
 
-.slide-node-orphan .slide {
-  border-style: dashed;
-  border-color: color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent);
-}
-
 .slide {
+  --shuttle-card-bezel: 7px;
+  --shuttle-card-corner: 7px;
   position: relative;
   width: 100%;
   height: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--shuttle-space-4);
-  padding: var(--shuttle-space-8);
-  border: 1px solid rgba(21, 23, 31, 0.1); /* slide paper is pinned white in both themes; a themed ink border would vanish in dark */
-  border-radius: var(--shuttle-radius-slide);
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: var(--shuttle-elevation-panel);
+  padding: var(--shuttle-card-bezel);
+  border: 0;
+  border-radius: var(--shuttle-card-corner);
+  background: linear-gradient(145deg, #303234, #151617 64%);
+  box-shadow:
+    0 5px 11px rgba(5, 6, 7, 0.2),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 150ms ease;
 }
 
-.slide-node-deck-stack .slide {
+.slide-node-deck-stack.slide-node-stack-lead {
   isolation: isolate;
   overflow: visible;
-}
-
-.slide-node-deck-stack.slide-node-deck-active .slide {
-  border-color: color-mix(in srgb, var(--shuttle-color-accent) 58%, transparent);
-  box-shadow:
-    0 0 0 3px color-mix(in srgb, var(--shuttle-color-accent) 13%, transparent),
-    var(--shuttle-elevation-panel);
-}
-
-.slide-node-deck-stack.slide-node-stack-lead:hover .slide {
-  border-color: rgba(255, 122, 69, 0.62);
-  box-shadow:
-    0 0 0 3px rgba(255, 122, 69, 0.12),
-    var(--shuttle-elevation-floating);
 }
 
 /* A collapsed deck always reads as the same three-card object. Its real
@@ -273,17 +255,42 @@ select {
   pointer-events: none;
 }
 
-.slide-node-deck-stack .slide::before,
-.slide-node-deck-stack .slide::after {
-  content: "";
+.slide-node-deck-stack.slide-node-stack-lead .slide {
+  z-index: 1;
+  overflow: visible;
+}
+
+/* The two physical backing cards are siblings beneath the complete lead
+   surface. Keeping them outside `.slide` is structural: negative-z children
+   of the slide's own stacking context paint above its background and can
+   interleave with the bezel. */
+.slide-stack-backing {
+  --shuttle-card-bezel: 7px;
+  --shuttle-card-corner: 7px;
   position: absolute;
   inset: 0;
-  z-index: -1;
-  border: 1px solid rgba(21, 23, 31, 0.1); /* slide paper is pinned white in both themes; a themed ink border would vanish in dark */
-  border-radius: inherit;
-  background: rgba(255, 255, 255, 0.74);
-  box-shadow: 0 14px 34px rgba(21, 23, 31, 0.1); /* shadows stay dark in both themes, like the elevation tokens */
+  z-index: 0;
+  transition:
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 150ms ease;
   pointer-events: none;
+}
+
+.slide-stack-card {
+  --shuttle-stack-card-face: #45484b;
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: var(--shuttle-card-corner);
+  /* A fixed neutral graphite face keeps the collapsed object independent of
+     authored slide fills while retaining the Projection bezel/content gate. */
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 34%),
+    var(--shuttle-stack-card-face);
+  box-shadow:
+    inset 0 0 0 var(--shuttle-card-bezel) #1b1c1d,
+    inset 0 0 0 calc(var(--shuttle-card-bezel) + 1px) #060707,
+    0 5px 11px rgba(5, 6, 7, 0.16);
 }
 
 .slide-node-deck-stack .slide > * {
@@ -296,23 +303,18 @@ select {
   opacity: 0;
 }
 
-.slide-node-deck-stack .slide::before {
-  transform: translate3d(14px, 12px, 0);
+.slide-stack-card-near {
+  z-index: 1;
+  transform: translate3d(12px, -10px, 0);
 }
 
-.slide-node-deck-stack .slide::after {
-  transform: translate3d(28px, 24px, 0);
-  opacity: 0.72;
+.slide-stack-card-far {
+  z-index: 0;
+  transform: translate3d(24px, -20px, 0);
 }
 
-/* Honest depth: drive the handle shadows from the deck's real slide count. A
-   lone slide reads as a flat card, two slides show a single shadow, and three
-   or more keep the full stack (still an O(1) two-shadow illusion past that, so
-   a deck of two hundred stays cheap). */
-.slide-node-deck-stack[data-stack-size="1"] .slide::before,
-.slide-node-deck-stack[data-stack-size="1"] .slide::after,
-.slide-node-deck-stack[data-stack-size="2"] .slide::after {
-  display: none;
+.slide-node-dragging .slide-stack-backing {
+  transform: translate3d(0, -9px, 0) scale(1.02);
 }
 
 .slide > .slide-content {
@@ -322,9 +324,15 @@ select {
   flex: 1 1 auto;
   width: 100%;
   max-width: none;
-  padding: var(--shuttle-space-6);
-  border-radius: var(--shuttle-radius-panel);
-  background: var(--shuttle-color-panel-alt);
+  padding: 0;
+  border: 1px solid #060707;
+  border-radius: max(0px, calc(var(--shuttle-card-corner) - 2px));
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.07), transparent 34%),
+    #f1efe6;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.34),
+    0 0 0 1px rgba(0, 0, 0, 0.8);
   color: var(--shuttle-color-ink);
 }
 
@@ -993,7 +1001,7 @@ select {
  * accent halo on the focused deck's cards; expand/collapse settles the
  * affected deck with a one-shot scale so the transition reads as intentional.
  */
-.slide-node[data-deck-focused="true"] .slide {
+.slide-node[data-deck-focused="true"]:not(.slide-node-dragging) .slide {
   box-shadow:
     0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent),
     var(--shuttle-elevation-panel);
@@ -1020,38 +1028,42 @@ select {
 }
 
 /*
- * Active-slide beacon — the card mapped to the active slide id (canvas scene
- * only; `.slide-node`/`data-active` never render in the presentation scene)
- * carries a persistent, subtle marker so it reads at rest, not just mid-
- * interaction. The keyline composes with the deck-focus halo above rather
- * than replacing it — both can be visible on the same card at once. The
- * corner tick lives on `.slide-node` itself (not `.slide`) so it never
- * collides with the deck-stack's own `::before`/`::after` buried-card layers.
+ * Active-card brackets — expanded/free layouts frame the active slide;
+ * collapsed layouts frame the active deck's full three-card silhouette. The
+ * paired NW/SE corners are deliberately owned by `.slide-node`, leaving the
+ * slide's two pseudo-elements available for the fixed stack. Their full-card
+ * dimensions keep the mark legible after the canvas plane is scaled down.
  */
-.slide-node[data-active="true"] .slide {
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent),
-    var(--shuttle-elevation-panel);
-}
-
-.slide-node[data-active="true"][data-deck-focused="true"] .slide {
-  box-shadow:
-    0 0 0 2px color-mix(in srgb, var(--shuttle-color-accent) 45%, transparent),
-    inset 0 0 0 1px color-mix(in srgb, var(--shuttle-color-accent) 55%, transparent),
-    var(--shuttle-elevation-panel);
-}
-
-.slide-node[data-active="true"]::after {
+.slide-node[data-card-active="true"]::before,
+.slide-node[data-card-active="true"]::after {
   content: "";
   position: absolute;
-  top: 0;
-  right: 0;
-  width: 0;
-  height: 0;
-  border-style: solid;
-  border-width: 0 8px 8px 0;
-  border-color: transparent var(--shuttle-color-accent) transparent transparent;
-  border-top-right-radius: var(--shuttle-radius-slide);
+  z-index: 4;
+  width: 46px;
+  height: 46px;
   pointer-events: none;
 }
 
+.slide-node[data-card-active="true"]::before {
+  top: -14px;
+  left: -14px;
+  border-top: 6px solid var(--shuttle-color-thematic);
+  border-left: 6px solid var(--shuttle-color-thematic);
+}
+
+.slide-node[data-card-active="true"]::after {
+  right: -14px;
+  bottom: -14px;
+  border-right: 6px solid var(--shuttle-color-thematic);
+  border-bottom: 6px solid var(--shuttle-color-thematic);
+}
+
+.slide-node-deck-stack[data-card-active="true"]::before {
+  top: -34px;
+  left: -14px;
+}
+
+.slide-node-deck-stack[data-card-active="true"]::after {
+  right: -38px;
+  bottom: -14px;
+}

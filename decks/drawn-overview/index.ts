@@ -10,7 +10,8 @@ const { width, height } = CANVAS_SLIDE_SIZE;
 
 const diagramSlide: AuthoredSlide = {
   id: "drawn-overview-diagram",
-  searchText: "drawn overview excalidraw diagram architecture drill down template",
+  searchText:
+    "drawn overview excalidraw author slides public demo entrypoint rich authored visualizations dynamic interactive data visualizations simulations rapid prototyping ship decks single HTML files cross deck drill down",
   x: 0,
   y: 0,
   width,

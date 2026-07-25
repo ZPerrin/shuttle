@@ -48,9 +48,45 @@ describe("global canvas CSS", () => {
 
     expect(buriedNodeBlock).toContain("visibility: hidden;");
     expect(buriedNodeBlock).toContain("pointer-events: none;");
-    expect(css).toContain(".slide-node-deck-stack .slide::before,");
-    expect(css).toContain(".slide-node-deck-stack .slide::after");
-    expect(blockFor(".slide-node-deck-stack .slide {")).toContain("isolation: isolate;");
+    expect(css).toContain(".slide-stack-backing {");
+    expect(css).toContain(".slide-stack-card-near {");
+    expect(css).toContain(".slide-stack-card-far {");
+    expect(
+      blockFor(".slide-node-deck-stack.slide-node-stack-lead {"),
+    ).toContain("isolation: isolate;");
+    expect(css).not.toContain('.slide-node-deck-stack[data-stack-size="1"]');
+    expect(css).not.toContain('.slide-node-deck-stack[data-stack-size="2"]');
+  });
+
+  it("keeps opaque neutral backing cards below the complete Projection lead", () => {
+    const leadCard = blockFor(
+      ".slide-node-deck-stack.slide-node-stack-lead .slide {",
+    );
+    const backingLayer = blockFor(".slide-stack-backing {");
+    const backingCards = blockFor(".slide-stack-card {");
+    const farCard = blockFor(".slide-stack-card-far {");
+
+    expect(leadCard).toContain("z-index: 1;");
+    expect(backingLayer).toContain("z-index: 0;");
+    expect(backingLayer).toContain("--shuttle-card-bezel: 7px;");
+    expect(backingLayer).toContain("--shuttle-card-corner: 7px;");
+    expect(backingCards).toContain("--shuttle-stack-card-face: #45484b;");
+    expect(backingCards).toContain("var(--shuttle-stack-card-face)");
+    expect(backingCards).not.toContain("#f1efe6");
+    expect(backingCards).not.toContain("opacity");
+    expect(backingCards).toContain(
+      "inset 0 0 0 var(--shuttle-card-bezel) #1b1c1d",
+    );
+    expect(backingCards).toContain(
+      "inset 0 0 0 calc(var(--shuttle-card-bezel) + 1px) #060707",
+    );
+    expect(backingCards).toContain("0 5px 11px rgba(5, 6, 7, 0.16)");
+    expect(farCard).toContain("transform: translate3d(24px, -20px, 0);");
+    expect(blockFor(".slide-stack-card-near {")).toContain(
+      "transform: translate3d(12px, -10px, 0);",
+    );
+    expect(css).not.toContain(".slide-node-deck-stack .slide::before");
+    expect(css).not.toContain(".slide-node-deck-stack .slide::after");
   });
 
   it("keeps the route graph pointer-transparent", () => {
@@ -67,17 +103,87 @@ describe("global canvas CSS", () => {
     );
   });
 
-  it("marks orphaned cards with a dashed shell", () => {
-    const orphanBlock = blockFor(".slide-node-orphan .slide {");
+  it("uses the selected border-free projection bezel and planar content gate", () => {
+    const slideBlock = blockFor("\n.slide {\n");
+    const contentBlock = blockFor(".slide > .slide-content {");
 
-    expect(orphanBlock).toContain("border-style: dashed;");
+    expect(slideBlock).toContain("--shuttle-card-bezel: 7px;");
+    expect(slideBlock).toContain("--shuttle-card-corner: 7px;");
+    expect(slideBlock).toContain("padding: var(--shuttle-card-bezel);");
+    expect(slideBlock).toContain("border: 0;");
+    expect(slideBlock).toContain("linear-gradient(145deg, #303234, #151617 64%)");
+    expect(slideBlock).not.toContain("rotate");
+
+    expect(contentBlock).toContain("padding: 0;");
+    expect(contentBlock).toContain("border: 1px solid #060707;");
+    expect(contentBlock).toContain("#f1efe6");
+    expect(css).not.toContain("repeating-linear-gradient");
   });
 
-  it("lets the dragged card track the pointer without easing", () => {
+  it("keeps hover cursor-only and gives dragging the selected high lift", () => {
+    const nodeBlock = blockFor(".slide-node {");
     const draggingBlock = blockFor(".slide-node-dragging {");
+    const draggingCardBlock = blockFor(".slide-node-dragging .slide {");
 
+    expect(nodeBlock).toContain("cursor: grab;");
     expect(draggingBlock).toContain("transition: none;");
     expect(draggingBlock).toContain("z-index:");
+    expect(draggingCardBlock).toContain("translate3d(0, -9px, 0) scale(1.02)");
+    expect(draggingCardBlock).toContain("0 18px 30px rgba(7, 8, 9, 0.31)");
+    expect(draggingCardBlock).not.toContain("rotate");
+    expect(css).not.toContain(".slide-node-deck-stack.slide-node-stack-lead:hover .slide");
+  });
+
+  it("uses paired opposite-corner brackets as the active-card indicator", () => {
+    const northWest = blockFor('.slide-node[data-card-active="true"]::before {');
+    const southEast = blockFor(
+      '\n.slide-node[data-card-active="true"]::after {\n  right: -14px;',
+    );
+
+    expect(northWest).toContain("top: -14px;");
+    expect(northWest).toContain("left: -14px;");
+    expect(northWest).toContain("border-top: 6px solid var(--shuttle-color-thematic);");
+    expect(northWest).toContain("border-left: 6px solid var(--shuttle-color-thematic);");
+    expect(southEast).toContain("right: -14px;");
+    expect(southEast).toContain("bottom: -14px;");
+    expect(southEast).toContain("border-right: 6px solid var(--shuttle-color-thematic);");
+    expect(southEast).toContain("border-bottom: 6px solid var(--shuttle-color-thematic);");
+    expect(css).not.toContain('.slide-node[data-active="true"]::after');
+  });
+
+  it("frames the whole fixed stack while preserving individual-card geometry", () => {
+    const northWest = blockFor('.slide-node[data-card-active="true"]::before {');
+    const stackedNorthWest = blockFor(
+      '.slide-node-deck-stack[data-card-active="true"]::before {',
+    );
+    const stackedSouthEast = blockFor(
+      '.slide-node-deck-stack[data-card-active="true"]::after {',
+    );
+
+    expect(northWest).toContain("top: -14px;");
+    expect(northWest).toContain("left: -14px;");
+    expect(stackedNorthWest).toContain("top: -34px;");
+    expect(stackedNorthWest).toContain("left: -14px;");
+    expect(stackedSouthEast).toContain("right: -38px;");
+    expect(stackedSouthEast).toContain("bottom: -14px;");
+  });
+
+  it("shares one thematic color between active brackets and all forward route edges", () => {
+    expect(blockFor(":root {")).toContain(
+      "--shuttle-color-thematic: var(--shuttle-color-accent);",
+    );
+    expect(blockFor(".route-graph-edge {")).toContain(
+      "stroke: var(--shuttle-color-thematic);",
+    );
+    expect(
+      blockFor('.route-graph-edge[data-edge-status="forward"] {'),
+    ).toContain("stroke: var(--shuttle-color-thematic);");
+    expect(blockFor('.route-graph-edge[data-edge-status="past"] {')).toContain(
+      "var(--shuttle-color-muted)",
+    );
+    expect(css).not.toContain('[data-edge-status="current"]');
+    expect(css).not.toContain('[data-edge-status="upcoming"]');
+    expect(css).not.toContain('[data-edge-status="visited"]');
   });
 
 

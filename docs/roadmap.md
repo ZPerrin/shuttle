@@ -5,77 +5,72 @@ updated: 2026-07-25
 ---
 # Roadmap
 
-## Last Turn
+Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`, `0.2.x`) without pulling the next minor's scope forward.
 
-Safari diagram-preview zoom now stays smooth over both blank and bound geometry: the SVG world is pointer-transparent, so the canvas owns every pinch from its first event. Canvas-level coordinate delegation preserves exact hotspot hover and drill-down through ancestor scaling, pan, zoom, and SVG-local transforms; the operator ratified smooth pinch, edge-to-edge hit coverage, immediate post-pinch clicks, and drag suppression in Safari.
+## 0.1.0 — Initial release
 
-## Next Turn
+**Status: release preparation.**
 
-**O15 — decide diagram authoring persistence.** Verify what currently saves and how discoverable it is, then let the operator feel out the flow before choosing autosave.
+### Planned shipped scope
 
-Then: **O6 — publish the 0.1 demo decks.** It did not fold into the polish turn, and it now has a lead artifact it lacked before: `drawn-overview` drills into three other decks and packs their cargo, so one self-contained HTML is the demo the README should open with. GitHub Actions + Pages hosting, README links, and the B2 close-out: untrack `dist/`, `.gitignore` it, deck content stays in-repo.
+- Browser-native presentations authored on the Canvas Scene and played fullscreen in the Presentation Scene.
+- App/CLI Create flows for blank, test bench, and diagram slides; committed deck drawings with cross-deck drill-down.
+- Single-file deck artifacts and example presentations that double as templates.
 
-Riding with it, small and operator-facing: **pick a slide-card treatment** from the-lab's bench (P7 — two candidates built and screenshotted, awaiting a choice; their active indicators need sizing that survives the canvas transform before either ships), and the settings-tab mnemonic decision (a tab renders its icon or its label, never both). O10's remaining core (C1 decomposition + F1 App.test split) stays queued behind.
+### Landed
 
-## Options
+- Safari diagram-preview zoom is smooth over blank and bound geometry. Canvas-owned pinch, coordinate-delegated hotspots, post-pinch clicks, and drag suppression are operator-ratified.
+- Diagram authoring keeps explicit persistence: **Save to deck** commits without leaving, while **Preview** commits then exits. Visible A/B/P mnemonics, guarded hotkeys, and success/failure handling make that manual model discoverable; autosave is not part of `0.1.0`.
+- The narrow committed-SVG session handoff keeps the mounted Canvas and Presentation diagram copies coherent after a successful nonempty save. It does not synchronize editor state or replace the `0.2.0` lifecycle investigation.
+- The canonical Drawn Overview source, cross-deck bindings, single-file export path, Pages workflow, and README demo route are prepared. Repository-side Pages activation and first-deploy proof remain below.
+- The selected Projection card treatment is promoted and validated: 7px bezel/corners, high drag lift, cursor-only hover, fixed opaque three-card stacks, and persistent active brackets. Spatial navigation, smooth cross-deck transitions, auto-expansion, and global-overview startup/reset framing are covered.
+- CORS hardening for every `/__shuttle/*` write endpoint is closed.
 
-The indexed menu of near-term work, each tagged to its milestone. Turns are drawn from here; weave adds, retires, and re-ranks options as sessions land.
+### Final release pass
 
-- **O10 (M0) — Finish the pre-OSS draw-down.**
-  [reviews/2026-07-23-pre-oss-codebase-review.md](reviews/2026-07-23-pre-oss-codebase-review.md) is the work-list; batches ①②④ and most of ③ landed in the six-wave session (see Last Turn). Remaining: the **C1 CanvasScene decomposition** (six hook seams, F1's App.test split rides along, O3's camera-target derivation is its natural vehicle), **C2 deck-focus atom**, **C3 search-state single owner**, `ChromeSystem` component split (C6 step 2), and the remaining operator ratifications — license/Node-24/type-freeze, wheel-over-card gesture ownership, — the CORS posture is **closed** (2026-07-25): every `/__shuttle/*` write endpoint refuses a present-but-mismatched `Origin` while absent-Origin callers pass, and the check pins loopback so a DNS-rebinding request whose Origin and Host agree cannot self-validate. B2 decided 2026-07-24: no rewrite; dist/ artifacts exit git with O6. Absorbed O1.
+1. **History footprint decision.** Inventory oversized generated and binary history, then explicitly choose between a coordinated pre-release rewrite and accepting the current clone size for `0.1.0`. A rewrite requires agreed targets, recoverable references, a coordinated force-push, and clone/worktree refresh; do not perform it as casual cleanup.
+2. **O6 — Enable and verify Pages.** Enable the prepared GitHub Actions/Pages source, run the first deployment, and verify the canonical Drawn Overview URL, workflow logs, and artifact behavior. Do not treat repository workflow files or the README link alone as deployment proof.
+3. **Initial authored-content deletion.** Add a narrow first pass for deleting or un-authoring slides and decks that Shuttle can create, with git as undo. This is not a general content-management system.
 
-- **O2a (M1) — Excalidraw template follow-ups.**
-  The tail the landed template left: optionally bound the author overlay to the slide's letterboxed rect in the presentation scene so its chrome corner is pixel-coincident with preview's (currently offset by the letterbox delta); and the upstream idea — Excalidraw's OSS API exposes no context-menu/selection-palette extension, so a "bind to slides" entry there means an upstream patch or a maintained fork, neither taken lightly.
+### 0.1.x
 
-- **O3 (M0) — Derive camera targets instead of storing them.**
-  `viewportTargets` and per-frame targets are pure projections `commitLayout` recomputes on every layout change; deriving by memo deletes the stored-copy invariant. Two decisions ride along — whether deck-authored targets stay a kept capability, and whether resize staleness gets fixed (the addressless default boot still frames from mount-time window size — degenerate in a 0×0 automation-pane mount; the address boot now defers, the default path doesn't). Needs its own browser-evidence pass.
+Reserved for narrow fixes against `0.1.0`; no feature bundle is precommitted.
 
-- **O4 (M2) — Scatter persistence posture.**
-  The tactile canvas invites setting slides aside like papers on a dining table, but each boot should load decks organized, stacked, and searchable. Decide whether temporary scatter survives a restart — layout persistence may become opt-in or session-scoped.
+## 0.2.0 — Lifecycle and authoring follow-through
 
-- **O5 (M3) — Rail-shelf validation batch.**
-  The debt the no-TDD experiment left, now grown by the ③ restructure and the O10 graduation: after-the-fact coverage for `useSurfaces` toggle semantics, the keymap table, theme persistence, and the drag-path `persistDeckLayout` write-back (`deckNeighbors` graduated out of this list — it gained a real suite with the extent-gap fix). The graduated `webapp/src/chrome/` carries real unit tests (chromeDrag, chromeLayout, chromeLayoutStore, movableChrome, useChromeDrag, chromeCss contract), but the animation-critical logic is unproven: the two-frame **prime**, `useChromeLayout` persist/reset, the `panelSize`→strip-drawer depth mapping, and the strip cross-axis alignment. These are exactly the class the frozen Browser pane can't verify live — the standing motivation for the Playwright idea below.
+**Status: begins after `0.1.0`.**
 
-- **O6 (M4) — Publish the 0.1 demo decks.**
-  Once the repository goes public for the initial release, use GitHub Actions and GitHub Pages to host the demo-deck artifacts, then link those live examples from the main README. When that lands, it also closes the review's B2: stop committing `dist/` artifacts, `.gitignore` the folder, and drop the tracked copies — deck *content* still ships in the repo; only the built blobs move to Pages. (History rewrite declined 2026-07-24 — the existing ~20 MB rides, no further growth once Pages takes over.)
+### Priority 1 — O16: slide ownership, lifecycle, and culling
 
-- **O8 (M3) — Finish the UI-polish subjective tail.**
-  The pass landed functionally; what wants operator-eyes iteration on the live server: ⑤(b)'s active-slide / active-deck indicator styling (nothing glaring, tied to routes and global position), the winnowed copy's voice, and the freight ethereal score. (Drawer sizing and the right-rail composition were resolved in the O10 graduation — per-item `panelSize` and the operator-set default arrangement.) Plus one decision: a surface persists (hidden) through the presentation scene, so Escape peels the invisible surface before exiting — keep, or make Escape jump straight out of presentation.
+Time-box the investigation before refactoring:
 
-- **O12 (M1) — Deletion that plays well with persistence.**
-  The Create surface's inverse: delete a slide or deck from the app (and the CLI) through the same posture — a dev-endpoint write, immediate on disk, git as the undo story. A slide deletion is an anchored-append in reverse (index entry, shape-test id, component file); a deck deletion also clears the two authored rosters (`CANVAS_DECK_ORDER`, the anchored-decks list), the layout sidecar, and any README/taxonomy mention. Decide the gesture (and whether the endpoint refuses decks with uncommitted work, leaning on git status as the safety rail).
+1. Characterize when `CanvasScene` and `PresentationScene` independently mount the same `slide.content`, including stacked, unstacked, presented, and offscreen states.
+2. Define the runtime contract: shared session/domain state, scene-local view state, disposable interaction state, persisted state, and which scene owns effects.
+3. Specify culling and inactivity semantics for hidden canvas slides, media, animation loops, WebGL, observers, focus, and accessibility.
+4. Add cross-scene continuity and active-owner tests, then migrate in stages: `DiagramSlide` first, effectful/media slides next, remaining stateful slides last.
+5. Decide from evidence whether Shuttle keeps an explicit dual-instance contract or moves toward one live instance with a canvas proxy.
 
-- **O15 (M1) — Decide diagram authoring persistence.**
-  Confirm the current save semantics and their visibility first: whether persistence depends on an explicit action hidden in Excalidraw's hamburger, the Preview/Done path, or something else the operator can reliably discover. Then decide whether diagram edits should auto-persist. If adopted, keep Shuttle's immediate-on-disk, git-as-undo posture and make saving, success, and failure unmistakable; make no broad behavior change until the operator has validated the present authoring flow.
+This is the highest-priority `0.2.0` cohesion work, not a pre-`0.1.0` full refactor. The `0.1.0` committed-SVG handoff only synchronizes one proven diagram symptom; it does not settle slide ownership, lifecycle, or culling.
 
-- **O13 (M2) — Canvas selection, and the gesture half that pays for it.**
-  Marquee selection on the canvas scene, Excalidraw-style: drag on empty background draws a rubber band, and a selected set becomes the subject of bulk actions. Deferred deliberately until it has a consumer — **O12's deletion is the natural one** (select a slide or a whole deck, delete with confirmation), and selection built without a consumer is a guess at its own semantics. Two costs are already scouted. (a) **There is no selection concept in the tree at all** — `CanvasSubject` tracks exactly one `activeSlideId`; a set, its styling, and its semantics are all new. (b) **Drag-on-empty currently pans** (`useCanvasGestures.ts:52-89`, pinned by `useCanvasGestures.test.tsx:19`), which is exactly the gesture a marquee wants, so pan has to move to space-held drag and middle-button drag — neither exists today (no `event.button` handling anywhere, no Space in the keymap). The two-finger/pinch wheel work landing separately supplies the trackpad half of that relocation, so a mouse-only user is what remains. Rider decision it forces: `DiagramSlide` owns its own pointer gestures and `stopPropagation`s them, so the same card-versus-canvas ownership question O10 tracks for the wheel applies to drag.
+### Follow-through queue
 
-- **O9 (M1) — the-lab bench follow-ups.**
-  Two threads left by the bench-standardization pass. (a) Stateful slides mount **twice** in the presentation scene — the canvas scene stays mounted under the presentation layer, so each bench renders a second, independent copy (its own settings/tint state); inert in practice (hover-gating silences the hidden copy, the presentation layer blocks its clicks) but it means state doesn't carry across the scene flip, and it affects any stateful slide, not just the-lab. Decide whether the canvas scene should unmount (or freeze) under presentation. (b) Bench identity tint and experiment tuning are session-only — reset on reload; make them URL-addressable so a tuned prototype is shareable (the address contract now gives this rails to ride).
+- **O2a — Excalidraw template follow-ups.** Optionally align the author overlay to the presentation letterbox. A context-menu binding entry still requires an upstream patch or maintained fork.
+- **O3 — Derive camera targets.** Remove stored target projections, decide whether deck-authored targets remain, and fix addressless resize staleness with browser evidence.
+- **O4 — Scatter persistence posture.** Decide whether temporary canvas scatter survives restart or becomes opt-in/session-scoped.
+- **O5 — Rail-shelf validation.** Cover surface toggles, keymap, theme persistence, drag write-back, prime animation, layout persistence/reset, drawer depth, and strip alignment.
+- **O9 — Shareable lab state.** Make bench tint and tuning URL-addressable; cross-scene ownership belongs to O16.
+- **O12 — Deletion follow-through.** Build on the narrow `0.1.0` delete/un-author pass with richer persistence, recovery, and management only where real use demonstrates the need.
+- **O13 — Canvas selection.** Pair marquee selection with O12; first relocate empty-canvas mouse pan to explicit pan gestures.
+- **O10 — Pre-OSS draw-down.** Continue the [2026-07-23 review](reviews/2026-07-23-pre-oss-codebase-review.md) after release: `CanvasScene`/F1 test decomposition, deck-focus and search ownership, the `ChromeSystem` split, and remaining license, Node 24, type-freeze, and wheel-over-card ratifications.
 
-## Milestones
+### 0.2.x
 
-High-level and concise; detail lives in the options above.
+Reserved for narrow fixes against `0.2.0`; later minor work remains unpinned.
 
-| #   | Milestone       | Scope                                                                                                                                                        |
-| --- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| M0  | Cohesion        | Every module taxonomy-true and sounded; stored state either derived or defended.                                                                             |
-| M1  | Authoring power | Real presentations shipped routinely; drawing-as-presentation authoring (the Excalidraw register, landed); a reusable slide/style library decks opt into (the template system — blank / test bench / diagram — landed 2026-07-24 as its spine). |
-| M2  | Scale posture   | Viewport culling, zoom-aware LOD, scatter persistence — the feature-era prerequisites.                                                                       |
-| M3  | Control surface | The rail-shelf design pass landed; what remains is its validation batch, then presenter controls.                                                           |
-| M4  | Reach           | Capture exports (image, PDF, video) and search-driven cross-deck reuse, if the live artifact earns them.                                                     |
+## Unpinned ideas
 
-## Ideas
-
-Feature seeds, not yet thought through; weave promotes one to an indexed option when it turns near-term.
-
-- **Scale rendering** — viewport culling (presence) and zoom-aware content LOD (fidelity). Every visible slide renders its full live component at all scales while buried stacked slides skip React content entirely. The layout-space invariant now underpins this — slides are camera-agnostic, so culling can freeze or swap a card without the slide knowing — but culling itself stays deferred (feature-era, M2).
-
-- **Presenter controls** — slide route, viewport, progress, and live edit hooks without crowding the canvas scene. The numbered ribbon and presenter rail were tried and retired; the chain graph is the current answer to route visibility.
-
-- **Cross-deck composition** (seeded 2026-07-24) — compose a deck using slides borrowed from other decks as reference points, leveraging the route machinery: abstract routing enough that a composed deck still renders on the canvas and behaves as an individual deck while arbitrarily borrowing routed slides. The 0.1 polish spec's route-based diagram drill-down (P6) is the deliberate first seed — packaging must keep borrowed-slide routing intact in exported artifacts (all-inclusive: borrowed cargo packs too). Undecided visual seed: mark borrowing on the canvas scene (dotted route lines into the lending deck, or similar).
-
-- **One geometry for cards and the presentation** (measured 2026-07-25) — a canvas card composes at a fixed 960×540 while the presentation surface composes at the window, and every deck's `clamp(min-rem, N·cq, max-rem)` is already pinned at its rem ceiling by ~920cqw, so type renders at the same absolute pixels in both and reads ~1.85× larger relative to the card. freight was dense enough to collide and is fixed in its own stylesheet with a short-container block; the other five decks measure clean, so this is a class of latent fragility rather than a live bug. The specced fix was design-resolution contain-fit on the card (a static `transform: scale()`, the operator's "portal" in its cheap form); it was retired on this evidence and is the answer if the class ever needs solving. Container queries on height are the cheaper per-deck alternative already proven in freight.
-
-- **Playwright as validation surface** — a real browser the agent drives deterministically: screenshots as shared evidence, scripted gestures as repeatable access patterns. Could displace much of the jsdom/Vitest weight and give operator and agent one fast design language for "show me it works." The `window.__shuttle` probe and the address contract are the seed; the in-app Browser pane's limits (frozen timelines, 0×0 mounts, backgrounded tabs) are the motivation.
+- **Scale rendering beyond O16** — zoom-aware content LOD after lifecycle/culling ownership is explicit.
+- **Presenter controls** — route, viewport, progress, and live edit hooks without crowding the Canvas Scene.
+- **Cross-deck composition** — build on drill-down's borrowed-slide packaging; decide whether borrowing appears on the canvas.
+- **One geometry for cards and presentation** — use design-resolution contain-fit only if the measured card/fullscreen size mismatch becomes a live class of bugs; short-container queries remain the cheaper local fix.
+- **Playwright as validation surface** — deterministic screenshots and gestures around the existing address contract and `window.__shuttle` probe.

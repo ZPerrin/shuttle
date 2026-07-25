@@ -1,7 +1,7 @@
 ---
 kind: loom-config
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 # Warp - how we open work here
 
@@ -21,6 +21,6 @@ updated: 2026-07-24
 
 _Process and harness nudges — the RSI loop's bench._
 
-- 2026-07-23: During live operator co-authoring, snapshot-commit the machine-written sidecars at each fix milestone. The drawn-overview extraction binding was silently eaten by a pre-fix save race and only surfaced at weave (diff archaeology against HEAD found it). Cheap habit: after any bug fix touching the write path, commit the operator's current sidecar state so drift has a dated baseline. (Scored out: the 2026-07-20 deck-set bullet — tried this session via registry-derived helpers in App.test, worked, graduated; the 2026-07-22 hover-repro bullet — confirmed twice more, its prose already lives in AGENTS.md.)
 - 2026-07-24: For a new visual deck, lock one slide's visual thesis with the operator before multiplying the system across the route. The functional three-slide `facet` build needed a whole-deck restyle after its first operator look; a single-slide taste checkpoint would have shortened that loop without reducing the interaction ambition.
 - 2026-07-24: Verify the worktree before feature work, not just the branch: `git symbolic-ref --short HEAD` (the warp hook once reported success on a detached HEAD) AND a green base gate — the deck-creation branch was cut from a red base (an orphaned deleted-deck test) and the first implementer burned a stash-archaeology loop proving the failure was pre-existing. Repair or merge master before dispatching. (Folds in the earlier branch-postcondition bullet.)
+- 2026-07-25: In a rolling multi-worktree consolidation, checkpoint the integrated branch after each approved source import and green gate. Leaving the whole release delta dirty on a detached worktree until weave made provenance and closeout unnecessarily fragile.

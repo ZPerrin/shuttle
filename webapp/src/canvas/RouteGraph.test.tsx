@@ -29,9 +29,32 @@ describe("RouteGraph", () => {
     expect(ab).not.toBeNull();
     expect(bc).not.toBeNull();
     expect(ab).not.toHaveAttribute("marker-end");
-    expect(ab?.getAttribute("data-edge-status")).toBe("visited");
-    expect(bc?.getAttribute("data-edge-status")).toBe("current");
+    expect(ab?.getAttribute("data-edge-status")).toBe("past");
+    expect(bc?.getAttribute("data-edge-status")).toBe("forward");
     expect(document.querySelectorAll(".route-graph-edge")).toHaveLength(2);
+  });
+
+  it("uses one forward status for both the next and later route edges", () => {
+    const routeNodes = [
+      node("a", 0, 0),
+      node("b", 1000, 0),
+      node("c", 2000, 0),
+      node("d", 3000, 0),
+    ];
+
+    render(<RouteGraph nodes={routeNodes} activeSlideId="b" scale={1} />);
+
+    const edgeStatus = (from: string, to: string) =>
+      document
+        .querySelector(edgeSelector(from, to))
+        ?.getAttribute("data-edge-status");
+
+    expect(edgeStatus("a", "b")).toBe("past");
+    expect(edgeStatus("b", "c")).toBe("forward");
+    expect(edgeStatus("c", "d")).toBe("forward");
+    expect(document.querySelector('[data-edge-status="current"]')).toBeNull();
+    expect(document.querySelector('[data-edge-status="upcoming"]')).toBeNull();
+    expect(document.querySelector('[data-edge-status="visited"]')).toBeNull();
   });
 
   it("strains the dragged card's edges as tension rises", () => {

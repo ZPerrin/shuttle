@@ -1,5 +1,10 @@
 export type Direction = "left" | "right" | "up" | "down";
 
+export type DeckAnchor = {
+  x: number;
+  y: number;
+};
+
 type DeckSpan = {
   cx: number;
   cy: number;
@@ -8,6 +13,77 @@ type DeckSpan = {
   minY: number;
   maxY: number;
 };
+
+/**
+ * One stable global position per deck: the top-left anchor of its card group.
+ * Stack depth and an expanded row may add positive offsets to other slides,
+ * but neither changes where the deck itself lives on the canvas.
+ */
+export function deckAnchors(
+  slides: ReadonlyArray<{ deckId?: string; x: number; y: number }>,
+): Map<string, DeckAnchor> {
+  const anchors = new Map<string, DeckAnchor>();
+
+  for (const slide of slides) {
+    if (!slide.deckId) continue;
+    const current = anchors.get(slide.deckId);
+
+    anchors.set(slide.deckId, {
+      x: Math.min(current?.x ?? Number.POSITIVE_INFINITY, slide.x),
+      y: Math.min(current?.y ?? Number.POSITIVE_INFINITY, slide.y),
+    });
+  }
+
+  return anchors;
+}
+
+/**
+ * Directional neighbor among stable deck anchors. A candidate must be
+ * strictly beyond the origin on the requested axis; primary-axis distance
+ * wins, with off-axis distance penalized so aligned grid/row/column cells
+ * beat diagonals.
+ */
+export function neighborDeckByAnchor(
+  anchors: Map<string, DeckAnchor>,
+  fromDeckId: string,
+  direction: Direction,
+): string | null {
+  const origin = anchors.get(fromDeckId);
+
+  if (!origin) return null;
+
+  const isHorizontal = direction === "left" || direction === "right";
+  let best: string | null = null;
+  let bestScore = Number.POSITIVE_INFINITY;
+
+  for (const [deckId, anchor] of anchors) {
+    if (deckId === fromDeckId) continue;
+
+    const dx = anchor.x - origin.x;
+    const dy = anchor.y - origin.y;
+    const beyond =
+      direction === "left"
+        ? dx < 0
+        : direction === "right"
+          ? dx > 0
+          : direction === "up"
+            ? dy < 0
+            : dy > 0;
+
+    if (!beyond) continue;
+
+    const primaryDelta = Math.abs(isHorizontal ? dx : dy);
+    const offAxisDelta = Math.abs(isHorizontal ? dy : dx);
+    const score = primaryDelta + 2 * offAxisDelta;
+
+    if (score < bestScore) {
+      bestScore = score;
+      best = deckId;
+    }
+  }
+
+  return best;
+}
 
 /**
  * Per-deck centroid (of slide origins) plus bounding extent (of slide
