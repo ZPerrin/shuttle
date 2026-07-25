@@ -248,8 +248,8 @@
       {
         "id": "node-spectra",
         "type": "rectangle",
-        "x": 10.62621359578327,
-        "y": 15.82028506839282,
+        "x": 24.332031053890347,
+        "y": 296.300049478941,
         "width": 240.51944425415616,
         "height": 114.26877563602737,
         "angle": 0,
@@ -267,8 +267,8 @@
           "type": 3
         },
         "seed": 1201,
-        "version": 150,
-        "versionNonce": 58412260,
+        "version": 403,
+        "versionNonce": 1640283471,
         "isDeleted": false,
         "boundElements": [
           {
@@ -276,15 +276,15 @@
             "id": "qpEkHanRs49QcuhtskZIQ"
           }
         ],
-        "updated": 1785018053295,
+        "updated": 1785020453504,
         "link": null,
         "locked": false
       },
       {
         "id": "qpEkHanRs49QcuhtskZIQ",
         "type": "text",
-        "x": 73.66598790791994,
-        "y": 60.454672886406506,
+        "x": 87.37180536602702,
+        "y": 340.9344372969547,
         "width": 114.43989562988281,
         "height": 25,
         "angle": 0,
@@ -300,11 +300,11 @@
         "index": "a5V",
         "roundness": null,
         "seed": 669908068,
-        "version": 163,
-        "versionNonce": 2119656284,
+        "version": 416,
+        "versionNonce": 2147367791,
         "isDeleted": false,
         "boundElements": [],
-        "updated": 1785018053295,
+        "updated": 1785020453504,
         "link": null,
         "locked": false,
         "text": "Rich Visuals",
@@ -355,8 +355,8 @@
       {
         "id": "node-clockwork",
         "type": "rectangle",
-        "x": 12.059285273904209,
-        "y": 322.208428013612,
+        "x": -20.736777929423425,
+        "y": 29.001833106250146,
         "width": 256,
         "height": 108,
         "angle": 0,
@@ -374,8 +374,8 @@
           "type": 3
         },
         "seed": 1203,
-        "version": 88,
-        "versionNonce": 234407516,
+        "version": 239,
+        "versionNonce": 1989599137,
         "isDeleted": false,
         "boundElements": [
           {
@@ -383,7 +383,7 @@
             "id": "label-clockwork"
           }
         ],
-        "updated": 1785018072998,
+        "updated": 1785020449599,
         "link": null,
         "locked": false
       },
@@ -497,8 +497,8 @@
       {
         "id": "label-clockwork",
         "type": "text",
-        "x": 79.8673144487089,
-        "y": 348.708428013612,
+        "x": 47.07125124538126,
+        "y": 55.501833106250146,
         "width": 120.38394165039062,
         "height": 55,
         "angle": 0,
@@ -514,11 +514,11 @@
         "index": "aC",
         "roundness": null,
         "seed": 1303,
-        "version": 108,
-        "versionNonce": 138910428,
+        "version": 259,
+        "versionNonce": 918307713,
         "isDeleted": false,
         "boundElements": [],
-        "updated": 1785018072998,
+        "updated": 1785020449599,
         "link": null,
         "locked": false,
         "text": "Interactive\nSimulations",
