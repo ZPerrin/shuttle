@@ -245,6 +245,29 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     event.currentTarget.releasePointerCapture?.(event.pointerId);
   };
 
+  // React delegates `onWheel` through a root listener it registers as
+  // PASSIVE, where preventDefault is a silent no-op — so the browser keeps
+  // its own pinch handling and takes the gesture away mid-zoom: page zoom in
+  // Chrome, the tab overview in Safari. The diagram's own zoom then appears
+  // to stall wherever the browser grabbed it, which reads as a cap rather
+  // than as the browser winning. One non-passive listener is what actually
+  // claims the gesture; the React handler above still does the work.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+
+    if (!canvas) {
+      return;
+    }
+
+    // Typed as Event, not WheelEvent: React's WheelEvent shadows the DOM one
+    // in this module, and preventDefault is all this listener needs.
+    const claimWheel = (event: Event) => event.preventDefault();
+
+    canvas.addEventListener("wheel", claimWheel, { passive: false });
+
+    return () => canvas.removeEventListener("wheel", claimWheel);
+  }, []);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
