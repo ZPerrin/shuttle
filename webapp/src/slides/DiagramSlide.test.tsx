@@ -538,9 +538,9 @@ describe("DiagramSlide", () => {
   });
 
   // The diagram speaks the canvas scene's wheel vocabulary (canvas/
-  // wheelGesture): a pinch arrives as ctrl+wheel and zooms, everything else
-  // is a scroll and pans. What differs is ownership — a card-sized diagram
-  // must not swallow a scroll that was meant for the canvas underneath it.
+  // wheelGesture): modified wheel and desktop mouse-wheel notches zoom,
+  // precise trackpad scroll gestures pan. Every path stays owned by the
+  // diagram so the canvas underneath it does not also respond.
   describe("wheel gestures", () => {
     // The real host is the canvas scene, whose own wheel handler sits on an
     // ancestor in the same React tree — so "the diagram claims this gesture"
@@ -561,39 +561,59 @@ describe("DiagramSlide", () => {
       return { ...utils, hostWheel, canvas, world };
     }
 
-    it("claims a pinch rather than letting it reach the host", () => {
-      const { canvas, hostWheel } = renderUnderHost();
+    function readWorldTransform(world: HTMLElement) {
+      const match = world.style.transform.match(
+        /translate\((-?[\d.]+)px, (-?[\d.]+)px\) scale\((-?[\d.]+)\)/,
+      );
 
-      fireEvent.wheel(canvas, { deltaY: -40, ctrlKey: true });
+      return {
+        x: Number(match?.[1]),
+        y: Number(match?.[2]),
+        scale: Number(match?.[3]),
+      };
+    }
 
-      // jsdom lays the canvas out at 0x0, so `fit.scale` — and with it the
-      // world's rendered scale() — is degenerate whatever `view.scale` does;
-      // the zoom math itself is unit-tested in fitWorld.test.ts. What is
-      // observable here is ownership, and that is the half that regressed.
+    it("zooms on a modified pinch wheel and keeps it from the host", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+
+      fireEvent.wheel(canvas, {
+        deltaMode: 0,
+        deltaX: 0,
+        deltaY: -40,
+        ctrlKey: true,
+        clientX: 50,
+        clientY: 30,
+      });
+
+      const after = readWorldTransform(world);
+      expect(after.x).toBeLessThan(0);
+      expect(after.y).toBeLessThan(0);
       expect(hostWheel).not.toHaveBeenCalled();
     });
 
-    it("pans on a scroll while sitting at fit — where every fresh load starts", () => {
+    it("zooms on an unmodified desktop mouse-wheel notch", () => {
       const { canvas, world, hostWheel } = renderUnderHost();
-      const before = world.style.transform;
 
-      fireEvent.wheel(canvas, { deltaY: 120 });
+      fireEvent.wheel(canvas, {
+        deltaMode: 0,
+        deltaX: 0,
+        deltaY: 120,
+        clientX: 50,
+        clientY: 30,
+      });
 
-      // An earlier cut let this one through to the host, which made panning
-      // the diagram look broken until you had pinched first.
-      expect(world.style.transform).not.toBe(before);
+      const after = readWorldTransform(world);
+      expect(after.x).toBeGreaterThan(0);
+      expect(after.y).toBeGreaterThan(0);
       expect(hostWheel).not.toHaveBeenCalled();
     });
 
-    it("claims a scroll and pans once zoomed past fit", () => {
+    it("pans on precise two-axis trackpad scrolling", () => {
       const { canvas, world, hostWheel } = renderUnderHost();
 
-      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
-      const zoomed = world.style.transform;
+      fireEvent.wheel(canvas, { deltaMode: 0, deltaX: 12, deltaY: 40 });
 
-      fireEvent.wheel(canvas, { deltaY: 120 });
-
-      expect(world.style.transform).not.toBe(zoomed);
+      expect(readWorldTransform(world)).toMatchObject({ x: -12, y: -40 });
       expect(hostWheel).not.toHaveBeenCalled();
     });
   });

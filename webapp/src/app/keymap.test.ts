@@ -58,8 +58,8 @@ describe("keymap", () => {
     expect(commandForKeyboardEvent(keyboardEvent({ key: "Enter" }))).toBe("deck.expand.toggle");
   });
 
-  it("maps the fit-canvas and theme-toggle bracket keys", () => {
-    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("canvas.overview");
+  it("maps the focus-slide and theme-toggle bracket keys", () => {
+    expect(commandForKeyboardEvent(keyboardEvent({ key: "[" }))).toBe("canvas.focus.slide");
     expect(commandForKeyboardEvent(keyboardEvent({ key: "]" }))).toBe("chrome.theme.toggle");
   });
 

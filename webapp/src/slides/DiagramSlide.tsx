@@ -20,7 +20,7 @@ import {
 import { useDrilldown } from "./drilldownContext";
 import {
   attachPinchGestures,
-  isZoomWheel,
+  isCanvasZoomWheel,
   pixelDelta,
   zoomFactorForDelta,
 } from "../canvas/wheelGesture";
@@ -387,11 +387,11 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     // any canvas zoom level.
     const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
 
-    // Same vocabulary as the canvas scene (see canvas/wheelGesture): a pinch
-    // arrives as ctrl+wheel and zooms, everything else is a scroll and pans.
-    if (isZoomWheel(event)) {
-      // A pinch says "magnify what is under my cursor", so the diagram always
-      // claims it — at fit scale it is the only way in.
+    // Same vocabulary as the canvas scene (see canvas/wheelGesture):
+    // pinch/modified wheel and desktop mouse-wheel notches zoom; precise
+    // trackpad scroll gestures pan. The diagram owns both paths so the
+    // host canvas does not also respond.
+    if (isCanvasZoomWheel(event)) {
       event.preventDefault();
       event.stopPropagation();
       zoomAtClientPoint(

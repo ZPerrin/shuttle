@@ -275,6 +275,32 @@ describe("App canvas-native controls", () => {
     expect(readCanvasPlane()).toEqual(initialViewport);
   });
 
+  it("focuses the active slide on the canvas without entering presentation", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    const activeNode = screen.getByTestId("slide-node-clockwork-title");
+
+    expect(activeNode).toHaveAttribute("data-active", "true");
+    expect(readCanvasPlane().scale).not.toBeGreaterThan(0.8);
+
+    fireEvent.keyDown(window, { key: "[" });
+
+    const width = Number.parseFloat(activeNode.style.width);
+    const height = Number.parseFloat(activeNode.style.height);
+    const fit =
+      Math.round(
+        Math.min(
+          (window.innerWidth - 128) / width,
+          (window.innerHeight - 200 - 128) / height,
+        ) * 100,
+      ) / 100;
+
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(activeNode).toHaveAttribute("data-active", "true");
+    expect(readCanvasPlane().scale).toBeCloseTo(fit, 2);
+  });
+
   it("expands a spatial neighbor when an arrow leaves the collapsed diagram deck", () => {
     render(<App />);
 

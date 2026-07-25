@@ -2089,17 +2089,45 @@ export function CanvasScene({
           });
           return;
         }
-        case "canvas.overview": {
+        case "canvas.focus.slide": {
           const size = activeDeck.id === CANVAS_SCENE_ID ? canvasViewportSize() : viewportSize();
+          const activeSlide = slides.find((slide) => slide.id === activeSlideId);
+
+          if (!activeSlide) {
+            return;
+          }
 
           patchSubject({ presentedSlideId: null });
+
+          if (layoutModeForSlide(activeSlideId) === "stack") {
+            const { slide } = restackAroundSlide(activeSlideId);
+            const targetSlide = slide ?? activeSlide;
+
+            setViewportImmediately(
+              viewportForTarget(
+                {
+                  ...viewportTargetForSlideFrame({
+                    slide: targetSlide,
+                    viewportSize: size,
+                    padding: FRAME_FIT_PADDING,
+                  }),
+                  id: `${activeSlideId}-focus`,
+                },
+                size,
+              ),
+            );
+            return;
+          }
+
           actions.focus(
-            viewportTargetForSlides({
-              slides,
-              viewportSize: size,
-              id: "deck-overview",
-              padding: 96,
-            }),
+            {
+              ...viewportTargetForSlideFrame({
+                slide: activeSlide,
+                viewportSize: size,
+                padding: FRAME_FIT_PADDING,
+              }),
+              id: `${activeSlideId}-focus`,
+            },
             size,
           );
           return;
@@ -2317,13 +2345,16 @@ export function CanvasScene({
       initialSubjectFrame,
       initialSubjectRouteIndex,
       initialSubjectSlideId,
+      layoutModeForSlide,
       navigationDeckAnchors,
       presentedSlideId,
       presentSlide,
       requestDeleteConfirmation,
+      restackAroundSlide,
       scaffoldAvailable,
       setCanvasDeckExpansion,
       setDeckArrangement,
+      setViewportImmediately,
       surfaces.active,
       surfaces.dismiss,
       surfaces.toggle,
@@ -2485,8 +2516,8 @@ export function CanvasScene({
     const action = intent.viewportAction;
 
     // Nothing camera-targeting in the address (addressless, a bare
-    // `?layout=`, or an unknown/stale id): the fit-all overview framing
-    // `canvas.overview` uses, over however the canvas is now arranged above —
+    // `?layout=`, or an unknown/stale id): use the same fit-all overview
+    // framing as reset, over however the canvas is now arranged above —
     // count-intelligent rather than a fixed column/row count.
     if (action.kind === "none" && isComposedCanvas) {
       const size = canvasViewportSize();

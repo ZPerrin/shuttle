@@ -2,7 +2,7 @@ export type CommandId =
   | "zoom.in"
   | "zoom.out"
   | "canvas.reset"
-  | "canvas.overview"
+  | "canvas.focus.slide"
   | "deck.expand.toggle"
   | "arrange.column"
   | "arrange.row"
@@ -71,8 +71,8 @@ export const keybindings: KeybindingEntry[] = [
     displayShortcut: "0",
   },
   {
-    id: "canvas.overview",
-    label: "Fit canvas scene",
+    id: "canvas.focus.slide",
+    label: "Focus slide",
     group: "canvas",
     keys: ["["],
     displayShortcut: "[",
