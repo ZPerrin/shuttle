@@ -1,9 +1,19 @@
 ---
 kind: spec
-status: ideation
-updated: 2026-07-24
+status: landed
+updated: 2026-07-25
+plan: docs/plans/2026-07-24-final-polish-plan.md
 ---
 # Final 0.1 polish
+
+> **Outcome (2026-07-25).** P1–P3 and P5–P9 landed. **P4 landed as its
+> deck-local half only** — the specced contain-fit mechanism (P4a) was
+> retired on measured evidence: with the unit repairs in, five of six decks
+> show zero text-on-text overlap on both surfaces, and the one deck that
+> still collided (freight) was fixed inside its own stylesheet. **P7 is
+> half-landed by design** — the bench exists with two candidates and awaits
+> the operator's pick. Gate 652 → 743. See the plan for the wave-by-wave
+> record and the operator decisions still open.
 
 Sand the rough edges before teammates get the tool. Source material is the
 operator's stream-of-consciousness pain-point dump, taken while operating the

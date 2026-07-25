@@ -1,10 +1,57 @@
 ---
 kind: plan
-status: active
-updated: 2026-07-24
+status: landed
+updated: 2026-07-25
 spec: docs/specs/2026-07-24-final-polish-spec.md
 ---
 # Final 0.1 polish — execution plan
+
+## What actually happened
+
+Four planned waves became seven: every wave's adversarial review found real
+defects, so each was followed by a fix round (2b, 3b, 4b). That review is the
+load-bearing part of this process and it earned its cost every time — the
+defects it caught were, in order: a command that resolved, called
+`preventDefault`, and dispatched to nothing behind two green tests; a
+save guard that trapped the operator in the authoring surface with no exit;
+an artifact keyboard dead end where a focused button swallowed every
+drill-down key and the route controls were hidden; and an export guard that
+passed a slide imported but never materialized. None were visible to a green
+gate. Three separate defects were tests written to match the implementation
+rather than the requirement — the highest-yield category by a wide margin.
+
+Deviations from the plan as written:
+
+- **U10 (P4a contain-fit) was never built.** Evidence first: measuring every
+  text leaf's rect on all six decks showed five clean on both surfaces after
+  the unit repairs, and the sixth (freight) fixable in its own stylesheet.
+  Building a whole-app transform would have been waste. The asymmetry the
+  spec was aimed at is real and now measured — a card composes at 960×540
+  while the presentation gets the window, so `rem` ceilings make text ~1.85×
+  larger relative to a card — but it does not need solving as a class to ship.
+- **freight needed more than the plan assumed.** A flex column did not fix it
+  (the packing list overflowed its flex item onto the note anyway); the deck
+  now carries `container-type: size` and a short-container block, because
+  height is the only signal separating a card from the presentation surface.
+- **The `?draw=` retirement ruling held.** Censused, retired, taxonomy row
+  updated. No consumer objected.
+- **W2 (cross-deck demo) was added** once P6 made it possible — it is the
+  first real use of the drill-down and the thing that exposed the borrowed-
+  cargo export-settings bug.
+
+### Open for the operator
+
+1. **Pick a card treatment** (P7). Two candidates on the-lab's bench.
+   Watch item: at the 11–38% zoom the canvas actually runs at, both
+   candidates' active indicators are effectively invisible — the indicator
+   wants sizing that survives the canvas transform before either ships.
+2. **The settings tab mnemonic** cannot exist as asked: a chrome tab renders
+   its icon *or* its label, never both, and settings is the ShuttleMark. Say
+   the word and it becomes a SETTINGS text tab matching the other four.
+3. **A run started from a canvas card** escalates into the presentation
+   scene. It now exits in one Escape, back to the canvas — but the old modal
+   opened *over* the card and never left it. Confirm the escalation is wanted.
+4. **Contain-fit as a class** — deferred, not rejected. See above.
 
 Decomposes [the spec](../specs/2026-07-24-final-polish-spec.md) into dispatchable
 units. P9 (Spectra Life performance) already landed in prep — `a40b0a0` — and is
