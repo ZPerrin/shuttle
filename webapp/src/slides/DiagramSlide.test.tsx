@@ -248,4 +248,73 @@ describe("DiagramSlide", () => {
     fireEvent.click(screen.getByRole("button", { name: "Reset diagram view" }));
     expect(world.style.transform).toBe(initialTransform);
   });
+
+  // The diagram speaks the canvas scene's wheel vocabulary (canvas/
+  // wheelGesture): a pinch arrives as ctrl+wheel and zooms, everything else
+  // is a scroll and pans. What differs is ownership — a card-sized diagram
+  // must not swallow a scroll that was meant for the canvas underneath it.
+  describe("wheel gestures", () => {
+    // The real host is the canvas scene, whose own wheel handler sits on an
+    // ancestor in the same React tree — so "the diagram claims this gesture"
+    // means exactly "the ancestor's handler does not run". `defaultPrevented`
+    // cannot stand in for it: React delegates wheel through a PASSIVE root
+    // listener, where preventDefault is a no-op (which is why the canvas
+    // shell attaches its own non-passive listener).
+    function renderUnderHost() {
+      const hostWheel = vi.fn();
+      const utils = render(
+        <div onWheel={hostWheel}>
+          <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} title="Demo diagram" />
+        </div>,
+      );
+      const canvas = utils.container.querySelector(".diagram-slide-canvas") as HTMLElement;
+      const world = utils.container.querySelector(".diagram-slide-world") as HTMLElement;
+
+      return { ...utils, hostWheel, canvas, world };
+    }
+
+    it("claims a pinch and zooms in, even sitting at fit scale", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+
+      // At fit scale a pinch is the only way into the diagram, so it claims
+      // one even with nowhere to pan.
+      fireEvent.wheel(canvas, { deltaY: -40, ctrlKey: true });
+      expect(hostWheel).not.toHaveBeenCalled();
+
+      // jsdom lays the canvas out at 0x0, so `fit.scale` — and with it the
+      // world's rendered scale() — is degenerate whatever `view.scale` does
+      // (the zoom math itself is unit-tested in fitWorld.test.ts). Prove the
+      // pinch zoomed IN by its consequence: the diagram only claims a scroll
+      // once it is past fit, and now it does, translating as it pans.
+      const zoomed = world.style.transform;
+      fireEvent.wheel(canvas, { deltaY: 120 });
+
+      expect(hostWheel).not.toHaveBeenCalled();
+      expect(world.style.transform).not.toBe(zoomed);
+    });
+
+    it("lets a scroll through to the host while sitting at fit", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+      const before = world.style.transform;
+
+      fireEvent.wheel(canvas, { deltaY: 120 });
+
+      // A two-finger scroll across the canvas must not snag on every diagram
+      // card it crosses.
+      expect(world.style.transform).toBe(before);
+      expect(hostWheel).toHaveBeenCalledTimes(1);
+    });
+
+    it("claims a scroll and pans once zoomed past fit", () => {
+      const { canvas, world, hostWheel } = renderUnderHost();
+
+      fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+      const zoomed = world.style.transform;
+
+      fireEvent.wheel(canvas, { deltaY: 120 });
+
+      expect(world.style.transform).not.toBe(zoomed);
+      expect(hostWheel).not.toHaveBeenCalled();
+    });
+  });
 });

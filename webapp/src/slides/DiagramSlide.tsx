@@ -11,6 +11,7 @@ import {
 } from "react";
 import { absoluteZoomPercent, continuityView, fitWorld, parseSvgSize, type WorldFit } from "./fitWorld";
 import { useDrilldown } from "./drilldownContext";
+import { isZoomWheel, pixelDelta, zoomFactorForDelta } from "../canvas/wheelGesture";
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
@@ -146,26 +147,52 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    event.stopPropagation();
     const canvas = event.currentTarget;
     const bounds = canvas.getBoundingClientRect();
     // bounds is screen space (affected by any ancestor canvas-zoom CSS
     // transform); fit/view live in layout space (canvas.clientWidth). Divide
-    // by the live scale factor to anchor the zoom under the cursor
-    // correctly at any canvas zoom level.
+    // by the live scale factor to stay in the diagram's own coordinates at
+    // any canvas zoom level.
     const scaleFactor = canvas.clientWidth > 0 ? bounds.width / canvas.clientWidth : 1;
-    const cursorX = (event.clientX - bounds.left) / scaleFactor;
-    const cursorY = (event.clientY - bounds.top) / scaleFactor;
-    setView((current) => {
-      const nextScale = clampScale(current.scale * Math.exp(-event.deltaY * 0.0015));
-      const ratio = nextScale / current.scale;
-      return {
-        scale: nextScale,
-        x: cursorX - fit.left - (cursorX - fit.left - current.x) * ratio,
-        y: cursorY - fit.top - (cursorY - fit.top - current.y) * ratio,
-      };
-    });
+
+    // Same vocabulary as the canvas scene (see canvas/wheelGesture): a pinch
+    // arrives as ctrl+wheel and zooms, everything else is a scroll and pans.
+    if (isZoomWheel(event)) {
+      // A pinch says "magnify what is under my cursor", so the diagram always
+      // claims it — at fit scale it is the only way in.
+      event.preventDefault();
+      event.stopPropagation();
+      const cursorX = (event.clientX - bounds.left) / scaleFactor;
+      const cursorY = (event.clientY - bounds.top) / scaleFactor;
+      setView((current) => {
+        const nextScale = clampScale(
+          current.scale * zoomFactorForDelta(pixelDelta(event.deltaY, event.deltaMode)),
+        );
+        const ratio = nextScale / current.scale;
+        return {
+          scale: nextScale,
+          x: cursorX - fit.left - (cursorX - fit.left - current.x) * ratio,
+          y: cursorY - fit.top - (cursorY - fit.top - current.y) * ratio,
+        };
+      });
+      return;
+    }
+
+    // A scroll is navigation, and the diagram only owns it when it has
+    // somewhere to go — zoomed in past fit. Sitting at fit on a canvas card it
+    // lets the gesture bubble instead, so a two-finger scroll across the
+    // canvas doesn't snag on every diagram it crosses.
+    if (view.scale <= 1) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    setView((current) => ({
+      ...current,
+      x: current.x - pixelDelta(event.deltaX, event.deltaMode) / scaleFactor,
+      y: current.y - pixelDelta(event.deltaY, event.deltaMode) / scaleFactor,
+    }));
   };
 
   const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
