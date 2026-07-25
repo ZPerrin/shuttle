@@ -1,5 +1,62 @@
 import { describe, expect, it } from "vitest";
-import { deckSpans, neighborDeck } from "./deckNeighbors";
+import {
+  deckAnchors,
+  deckSpans,
+  neighborDeck,
+  neighborDeckByAnchor,
+} from "./deckNeighbors";
+
+describe("anchor-based deck navigation", () => {
+  it("ignores stack depth when locating a deck", () => {
+    const anchors = deckAnchors([
+      { deckId: "deep", x: 0, y: 0 },
+      { deckId: "deep", x: 28, y: 22 },
+      { deckId: "deep", x: 56, y: 44 },
+      { deckId: "single", x: 0, y: 1500 },
+    ]);
+
+    expect(anchors.get("deep")).toEqual({ x: 0, y: 0 });
+    expect(anchors.get("single")).toEqual({ x: 0, y: 1500 });
+    expect(neighborDeckByAnchor(anchors, "deep", "right")).toBeNull();
+    expect(neighborDeckByAnchor(anchors, "deep", "down")).toBe("single");
+  });
+
+  it("walks a grid by its physical rows and columns", () => {
+    const anchors = deckAnchors([
+      { deckId: "clockwork", x: 0, y: 0 },
+      { deckId: "drawn-overview", x: 1320, y: 0 },
+      { deckId: "spectra", x: 2640, y: 0 },
+      { deckId: "the-lab", x: 0, y: 1240 },
+      { deckId: "facet", x: 1320, y: 1240 },
+      { deckId: "freight", x: 2640, y: 1240 },
+    ]);
+
+    expect(neighborDeckByAnchor(anchors, "clockwork", "right")).toBe("drawn-overview");
+    expect(neighborDeckByAnchor(anchors, "drawn-overview", "right")).toBe("spectra");
+    expect(neighborDeckByAnchor(anchors, "spectra", "right")).toBeNull();
+    expect(neighborDeckByAnchor(anchors, "clockwork", "down")).toBe("the-lab");
+    expect(neighborDeckByAnchor(anchors, "drawn-overview", "down")).toBe("facet");
+    expect(neighborDeckByAnchor(anchors, "spectra", "down")).toBe("freight");
+  });
+
+  it("follows the available axis in row and column arrangements", () => {
+    const row = deckAnchors([
+      { deckId: "a", x: 0, y: 0 },
+      { deckId: "b", x: 1500, y: 0 },
+      { deckId: "c", x: 3000, y: 0 },
+    ]);
+    const column = deckAnchors([
+      { deckId: "a", x: 0, y: 0 },
+      { deckId: "b", x: 0, y: 1500 },
+      { deckId: "c", x: 0, y: 3000 },
+    ]);
+
+    expect(neighborDeckByAnchor(row, "a", "right")).toBe("b");
+    expect(neighborDeckByAnchor(row, "a", "down")).toBeNull();
+    expect(neighborDeckByAnchor(column, "a", "down")).toBe("b");
+    expect(neighborDeckByAnchor(column, "a", "right")).toBeNull();
+  });
+});
 
 describe("deckSpans", () => {
   it("computes each deck's centroid (of slide origins) and bounding extent", () => {

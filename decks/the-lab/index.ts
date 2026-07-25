@@ -25,7 +25,7 @@ const definitions = [
   {
     id: "the-lab-slide-card-treatments",
     searchText:
-      "slide card treatments testbed A/B two pane playing card paper white nebulous warm paper themed panel pinned white ink border accent state active slide active deck hover stack lead dragging orphan corner tick dot stripe halo ring elevation shadow canvas theme light dark",
+      "slide card treatments testbed A/B two pane playing card projected slide projection bezel adjustable thickness corner roundness ivory charcoal sharp edge clean content frame cursor-only hover grab dragging controlled lift shadow no rotation paired corner brackets persistent active slide deck fixed three-card stack layered cards",
     content: createElement(SlideCardTreatmentsSlide),
   },
   // shuttle:scaffold-slides

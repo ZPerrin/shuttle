@@ -1,8 +1,49 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DiagramSlide, diagramPointFromClient } from "./DiagramSlide";
+import {
+  CommittedDiagramSvgProvider,
+  useCommittedDiagramSvg,
+} from "./committedDiagramSvg";
 import { DrilldownContext } from "./drilldownContext";
 import type { SlideDefinition } from "./types";
+
+const authoringControlMocks = vi.hoisted(() => ({
+  done: vi.fn(),
+  toggleBindings: vi.fn(),
+}));
+
+vi.mock("../drawing/DrawingSurface", async () => {
+  const React = await import("react");
+
+  return {
+    DrawingSurface({
+      onControls,
+      onExit,
+    }: {
+      onControls: (controls: unknown) => void;
+      onExit?: (handoff: null) => void;
+    }) {
+      React.useEffect(() => {
+        onControls({
+          zoomIn: vi.fn(),
+          zoomOut: vi.fn(),
+          reset: vi.fn(),
+          toggleBindings: authoringControlMocks.toggleBindings,
+          setTheme: vi.fn(),
+          done: async () => {
+            authoringControlMocks.done();
+            onExit?.(null);
+          },
+        });
+
+        return () => onControls(null);
+      }, [onControls, onExit]);
+
+      return <input aria-label="Mock diagram editor" />;
+    },
+  };
+});
 
 const svgMarkup =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" width="400" height="300">' +
@@ -53,6 +94,59 @@ function mockHitSurfaceBounds(container: HTMLElement) {
 }
 
 describe("DiagramSlide", () => {
+  beforeEach(() => {
+    authoringControlMocks.done.mockClear();
+    authoringControlMocks.toggleBindings.mockClear();
+  });
+
+  it("keeps the canvas and presentation mounts on the same committed SVG after presentation exits", () => {
+    const nextSvg =
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320">' +
+      '<g data-element-id="committed"><rect x="20" y="20" width="80" height="40"></rect></g>' +
+      "</svg>";
+
+    function PublishCommittedSvg() {
+      const { publishCommittedSvg } = useCommittedDiagramSvg("demo");
+      return <button onClick={() => publishCommittedSvg(nextSvg)}>Commit SVG</button>;
+    }
+
+    function TwoMountedScenes({ presenting }: { presenting: boolean }) {
+      return (
+        <CommittedDiagramSvgProvider>
+          <PublishCommittedSvg />
+          <div data-testid="canvas-mount">
+            <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} deckId="demo" />
+          </div>
+          {presenting ? (
+            <div data-testid="presentation-mount">
+              <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} deckId="demo" />
+            </div>
+          ) : null}
+        </CommittedDiagramSvgProvider>
+      );
+    }
+
+    const { rerender } = render(<TwoMountedScenes presenting />);
+    fireEvent.click(screen.getByRole("button", { name: "Commit SVG" }));
+
+    expect(
+      within(screen.getByTestId("canvas-mount")).getByLabelText("Interactive diagram")
+        .querySelector('[data-element-id="committed"]'),
+    ).not.toBeNull();
+    expect(
+      within(screen.getByTestId("presentation-mount")).getByLabelText("Interactive diagram")
+        .querySelector('[data-element-id="committed"]'),
+    ).not.toBeNull();
+
+    // F exits presentation and reveals the already-mounted canvas copy. The
+    // provider remains CanvasScene-owned, so the committed SVG stays live.
+    rerender(<TwoMountedScenes presenting={false} />);
+    expect(
+      within(screen.getByTestId("canvas-mount")).getByLabelText("Interactive diagram")
+        .querySelector('[data-element-id="committed"]'),
+    ).not.toBeNull();
+  });
+
   it("projects client coordinates through ancestor scale and a panned, zoomed camera", () => {
     const fit = { scale: 2, left: 40, top: 30, width: 1000, height: 600 };
     const view = { x: -120, y: 80, scale: 1.5 };
@@ -245,6 +339,108 @@ describe("DiagramSlide", () => {
     expect(modeIsland).not.toBeNull();
     expect(
       within(modeIsland).getByRole("button", { name: "Author this diagram" }),
+    ).toBeInTheDocument();
+  });
+
+  it("advertises and handles A for Author, B for Bindings, and P for Preview", async () => {
+    const { container } = render(
+      <DiagramSlide
+        svgMarkup={svgMarkup}
+        slides={detailSlides}
+        title="Demo diagram"
+        deckId="demo"
+      />,
+    );
+    const modeIsland = container.querySelector(".diagram-slide-mode-island") as HTMLElement;
+    const author = within(modeIsland).getByRole("button", {
+      name: "Author this diagram",
+    });
+
+    expect(author).toHaveAttribute("aria-keyshortcuts", "A");
+    expect(within(author).getByText("A")).toHaveClass("chr-tab-mnemonic");
+
+    fireEvent.keyDown(window, { key: "a" });
+    await screen.findByLabelText("Mock diagram editor");
+
+    const preview = within(modeIsland).getByRole("button", {
+      name: "Preview this diagram",
+    });
+    const bindings = within(modeIsland).getByRole("button", {
+      name: "Slide bindings",
+    });
+    expect(preview).toHaveAttribute("aria-keyshortcuts", "P");
+    expect(bindings).toHaveAttribute("aria-keyshortcuts", "B");
+    expect(within(preview).getByText("P")).toHaveClass("chr-tab-mnemonic");
+    expect(within(bindings).getByText("B")).toHaveClass("chr-tab-mnemonic");
+
+    fireEvent.keyDown(window, { key: "B" });
+    expect(authoringControlMocks.toggleBindings).toHaveBeenCalledTimes(1);
+
+    fireEvent.keyDown(window, { key: "p" });
+    expect(authoringControlMocks.done).toHaveBeenCalledTimes(1);
+    await waitFor(() =>
+      expect(
+        within(modeIsland).getByRole("button", { name: "Author this diagram" }),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it("yields plain-letter authoring shortcuts to text entry and modifier chords", async () => {
+    render(
+      <>
+        <input aria-label="Outside text field" />
+        <DiagramSlide
+          svgMarkup={svgMarkup}
+          slides={detailSlides}
+          title="Demo diagram"
+          deckId="demo"
+        />
+      </>,
+    );
+
+    fireEvent.keyDown(screen.getByLabelText("Outside text field"), { key: "a" });
+    expect(screen.queryByLabelText("Mock diagram editor")).toBeNull();
+
+    fireEvent.keyDown(window, { key: "a" });
+    const editor = await screen.findByLabelText("Mock diagram editor");
+
+    fireEvent.keyDown(editor, { key: "b" });
+    fireEvent.keyDown(editor, { key: "p" });
+    fireEvent.keyDown(window, { key: "b", metaKey: true });
+    fireEvent.keyDown(window, { key: "p", ctrlKey: true });
+
+    expect(authoringControlMocks.toggleBindings).not.toHaveBeenCalled();
+    expect(authoringControlMocks.done).not.toHaveBeenCalled();
+  });
+
+  it("gives a presentation mount sole ownership of authoring shortcuts", async () => {
+    render(
+      <>
+        <div className="slide-node" data-active="true">
+          <DiagramSlide
+            svgMarkup={svgMarkup}
+            slides={detailSlides}
+            title="Canvas diagram"
+            deckId="demo"
+          />
+        </div>
+        <div className="presentation-scene">
+          <DiagramSlide
+            svgMarkup={svgMarkup}
+            slides={detailSlides}
+            title="Presented diagram"
+            deckId="demo"
+          />
+        </div>
+      </>,
+    );
+
+    fireEvent.keyDown(window, { key: "a" });
+
+    expect(await screen.findAllByLabelText("Mock diagram editor")).toHaveLength(1);
+    expect(
+      within(screen.getByLabelText("Presented diagram").closest(".diagram-slide")!)
+        .getByLabelText("Mock diagram editor"),
     ).toBeInTheDocument();
   });
 

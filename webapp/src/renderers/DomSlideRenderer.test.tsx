@@ -25,8 +25,40 @@ describe("DomSlideRenderer", () => {
     const node = screen.getByTestId("slide-node-origin");
 
     expect(node).toHaveAttribute("data-active", "true");
+    expect(node).toHaveAttribute("data-card-active", "true");
     expect(node).toHaveAttribute("data-framed", "true");
     expect(screen.queryByText("Frame saved")).not.toBeInTheDocument();
+  });
+
+  it("moves the active-card bracket to the active deck's lead while collapsed", () => {
+    const slides = [
+      { ...fixtureDeck.slides[0], id: "a-back", deckId: "a", x: 28, y: 22 },
+      { ...fixtureDeck.slides[0], id: "a-lead", deckId: "a", x: 0, y: 0 },
+      { ...fixtureDeck.slides[0], id: "b-lead", deckId: "b", x: 1280, y: 0 },
+    ];
+
+    render(
+      <DomSlideRenderer
+        slides={slides}
+        activeSlideId="a-back"
+        activeDeckId="a"
+        deckLayoutMode="stack"
+      />,
+    );
+
+    expect(screen.getByTestId("slide-node-a-back")).toHaveAttribute("data-active", "true");
+    expect(screen.getByTestId("slide-node-a-back")).toHaveAttribute(
+      "data-card-active",
+      "false",
+    );
+    expect(screen.getByTestId("slide-node-a-lead")).toHaveAttribute(
+      "data-card-active",
+      "true",
+    );
+    expect(screen.getByTestId("slide-node-b-lead")).toHaveAttribute(
+      "data-card-active",
+      "false",
+    );
   });
 
   it("keeps author-supplied interactive content live on the canvas", () => {
@@ -57,6 +89,15 @@ describe("DomSlideRenderer", () => {
     expect(screen.queryByRole("region", { name: "a-back" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "b-back" })).not.toBeInTheDocument();
     expect(screen.getByTestId("slide-node-a-back")).toHaveAttribute("data-stack-lead", "false");
+    expect(
+      screen.getByTestId("slide-node-a-front").querySelector(".slide-stack-backing"),
+    ).toHaveAttribute("aria-hidden", "true");
+    expect(
+      screen.getByTestId("slide-node-a-front").querySelectorAll(".slide-stack-card"),
+    ).toHaveLength(2);
+    expect(
+      screen.getByTestId("slide-node-a-back").querySelector(".slide-stack-backing"),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps the grabbed slide as the collapsed stack lead during an incoherent preview", () => {

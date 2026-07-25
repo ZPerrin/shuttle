@@ -73,6 +73,7 @@ export type EditorControls = {
 export function DrawingSurface({
   deckId,
   onExit,
+  onCommittedSvg,
   initialTheme = "dark",
   initialAnchor,
   onControls,
@@ -81,6 +82,8 @@ export function DrawingSurface({
 }: {
   deckId: string;
   onExit?: (handoff: DrawingHandoff | null) => void;
+  /** Called only after a nonempty drawing has been committed successfully. */
+  onCommittedSvg?: (svg: string) => void;
   initialTheme?: "light" | "dark";
   /** Viewport anchor to open on, in svg coordinates — the entry-side mirror
    * of DrawingHandoff's exit anchor, applied once the scene is ready. */
@@ -274,8 +277,6 @@ export function DrawingSurface({
         setSaveState("error");
         return null;
       }
-      setSaveState("saved");
-
       // Anchor: the current viewport's center, mapped into the exported
       // svg's coordinate space — inverse of applyInitialAnchor above; see
       // anchorMath.ts.
@@ -292,16 +293,19 @@ export function DrawingSurface({
         { minX, minY },
         EXPORT_PADDING,
       );
-      return {
+      const handoff = {
         svg,
         anchor,
         theme: editorTheme,
       };
+      setSaveState("saved");
+      onCommittedSvg?.(handoff.svg);
+      return handoff;
     } catch {
       setSaveState("error");
       return null;
     }
-  }, [bindings, deckId, editorTheme]);
+  }, [bindings, deckId, editorTheme, onCommittedSvg]);
 
   const done = useCallback(async () => {
     const result = await save();

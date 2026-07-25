@@ -350,16 +350,50 @@ describe("PresentationApp drill-down", () => {
     expect(presentSlideId()).toBe("diagram");
   });
 
-  it("hides the route controls while a run is active, and restores them on exit", () => {
+  it("uses the deployed pagination chrome for a multi-slide drill-down run", () => {
     render(<PresentationApp deck={drilldownDeck} />);
 
     expect(screen.getByRole("button", { name: "Next stop" })).toBeInTheDocument();
 
     openRun("Open run");
-    expect(screen.queryByRole("button", { name: "Next stop" })).toBeNull();
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous slide" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next slide" })).toBeEnabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Next slide" }));
+
+    expect(presentSlideId()).toBe("detail-b");
+    expect(screen.getByText("2 / 2")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Previous slide" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Next slide" })).toBeDisabled();
+  });
+
+  it("hides pagination on a one-slide map and reveals it only inside its run", () => {
+    render(
+      <PresentationApp
+        deck={{
+          ...drilldownDeck,
+          slideRoute: ["diagram"],
+        }}
+      />,
+    );
+
+    expect(
+      screen.queryByRole("navigation", { name: "Presentation controls" }),
+    ).toBeNull();
+
+    openRun("Open run");
+
+    expect(
+      screen.getByRole("navigation", { name: "Presentation controls" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("1 / 2")).toBeInTheDocument();
 
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(screen.getByRole("button", { name: "Next stop" })).toBeInTheDocument();
+
+    expect(
+      screen.queryByRole("navigation", { name: "Presentation controls" }),
+    ).toBeNull();
   });
 
   it("walks the run forward and backward with the arrow keys", () => {

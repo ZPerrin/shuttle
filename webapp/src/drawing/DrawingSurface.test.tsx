@@ -34,7 +34,7 @@ const exportToSvgMock = vi.fn(async (_args: unknown) => ({
 vi.mock("@excalidraw/excalidraw", () => {
   const Excalidraw = (props: { excalidrawAPI?: (api: unknown) => void; children?: ReactNode }) => {
     props.excalidrawAPI?.(fakeApi);
-    return createElement("div", null, props.children);
+    return createElement("div", { "data-testid": "fake-excalidraw" }, props.children);
   };
   const MainMenu = (props: { children?: ReactNode }) => createElement("div", null, props.children);
   MainMenu.DefaultItems = {
@@ -81,12 +81,14 @@ describe("DrawingSurface", () => {
 
   async function renderSurface() {
     const onExit = vi.fn();
+    const onCommittedSvg = vi.fn();
     const onSaveState = vi.fn();
     let controls: EditorControls | null = null;
-    render(
+    const rendered = render(
       <DrawingSurface
         deckId="drawn-overview"
         onExit={onExit}
+        onCommittedSvg={onCommittedSvg}
         onSaveState={onSaveState}
         onControls={(next) => {
           controls = next;
@@ -94,12 +96,20 @@ describe("DrawingSurface", () => {
       />,
     );
     await waitFor(() => expect(controls).not.toBeNull());
-    return { onExit, onSaveState, getControls: () => controls as unknown as EditorControls };
+    await waitFor(() =>
+      expect(rendered.container.querySelector('[data-testid="fake-excalidraw"]')).not.toBeNull(),
+    );
+    return {
+      onExit,
+      onCommittedSvg,
+      onSaveState,
+      getControls: () => controls as unknown as EditorControls,
+    };
   }
 
   it("an empty scene exits cleanly on Done: no export, no write, no error state", async () => {
     sceneElements = [];
-    const { onExit, onSaveState, getControls } = await renderSurface();
+    const { onExit, onCommittedSvg, onSaveState, getControls } = await renderSurface();
 
     await act(async () => {
       await getControls().done();
@@ -108,6 +118,7 @@ describe("DrawingSurface", () => {
     // Exits with no handoff — the preview keeps showing the untouched
     // committed svg instead of getting clobbered by a degenerate export.
     expect(onExit).toHaveBeenCalledWith(null);
+    expect(onCommittedSvg).not.toHaveBeenCalled();
     expect(exportToSvgMock).not.toHaveBeenCalled();
     // Only the initial GET (load) — never a POST.
     for (const call of fetchMock.mock.calls) {
@@ -123,7 +134,7 @@ describe("DrawingSurface", () => {
       return jsonResponse({}, false); // POST rejected
     });
     vi.stubGlobal("fetch", fetchMock);
-    const { onExit, onSaveState, getControls } = await renderSurface();
+    const { onExit, onCommittedSvg, onSaveState, getControls } = await renderSurface();
 
     await act(async () => {
       await getControls().done();
@@ -131,6 +142,40 @@ describe("DrawingSurface", () => {
 
     // The work is unsaved and still live in the scene — Done must not exit.
     expect(onExit).not.toHaveBeenCalled();
+    expect(onCommittedSvg).not.toHaveBeenCalled();
     expect(onSaveState).toHaveBeenCalledWith("error");
+  });
+
+  it("publishes the committed SVG before Preview exits", async () => {
+    sceneElements = [{ id: "a", width: 10, height: 10, boundElements: null }];
+    const { onExit, onCommittedSvg, getControls } = await renderSurface();
+
+    await act(async () => {
+      await getControls().done();
+    });
+
+    expect(onCommittedSvg).toHaveBeenCalledTimes(1);
+    expect(onCommittedSvg).toHaveBeenCalledWith(expect.stringContaining("<svg"));
+    expect(onExit).toHaveBeenCalledTimes(1);
+    expect(onExit.mock.invocationCallOrder[0]).toBeGreaterThan(
+      onCommittedSvg.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("publishes a successful Save to deck without exiting", async () => {
+    sceneElements = [{ id: "a", width: 10, height: 10, boundElements: null }];
+    const { onExit, onCommittedSvg } = await renderSurface();
+    const probe = (
+      window as unknown as {
+        __shuttleDrawing: { save: () => Promise<unknown> };
+      }
+    ).__shuttleDrawing;
+
+    await act(async () => {
+      await probe.save();
+    });
+
+    expect(onCommittedSvg).toHaveBeenCalledTimes(1);
+    expect(onExit).not.toHaveBeenCalled();
   });
 });

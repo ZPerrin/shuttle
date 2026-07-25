@@ -1,205 +1,399 @@
-import { useState } from "react";
+import { useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import {
-  TestBenchRadio,
+  TestBenchChoice,
   TestBenchSettings,
   TestBenchSettingsGroup,
+  TestBenchSliders,
   TestBenchSlide,
+  type TestBenchSliderDef,
 } from "../../../webapp/src/slides/TestBench";
 import "./SlideCardTreatments.css";
 
 /**
- * P7 bench — the canvas-scene slide card ("white, nebulous playing cards")
- * head-to-head against two genuinely different candidates. Pane A defaults to
- * Warm Paper, pane B to Themed Panel; either pane can be flipped to the other
- * candidate from its own settings drawer (Treatment radio) so the operator can
- * put both candidates on one side for a close look, or swap them, without
- * touching code. Six mock tiles per pane show the resting look plus the full
- * accent-state family (`.slide-node-*` / `data-active` in
- * `webapp/src/styles/global.css:157-232,996-1056`) reproduced at this scale —
- * nothing here writes to global.css, this is comparison only.
+ * P7 bench — slide-deck / playing-card materiality for the canvas card.
  *
- * The two candidates take opposite positions on the pinned-white-paper
- * decision (global.css:243's standing comment) rather than one lightly
- * retouching the other — see each candidate's CANDIDATE_COPY thesis/stance
- * below for the explicit reaffirm-or-drop reasoning.
- *
- * Two calibration sections sit below the state-family grid, because the grid
- * alone answers the wrong question twice over: its tiles are portrait
- * (aspect ~0.57) while a real canvas-scene `.slide` card is landscape
- * (960x540, aspect 1.78 — corner radius, border weight and indicator size all
- * read differently three times wider), and it renders everything at 1:1 while
- * the operator's canvas grid actually sits at 11-38% zoom, where a 1px ring or
- * 6px dot is a fraction of a device pixel. LANDSCAPE_TILES adds true-16:9
- * copies at 1:1 so proportion judgments transfer; ZOOM_LEVELS scales copies
- * of those same tiles down to real grid zoom so the operator can see an
- * indicator actually vanish, not just take it on faith.
+ * This is intentionally a prototype-only vocabulary: it does not touch the
+ * real `.slide` rules. Each pane can independently tune the complete visual
+ * contract, and the live specimen makes hover + drag ownership tangible
+ * without adding permanent handle chrome.
  */
 
-type CandidateId = "paper" | "panel";
+const FACE_OPTIONS = ["Playing card", "Projection bezel"] as const;
+const LIFT_OPTIONS = ["Low", "Medium", "High"] as const;
 
-const CANDIDATE_RADIO_LABEL: Record<CandidateId, string> = {
-  paper: "Warm Paper",
-  panel: "Themed Panel",
+type Face = (typeof FACE_OPTIONS)[number];
+type DragLift = (typeof LIFT_OPTIONS)[number];
+
+type BezelTuning = {
+  bezelThickness: number;
+  cornerRoundness: number;
 };
 
-const CANDIDATE_LABEL_TO_ID: Record<string, CandidateId> = {
-  "Warm Paper": "paper",
-  "Themed Panel": "panel",
+type CardTreatmentSettings = {
+  face: Face;
+  lift: DragLift;
+  bezel: BezelTuning;
 };
 
-const CANDIDATE_COPY: Record<
-  CandidateId,
-  { name: string; thesis: string; stance: string }
-> = {
-  paper: {
-    name: "A — Warm Paper",
+type CardState = "resting" | "hover" | "dragging" | "active";
+
+const FACE_COPY: Record<Face, { name: string; thesis: string; note: string }> = {
+  "Playing card": {
+    name: "Playing-card frame",
     thesis:
-      "The card stays literal paper: a warm, constant tone regardless of the canvas theme, lifted off the canvas with a soft top sheen instead of a flat white slab.",
-    stance:
-      "Pinned-white REAFFIRMED — paper is the constant object here; the room's light (the canvas theme) changes, the page itself doesn't.",
+      "A mineral-ivory face locked inside a charcoal keyline: flat, precise, and unmistakably a slide in a deck.",
+    note: "No paper grain, torn edge, tab, or permanent handle. Materiality comes from proportion and edge discipline.",
   },
-  panel: {
-    name: "B — Themed Panel",
+  "Projection bezel": {
+    name: "Projected-slide bezel",
     thesis:
-      "The card joins the rest of the UI as a themed panel — light/dark like every other surface — instead of standing apart as a fixed-white island.",
-    stance:
-      "Pinned-white DROPPED — the vanishing-border worry is solved by the ink-mix border every other panel already uses (rail, shelf, command index), not by pinning the paper white.",
+      "A dark optical housing around a clean ivory image gate—the card reads as a framed projection surface, not stationery.",
+    note: "The bezel owns depth; content stays planar. Hover and drag never rotate the frame.",
   },
 };
 
-const STATE_TILES: { id: string; label: string }[] = [
-  { id: "resting", label: "Resting" },
-  { id: "active-slide", label: "Active slide" },
-  { id: "active-deck", label: "Active deck" },
-  { id: "hover", label: "Stack-lead hover" },
-  { id: "dragging", label: "Dragging" },
-  { id: "orphan", label: "Orphan" },
+const FACE_ATTR: Record<Face, string> = {
+  "Playing card": "playing",
+  "Projection bezel": "bezel",
+};
+
+const DECK_STACK_COUNT = 3;
+
+const BEZEL_SLIDERS: TestBenchSliderDef<BezelTuning>[] = [
+  {
+    key: "bezelThickness",
+    label: "Bezel thickness",
+    min: 4,
+    max: 24,
+    step: 1,
+  },
+  {
+    key: "cornerRoundness",
+    label: "Corner roundness",
+    min: 0,
+    max: 18,
+    step: 1,
+  },
 ];
 
-// True-16:9 additions (P1): the state family above is portrait-shaped by
-// accident of its grid, not by design, so it can't answer a proportion
-// question a real 960x540 card will actually face. Three states are enough to
-// judge rest plus both indicator marks at the real ratio; ZOOM_LEVELS below
-// reuses this same tile at scale so the indicator-visibility question is
-// answered on the identical shape, not a second stand-in.
-const LANDSCAPE_TILES: { id: string; label: string }[] = [
-  { id: "resting", label: "Resting — 16:9" },
-  { id: "active-slide", label: "Active slide — 16:9" },
-  { id: "active-deck", label: "Active deck — 16:9" },
+const STATE_SPECIMENS: { state: CardState; label: string }[] = [
+  { state: "resting", label: "Rest" },
+  { state: "hover", label: "Hover · cursor" },
+  { state: "dragging", label: "Lift" },
+  { state: "active", label: "Active" },
 ];
 
-// The operator's canvas grid runs 11-38% zoom (the addressless boot lands
-// near 11%); the state-family grid above shows every indicator at 1:1, the
-// one scale where "is it visible" can't be asked. transform: scale() on a
-// copy of the fixed-size reference tile is the honest way to show the
-// question, since the indicators are literal px (1px ring, 6px dot, 2px
-// stripe) that don't shrink with the tile — only the zoom does that to them.
-const ZOOM_LEVELS: { zoomAttr: "11" | "38"; label: string }[] = [
-  { zoomAttr: "11", label: "11% — boot zoom" },
-  { zoomAttr: "38", label: "38% — max grid zoom" },
-];
+function treatmentStyle(settings: CardTreatmentSettings): CSSProperties {
+  const compactThickness = Math.max(3, Math.round(settings.bezel.bezelThickness * 4.2) / 10);
+  const compactRoundness = Math.round(settings.bezel.cornerRoundness * 4.5) / 10;
+  return {
+    "--sct-bezel-thickness": `${settings.bezel.bezelThickness}px`,
+    "--sct-bezel-radius": `${settings.bezel.cornerRoundness}px`,
+    "--sct-bezel-thickness-compact": `${compactThickness}px`,
+    "--sct-bezel-radius-compact": `${compactRoundness}px`,
+  } as CSSProperties;
+}
 
-const ZOOM_INDICATOR_STATES: { id: string; label: string }[] = [
-  { id: "active-slide", label: "Active slide" },
-  { id: "active-deck", label: "Active deck" },
-];
-
-function SlideCardTreatmentsExperiment({ candidate }: { candidate: CandidateId }) {
-  const copy = CANDIDATE_COPY[candidate];
+function CardPreview({
+  settings,
+  state = "resting",
+  compact = false,
+  className = "",
+  style,
+}: {
+  settings: CardTreatmentSettings;
+  state?: CardState;
+  compact?: boolean;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
-    <div className="sct-board">
-      <header className="sct-header">
-        <p className="sct-header-name">{copy.name}</p>
-        <p className="sct-header-thesis">{copy.thesis}</p>
-        <p className="sct-header-stance">{copy.stance}</p>
-      </header>
-      <div className="sct-grid">
-        {STATE_TILES.map((state) => (
-          <div key={state.id} className="sct-tile" data-candidate={candidate} data-state={state.id}>
-            <span className="sct-tile-label">{state.label}</span>
-          </div>
-        ))}
+    <div
+      className={`sct-card ${compact ? "sct-card-compact" : ""} ${className}`.trim()}
+      data-face={FACE_ATTR[settings.face]}
+      data-lift={settings.lift.toLowerCase()}
+      data-state={state}
+      style={{ ...treatmentStyle(settings), ...style }}
+    >
+      <span className="sct-card-corner sct-card-corner-nw" aria-hidden="true" />
+      <span className="sct-card-corner sct-card-corner-se" aria-hidden="true" />
+      <div className="sct-card-screen">
+        <header className="sct-card-header">
+          <span>SHUTTLE / 07</span>
+          <span>16:9</span>
+        </header>
+        <div className="sct-card-content">
+          <span className="sct-card-kicker">SYSTEM STUDY</span>
+          <strong>One frame.<br />Clear signal.</strong>
+          <span className="sct-card-rule" />
+        </div>
+        <footer className="sct-card-footer">
+          <span>DECK 03</span>
+          <span className="sct-card-page">04</span>
+        </footer>
       </div>
-      <section className="sct-section">
-        <p className="sct-section-title">Real aspect (960x540, 16:9) — proportion check</p>
-        <div className="sct-landscape-row">
-          {LANDSCAPE_TILES.map((state) => (
-            <div
-              key={state.id}
-              className="sct-tile sct-tile-landscape"
-              data-candidate={candidate}
-              data-state={state.id}
-            >
-              <span className="sct-tile-label">{state.label}</span>
+    </div>
+  );
+}
+
+function LiveCard({
+  settings,
+  onDragStateChange,
+}: {
+  settings: CardTreatmentSettings;
+  onDragStateChange: (dragging: boolean) => void;
+}) {
+  const dragRef = useRef<{
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    scale: number;
+  } | null>(null);
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const [dragging, setDragging] = useState(false);
+
+  const beginDrag = (event: PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const card = event.currentTarget;
+    const bounds = card.getBoundingClientRect();
+    const scale = card.clientWidth > 0 ? bounds.width / card.clientWidth : 1;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      clientX: event.clientX,
+      clientY: event.clientY,
+      scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+    };
+    card.setPointerCapture(event.pointerId);
+    setDragging(true);
+    onDragStateChange(true);
+  };
+
+  const moveDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    const x = (event.clientX - drag.clientX) / drag.scale;
+    const y = (event.clientY - drag.clientY) / drag.scale;
+    setOffset({
+      x: Math.max(-42, Math.min(42, x)),
+      y: Math.max(-28, Math.min(28, y)),
+    });
+  };
+
+  const endDrag = (event: PointerEvent<HTMLDivElement>) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    event.stopPropagation();
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    dragRef.current = null;
+    setDragging(false);
+    setOffset({ x: 0, y: 0 });
+    onDragStateChange(false);
+  };
+
+  return (
+    <div
+      className="sct-live-card"
+      role="button"
+      tabIndex={0}
+      aria-label="Drag the card to inspect its lift treatment"
+      data-dragging={dragging ? "true" : undefined}
+      onPointerDown={beginDrag}
+      onPointerMove={moveDrag}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onKeyDown={(event) => {
+        if ((event.key === " " || event.key === "Enter") && !dragging) {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragging(true);
+          onDragStateChange(true);
+        }
+      }}
+      onKeyUp={(event) => {
+        if (event.key === " " || event.key === "Enter") {
+          event.preventDefault();
+          event.stopPropagation();
+          setDragging(false);
+          onDragStateChange(false);
+        }
+      }}
+      style={
+        {
+          "--sct-drag-x": `${offset.x}px`,
+          "--sct-drag-y": `${offset.y}px`,
+        } as CSSProperties
+      }
+    >
+      <CardPreview settings={settings} state={dragging ? "dragging" : "resting"} />
+    </div>
+  );
+}
+
+function DeckStack({ settings }: { settings: CardTreatmentSettings }) {
+  const count = DECK_STACK_COUNT;
+  return (
+    <div className="sct-stack-wrap">
+      <div className="sct-stack" data-depth={count}>
+        {Array.from({ length: count - 1 }, (_, index) => (
+          <span
+            key={index}
+            className="sct-stack-layer"
+            data-face={FACE_ATTR[settings.face]}
+            style={
+              {
+                ...treatmentStyle(settings),
+                "--sct-layer": count - index - 1,
+              } as CSSProperties
+            }
+          />
+        ))}
+        <CardPreview
+          settings={settings}
+          compact
+          state="active"
+          className="sct-stack-lead"
+        />
+      </div>
+      <div className="sct-stack-key">
+        <strong>{count}</strong>
+        <span>deck cards</span>
+      </div>
+    </div>
+  );
+}
+
+function SlideCardTreatmentsExperiment({
+  settings,
+}: {
+  settings: CardTreatmentSettings;
+}) {
+  const copy = FACE_COPY[settings.face];
+  const [dragging, setDragging] = useState(false);
+
+  return (
+    <div className="sct-board" data-face={FACE_ATTR[settings.face]}>
+      <header className="sct-header">
+        <div>
+          <p className="sct-header-name">{copy.name}</p>
+          <p className="sct-header-thesis">{copy.thesis}</p>
+        </div>
+        <p className="sct-header-note">{copy.note}</p>
+      </header>
+
+      <section className="sct-live-section" aria-label="Live card interaction specimen">
+        <div className="sct-stage-copy">
+          <span>LIVE SPECIMEN</span>
+          <strong>{dragging ? "Controlled lift" : "Cursor-only hover"}</strong>
+          <p>{dragging ? "Release to reseat—translation and shadow only." : "Grab anywhere on the card; no visible handle."}</p>
+        </div>
+        <LiveCard settings={settings} onDragStateChange={setDragging} />
+      </section>
+
+      <section className="sct-state-section">
+        <p className="sct-section-title">State grammar</p>
+        <div className="sct-state-grid">
+          {STATE_SPECIMENS.map(({ state, label }) => (
+            <div key={state} className="sct-state-specimen">
+              <CardPreview settings={settings} state={state} compact />
+              <span>{label}</span>
             </div>
           ))}
         </div>
       </section>
-      <section className="sct-section">
-        <p className="sct-section-title">Indicators at real canvas-grid zoom</p>
-        <div className="sct-zoom-groups">
-          {ZOOM_LEVELS.map((level) => (
-            <div key={level.zoomAttr} className="sct-zoom-group">
-              <p className="sct-zoom-group-label">{level.label}</p>
-              <div className="sct-zoom-items">
-                {ZOOM_INDICATOR_STATES.map((state) => (
-                  <div key={state.id} className="sct-zoom-item">
-                    <div className="sct-zoom-frame" data-zoom={level.zoomAttr}>
-                      <div
-                        className="sct-tile sct-tile-landscape sct-tile-zoom-base sct-zoom-tile-scaled"
-                        data-candidate={candidate}
-                        data-state={state.id}
-                        data-zoom={level.zoomAttr}
-                      />
-                    </div>
-                    <span className="sct-zoom-item-label">{state.label}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+
+      <section className="sct-deck-section">
+        <div>
+          <p className="sct-section-title">Deck-level card</p>
+          <p className="sct-deck-note">
+            Three-card depth is fixed. Paired corner brackets persist on the active lead.
+          </p>
         </div>
+        <DeckStack settings={settings} />
       </section>
     </div>
   );
 }
 
 function SlideCardTreatmentsSettings({
-  candidate,
-  onCandidateChange,
+  settings,
+  onChange,
 }: {
-  candidate: CandidateId;
-  onCandidateChange: (next: CandidateId) => void;
+  settings: CardTreatmentSettings;
+  onChange: (next: CardTreatmentSettings) => void;
 }) {
+  const set = <K extends keyof CardTreatmentSettings>(
+    key: K,
+    value: CardTreatmentSettings[K],
+  ) => onChange({ ...settings, [key]: value });
+
   return (
     <TestBenchSettings>
-      <TestBenchSettingsGroup title="Treatment">
-        <TestBenchRadio
-          label="Candidate"
-          value={CANDIDATE_RADIO_LABEL[candidate]}
-          options={["Warm Paper", "Themed Panel"] as const}
-          onChange={(next) => onCandidateChange(CANDIDATE_LABEL_TO_ID[next])}
+      <TestBenchSettingsGroup title="Card material">
+        <TestBenchChoice
+          label="Face / treatment"
+          value={settings.face}
+          options={FACE_OPTIONS}
+          onChange={(value) => set("face", value)}
+        />
+      </TestBenchSettingsGroup>
+      {settings.face === "Projection bezel" ? (
+        <TestBenchSettingsGroup title="Bezel geometry">
+          <TestBenchSliders
+            sliders={BEZEL_SLIDERS}
+            values={settings.bezel}
+            onChange={(bezel) => onChange({ ...settings, bezel })}
+          />
+        </TestBenchSettingsGroup>
+      ) : null}
+      <TestBenchSettingsGroup title="Interaction">
+        <TestBenchChoice
+          label="Drag lift / shadow"
+          value={settings.lift}
+          options={LIFT_OPTIONS}
+          onChange={(value) => set("lift", value)}
         />
       </TestBenchSettingsGroup>
     </TestBenchSettings>
   );
 }
 
+const PLAYING_DEFAULTS: CardTreatmentSettings = {
+  face: "Playing card",
+  lift: "Medium",
+  bezel: {
+    bezelThickness: 12,
+    cornerRoundness: 2,
+  },
+};
+
+const BEZEL_DEFAULTS: CardTreatmentSettings = {
+  face: "Projection bezel",
+  lift: "High",
+  bezel: {
+    bezelThickness: 7,
+    cornerRoundness: 7,
+  },
+};
+
 export function SlideCardTreatmentsSlide() {
-  // Independently stateful per pane (the ChromeLabSlide pattern) — either side
-  // can be flipped to either candidate from its own drawer, test-bench-lifetime
-  // only, so it resets to the A/Paper vs B/Panel default on remount.
-  const [candidateA, setCandidateA] = useState<CandidateId>("paper");
-  const [candidateB, setCandidateB] = useState<CandidateId>("panel");
+  // Each pane remains independently tunable, as every Test Bench experiment
+  // is: swap either face or converge the panes on one treatment for detail
+  // comparison without changing code.
+  const [settingsA, setSettingsA] = useState(PLAYING_DEFAULTS);
+  const [settingsB, setSettingsB] = useState(BEZEL_DEFAULTS);
 
   return (
     <TestBenchSlide
       slideId="the-lab-slide-card-treatments"
       titlePrefix="Slide Card"
-      paneA={<SlideCardTreatmentsExperiment candidate={candidateA} />}
-      paneB={<SlideCardTreatmentsExperiment candidate={candidateB} />}
-      settingsA={<SlideCardTreatmentsSettings candidate={candidateA} onCandidateChange={setCandidateA} />}
-      settingsB={<SlideCardTreatmentsSettings candidate={candidateB} onCandidateChange={setCandidateB} />}
+      paneA={<SlideCardTreatmentsExperiment settings={settingsA} />}
+      paneB={<SlideCardTreatmentsExperiment settings={settingsB} />}
+      settingsA={<SlideCardTreatmentsSettings settings={settingsA} onChange={setSettingsA} />}
+      settingsB={<SlideCardTreatmentsSettings settings={settingsB} onChange={setSettingsB} />}
     />
   );
 }

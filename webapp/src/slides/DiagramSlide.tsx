@@ -27,6 +27,8 @@ import {
 import { ViewControlsIsland } from "./ViewControlsIsland";
 import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
+import { useCommittedDiagramSvg } from "./committedDiagramSvg";
+import { isTextEntryTarget } from "../lib/dom";
 import "./DiagramSlide.css";
 
 type DiagramSlideProps = {
@@ -45,6 +47,26 @@ type DiagramSlideProps = {
 
 const keepLocal = (event: { stopPropagation(): void }) => event.stopPropagation();
 const COORDINATE_HOVER_CLASS = "is-coordinate-hovered";
+
+/**
+ * CanvasScene can keep a diagram mounted while PresentationScene mounts the
+ * same slide again. Exactly one copy may own authoring hotkeys: presentation
+ * wins while it exists; otherwise the active canvas card owns them. A lone
+ * standalone DiagramSlide remains keyboard-operable in demos and tests.
+ */
+function ownsAuthoringShortcuts(root: HTMLDivElement): boolean {
+  if (root.closest(".presentation-scene")) {
+    return true;
+  }
+  if (document.querySelector(".presentation-scene .diagram-slide")) {
+    return false;
+  }
+  if (root.closest('.slide-node[data-active="true"]')) {
+    return true;
+  }
+
+  return document.querySelectorAll(".diagram-slide").length === 1;
+}
 
 type DiagramView = { x: number; y: number; scale: number };
 
@@ -165,12 +187,12 @@ const AuthorSurface = import.meta.env.DEV
  * ARE the drawn shapes — no overlay to drift.
  */
 export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
-  // Live-session override set by a Done handoff from the author surface: the
-  // stamped svg it just committed, rendered immediately instead of waiting
-  // for a fresh navigation to recompose the registry from disk (see the
-  // Author exit handler below).
+  // The CanvasScene-owned channel keeps its canvas and presentation mounts
+  // coherent. The component-local override remains the fallback when this
+  // slide is rendered outside CanvasScene.
   const [svgOverride, setSvgOverride] = useState<string | null>(null);
-  const activeSvg = svgOverride ?? svgMarkup;
+  const { committedSvg, publishCommittedSvg } = useCommittedDiagramSvg(deckId);
+  const activeSvg = committedSvg ?? svgOverride ?? svgMarkup;
   const world = useMemo(() => parseSvgSize(activeSvg), [activeSvg]);
   const { startRun } = useDrilldown();
   const [view, setView] = useState({ x: 0, y: 0, scale: 1 });
@@ -193,6 +215,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   const [editorZoomPercent, setEditorZoomPercent] = useState(100);
   // Slide-local light/dark, independent of shuttle's global theme.
   const [diagramTheme, setDiagramTheme] = useState<"dark" | "light">("dark");
+  const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const drag = useRef<
     { pointerId: number; x: number; y: number; viewX: number; viewY: number; scaleFactor: number } | null
@@ -240,6 +263,52 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
       zoom: total,
     };
   };
+
+  useEffect(() => {
+    if (AuthorSurface === null || !deckId) {
+      return;
+    }
+
+    const onAuthoringShortcut = (event: KeyboardEvent) => {
+      const root = rootRef.current;
+
+      if (
+        event.defaultPrevented ||
+        event.repeat ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        isTextEntryTarget(event.target) ||
+        !root ||
+        !ownsAuthoringShortcuts(root)
+      ) {
+        return;
+      }
+
+      const key = event.key.toLowerCase();
+      let handled = false;
+
+      if (key === "a" && !authoring) {
+        setAuthorAnchor(enterAnchor());
+        setAuthoring(true);
+        handled = true;
+      } else if (key === "b" && authoring && editorControls.current) {
+        editorControls.current.toggleBindings();
+        handled = true;
+      } else if (key === "p" && authoring && editorControls.current) {
+        void editorControls.current.done();
+        handled = true;
+      }
+
+      if (handled) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+
+    window.addEventListener("keydown", onAuthoringShortcut, true);
+    return () => window.removeEventListener("keydown", onAuthoringShortcut, true);
+  }, [authoring, deckId, fit, view]);
 
   const openDrilldown = (group: Element) => {
     // `data-bound-slides` is the shipped carrier and its parsing stays here;
@@ -455,7 +524,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   }, [world]);
 
   return (
-    <div className="diagram-slide" data-diagram-theme={diagramTheme}>
+    <div ref={rootRef} className="diagram-slide" data-diagram-theme={diagramTheme}>
       <div
         ref={canvasRef}
         className="diagram-slide-canvas"
@@ -508,15 +577,25 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
                 }
               }}
               aria-label={authoring ? "Preview this diagram" : "Author this diagram"}
+              aria-keyshortcuts={authoring ? "P" : "A"}
             >
-              {authoring ? "Preview" : "✎ Author"}
+              {authoring ? (
+                <>
+                  <span className="chr-tab-mnemonic">P</span>review
+                </>
+              ) : (
+                <>
+                  ✎ <span className="chr-tab-mnemonic">A</span>uthor
+                </>
+              )}
             </button>
             {authoring && (
               <button
                 onClick={() => editorControls.current?.toggleBindings()}
                 aria-label="Slide bindings"
+                aria-keyshortcuts="B"
               >
-                Bindings
+                <span className="chr-tab-mnemonic">B</span>indings
               </button>
             )}
             {authoring && saveState !== "idle" && (
@@ -546,14 +625,20 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
             }}
             onZoomPercent={setEditorZoomPercent}
             onSaveState={setSaveState}
+            onCommittedSvg={(svg: string) => {
+              // Every successful manual commit updates this instance's local
+              // fallback and publishes only the SVG to CanvasScene's narrow
+              // per-deck session channel.
+              setSvgOverride(svg);
+              publishCommittedSvg(svg);
+            }}
             onExit={(handoff: DrawingHandoff | null) => {
               setAuthoring(false);
               setSaveState("idle");
               if (!handoff) return;
-              // The stale module graph is acceptable: the NEXT full
-              // navigation recomposes the registry from the committed
-              // sidecars on disk. This override only carries the live
-              // session across Done, so no reload is needed here.
+              // Keep the pre-channel local Done handoff for hosts outside
+              // CanvasScene. Inside CanvasScene the shared committed SVG has
+              // priority and already reached both mounted instances.
               setSvgOverride(handoff.svg);
               setDiagramTheme(handoff.theme);
               const canvas = canvasRef.current;

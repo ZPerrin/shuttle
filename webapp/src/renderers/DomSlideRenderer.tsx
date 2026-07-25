@@ -77,6 +77,12 @@ export function DomSlideRenderer({
           slideLayoutMode === "stack"
             ? stackDepthForSlide(deckSlides, slide.id, stackLeadId)
             : index;
+        // A collapsed deck is one visual object: its lead card carries the
+        // active bracket even when the active slide is one of the culled
+        // cards behind it. Expanded/free layouts frame the active slide
+        // itself instead.
+        const isCardActive =
+          slideLayoutMode === "stack" ? isStackLead && isActiveDeck : isActive;
         const shouldRenderContent = slideLayoutMode !== "stack" || isStackLead || isDragging;
         const nodeStyle: CSSProperties = {
           width: slide.width,
@@ -104,6 +110,7 @@ export function DomSlideRenderer({
             data-deck-id={slide.deckId}
             data-deck-active={isActiveDeck ? "true" : "false"}
             data-active={isActive ? "true" : "false"}
+            data-card-active={isCardActive ? "true" : "false"}
             data-framed={isFramed ? "true" : "false"}
             data-stack-lead={isStackLead ? "true" : "false"}
             data-deck-layout={slideLayoutMode}
@@ -117,6 +124,12 @@ export function DomSlideRenderer({
             }
             style={nodeStyle}
           >
+            {slideLayoutMode === "stack" && isStackLead ? (
+              <div className="slide-stack-backing" aria-hidden="true">
+                <span className="slide-stack-card slide-stack-card-near" />
+                <span className="slide-stack-card slide-stack-card-far" />
+              </div>
+            ) : null}
             {shouldRenderContent ? (
               <Slide slide={slide} />
             ) : null}

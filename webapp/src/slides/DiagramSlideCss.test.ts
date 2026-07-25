@@ -22,4 +22,12 @@ describe("DiagramSlide CSS", () => {
       "pointer-events: none;",
     );
   });
+
+  it("uses the shared mnemonic treatment for authoring shortcuts", () => {
+    const mnemonic = blockFor(".diagram-slide-mode-island .chr-tab-mnemonic {");
+
+    expect(mnemonic).toContain("text-decoration: underline;");
+    expect(mnemonic).toContain("--shuttle-color-thematic");
+    expect(mnemonic).toContain("text-underline-offset: 3px;");
+  });
 });

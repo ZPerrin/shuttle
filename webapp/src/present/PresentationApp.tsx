@@ -282,6 +282,15 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
   // run walks through may sit off-route.
   const presentedSlideId = drilldown ? drilldown.runSlideIds[drilldown.index] : stops[stopIndex];
   const slide = slidesById.get(presentedSlideId);
+  const progressIndex = drilldown ? drilldown.index : stopIndex;
+  const progressLength = drilldown ? drilldown.runSlideIds.length : stops.length;
+  const showPresentationControls = progressLength > 1;
+  const previousControlLabel = drilldown ? "Previous slide" : "Previous stop";
+  const nextControlLabel = drilldown ? "Next slide" : "Next stop";
+  const goToPrevious = () =>
+    drilldown ? walkDrilldownRun(-1) : goToStop(stopIndex - 1);
+  const goToNext = () =>
+    drilldown ? walkDrilldownRun(1) : goToStop(stopIndex + 1);
 
   return (
     <DrilldownContext.Provider value={drilldownContextValue}>
@@ -293,28 +302,24 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
         tabIndex={-1}
       >
         <PresentationScene slide={slide} />
-        {/* Route paging is meaningless mid-run — the presented slide may be
-            an off-route borrow with no `stops` position of its own — so the
-            route controls stand down for the run's duration; the run's own
-            keys (arrows/Space/PageUp/PageDown/X/Escape) drive it instead. */}
-        {!drilldown && (
+        {showPresentationControls && (
           <nav className="presentation-controls" aria-label="Presentation controls">
             <button
               type="button"
-              aria-label="Previous stop"
-              disabled={stopIndex === 0}
-              onClick={() => goToStop(stopIndex - 1)}
+              aria-label={previousControlLabel}
+              disabled={progressIndex === 0}
+              onClick={goToPrevious}
             >
               ‹
             </button>
             <p className="presentation-progress">
-              {stopIndex + 1} / {stops.length}
+              {progressIndex + 1} / {progressLength}
             </p>
             <button
               type="button"
-              aria-label="Next stop"
-              disabled={stopIndex === stops.length - 1}
-              onClick={() => goToStop(stopIndex + 1)}
+              aria-label={nextControlLabel}
+              disabled={progressIndex === progressLength - 1}
+              onClick={goToNext}
             >
               ›
             </button>

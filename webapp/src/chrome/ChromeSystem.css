@@ -223,7 +223,7 @@
 
 .chr-tab-mnemonic {
   text-decoration: underline;
-  text-decoration-color: var(--shuttle-color-accent, #2962ff);
+  text-decoration-color: var(--shuttle-color-thematic, var(--shuttle-color-accent, #2962ff));
   text-decoration-thickness: var(--chr-mnem-weight, 2px);
   text-underline-offset: 3px;
 }

@@ -148,8 +148,9 @@ describe("App canvas-native controls", () => {
 
     expect(readout).toHaveTextContent("canvas-scene");
     expect(readout).toHaveTextContent("Layoutstack");
-    expect(readout).toHaveTextContent("Active deckClockworkclockwork");
-    expect(readout).toHaveTextContent("Slides1/5");
+    expect(readout).toHaveTextContent("Active deckDrawn Overviewdrawn-overview");
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
+    expect(readout).toHaveTextContent("Slides1/1");
     expect(document.querySelector(".canvas-deck-label")).toBeNull();
     // The addressless boot lands on the grid arrangement (P2), not the
     // authored column stack, so each collapsed deck sits at its grid cell.
@@ -161,9 +162,13 @@ describe("App canvas-native controls", () => {
     expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
       transform: `translate3d(${spectraGrid.x}px, ${spectraGrid.y}px, 0)`,
     });
-    expect(screen.getByTestId("slide-node-clockwork-title")).toHaveAttribute(
+    expect(screen.getByTestId("slide-node-drawn-overview-diagram")).toHaveAttribute(
       "data-deck-active",
       "true",
+    );
+    expect(screen.getByTestId("slide-node-drawn-overview-diagram")).toHaveAttribute(
+      "data-deck-layout",
+      "stack",
     );
     expect(screen.getByRole("region", { name: "freight-doctrine" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "spectra-bounce" })).toBeInTheDocument();
@@ -182,6 +187,120 @@ describe("App canvas-native controls", () => {
     });
     expect(readout).toHaveTextContent("Active deckSpectraspectra");
     expect(readout).toHaveTextContent("Slides1/3");
+  });
+
+  it("keeps the default Drawn Overview selection independent from the global overview camera", () => {
+    render(<App />);
+
+    const planeTransform =
+      (document.querySelector(".canvas-plane") as HTMLElement).style.transform.match(
+        /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0\) scale\((-?[\d.]+)\)/,
+      );
+    const plane = {
+      x: Number(planeTransform?.[1]),
+      y: Number(planeTransform?.[2]),
+      scale: Number(planeTransform?.[3]),
+    };
+    const nodes = Array.from(document.querySelectorAll<HTMLElement>(".slide-node"));
+    const rects = nodes.map((node) => {
+      const transform = node.style.transform.match(
+        /translate3d\((-?[\d.]+)px, (-?[\d.]+)px, 0\)/,
+      );
+
+      return {
+        x: Number(transform?.[1]),
+        y: Number(transform?.[2]),
+        width: Number.parseFloat(node.style.width),
+        height: Number.parseFloat(node.style.height),
+      };
+    });
+    const bounds = {
+      minX: Math.min(...rects.map((rect) => rect.x)),
+      minY: Math.min(...rects.map((rect) => rect.y)),
+      maxX: Math.max(...rects.map((rect) => rect.x + rect.width)),
+      maxY: Math.max(...rects.map((rect) => rect.y + rect.height)),
+    };
+    const cameraWorldCenter = {
+      x: (window.innerWidth / 2 - plane.x) / plane.scale,
+      y: ((window.innerHeight - 200) / 2 - plane.y) / plane.scale,
+    };
+
+    expect(screen.getByTestId("slide-node-drawn-overview-diagram")).toHaveAttribute(
+      "data-deck-active",
+      "true",
+    );
+    expect(cameraWorldCenter.x).toBeCloseTo((bounds.minX + bounds.maxX) / 2, -1);
+    expect(cameraWorldCenter.y).toBeCloseTo((bounds.minY + bounds.maxY) / 2, -1);
+  });
+
+  it("resets arrangement, selection, and camera to the same global overview contract", () => {
+    render(<App />);
+
+    const initialViewport = readCanvasPlane();
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    fireEvent.keyDown(window, { key: "2" });
+
+    expect(screen.getByTestId("slide-node-spectra-bounce")).not.toHaveStyle({
+      transform: `translate3d(${deckGridPosition("spectra").x}px, ${deckGridPosition("spectra").y}px, 0)`,
+    });
+
+    fireEvent.keyDown(window, { key: "0" });
+
+    expect(screen.getByTestId("slide-node-drawn-overview-diagram")).toHaveAttribute(
+      "data-deck-active",
+      "true",
+    );
+    expect(screen.getByTestId("slide-node-drawn-overview-diagram")).toHaveAttribute(
+      "data-deck-layout",
+      "stack",
+    );
+    expect(screen.getByTestId("slide-node-spectra-bounce")).toHaveStyle({
+      transform: `translate3d(${deckGridPosition("spectra").x}px, ${deckGridPosition("spectra").y}px, 0)`,
+    });
+    expect(readCanvasPlane()).toEqual(initialViewport);
+  });
+
+  it("expands a spatial neighbor when an arrow leaves the collapsed diagram deck", () => {
+    render(<App />);
+
+    const readout = openReadout();
+    const diagram = screen.getByTestId("slide-node-drawn-overview-diagram");
+    expect(diagram).toHaveAttribute("data-active", "true");
+    expect(diagram).toHaveAttribute("data-deck-layout", "stack");
+
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+
+    // Moving left enters Clockwork at its near edge (the last routed slide)
+    // and expands it immediately; no extra E gesture is needed to discover
+    // the route the arrow just selected.
+    expect(readout).toHaveTextContent("Slideclockwork-epicycles");
+    expect(screen.getByTestId("slide-node-clockwork-epicycles")).toHaveAttribute(
+      "data-deck-layout",
+      "unstacked",
+    );
+  });
+
+  it("expands a collapsed multi-slide deck when an arrow advances its route", () => {
+    render(<App />);
+
+    const readout = openReadout();
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slideclockwork-train");
+
+    fireEvent.keyDown(window, { key: "e" });
+    expect(screen.getByTestId("slide-node-clockwork-train")).toHaveAttribute(
+      "data-deck-layout",
+      "stack",
+    );
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(readout).toHaveTextContent("Slideclockwork-linkage");
+    expect(screen.getByTestId("slide-node-clockwork-linkage")).toHaveAttribute(
+      "data-deck-layout",
+      "unstacked",
+    );
   });
 
   it("clamps arrow navigation at the expanded deck's route end (no wrap)", async () => {
@@ -207,6 +326,153 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).not.toContain("deck=");
       expect(window.location.search).toContain("slide=spectra-life");
     });
+  });
+
+  it("continues the grid's top row from Clockwork through Drawn Overview to Spectra", () => {
+    render(<App />);
+
+    const readout = openReadout();
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+
+    for (const slideId of [
+      "clockwork-train",
+      "clockwork-linkage",
+      "clockwork-escapement",
+      "clockwork-epicycles",
+    ]) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+      expect(readout).toHaveTextContent(`Slide${slideId}`);
+    }
+
+    // Crossing the route end follows the stable grid cell to the right.
+    // Expanded Clockwork's temporary wide centroid must not redirect this to
+    // Freight on the second row.
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
+    expect(readout).toHaveTextContent("Active deckDrawn Overviewdrawn-overview");
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slidespectra-bounce");
+    expect(readout).toHaveTextContent("Active deckSpectraspectra");
+  });
+
+  it("establishes a cross-deck layout glide before the camera's first frame", () => {
+    render(<App />);
+
+    const readout = openReadout();
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+
+    for (let index = 0; index < 4; index += 1) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(readout).toHaveTextContent("Slideclockwork-epicycles");
+
+    const drawnOverview = screen.getByTestId("slide-node-drawn-overview-diagram");
+    const pushedTransform = drawnOverview.style.transform;
+    const animationFrames: FrameRequestCallback[] = [];
+
+    // Earlier steps use the suite's reduced-motion seam and land
+    // synchronously. Turn full motion on only for the route-end hop, then
+    // control the shared paint boundary for the coupled camera/layout glide.
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        }) as unknown as MediaQueryList,
+    );
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
+      animationFrames.push(callback);
+      return animationFrames.length;
+    });
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
+    expect(drawnOverview.style.transform).toBe(pushedTransform);
+    expect(animationFrames).toHaveLength(1);
+
+    // The coordinator callback establishes the card layout and then queues the
+    // camera's t=0 callback. CSS gets the intervening paint to register its
+    // transition, so the camera cannot paint a wrong-way frame on its own.
+    act(() => animationFrames[0](100));
+    expect(drawnOverview.style.transform).not.toBe(pushedTransform);
+    expect(animationFrames.length).toBeGreaterThan(1);
+
+    // Slide content can own independent animation frames; focus queues the
+    // camera after the flushed layout, so its callback is the newest one.
+    const cameraFrame = animationFrames.at(-1);
+    expect(cameraFrame).toBeDefined();
+    act(() => cameraFrame?.(116));
+  });
+
+  it("keeps presentation navigation on the same physical grid sequence", () => {
+    render(<App />);
+
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "clockwork-title",
+    );
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "clockwork-train",
+    );
+    for (let index = 0; index < 3; index += 1) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "clockwork-epicycles",
+    );
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "drawn-overview-diagram",
+    );
+
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "spectra-bounce",
+    );
+  });
+
+  it("uses the physical axis of column and row deck arrangements", () => {
+    render(<App />);
+
+    const readout = openReadout();
+
+    // Column: vertical arrows cross decks; there is no horizontal neighbor.
+    fireEvent.keyDown(window, { key: "1" });
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(readout).toHaveTextContent("Slideclockwork-title");
+
+    // Row: horizontal arrows cross decks; there is no vertical neighbor.
+    fireEvent.keyDown(window, { key: "2" });
+    fireEvent.click(screen.getByTestId("slide-node-clockwork-title"));
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(readout).toHaveTextContent("Slideclockwork-title");
+
+    for (let index = 0; index < 5; index += 1) {
+      fireEvent.keyDown(window, { key: "ArrowRight" });
+    }
+    expect(readout).toHaveTextContent("Slidedrawn-overview-diagram");
   });
 
   it("expands the pointer-focused deck without merging routes", () => {

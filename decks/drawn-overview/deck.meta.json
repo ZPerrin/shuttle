@@ -1,6 +1,6 @@
 {
   "id": "drawn-overview",
   "title": "Drawn Overview",
-  "description": "Excalidraw-drawn 20k diagram with drill-down slide bindings — the drawing-as-presentation template.",
-  "tags": ["template", "excalidraw", "architecture", "interactive"]
+  "description": "A five-path Excalidraw map into Shuttle's authored visuals, interactive data, simulations, rapid prototypes, and single-HTML deck exports.",
+  "tags": ["demo", "excalidraw", "interactive", "cross-deck"]
 }
