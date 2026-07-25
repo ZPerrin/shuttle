@@ -51,6 +51,12 @@ export function deckScaffoldDevPlugin(): Plugin {
     apply: "serve",
     configureServer(server) {
       const decksRoot = path.resolve(server.config.root, "..", "decks");
+      // decks/ sits outside the vite root, so the watcher never sees a deck
+      // folder created behind the server's back (the CLI mouth, an agent
+      // Write, a git checkout) — the registry's eager glob then serves a
+      // stale roster forever. Watching the tree closes that; sidecar writes
+      // stay invisible via the config-level watch.ignored globs.
+      server.watcher.add(decksRoot);
       // Concurrent POSTs to the same deck must not overlap two write loops
       // into the same folder — same posture as the export-run guard.
       const inFlightScaffolds = createInFlightGuard<string>();

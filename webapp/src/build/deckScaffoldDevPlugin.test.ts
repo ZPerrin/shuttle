@@ -70,6 +70,7 @@ type Handler = (req: unknown, res: unknown) => void;
 function makeFakeServer(root: string) {
   const routes = new Map<string, Handler>();
   const invalidateAll = vi.fn();
+  const watcherAdd = vi.fn();
   const server = {
     config: { root },
     middlewares: {
@@ -78,8 +79,9 @@ function makeFakeServer(root: string) {
       },
     },
     moduleGraph: { invalidateAll },
+    watcher: { add: watcherAdd },
   };
-  return { server, routes, invalidateAll };
+  return { server, routes, invalidateAll, watcherAdd };
 }
 
 let projRoot: string;
@@ -100,17 +102,23 @@ afterEach(() => {
 
 function mountPlugin() {
   const plugin = deckScaffoldDevPlugin();
-  const { server, routes, invalidateAll } = makeFakeServer(webappRoot);
+  const { server, routes, invalidateAll, watcherAdd } = makeFakeServer(webappRoot);
   // configureServer is typed as an object-hook union (plain function or
   // {handler, order}); this plugin always defines it as a plain function.
   const configureServer = plugin.configureServer as unknown as (s: unknown) => void;
   configureServer(server);
   const handler = routes.get("/__shuttle/scaffold");
   if (!handler) throw new Error("scaffold endpoint was not registered");
-  return { handler, invalidateAll };
+  return { handler, invalidateAll, watcherAdd };
 }
 
 describe("deckScaffoldDevPlugin", () => {
+  it("adds the out-of-root decks tree to the dev watcher", () => {
+    const { watcherAdd } = mountPlugin();
+
+    expect(watcherAdd).toHaveBeenCalledWith(decksRoot);
+  });
+
   it("answers the {enabled:true} handshake on GET", () => {
     const { handler } = mountPlugin();
     const req = new FakeReq("GET");

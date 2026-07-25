@@ -34,10 +34,12 @@ model analytics across experiment, threshold, and operational-slice views).
   `clockwork`, `spectra`, `freight`, `the-lab`, and `facet` carry them; `drawn-overview`
   deliberately does not — its hand-placed array has no append point — and the endpoint
   answers 409 for a slide stamped into it.
-- Fill in a stamped blank: `grep -rl BlankSlide decks/` finds every unfilled slide (the
-  import string survives even though the stamped component aliases it, `BlankSlide as
-  BlankSlidePrimitive`), author each hit against its embedded brief, delete the
-  `BlankSlide` import, and tighten the derived `searchText` to match the real content.
+- Fill in a stamped blank: `grep -rl "webapp/src/slides/BlankSlide" decks/*/slides/` finds
+  every unfilled slide — grep the primitive's import path, not the bare `BlankSlide` name,
+  because a deck stamped with the default blank slug exports a component *named*
+  `BlankSlide` that keeps matching after it's filled. Author each hit against its
+  embedded brief, delete the import, and tighten the derived `searchText` to match the
+  real content.
 - Reach for `rowDeckContent(definitions)` (`src/decks/rowDeckContent.ts`) before writing a
   deck's positioning/targets/route coda by hand: give it slides in narrative order (id,
   `searchText`, `content`), and it row-places any slide missing `x`/`y`/`width`/`height`
