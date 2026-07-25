@@ -5,6 +5,7 @@ import { CANVAS_SLIDE_SIZE } from "../../webapp/src/canvas/deckLayout";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { DiagramSlide } from "../../webapp/src/slides/DiagramSlide";
 import { ClassesSlide, ExtractionSlide, RoutingSlide } from "./slides/DetailSlides";
+import { BORROWED_SLIDES } from "./slides/borrowedSlides";
 import svgMarkup from "./deck.drawing.svg?raw";
 
 const GAP = 160;
@@ -56,5 +57,29 @@ const diagramSlide: AuthoredSlide = {
 };
 
 const content: DeckContent = rowDeckContent([diagramSlide, ...detailSlides]);
+
+// The diagram's cross-deck drill-down targets materialize into this deck's
+// own `slides` (decks/README.md) ONLY on drawn-overview's own scoped export
+// build — never in dev or vitest, where the registry composes every deck at
+// once (`App.tsx`'s `composeCanvasScene`) and each borrowed id is already
+// live under its owning deck; adding it here too would be the same id
+// registered twice and trip `composeCanvasScene`'s cross-deck duplicate
+// throw. A scoped export registers this deck alone, so that collision can't
+// happen there, and it's exactly where the exported `PresentationApp` needs
+// the borrowed slides present to resolve a run. Off `slideRoute`
+// deliberately: these are drill-down targets, not stops in the deck's own
+// route.
+if (typeof __SHUTTLE_DECK__ === "string" && __SHUTTLE_DECK__ === "drawn-overview") {
+  content.slides = [...content.slides, ...BORROWED_SLIDES];
+  content.viewportTargets = [
+    ...content.viewportTargets,
+    ...BORROWED_SLIDES.map((slide) => ({
+      id: slide.id,
+      x: slide.x + slide.width / 2,
+      y: slide.y + slide.height / 2,
+      scale: 1,
+    })),
+  ];
+}
 
 export default content;

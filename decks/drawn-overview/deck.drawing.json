@@ -157,9 +157,9 @@
       {
         "id": "uzmFZtruoreH0MVRS3W5f",
         "type": "text",
-        "x": 129.67740192430716,
+        "x": 104.25390625,
         "y": 183.81321619077286,
-        "width": 152.54000854492188,
+        "width": 203.38671875,
         "height": 25,
         "angle": 0,
         "strokeColor": "#1e1e1e",
@@ -181,22 +181,22 @@
         "updated": 1784954893682,
         "link": null,
         "locked": false,
-        "text": "Document Class",
+        "text": "Rich Visualizations",
         "fontSize": 20,
         "fontFamily": 5,
         "textAlign": "center",
         "verticalAlign": "middle",
         "containerId": "mjqtpLLPK7ND-60_JbsPl",
-        "originalText": "Document Class",
+        "originalText": "Rich Visualizations",
         "autoResize": true,
         "lineHeight": 1.25
       },
       {
         "id": "N_cFeOwlP8eql2Szs9S3U",
         "type": "text",
-        "x": 158.57983090390024,
+        "x": 153.99024427735127,
         "y": 360.40857879254975,
-        "width": 192.74000549316406,
+        "width": 201.919189453125,
         "height": 25,
         "angle": 0,
         "strokeColor": "#1e1e1e",
@@ -218,22 +218,22 @@
         "updated": 1784956624372,
         "link": null,
         "locked": false,
-        "text": "Classification Model",
+        "text": "Interactive Analytics",
         "fontSize": 20,
         "fontFamily": 5,
         "textAlign": "center",
         "verticalAlign": "middle",
         "containerId": "l8Krf0fIPkyoPZ4Pvorf1",
-        "originalText": "Classification Model",
+        "originalText": "Interactive Analytics",
         "autoResize": true,
         "lineHeight": 1.25
       },
       {
         "id": "i3pDh-s56vBnZZjDKjL1i",
         "type": "text",
-        "x": 721.9810741085957,
+        "x": 737.7010173459004,
         "y": 352.2934539757072,
-        "width": 178.03988647460938,
+        "width": 146.60009765625,
         "height": 25,
         "angle": 0,
         "strokeColor": "#1e1e1e",
@@ -255,13 +255,13 @@
         "updated": 1784845510452,
         "link": null,
         "locked": false,
-        "text": "Extraction Models",
+        "text": "Media & Export",
         "fontSize": 20,
         "fontFamily": 5,
         "textAlign": "center",
         "verticalAlign": "middle",
         "containerId": "zfPPXB5tN2xY9qGQcy8j7",
-        "originalText": "Extraction Models",
+        "originalText": "Media & Export",
         "autoResize": true,
         "lineHeight": 1.25
       }
@@ -277,20 +277,20 @@
   "bindings": {
     "mjqtpLLPK7ND-60_JbsPl": {
       "slideIds": [
-        "drawn-overview-classes",
-        "drawn-overview-routing",
-        "drawn-overview-extraction"
+        "spectra-plasma",
+        "spectra-life"
       ]
     },
     "l8Krf0fIPkyoPZ4Pvorf1": {
       "slideIds": [
-        "drawn-overview-routing"
+        "facet-landscape",
+        "facet-threshold"
       ]
     },
     "zfPPXB5tN2xY9qGQcy8j7": {
       "slideIds": [
-        "drawn-overview-extraction",
-        "drawn-overview-classes"
+        "freight-reel",
+        "freight-still"
       ]
     }
   }

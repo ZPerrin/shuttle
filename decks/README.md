@@ -101,12 +101,25 @@ model analytics across experiment, threshold, and operational-slice views).
   and intended. Deck builds scope by literal glob-rewrite (one deck per artifact,
   `webapp/src/build/deckScopePlugin.ts`), and a direct import is the one mechanism that
   survives that rewrite, so materialization is how cross-deck drill-down ships at all.
-  Borrowed cargo packs the same as the exporting deck's own —
-  `webapp/src/build/deckTranscodePlugin.ts` recognizes any deck's `assets/` dir, not only
-  the one being exported, both for the pack-at-export swap and for the baked
-  `masterBytes` weight readout a borrowed slide reads through `entry?.masterBytes` — so a
-  borrowed slide's media never ships as unpacked master bytes and never silently loses
-  its own self-reported weight either. A binding naming a slide id that resolves nowhere
+  Borrowed cargo transcodes as it would in its owning deck's own artifact — a borrowed
+  slide carries its owning deck's export settings, not the exporting deck's:
+  `webapp/src/build/deckTranscodePlugin.ts` resolves each asset's transcode settings off
+  `decks/<owner>/deck.export.json`, per asset, keyed by the deck folder the asset actually
+  lives under, not once for the whole build. So drawn-overview (no sidecar of its own)
+  still ships freight's borrowed stills as WebP and its borrowed audio transcoded, exactly
+  as freight's own export would. Absent sidecar is pass-through per deck, same as always
+  — a borrowed asset whose OWNER carries no sidecar still ships as committed master bytes,
+  even if the exporting deck has one of its own. The same plugin recognizes any deck's
+  `assets/` dir, not only the one being exported, both for the pack-at-export swap and for
+  the baked `masterBytes` weight readout a borrowed slide reads through
+  `entry?.masterBytes` — so a borrowed slide's media never ships as unpacked master bytes
+  and never silently loses its own self-reported weight either. Residual limit: the single
+  top-level `settings` value baked into the artifact (read by a deck's own settings-display
+  UI, e.g. freight's `DoctrineSlide`) is always the *exporting* deck's own settings
+  (pass-through if it has none) — it does not vary per borrowed asset. Only the per-asset
+  packing and the per-asset `masterBytes` entry follow the owning deck; a slide that wants
+  to *display* packing settings textually, if ever borrowed cross-deck, would show the
+  exporting deck's settings rather than its own. A binding naming a slide id that resolves nowhere
   fails loudly at both ends, never a silent dead link: the authoring-time drawing
   endpoint (`webapp/src/build/deckDrawingDevPlugin.ts`) rejects it against a census of
   every slide id known anywhere in `decks/`, and the export build

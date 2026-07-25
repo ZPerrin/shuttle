@@ -6,6 +6,7 @@ import type { DeckContent } from "../../webapp/src/decks/types";
 import { rowDeckContent } from "../../webapp/src/decks/rowDeckContent";
 import { VisualAttentionSlide } from "./slides/VisualAttentionSlide";
 import { ChromeLabSlide } from "./slides/ChromeLabSlide";
+import { SlideCardTreatmentsSlide } from "./slides/SlideCardTreatments";
 // shuttle:scaffold-imports
 
 const definitions = [
@@ -20,6 +21,12 @@ const definitions = [
     searchText:
       "chrome motion testbed A/B two pane rail shelf tab drawer tag control edge dock bottom right readout command settings mnemonic hotkey open close duration easing overshoot spring peek panel width folder capsule tuning sliders animation styling behavior drag reorder snap glom grip dock detach ghost",
     content: createElement(ChromeLabSlide),
+  },
+  {
+    id: "the-lab-slide-card-treatments",
+    searchText:
+      "slide card treatments testbed A/B two pane playing card paper white nebulous warm paper themed panel pinned white ink border accent state active slide active deck hover stack lead dragging orphan corner tick dot stripe halo ring elevation shadow canvas theme light dark",
+    content: createElement(SlideCardTreatmentsSlide),
   },
   // shuttle:scaffold-slides
 ];

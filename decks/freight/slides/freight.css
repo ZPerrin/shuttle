@@ -30,7 +30,10 @@
     linear-gradient(158deg, var(--fr-paper), var(--fr-paper-deep));
   color: var(--fr-ink);
   font-family: var(--fr-mono);
-  container-type: inline-size;
+  /* `size`, not `inline-size`: this deck is dense enough that width alone
+     cannot tell a canvas card from the presentation surface, and it needs to
+     compose differently in each — see the short-container block at the end. */
+  container-type: size;
 }
 
 /* Drafting frame: one hairline rule inset from the sheet edge. */
@@ -84,6 +87,17 @@
   line-height: 1.5;
 }
 
+/* Doctrine's note sits in the flex column (see .freight-doctrine-body above)
+   instead of overlapping the packing list — every other freight slide keeps
+   the absolute placement above, which has room below its own content. */
+.freight-doctrine-body > .freight-note {
+  position: static;
+  right: auto;
+  bottom: auto;
+  left: auto;
+  flex: 0 0 auto;
+}
+
 .freight-measuring {
   color: var(--fr-ink-dim);
   font-style: italic;
@@ -130,7 +144,16 @@
 }
 
 /* --- 01 · packing list --------------------------------------------------- */
-.freight-packing {
+/* The packing list and the note below it (.freight-note, shared with every
+   other freight slide) are stacked in one flex column instead of each being
+   absolutely positioned off the slide box. Two independently-guessed reserves
+   — this band's height and the note's own clamp(...cqw) font wrapping to N
+   lines — drift apart at container widths where the note's line count
+   changes, and a fixed reserve either strands empty space or lets the note
+   grow into the BOM table. A flex column can't drift: the note's box is
+   whatever its wrapped content actually needs, and the packing list gets the
+   rest. */
+.freight-doctrine-body {
   position: absolute;
   /* The 6.6rem ceiling was tuned for a one-line header; below ~1160cqw the
      header (shared with every other freight slide, so widened here instead
@@ -139,9 +162,20 @@
      container widths where it occurs. */
   top: clamp(4.6rem, 16.5cqw, 9.5rem);
   right: clamp(1.4rem, 4.8cqw, 3rem);
-  bottom: clamp(3.4rem, 11cqw, 5.4rem);
+  bottom: clamp(1.1rem, 3.6cqw, 2.1rem);
   left: clamp(1.4rem, 4.8cqw, 3rem);
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.4rem, 1.4cqw, 0.85rem);
+  min-height: 0;
+}
+
+.freight-packing {
+  /* Still the containing block for .freight-stamp's absolute inset — only
+     the outer reserve (top/right/bottom/left) moved to the wrapper above. */
+  position: relative;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: clamp(0.4rem, 1.4cqw, 0.85rem);
@@ -584,5 +618,71 @@
 
   .freight-playhead {
     display: none;
+  }
+}
+
+/* --- short containers: the canvas card ---------------------------------- */
+
+/* A card's content box is 428px tall — 960x540 less the .slide and
+   .slide-content padding — while the presentation surface gets the whole
+   window. Every clamp above is already pinned at its rem ceiling by ~920cqw,
+   so the deck composes at identical absolute sizes in a box less than half
+   the height: the doctrine slide alone wants ~506px of the 428 it has, and
+   the overflow prints straight through the note. Nothing here is a card-only
+   look — it is the same layout at the density the box can actually hold. */
+@container (max-height: 520px) {
+  .freight-header strong {
+    font-size: clamp(1rem, 2.6cqw, 1.5rem);
+  }
+
+  .freight-doctrine-body {
+    top: clamp(3.4rem, 11.5cqw, 6.2rem);
+    gap: 0.3rem;
+  }
+
+  .freight-bom {
+    font-size: clamp(0.5rem, 1.25cqw, 0.68rem);
+  }
+
+  .freight-bom thead th,
+  .freight-bom tbody td,
+  .freight-bom tfoot th,
+  .freight-bom tfoot td {
+    padding-block: 0.1rem;
+  }
+
+  .freight-note {
+    font-size: clamp(0.55rem, 1.3cqw, 0.68rem);
+  }
+
+  /* The media slides place their stage and controls by percentage, so those
+     boxes shrink with the container — but the button, readout and note inside
+     them are pinned at their rem ceilings, so the controls keep their full
+     height and run down onto the bottom-anchored note. Lift the controls and
+     let the stage give back the difference. */
+  .freight-reel .freight-controls,
+  .freight-gif .freight-controls {
+    top: 62%;
+    gap: 0.5rem;
+  }
+
+  .freight-projector {
+    bottom: 40%;
+  }
+
+  /* Same story on the stills gallery: its caption rides the gallery's lower
+     edge, which a shorter box walks down onto the note. */
+  .freight-gallery {
+    bottom: 27%;
+  }
+
+  .freight-button {
+    min-height: 1.9rem;
+    padding: 0 0.8rem;
+    font-size: clamp(0.55rem, 1.4cqw, 0.7rem);
+  }
+
+  .freight-readout {
+    font-size: clamp(0.52rem, 1.3cqw, 0.68rem);
   }
 }
