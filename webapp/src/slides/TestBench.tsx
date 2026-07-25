@@ -11,7 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { clientPointInLayout, fenceGesture } from "../chrome/interaction";
-import { currentTheme, type ThemePreference } from "../app/theme";
+import type { ThemePreference } from "../app/theme";
 import { isTextEntryTarget } from "../lib/dom";
 import "./TestBench.css";
 
@@ -231,10 +231,11 @@ export function TestBenchSlide({
   const [openSettings, setOpenSettings] = useState<TestBenchPaneLabel | null>(null);
   const [closing, setClosing] = useState<TestBenchPaneLabel | null>(null);
 
-  // Per-pane theme: each pane's seam Theme tab flips only its own light/dark,
-  // seeded from the app's current theme so the test bench opens matching its host.
-  const [themeA, setThemeA] = useState<ThemePreference>(() => currentTheme());
-  const [themeB, setThemeB] = useState<ThemePreference>(() => currentTheme());
+  // Per-pane theme: each pane's seam Theme tab flips only its own light/dark.
+  // Test benches always open in light mode so a prototype comparison has a
+  // stable baseline independent of the app shell theme.
+  const [themeA, setThemeA] = useState<ThemePreference>("light");
+  const [themeB, setThemeB] = useState<ThemePreference>("light");
   const flip = (value: ThemePreference): ThemePreference => (value === "dark" ? "light" : "dark");
   const onToggleThemeA = useCallback(() => setThemeA(flip), []);
   const onToggleThemeB = useCallback(() => setThemeB(flip), []);

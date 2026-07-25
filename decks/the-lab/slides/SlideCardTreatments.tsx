@@ -37,12 +37,19 @@ type CardTreatmentSettings = {
 
 type CardState = "resting" | "hover" | "dragging" | "active";
 
+type DragBounds = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
 const FACE_COPY: Record<Face, { name: string; thesis: string; note: string }> = {
   "Playing card": {
-    name: "Playing-card frame",
+    name: "Handled playing-card frame",
     thesis:
-      "A mineral-ivory face locked inside a charcoal keyline: flat, precise, and unmistakably a slide in a deck.",
-    note: "No paper grain, torn edge, tab, or permanent handle. Materiality comes from proportion and edge discipline.",
+      "A handled 3:2 alternate with muted live accents and more tactile motion than the shipped bezel.",
+    note: "The lab surface stays neutral; the fork is expressed inside the prototype card itself.",
   },
   "Projection bezel": {
     name: "Projected-slide bezel",
@@ -57,7 +64,8 @@ const FACE_ATTR: Record<Face, string> = {
   "Projection bezel": "bezel",
 };
 
-const DECK_STACK_COUNT = 3;
+const SHIPPED_DECK_STACK_COUNT = 3;
+const ALTERNATE_DECK_STACK_COUNT = 5;
 
 const BEZEL_SLIDERS: TestBenchSliderDef<BezelTuning>[] = [
   {
@@ -107,6 +115,8 @@ function CardPreview({
   className?: string;
   style?: CSSProperties;
 }) {
+  const isPlaying = settings.face === "Playing card";
+
   return (
     <div
       className={`sct-card ${compact ? "sct-card-compact" : ""} ${className}`.trim()}
@@ -117,6 +127,11 @@ function CardPreview({
     >
       <span className="sct-card-corner sct-card-corner-nw" aria-hidden="true" />
       <span className="sct-card-corner sct-card-corner-se" aria-hidden="true" />
+      {isPlaying ? (
+        <span className="sct-card-handle" aria-hidden="true">
+          <span />
+        </span>
+      ) : null}
       <div className="sct-card-screen">
         <header className="sct-card-header">
           <span>SHUTTLE / 07</span>
@@ -126,6 +141,13 @@ function CardPreview({
           <span className="sct-card-kicker">SYSTEM STUDY</span>
           <strong>One frame.<br />Clear signal.</strong>
           <span className="sct-card-rule" />
+          {isPlaying ? (
+            <span className="sct-card-dynamics" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          ) : null}
         </div>
         <footer className="sct-card-footer">
           <span>DECK 03</span>
@@ -148,6 +170,7 @@ function LiveCard({
     clientX: number;
     clientY: number;
     scale: number;
+    bounds: DragBounds;
   } | null>(null);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
@@ -157,12 +180,30 @@ function LiveCard({
     event.stopPropagation();
     const card = event.currentTarget;
     const bounds = card.getBoundingClientRect();
+    const stage = card.parentElement?.getBoundingClientRect();
     const scale = card.clientWidth > 0 ? bounds.width / card.clientWidth : 1;
+    const safeScale = Number.isFinite(scale) && scale > 0 ? scale : 1;
+    const margin = 8;
+    const rawBounds = stage
+      ? {
+          minX: (stage.left + margin - bounds.left) / safeScale,
+          maxX: (stage.right - margin - bounds.right) / safeScale,
+          minY: (stage.top + margin - bounds.top) / safeScale,
+          maxY: (stage.bottom - margin - bounds.bottom) / safeScale,
+        }
+      : { minX: -120, maxX: 120, minY: -80, maxY: 80 };
+    const dragBounds = {
+      minX: Math.min(rawBounds.minX, 0),
+      maxX: Math.max(rawBounds.maxX, 0),
+      minY: Math.min(rawBounds.minY, 0),
+      maxY: Math.max(rawBounds.maxY, 0),
+    };
     dragRef.current = {
       pointerId: event.pointerId,
       clientX: event.clientX,
       clientY: event.clientY,
-      scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+      scale: safeScale,
+      bounds: dragBounds,
     };
     card.setPointerCapture(event.pointerId);
     setDragging(true);
@@ -176,8 +217,8 @@ function LiveCard({
     const x = (event.clientX - drag.clientX) / drag.scale;
     const y = (event.clientY - drag.clientY) / drag.scale;
     setOffset({
-      x: Math.max(-42, Math.min(42, x)),
-      y: Math.max(-28, Math.min(28, y)),
+      x: Math.max(drag.bounds.minX, Math.min(drag.bounds.maxX, x)),
+      y: Math.max(drag.bounds.minY, Math.min(drag.bounds.maxY, y)),
     });
   };
 
@@ -197,6 +238,7 @@ function LiveCard({
   return (
     <div
       className="sct-live-card"
+      data-face={FACE_ATTR[settings.face]}
       role="button"
       tabIndex={0}
       aria-label="Drag the card to inspect its lift treatment"
@@ -233,11 +275,10 @@ function LiveCard({
   );
 }
 
-function DeckStack({ settings }: { settings: CardTreatmentSettings }) {
-  const count = DECK_STACK_COUNT;
+function DeckStack({ settings, count }: { settings: CardTreatmentSettings; count: number }) {
   return (
     <div className="sct-stack-wrap">
-      <div className="sct-stack" data-depth={count}>
+      <div className="sct-stack" data-depth={count} data-face={FACE_ATTR[settings.face]}>
         {Array.from({ length: count - 1 }, (_, index) => (
           <span
             key={index}
@@ -268,11 +309,14 @@ function DeckStack({ settings }: { settings: CardTreatmentSettings }) {
 
 function SlideCardTreatmentsExperiment({
   settings,
+  deckCount,
 }: {
   settings: CardTreatmentSettings;
+  deckCount: number;
 }) {
   const copy = FACE_COPY[settings.face];
   const [dragging, setDragging] = useState(false);
+  const isPlaying = settings.face === "Playing card";
 
   return (
     <div className="sct-board" data-face={FACE_ATTR[settings.face]}>
@@ -287,32 +331,48 @@ function SlideCardTreatmentsExperiment({
       <section className="sct-live-section" aria-label="Live card interaction specimen">
         <div className="sct-stage-copy">
           <span>LIVE SPECIMEN</span>
-          <strong>{dragging ? "Controlled lift" : "Cursor-only hover"}</strong>
-          <p>{dragging ? "Release to reseat—translation and shadow only." : "Grab anywhere on the card; no visible handle."}</p>
-        </div>
-        <LiveCard settings={settings} onDragStateChange={setDragging} />
-      </section>
-
-      <section className="sct-state-section">
-        <p className="sct-section-title">State grammar</p>
-        <div className="sct-state-grid">
-          {STATE_SPECIMENS.map(({ state, label }) => (
-            <div key={state} className="sct-state-specimen">
-              <CardPreview settings={settings} state={state} compact />
-              <span>{label}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="sct-deck-section">
-        <div>
-          <p className="sct-section-title">Deck-level card</p>
-          <p className="sct-deck-note">
-            Three-card depth is fixed. Paired corner brackets persist on the active lead.
+          <strong>
+            {dragging
+              ? "Controlled lift"
+              : isPlaying
+                ? "Handle-led motion"
+                : "Cursor-only hover"}
+          </strong>
+          <p>
+            {dragging
+              ? "Release to reseat; translation stays inside the specimen area."
+              : isPlaying
+                ? "The left handle and measured accents keep the alternate visibly alive."
+                : "Grab anywhere on the card; the shipped reference stays quiet."}
           </p>
         </div>
-        <DeckStack settings={settings} />
+        <div className="sct-specimen-stage">
+          <LiveCard settings={settings} onDragStateChange={setDragging} />
+        </div>
+      </section>
+
+      <section className="sct-comparison-section">
+        <div className="sct-state-section">
+          <p className="sct-section-title">State grammar</p>
+          <div className="sct-state-grid">
+            {STATE_SPECIMENS.map(({ state, label }) => (
+              <div key={state} className="sct-state-specimen">
+                <CardPreview settings={settings} state={state} compact />
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="sct-deck-section">
+          <div>
+            <p className="sct-section-title">Deck-level card</p>
+            <p className="sct-deck-note">
+              {deckCount}-card depth is fixed. Paired corner brackets persist on the active lead.
+            </p>
+          </div>
+          <DeckStack settings={settings} count={deckCount} />
+        </div>
       </section>
     </div>
   );
@@ -363,10 +423,10 @@ function SlideCardTreatmentsSettings({
 
 const PLAYING_DEFAULTS: CardTreatmentSettings = {
   face: "Playing card",
-  lift: "Medium",
+  lift: "High",
   bezel: {
-    bezelThickness: 12,
-    cornerRoundness: 2,
+    bezelThickness: 18,
+    cornerRoundness: 18,
   },
 };
 
@@ -380,18 +440,17 @@ const BEZEL_DEFAULTS: CardTreatmentSettings = {
 };
 
 export function SlideCardTreatmentsSlide() {
-  // Each pane remains independently tunable, as every Test Bench experiment
-  // is: swap either face or converge the panes on one treatment for detail
-  // comparison without changing code.
-  const [settingsA, setSettingsA] = useState(PLAYING_DEFAULTS);
-  const [settingsB, setSettingsB] = useState(BEZEL_DEFAULTS);
+  // Pane A is the shipped Shuttle projection-card reference; pane B is the
+  // earlier playing-card alternative. Both remain independently tunable.
+  const [settingsA, setSettingsA] = useState(BEZEL_DEFAULTS);
+  const [settingsB, setSettingsB] = useState(PLAYING_DEFAULTS);
 
   return (
     <TestBenchSlide
       slideId="the-lab-slide-card-treatments"
       titlePrefix="Slide Card"
-      paneA={<SlideCardTreatmentsExperiment settings={settingsA} />}
-      paneB={<SlideCardTreatmentsExperiment settings={settingsB} />}
+      paneA={<SlideCardTreatmentsExperiment settings={settingsA} deckCount={SHIPPED_DECK_STACK_COUNT} />}
+      paneB={<SlideCardTreatmentsExperiment settings={settingsB} deckCount={ALTERNATE_DECK_STACK_COUNT} />}
       settingsA={<SlideCardTreatmentsSettings settings={settingsA} onChange={setSettingsA} />}
       settingsB={<SlideCardTreatmentsSettings settings={settingsB} onChange={setSettingsB} />}
     />

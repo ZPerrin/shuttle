@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-24
+updated: 2026-07-25
 ---
 # The Lab
 
@@ -20,7 +20,8 @@ the experiment is the slide.
   reads bottom-to-top — a true mirror), a small test-bench-owned **Theme** tab
   flush above each Settings tab (the ☾/☀ toggle, one envelope-tab bank with
   Settings; flips THAT pane's own light/dark so A and B can be compared across
-  themes at once — read it with `useTestBenchTheme()`), and the settings
+  themes at once; panes open light by default so prototype color can be judged
+  independent of the app shell — read it with `useTestBenchTheme()`), and the settings
   drawer that opens over the *opposing* pane, titled **«prefix» Prototype «X»
   Settings**. It owns the `S` hotkey (toggle the hovered pane's drawer) and
   `Escape` (close it), both hover-gated and fenced from the app's global
@@ -53,14 +54,18 @@ the experiment is the slide.
     `useChromeDrag` GRADUATED to [src/chrome/](../../webapp/src/chrome/)
     (2026-07-21) — the app's real chrome and this test bench now compose the
     same system; the test bench imports it from there.
+  - [slides/SlideCardTreatments.tsx](slides/SlideCardTreatments.tsx) — the
+    selected Projection Card reference against a handled, tunable alternate
+    treatment (`sct-` styles).
 - **One stylesheet per owner, imported by its owner** — the file boundary is
   the encapsulation boundary:
   [../../webapp/src/slides/TestBench.css](../../webapp/src/slides/TestBench.css)
   (`tb-`, imported only by TestBench.tsx),
   [slides/VisualAttentionSlide.css](slides/VisualAttentionSlide.css) (`tla-`),
-  [slides/ChromeLabSlide.css](slides/ChromeLabSlide.css) (`tlc-`). A slide
-  imports its own stylesheet and never adds rules to another's; nothing but
-  TestBench.css touches `tb-`.
+  [slides/ChromeLabSlide.css](slides/ChromeLabSlide.css) (`tlc-`), and
+  [slides/SlideCardTreatments.css](slides/SlideCardTreatments.css) (`sct-`).
+  A slide imports its own stylesheet and never adds rules to another's; nothing
+  but TestBench.css touches `tb-`.
 
 ## Spinning up a new test bench
 

@@ -23,7 +23,7 @@ Pinned releases are minor contracts. Patch releases nest beneath them (`0.1.x`, 
 - Diagram authoring keeps explicit persistence: **Save to deck** commits without leaving, while **Preview** commits then exits. Visible A/B/P mnemonics, guarded hotkeys, and success/failure handling make that manual model discoverable; autosave is not part of `0.1.0`.
 - The narrow committed-SVG session handoff keeps the mounted Canvas and Presentation diagram copies coherent after a successful nonempty save. It does not synchronize editor state or replace the `0.2.0` lifecycle investigation.
 - The canonical Drawn Overview source, cross-deck bindings, single-file export path, Pages workflow, and README demo route are prepared. Repository-side Pages activation and first-deploy proof remain below.
-- The selected Projection card treatment is promoted and validated: 7px bezel/corners, high drag lift, cursor-only hover, fixed opaque three-card stacks, and persistent active brackets. Spatial navigation, smooth cross-deck transitions, auto-expansion, and global-overview startup/reset framing are covered.
+- The selected Projection card treatment is promoted and validated: 7px bezel/corners, high drag lift, cursor-only hover, fixed opaque three-card stacks, and persistent active brackets. The Lab deck now demonstrates that selection against distinct live prototype alternatives. Spatial navigation, smooth cross-deck transitions, auto-expansion, and global-overview startup/reset framing are covered.
 - CORS hardening for every `/__shuttle/*` write endpoint is closed.
 
 ### Final release pass
