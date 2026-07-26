@@ -70,3 +70,7 @@ folder to `PATH`.
 The in-app drawing authoring surface vendors Excalidraw, whose bundled Radix
 peer dependency pins React `<=18` while Shuttle uses React 19. This works under
 npm's default peer resolution, but strict-peer installs can fail.
+
+---
+
+This project's docs and agent workflow are managed with [loom](https://github.com/ZPerrin/loom).
