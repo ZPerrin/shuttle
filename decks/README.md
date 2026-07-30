@@ -59,3 +59,5 @@ lives in [docs/taxonomy.md](../docs/taxonomy.md).
 - [Facet](facet/README.md) - linked model-analysis controls across several views.
 - [Freight](freight/README.md) - local cargo, packing settings, and single-HTML
   export readouts.
+- [Websites](websites/README.md) - responsive, interactive websites rendered
+  inside slides, beginning with a contemporary long-scroll editorial story.

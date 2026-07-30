@@ -5,7 +5,7 @@ import { IDS_ANCHOR, IMPORT_ANCHOR, SLIDES_ANCHOR } from "./anchors";
 import { planScaffold } from "./planScaffold";
 
 const decksRoot = path.resolve(__dirname, "../../../decks");
-const ANCHORED = ["clockwork", "spectra", "freight", "the-lab", "facet"];
+const ANCHORED = ["clockwork", "spectra", "freight", "the-lab", "facet", "websites"];
 
 describe("shipped anchored decks", () => {
   for (const deckId of ANCHORED) {

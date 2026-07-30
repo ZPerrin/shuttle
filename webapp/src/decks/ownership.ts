@@ -7,6 +7,7 @@ export const SHIPPED_DEMO_DECK_IDS = [
   "the-lab",
   "facet",
   "freight",
+  "websites",
 ] as const;
 
 export type DeckOwnership =
