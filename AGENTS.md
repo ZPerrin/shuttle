@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-25
+updated: 2026-07-29
 ---
 # AGENTS
 
@@ -12,6 +12,7 @@ updated: 2026-07-25
 ## Agentic Guidelines
 
 - Specs live in `docs/specs/` and plans in `docs/plans/`, named `YYYY-MM-DD-<slug>-spec.md` and `YYYY-MM-DD-<slug>-plan.md` (frontmatter `kind: spec` / `kind: plan`).
+- Planning, discovery, and drafting may proceed without approval. Do not execute a plan or specification until it has been presented and the operator explicitly approves execution.
 - When a graphical bug resists fixes, stop tooling and ask the operator for the exact repro gesture — the discriminating observation localizes faster than another round of instrumentation.
 - Shell-side edits (sed, `git mv`) invalidate the harness Edit tool's read state — re-read a file between shell edits and Edit/Write. BSD sed on this machine: `\b` silently no-ops (use `[^A-Za-z0-9_]` classes), quote-anchored patterns miss compound classNames, and character-class patterns rewrite CSS selector strings — census the exact token set first (`grep -rioE` + `sort -u`) from the repo root (root-level content dirs and test-facing strings carry vocabulary), then run the full gate between sweep batches.
 - Vocabulary migrations: two meanings of a word never coexist — vacate the word repo-wide first, then reintroduce it with the new meaning. State-cluster conversions (setter barrage → one atom): census every setter call site and convert compound sites before singles.
