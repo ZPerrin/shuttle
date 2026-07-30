@@ -4,7 +4,22 @@ import { CANVAS_SLIDE_SIZE } from "../canvas/deckLayout";
 import { fixtureDeck } from "../decks/__fixtures__/fixtureDeck";
 import type { Deck } from "../decks/types";
 import { useDrilldown } from "../slides/drilldownContext";
+import { useSlideLifecycle } from "../slides/slideLifecycle";
 import { PresentationApp } from "./PresentationApp";
+
+function StandaloneLifecycleProbe() {
+  const lifecycle = useSlideLifecycle();
+
+  return (
+    <span
+      data-testid="standalone-lifecycle"
+      data-slide-id={lifecycle.slideId}
+      data-scene={lifecycle.scene}
+      data-active={lifecycle.isActive ? "true" : "false"}
+      data-reason={lifecycle.reason}
+    />
+  );
+}
 
 function presentSlideId(): string | null {
   return screen
@@ -113,6 +128,40 @@ describe("PresentationApp", () => {
     const scene = screen.getByRole("region", { name: "Presentation scene" });
 
     expect(scene).toHaveAttribute("data-slide-id", "origin");
+  });
+
+  it("hosts its current slide as the active presentation owner", () => {
+    render(
+      <PresentationApp
+        deck={{
+          ...fixtureDeck,
+          slides: [
+            {
+              ...fixtureDeck.slides[0],
+              content: <StandaloneLifecycleProbe />,
+            },
+          ],
+          slideRoute: ["origin"],
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("standalone-lifecycle")).toHaveAttribute(
+      "data-slide-id",
+      "origin",
+    );
+    expect(screen.getByTestId("standalone-lifecycle")).toHaveAttribute(
+      "data-scene",
+      "presentation",
+    );
+    expect(screen.getByTestId("standalone-lifecycle")).toHaveAttribute(
+      "data-active",
+      "true",
+    );
+    expect(screen.getByTestId("standalone-lifecycle")).toHaveAttribute(
+      "data-reason",
+      "presentation-foreground",
+    );
   });
 
   it("renders no app chrome", () => {
@@ -252,6 +301,18 @@ describe("PresentationApp controls", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Previous stop" }));
     expect(presentSlideId()).toBe("origin");
+  });
+
+  it("preserves focus on persistent controls while keyed slide content changes", () => {
+    render(<PresentationApp deck={fixtureDeck} />);
+    const next = screen.getByRole("button", { name: "Next stop" });
+
+    next.focus();
+    fireEvent.click(next);
+
+    expect(presentSlideId()).toBe("annotation");
+    expect(next).toHaveFocus();
+    expect(next.isConnected).toBe(true);
   });
 
   it("pages with the touch controls and reports progress", () => {

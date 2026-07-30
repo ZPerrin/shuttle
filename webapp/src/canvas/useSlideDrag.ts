@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { SlideDefinition } from "../slides/types";
 import { screenPointToCanvasPoint } from "./projection";
@@ -28,6 +28,14 @@ export function useSlideDrag({ slides, viewport, isEnabled, onDrop }: SlideDragO
   const [drag, setDrag] = useState<SlideDragState | null>(null);
   const candidateRef = useRef<DragCandidate | null>(null);
   const suppressClickRef = useRef(false);
+
+  useEffect(() => {
+    if (!isEnabled) {
+      candidateRef.current = null;
+      suppressClickRef.current = false;
+      setDrag(null);
+    }
+  }, [isEnabled]);
 
   function positionForEvent(event: ReactPointerEvent<HTMLElement>, candidate: DragCandidate): Point {
     const canvasPoint = screenPointToCanvasPoint({

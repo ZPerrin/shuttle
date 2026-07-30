@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Slide } from "../slides/Slide";
 import type { SlideDefinition } from "../slides/types";
 import { stackDepthForSlide, type DeckLayoutMode } from "../canvas/deckLayout";
+import { SlideLifecycleProvider } from "../slides/slideLifecycle";
 
 type DomSlideRendererProps = {
   slides: SlideDefinition[];
@@ -15,6 +16,7 @@ type DomSlideRendererProps = {
   onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
+  isSceneActive?: boolean;
 };
 
 export function DomSlideRenderer({
@@ -29,6 +31,7 @@ export function DomSlideRenderer({
   onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds = [],
+  isSceneActive = true,
 }: DomSlideRendererProps) {
   const framedSlideSet = new Set(framedSlideIds);
   const routedSlideSet = new Set(routedSlideIds);
@@ -117,6 +120,7 @@ export function DomSlideRenderer({
             data-stack-size={deckSlides.length}
             data-deck-focused={isDeckFocused ? "true" : undefined}
             data-deck-expanding={isDeckSettling ? "true" : undefined}
+            tabIndex={-1}
             onAnimationEnd={
               isDeckSettling && slide.deckId
                 ? () => onDeckSettleEnd?.(slide.deckId as string)
@@ -131,7 +135,16 @@ export function DomSlideRenderer({
               </div>
             ) : null}
             {shouldRenderContent ? (
-              <Slide slide={slide} />
+              <SlideLifecycleProvider
+                state={{
+                  slideId: slide.id,
+                  scene: "canvas",
+                  isActive: isSceneActive,
+                  reason: isSceneActive ? "canvas-foreground" : "canvas-covered",
+                }}
+              >
+                <Slide slide={slide} />
+              </SlideLifecycleProvider>
             ) : null}
           </article>
         );

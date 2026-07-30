@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -344,6 +345,11 @@ export function CanvasScene({
   initialAddress,
   onAddressChange,
 }: CanvasSceneProps) {
+  const canvasShellRef = useRef<HTMLElement | null>(null);
+  const presentationRootRef = useRef<HTMLElement | null>(null);
+  const focusBeforePresentationRef = useRef<HTMLElement | null>(null);
+  const presentationOriginSlideIdRef = useRef<string | null>(null);
+  const wasPresentationOpenRef = useRef(false);
   const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
   // The real addressless-boot framing (grid arrangement, fit-all overview) —
   // and an addressed boot's framing — both need a real window size, so both
@@ -734,6 +740,58 @@ export function CanvasScene({
       ? slides.find((slide) => slide.id === presentedSlideId)
       : undefined;
   }, [slides, presentedSlideId]);
+
+  useLayoutEffect(() => {
+    const isPresentationOpen = presentedSlideId !== null;
+
+    if (isPresentationOpen && !wasPresentationOpenRef.current) {
+      const activeElement = document.activeElement;
+
+      focusBeforePresentationRef.current =
+        activeElement instanceof HTMLElement &&
+        activeElement !== document.body &&
+        activeElement !== document.documentElement
+          ? activeElement
+          : null;
+      presentationOriginSlideIdRef.current ??=
+        drilldown && !drilldown.returnToPresentation
+          ? drilldown.returnSlideId
+          : presentedSlideId;
+      presentationRootRef.current?.focus({ preventScroll: true });
+    } else if (!isPresentationOpen && wasPresentationOpenRef.current) {
+      const priorFocus = focusBeforePresentationRef.current;
+      const originSlideId = presentationOriginSlideIdRef.current;
+      const originSlide = Array.from(
+        document.querySelectorAll<HTMLElement>("article[data-slide-id]"),
+      ).find((node) => node.dataset.slideId === originSlideId);
+      const restoreTarget =
+        priorFocus?.isConnected === true
+          ? priorFocus
+          : originSlide?.isConnected === true
+            ? originSlide
+            : canvasShellRef.current;
+
+      restoreTarget?.focus({ preventScroll: true });
+      // A drill-down started from an SVG hotspot is driven by a native
+      // delegated click. Some browsers finish that native gesture by
+      // returning focus to the body after React's layout effects. Retry in
+      // the next microtask only when focus was lost and no presentation has
+      // reopened; ordinary successful restoration is untouched.
+      queueMicrotask(() => {
+        if (
+          restoreTarget?.isConnected &&
+          document.activeElement === document.body &&
+          presentationRootRef.current === null
+        ) {
+          restoreTarget.focus({ preventScroll: true });
+        }
+      });
+      focusBeforePresentationRef.current = null;
+      presentationOriginSlideIdRef.current = null;
+    }
+
+    wasPresentationOpenRef.current = isPresentationOpen;
+  }, [drilldown, presentedSlideId]);
 
   useEffect(() => {
     if (!isSearchOpen) {
@@ -1242,6 +1300,14 @@ export function CanvasScene({
 
       const returnToPresentation = presentedSlideId !== null;
       const returnSlideId = presentedSlideId ?? activeSlideId;
+
+      if (!returnToPresentation) {
+        // The native diagram hotspot may commit `presentSlide` before the
+        // drilldown state in a separate render. Capture the actual canvas
+        // origin before either update so exit focus cannot drift to the
+        // run's first target.
+        presentationOriginSlideIdRef.current = returnSlideId;
+      }
 
       presentSlide(targetSlide);
       patchSubject({ drilldown: { ...state, returnSlideId, returnToPresentation } });
@@ -2736,6 +2802,7 @@ export function CanvasScene({
           }
         >
         <Canvas
+          ref={canvasShellRef}
           slides={slides}
           viewport={viewport}
           gestureActions={actions}
@@ -2759,6 +2826,7 @@ export function CanvasScene({
           onOrphanSlide={orphanSlide}
           onInsertSlide={insertSlide}
           onSlideReposition={repositionSlide}
+          isActive={presentedSlideId === null}
         />
         {/* Rails also show when a surface is active, so opening one (e.g. S) while
             chrome is hidden isn't an invisible no-op. */}
@@ -2853,7 +2921,11 @@ export function CanvasScene({
             onConfirm={confirmDelete}
           />
         ) : null}
-        <PresentationScene slide={presentedSlide} />
+        <PresentationScene
+          ref={presentationRootRef}
+          slide={presentedSlide}
+          isActive={presentedSlide !== undefined}
+        />
         </main>
       </DrilldownContext.Provider>
     </CommittedDiagramSvgProvider>
