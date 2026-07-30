@@ -1,16 +1,22 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiagramSlide, diagramPointFromClient } from "./DiagramSlide";
 import {
   CommittedDiagramSvgProvider,
   useCommittedDiagramSvg,
 } from "./committedDiagramSvg";
 import { DrilldownContext } from "./drilldownContext";
+import {
+  SlideLifecycleProvider,
+  type SlideLifecycleState,
+} from "./slideLifecycle";
 import type { SlideDefinition } from "./types";
 
 const authoringControlMocks = vi.hoisted(() => ({
   done: vi.fn(),
   toggleBindings: vi.fn(),
+  finishCommit: null as null | (() => void),
 }));
 
 vi.mock("../drawing/DrawingSurface", async () => {
@@ -20,9 +26,13 @@ vi.mock("../drawing/DrawingSurface", async () => {
     DrawingSurface({
       onControls,
       onExit,
+      onCommittedSvg,
+      onSaveState,
     }: {
       onControls: (controls: unknown) => void;
       onExit?: (handoff: null) => void;
+      onCommittedSvg: (svg: string) => void;
+      onSaveState: (state: "idle" | "saving" | "saved" | "error") => void;
     }) {
       React.useEffect(() => {
         onControls({
@@ -40,7 +50,23 @@ vi.mock("../drawing/DrawingSurface", async () => {
         return () => onControls(null);
       }, [onControls, onExit]);
 
-      return <input aria-label="Mock diagram editor" />;
+      return (
+        <>
+          <input aria-label="Mock diagram editor" />
+          <button
+            aria-label="Mock commit drawing"
+            onClick={() => {
+              onSaveState("saving");
+              authoringControlMocks.finishCommit = () => {
+                onCommittedSvg(
+                  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><g data-element-id="saved"></g></svg>',
+                );
+                onSaveState("saved");
+              };
+            }}
+          />
+        </>
+      );
     },
   };
 });
@@ -76,6 +102,86 @@ function renderWithDrilldown(startRun: (runSlideIds: string[]) => void) {
   );
 }
 
+function lifecycleState(
+  scene: "canvas" | "presentation",
+  isActive: boolean,
+  slideId = "diagram",
+): SlideLifecycleState {
+  return {
+    slideId,
+    scene,
+    isActive,
+    reason: scene === "presentation"
+      ? "presentation-foreground"
+      : isActive
+        ? "canvas-foreground"
+        : "canvas-covered",
+  };
+}
+
+function ManagedDiagram({
+  scene,
+  isActive,
+  title,
+  deckId,
+  startRun,
+  activeCard = true,
+}: {
+  scene: "canvas" | "presentation";
+  isActive: boolean;
+  title: string;
+  deckId?: string;
+  startRun?: (runSlideIds: string[]) => void;
+  activeCard?: boolean;
+}) {
+  const diagram = (
+    <SlideLifecycleProvider state={lifecycleState(scene, isActive)}>
+      <DrilldownContext.Provider value={{ startRun: startRun ?? vi.fn() }}>
+        <DiagramSlide
+          svgMarkup={svgMarkup}
+          slides={detailSlides}
+          title={title}
+          deckId={deckId}
+        />
+      </DrilldownContext.Provider>
+    </SlideLifecycleProvider>
+  );
+
+  return scene === "canvas" ? (
+    <div className="slide-node" data-active={activeCard ? "true" : "false"}>
+      {diagram}
+    </div>
+  ) : diagram;
+}
+
+class InstrumentedResizeObserver {
+  static active = new Set<InstrumentedResizeObserver>();
+  static instances: InstrumentedResizeObserver[] = [];
+
+  constructor(private readonly callback: ResizeObserverCallback) {
+    InstrumentedResizeObserver.instances.push(this);
+  }
+
+  observe() {
+    InstrumentedResizeObserver.active.add(this);
+  }
+
+  unobserve() {}
+
+  disconnect() {
+    InstrumentedResizeObserver.active.delete(this);
+  }
+
+  fire() {
+    this.callback([], this as unknown as ResizeObserver);
+  }
+
+  static reset() {
+    InstrumentedResizeObserver.active.clear();
+    InstrumentedResizeObserver.instances = [];
+  }
+}
+
 function mockHitSurfaceBounds(container: HTMLElement) {
   const hitSurface = container.querySelector("[data-hit-surface]")!;
   vi.spyOn(hitSurface, "getBoundingClientRect").mockReturnValue({
@@ -97,6 +203,13 @@ describe("DiagramSlide", () => {
   beforeEach(() => {
     authoringControlMocks.done.mockClear();
     authoringControlMocks.toggleBindings.mockClear();
+    authoringControlMocks.finishCommit = null;
+    InstrumentedResizeObserver.reset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it("keeps the canvas and presentation mounts on the same committed SVG after presentation exits", () => {
@@ -115,11 +228,21 @@ describe("DiagramSlide", () => {
         <CommittedDiagramSvgProvider>
           <PublishCommittedSvg />
           <div data-testid="canvas-mount">
-            <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} deckId="demo" />
+            <ManagedDiagram
+              scene="canvas"
+              isActive={!presenting}
+              title="Committed canvas"
+              deckId="demo"
+            />
           </div>
           {presenting ? (
             <div data-testid="presentation-mount">
-              <DiagramSlide svgMarkup={svgMarkup} slides={detailSlides} deckId="demo" />
+              <ManagedDiagram
+                scene="presentation"
+                isActive
+                title="Committed presentation"
+                deckId="demo"
+              />
             </div>
           ) : null}
         </CommittedDiagramSvgProvider>
@@ -130,11 +253,11 @@ describe("DiagramSlide", () => {
     fireEvent.click(screen.getByRole("button", { name: "Commit SVG" }));
 
     expect(
-      within(screen.getByTestId("canvas-mount")).getByLabelText("Interactive diagram")
+      within(screen.getByTestId("canvas-mount")).getByLabelText("Committed canvas")
         .querySelector('[data-element-id="committed"]'),
     ).not.toBeNull();
     expect(
-      within(screen.getByTestId("presentation-mount")).getByLabelText("Interactive diagram")
+      within(screen.getByTestId("presentation-mount")).getByLabelText("Committed presentation")
         .querySelector('[data-element-id="committed"]'),
     ).not.toBeNull();
 
@@ -142,9 +265,404 @@ describe("DiagramSlide", () => {
     // provider remains CanvasScene-owned, so the committed SVG stays live.
     rerender(<TwoMountedScenes presenting={false} />);
     expect(
-      within(screen.getByTestId("canvas-mount")).getByLabelText("Interactive diagram")
+      within(screen.getByTestId("canvas-mount")).getByLabelText("Committed canvas")
         .querySelector('[data-element-id="committed"]'),
     ).not.toBeNull();
+  });
+
+  it("transfers effects and shortcuts between explicit canvas and presentation owners", async () => {
+    vi.stubGlobal("ResizeObserver", InstrumentedResizeObserver);
+
+    function OwnedScenes({ presenting }: { presenting: boolean }) {
+      return (
+        <>
+          <ManagedDiagram
+            scene="canvas"
+            isActive={!presenting}
+            title="Canvas diagram"
+            deckId="demo"
+          />
+          {presenting ? (
+            <ManagedDiagram
+              scene="presentation"
+              isActive
+              title="Presented diagram"
+              deckId="demo"
+            />
+          ) : null}
+        </>
+      );
+    }
+
+    const { rerender } = render(<OwnedScenes presenting />);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+
+    const canvasCopy = screen.getByLabelText("Canvas diagram");
+    const presentationCopy = screen.getByLabelText("Presented diagram");
+    const inactiveWheel = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 40,
+    });
+    canvasCopy.dispatchEvent(inactiveWheel);
+    expect(inactiveWheel.defaultPrevented).toBe(false);
+
+    const activeWheel = new WheelEvent("wheel", {
+      bubbles: true,
+      cancelable: true,
+      deltaY: 40,
+    });
+    presentationCopy.dispatchEvent(activeWheel);
+    expect(activeWheel.defaultPrevented).toBe(true);
+
+    fireEvent.keyDown(window, { key: "a" });
+    expect(await screen.findAllByLabelText("Mock diagram editor")).toHaveLength(1);
+    expect(
+      within(screen.getByLabelText("Presented diagram").closest(".diagram-slide")!)
+        .getByLabelText("Mock diagram editor"),
+    ).toBeInTheDocument();
+
+    rerender(<OwnedScenes presenting={false} />);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+
+    fireEvent.keyDown(window, { key: "a" });
+    expect(await screen.findAllByLabelText("Mock diagram editor")).toHaveLength(1);
+    expect(
+      within(screen.getByLabelText("Canvas diagram").closest(".diagram-slide")!)
+        .getByLabelText("Mock diagram editor"),
+    ).toBeInTheDocument();
+  });
+
+  it("cleans disposable gestures while inactive, passes events through, and reactivates cleanly", () => {
+    const startRun = vi.fn();
+    const hostClick = vi.fn();
+    const hostWheel = vi.fn();
+
+    function Fixture({ isActive }: { isActive: boolean }) {
+      return (
+        <div onClick={hostClick} onWheel={hostWheel}>
+          <ManagedDiagram
+            scene="canvas"
+            isActive={isActive}
+            title="Managed diagram"
+            deckId="managed"
+            startRun={startRun}
+          />
+        </div>
+      );
+    }
+
+    const { container, rerender } = render(<Fixture isActive />);
+    const canvas = screen.getByLabelText("Managed diagram") as HTMLDivElement;
+    const hoveredGroup = container.querySelector('[data-element-id="a"]')!;
+    const releasePointerCapture = vi.fn();
+    canvas.setPointerCapture = vi.fn();
+    canvas.releasePointerCapture = releasePointerCapture;
+    mockHitSurfaceBounds(container);
+
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 50, clientY: 30 });
+    expect(canvas).toHaveClass("has-coordinate-hotspot");
+    fireEvent.pointerDown(canvas, { pointerId: 7, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(canvas, { pointerId: 7, clientX: 40, clientY: 30 });
+    expect(canvas).toHaveClass("is-panning");
+
+    const transformBeforeCover = (
+      container.querySelector(".diagram-slide-world") as HTMLElement
+    ).style.transform;
+    rerender(<Fixture isActive={false} />);
+
+    expect(releasePointerCapture).toHaveBeenCalledWith(7);
+    expect(canvas).not.toHaveClass("is-panning");
+    expect(canvas).not.toHaveClass("has-coordinate-hotspot");
+    expect(hoveredGroup).not.toHaveClass("is-coordinate-hovered");
+
+    fireEvent.wheel(canvas, { deltaX: 10, deltaY: 20 });
+    fireEvent.pointerDown(canvas, { pointerId: 8, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(canvas, { pointerId: 8, clientX: 80, clientY: 80 });
+    mockHitSurfaceBounds(container);
+    fireEvent.click(canvas, { clientX: 50, clientY: 30 });
+    fireEvent.click(screen.getByRole("button", { name: /^Switch diagram to light/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Author this diagram" }));
+
+    expect(
+      (container.querySelector(".diagram-slide-world") as HTMLElement).style.transform,
+    ).toBe(transformBeforeCover);
+    expect(
+      container.querySelector(".diagram-slide"),
+    ).toHaveAttribute("data-diagram-theme", "dark");
+    expect(startRun).not.toHaveBeenCalled();
+    expect(hostWheel).toHaveBeenCalledTimes(1);
+    expect(hostClick).toHaveBeenCalledTimes(2);
+
+    rerender(<Fixture isActive />);
+    mockHitSurfaceBounds(container);
+    fireEvent.click(canvas, { clientX: 50, clientY: 30 });
+    expect(startRun).toHaveBeenCalledWith(["s1", "s2"]);
+  });
+
+  it("observes only while active and recomputes fit immediately on reactivation", () => {
+    vi.stubGlobal("ResizeObserver", InstrumentedResizeObserver);
+
+    function Fixture({ isActive }: { isActive: boolean }) {
+      return (
+        <ManagedDiagram
+          scene="canvas"
+          isActive={isActive}
+          title="Resizable diagram"
+        />
+      );
+    }
+
+    const { container, rerender } = render(<Fixture isActive />);
+    const canvas = screen.getByLabelText("Resizable diagram");
+    Object.defineProperties(canvas, {
+      clientWidth: { value: 800, configurable: true },
+      clientHeight: { value: 600, configurable: true },
+    });
+    const observer = [...InstrumentedResizeObserver.active][0];
+    act(() => observer.fire());
+    const firstTransform = (
+      container.querySelector(".diagram-slide-world") as HTMLElement
+    ).style.transform;
+
+    rerender(<Fixture isActive={false} />);
+    expect(InstrumentedResizeObserver.active.size).toBe(0);
+    Object.defineProperties(canvas, {
+      clientWidth: { value: 400, configurable: true },
+      clientHeight: { value: 300, configurable: true },
+    });
+
+    rerender(<Fixture isActive />);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+    expect(
+      (container.querySelector(".diagram-slide-world") as HTMLElement).style.transform,
+    ).not.toBe(firstTransform);
+  });
+
+  it("keeps preview camera and theme scene-local across ownership transfer", () => {
+    function OwnedScenes({ presenting }: { presenting: boolean }) {
+      return (
+        <>
+          <div data-testid="local-canvas">
+            <ManagedDiagram
+              scene="canvas"
+              isActive={!presenting}
+              title="Local canvas"
+            />
+          </div>
+          {presenting ? (
+            <div data-testid="local-presentation">
+              <ManagedDiagram
+                scene="presentation"
+                isActive
+                title="Local presentation"
+              />
+            </div>
+          ) : null}
+        </>
+      );
+    }
+
+    const { rerender } = render(<OwnedScenes presenting />);
+    const canvasRoot = within(screen.getByTestId("local-canvas"))
+      .getByLabelText("Local canvas")
+      .closest(".diagram-slide")!;
+    const presentationRoot = within(screen.getByTestId("local-presentation"))
+      .getByLabelText("Local presentation")
+      .closest(".diagram-slide")!;
+    const canvasTransform = (
+      canvasRoot.querySelector(".diagram-slide-world") as HTMLElement
+    ).style.transform;
+
+    fireEvent.click(within(presentationRoot as HTMLElement).getByRole("button", {
+      name: "Zoom in",
+    }));
+    fireEvent.click(within(presentationRoot as HTMLElement).getByRole("button", {
+      name: /^Switch diagram to light/,
+    }));
+
+    expect(presentationRoot).toHaveAttribute("data-diagram-theme", "light");
+    expect(canvasRoot).toHaveAttribute("data-diagram-theme", "dark");
+    expect(
+      (canvasRoot.querySelector(".diagram-slide-world") as HTMLElement).style.transform,
+    ).toBe(canvasTransform);
+
+    rerender(<OwnedScenes presenting={false} />);
+    expect(screen.getByLabelText("Local canvas").closest(".diagram-slide"))
+      .toHaveAttribute("data-diagram-theme", "dark");
+  });
+
+  it("retains an inactive author surface and lets an in-flight commit publish", async () => {
+    vi.stubGlobal("ResizeObserver", InstrumentedResizeObserver);
+
+    function OwnedScenes({ presenting }: { presenting: boolean }) {
+      return (
+        <CommittedDiagramSvgProvider>
+          <div data-testid="author-canvas">
+            <ManagedDiagram
+              scene="canvas"
+              isActive={!presenting}
+              title="Author canvas"
+              deckId="demo"
+            />
+          </div>
+          {presenting ? (
+            <div data-testid="author-presentation">
+              <ManagedDiagram
+                scene="presentation"
+                isActive
+                title="Author presentation"
+                deckId="demo"
+              />
+            </div>
+          ) : null}
+        </CommittedDiagramSvgProvider>
+      );
+    }
+
+    const { rerender } = render(<OwnedScenes presenting={false} />);
+    const canvas = screen.getByLabelText("Author canvas");
+    Object.defineProperties(canvas, {
+      clientWidth: { value: 800, configurable: true },
+      clientHeight: { value: 600, configurable: true },
+    });
+    act(() => [...InstrumentedResizeObserver.active][0].fire());
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Switch diagram to light/ }));
+    const retainedTransform = (
+      canvas.querySelector(".diagram-slide-world") as HTMLElement
+    ).style.transform;
+
+    fireEvent.click(screen.getByRole("button", { name: "Author this diagram" }));
+    await screen.findByLabelText("Mock diagram editor");
+    fireEvent.click(screen.getByRole("button", { name: "Mock commit drawing" }));
+
+    rerender(<OwnedScenes presenting />);
+    expect(
+      within(screen.getByTestId("author-canvas")).getByLabelText("Mock diagram editor"),
+    ).toBeInTheDocument();
+    expect(authoringControlMocks.done).not.toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: "b" });
+    fireEvent.keyDown(window, { key: "p" });
+    expect(authoringControlMocks.toggleBindings).not.toHaveBeenCalled();
+    expect(authoringControlMocks.done).not.toHaveBeenCalled();
+
+    act(() => authoringControlMocks.finishCommit?.());
+    expect(
+      within(screen.getByTestId("author-canvas"))
+        .getByLabelText("Author canvas")
+        .querySelector('[data-element-id="saved"]'),
+    ).not.toBeNull();
+    expect(
+      within(screen.getByTestId("author-presentation"))
+        .getByLabelText("Author presentation")
+        .querySelector('[data-element-id="saved"]'),
+    ).not.toBeNull();
+    expect(
+      within(screen.getByTestId("author-canvas"))
+        .getByLabelText("Author canvas")
+        .closest(".diagram-slide"),
+    ).toHaveAttribute("data-diagram-theme", "light");
+    expect(
+      (within(screen.getByTestId("author-canvas"))
+        .getByLabelText("Author canvas")
+        .querySelector(".diagram-slide-world") as HTMLElement).style.transform,
+    ).toBe(retainedTransform);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+
+    rerender(<OwnedScenes presenting={false} />);
+    expect(screen.getByLabelText("Mock diagram editor")).toBeInTheDocument();
+  });
+
+  it("keeps current-card arbitration when multiple canvas diagrams are active", async () => {
+    render(
+      <>
+        <ManagedDiagram
+          scene="canvas"
+          isActive
+          activeCard
+          title="Current card"
+          deckId="current"
+        />
+        <ManagedDiagram
+          scene="canvas"
+          isActive
+          activeCard={false}
+          title="Other card"
+          deckId="other"
+        />
+      </>,
+    );
+
+    fireEvent.keyDown(window, { key: "a" });
+    expect(await screen.findAllByLabelText("Mock diagram editor")).toHaveLength(1);
+    expect(
+      within(screen.getByLabelText("Current card").closest(".diagram-slide")!)
+        .getByLabelText("Mock diagram editor"),
+    ).toBeInTheDocument();
+  });
+
+  it("owns one observer after StrictMode replay and leaks none when inactive or unmounted", () => {
+    vi.stubGlobal("ResizeObserver", InstrumentedResizeObserver);
+    const windowAdd = vi.spyOn(window, "addEventListener");
+    const windowRemove = vi.spyOn(window, "removeEventListener");
+    const elementAdd = vi.spyOn(HTMLElement.prototype, "addEventListener");
+    const elementRemove = vi.spyOn(HTMLElement.prototype, "removeEventListener");
+    const listenerBalance = (
+      add: { mock: { calls: unknown[][] } },
+      remove: { mock: { calls: unknown[][] } },
+      eventName: string,
+    ) =>
+      add.mock.calls.filter(([name]) => name === eventName).length -
+      remove.mock.calls.filter(([name]) => name === eventName).length;
+    const ownedWheelBalance = () =>
+      elementAdd.mock.calls.filter(
+        ([name, , options]) =>
+          name === "wheel" &&
+          typeof options === "object" &&
+          options !== null &&
+          "passive" in options &&
+          options.passive === false,
+      ).length -
+      elementRemove.mock.calls.filter(([name]) => name === "wheel").length;
+
+    function Fixture({ isActive }: { isActive: boolean }) {
+      return (
+        <StrictMode>
+          <ManagedDiagram
+            scene="canvas"
+            isActive={isActive}
+            title="Strict diagram"
+            deckId="strict"
+          />
+        </StrictMode>
+      );
+    }
+
+    const { rerender, unmount } = render(<Fixture isActive />);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+    expect(listenerBalance(windowAdd, windowRemove, "keydown")).toBe(1);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturestart")).toBe(1);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturechange")).toBe(1);
+    expect(listenerBalance(elementAdd, elementRemove, "gestureend")).toBe(1);
+    expect(ownedWheelBalance()).toBe(1);
+    rerender(<Fixture isActive={false} />);
+    expect(InstrumentedResizeObserver.active.size).toBe(0);
+    expect(listenerBalance(windowAdd, windowRemove, "keydown")).toBe(0);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturestart")).toBe(0);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturechange")).toBe(0);
+    expect(listenerBalance(elementAdd, elementRemove, "gestureend")).toBe(0);
+    expect(ownedWheelBalance()).toBe(0);
+    rerender(<Fixture isActive />);
+    expect(InstrumentedResizeObserver.active.size).toBe(1);
+    expect(listenerBalance(windowAdd, windowRemove, "keydown")).toBe(1);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturestart")).toBe(1);
+    expect(ownedWheelBalance()).toBe(1);
+    unmount();
+    expect(InstrumentedResizeObserver.active.size).toBe(0);
+    expect(listenerBalance(windowAdd, windowRemove, "keydown")).toBe(0);
+    expect(listenerBalance(elementAdd, elementRemove, "gesturestart")).toBe(0);
+    expect(ownedWheelBalance()).toBe(0);
   });
 
   it("projects client coordinates through ancestor scale and a panned, zoomed camera", () => {
@@ -416,22 +934,18 @@ describe("DiagramSlide", () => {
   it("gives a presentation mount sole ownership of authoring shortcuts", async () => {
     render(
       <>
-        <div className="slide-node" data-active="true">
-          <DiagramSlide
-            svgMarkup={svgMarkup}
-            slides={detailSlides}
-            title="Canvas diagram"
-            deckId="demo"
-          />
-        </div>
-        <div className="presentation-scene">
-          <DiagramSlide
-            svgMarkup={svgMarkup}
-            slides={detailSlides}
-            title="Presented diagram"
-            deckId="demo"
-          />
-        </div>
+        <ManagedDiagram
+          scene="canvas"
+          isActive={false}
+          title="Canvas diagram"
+          deckId="demo"
+        />
+        <ManagedDiagram
+          scene="presentation"
+          isActive
+          title="Presented diagram"
+          deckId="demo"
+        />
       </>,
     );
 
