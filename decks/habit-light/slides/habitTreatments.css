@@ -1,0 +1,444 @@
+/* The habit panel and its candidate light treatments.
+   ────────────────────────────────────────────────────────────────────────────
+   Geometry (`.hl-frame`, `.hl-panel`, the per-lens cell sizes) is lifted from
+   Jack's habit.css and is the SAME for every treatment — only the light itself
+   changes, so a difference you see is a difference in the treatment and not in
+   the layout.
+
+   Every colour is a Jack token. There is not one gradient in this file. */
+
+/* Verbatim from habit.css: registered so the cell size can be transitioned. */
+@property --habit-cell {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 14px;
+}
+
+/* ── The direction of light ──────────────────────────────────────────────────
+   Jack's palette has no "dark end" token: in light theme the dark end is
+   `--ink` and the light end is `--paper`; in dark theme they are exactly
+   swapped. Naming that swap ONCE is what lets a treatment shade consistently.
+
+   This matters more than it looks. The shipped baseline shades its edges with
+   literal `--paper` on top and literal `--ink` on the bottom — so in light
+   theme the light is lit from above (a raised key) and in dark theme, where
+   `--ink` is near-white, it is lit from BELOW (a recess). The baseline's
+   metaphor silently inverts between themes. That, as much as the fill
+   lightness, is why dark reads better than light: dark theme accidentally gets
+   the socket, light theme accidentally gets the Minesweeper tile.
+
+   Treatments below shade off `--hl-down` / `--hl-up`, so "down is dark" holds
+   in both themes and the metaphor stops flipping. */
+.hl-theme {
+  --hl-down: var(--ink);
+  --hl-up: var(--paper);
+
+  --hl-shade: color-mix(in srgb, var(--hl-down) 26%, transparent);
+  --hl-shade-deep: color-mix(in srgb, var(--hl-down) 38%, transparent);
+  --hl-sheen: color-mix(in srgb, var(--hl-up) 58%, transparent);
+}
+
+.hl-theme[data-theme="dark"] {
+  --hl-down: var(--paper);
+  --hl-up: var(--ink);
+}
+
+/* ── Panel geometry — lifted from habit.css, shared by every treatment ────── */
+
+.hl-frame {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-4);
+  max-width: 100%;
+}
+
+.hl-panel {
+  display: grid;
+  /* minmax(0, …) rather than a fixed track, exactly as the app does it: the
+     year wall is 53 columns and a narrow stage must squeeze it rather than let
+     it run off the sheet. */
+  grid-template-columns: repeat(var(--hl-cols, 7), minmax(0, var(--habit-cell)));
+  grid-auto-rows: var(--habit-cell);
+  max-width: 100%;
+  gap: max(2px, calc(var(--habit-cell) / 7));
+  justify-content: center;
+  align-content: center;
+}
+
+/* One question at day; a row at week; a block at month; the year wall. */
+.hl-panel[data-lens="day"] {
+  --habit-cell: 132px;
+}
+.hl-panel[data-lens="week"] {
+  --habit-cell: 52px;
+}
+.hl-panel[data-lens="month"] {
+  --habit-cell: 36px;
+}
+.hl-panel[data-lens="year"] {
+  --habit-cell: 13px;
+}
+
+/* ── The light: shape-agnostic base, then one block per treatment ────────── */
+
+.hl-light {
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+  /* Micro-interaction budget: ≤120ms, per Jack's design ethos. */
+  transition:
+    background 120ms var(--morph-ease),
+    box-shadow 120ms var(--morph-ease),
+    transform 120ms var(--morph-ease);
+}
+
+/* Today keeps one hairline of its own so the wall has a leading edge —
+   verbatim from habit.css, shared across treatments so it is never the thing
+   under comparison. */
+.hl-light.is-today {
+  outline: 1px solid var(--ink-4);
+  outline-offset: 1px;
+}
+
+.hl-light:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ── 1 · BASELINE — the shipped treatment, unmodified ─────────────────────
+   Copied rule-for-rule out of habit.css. The only edits are mechanical: the
+   selector is `.hl-light[data-treatment='baseline']` instead of `.habit-light`
+   and `.is-lit` keeps its name. Nothing else moved, so this is the control:
+   whatever it does wrong here, it does wrong in the app right now. */
+
+.hl-light[data-treatment="baseline"] {
+  background: var(--rule);
+  /* The raised edge — paper along the top, ink along the bottom, one hairline
+     each. This is the whole difference between a key and a printed swatch. */
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--paper) 65%, transparent),
+    inset 0 -1px 0 0 color-mix(in srgb, var(--ink) 14%, transparent),
+    0 1px 0 0 color-mix(in srgb, var(--ink) 8%, transparent);
+}
+
+.hl-light[data-treatment="baseline"].is-lit {
+  background: var(--accent);
+  /* Halo scales with the cell, so it reads at day and stays a hairline at
+     year rather than washing 365 neighbours together. */
+  box-shadow:
+    inset 0 1px 0 0 color-mix(in srgb, var(--paper) 34%, transparent),
+    inset 0 -1px 0 0 color-mix(in srgb, var(--ink) 22%, transparent),
+    0 0 0 max(1px, calc(var(--habit-cell) / 12)) var(--accent-soft),
+    0 1px 0 0 color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.hl-light[data-treatment="baseline"]:hover {
+  transform: translateY(-1px);
+}
+
+.hl-light[data-treatment="baseline"]:active {
+  transform: translateY(1px);
+  box-shadow:
+    inset 0 1px 2px 0 color-mix(in srgb, var(--ink) 28%, transparent),
+    inset 0 -1px 0 0 color-mix(in srgb, var(--paper) 40%, transparent);
+}
+
+/* ── 2 · BLUEPRINT — structure and contrast, nothing else ─────────────────
+   No shading of any kind: no bloom, no bezel, no inset highlight, no lighting
+   direction to invert between themes. The unlit cell is the paper itself with
+   a ruled hairline around it, so it is never a filled tile sitting on the page
+   — it is a drawn cell, which is what a blueprint would actually contain. The
+   lit cell is a solid accent fill with a rim one step darker; the whole
+   difference between on and off is fill-versus-empty, the loudest signal
+   available and the only one that survives at 13px unchanged.
+
+   Chunk comes from geometry: the fill goes edge to edge in the cell and the
+   corner radius scales with it, so the day light is a fat rounded plate and
+   the year light is a crisp square, without a shadow anywhere. */
+
+.hl-light[data-treatment="blueprint"] {
+  border-radius: max(1px, calc(var(--habit-cell) / 12));
+  background: var(--paper);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--habit-cell) / 26)) var(--rule);
+}
+
+.hl-light[data-treatment="blueprint"].is-lit {
+  background: var(--accent);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--habit-cell) / 26))
+    color-mix(in srgb, var(--accent) 68%, var(--hl-down));
+}
+
+.hl-light[data-treatment="blueprint"]:hover {
+  box-shadow: inset 0 0 0 max(1px, calc(var(--habit-cell) / 18)) var(--ink-4);
+}
+
+.hl-light[data-treatment="blueprint"].is-lit:hover {
+  box-shadow: inset 0 0 0 max(1px, calc(var(--habit-cell) / 18))
+    color-mix(in srgb, var(--accent) 48%, var(--hl-down));
+}
+
+.hl-light[data-treatment="blueprint"]:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 0 0 max(2px, calc(var(--habit-cell) / 12)) var(--ink-3);
+}
+
+/* ── 3 · SOCKET — the unlit cell is cut into the paper ────────────────────
+   Aimed straight at the light-theme Minesweeper problem. The unlit cell's fill
+   IS `--paper` — zero lightness delta against the sheet in either theme, so
+   there is no gray block to read as raised. What makes it a hole is the wall
+   shading: top and left in shadow, bottom and right catching the light, in
+   that order in both themes because it shades off `--hl-down`/`--hl-up`.
+
+   Lit, the bulb sits down IN the well: solid accent with the socket wall
+   casting a hard rim onto it and a deeper line along the top lip. There is no
+   outer glow at all, which is the point — the light is grounded in the panel
+   rather than floating above it.
+
+   The well is drawn as a ruled mouth plus shaded walls rather than as a fill,
+   for a reason the bench exposed: in light theme nothing in the palette is
+   lighter than `--paper`, so a "lit floor" lip is invisible there and the
+   recess would have to be carried by shadow alone — which at 13px is almost
+   nothing. The `--rule` mouth is legible in BOTH themes at every cell size,
+   and the wall shading supplies the concavity on top of it. */
+
+.hl-light[data-treatment="socket"] {
+  --hl-wall: max(1px, calc(var(--habit-cell) / 18));
+
+  border-radius: max(1px, calc(var(--habit-cell) / 14));
+  background: var(--paper);
+  box-shadow:
+    inset 0 calc(var(--hl-wall) * -1) 0 0 var(--hl-sheen),
+    inset 0 var(--hl-wall) 0 0 var(--hl-shade),
+    inset var(--hl-wall) 0 0 0 var(--hl-shade),
+    inset 0 0 0 max(1px, calc(var(--habit-cell) / 26)) var(--rule);
+}
+
+.hl-light[data-treatment="socket"].is-lit {
+  background: var(--accent);
+  box-shadow:
+    inset 0 1px 0 0 var(--hl-shade-deep),
+    inset 0 0 0 1px var(--hl-shade),
+    inset 0 -1px 0 0 color-mix(in srgb, var(--accent) 55%, var(--hl-up));
+}
+
+.hl-light[data-treatment="socket"]:hover {
+  box-shadow:
+    inset 0 calc(var(--hl-wall) * -1) 0 0 var(--hl-sheen),
+    inset 0 var(--hl-wall) 0 0 var(--hl-shade-deep),
+    inset var(--hl-wall) 0 0 0 var(--hl-shade-deep),
+    inset 0 0 0 max(1px, calc(var(--habit-cell) / 26)) var(--ink-4);
+}
+
+/* A socket does not move when you press it — it deepens. */
+.hl-light[data-treatment="socket"]:active {
+  box-shadow:
+    inset 0 calc(var(--hl-wall) * 2) 0 0 var(--hl-shade-deep),
+    inset calc(var(--hl-wall) * 2) 0 0 0 var(--hl-shade-deep),
+    inset 0 0 0 max(1px, calc(var(--habit-cell) / 26)) var(--ink-3);
+}
+
+/* ── 4 · KEYCAP — chunky control-panel lighting ───────────────────────────
+   The operator's own words were "chunkier control panel lighting" and "a
+   switch, not print", and liked a keycap direction whose execution failed. The
+   execution here is deliberately blunt: a flat face, a hairline rim, and a
+   HARD skirt underneath — a zero-blur offset shadow, so it is a solid side
+   wall rather than a soft drop shadow. Nothing is glossy because nothing is
+   gradient; the height is stated, not simulated.
+
+   The skirt scales with the cell and caps out, so the day key is 8px tall and
+   the year key still has 1px of standing height at 13px. Press and the key
+   travels its own skirt depth and the wall collapses — the panel bottoms out
+   under your finger. */
+
+.hl-light[data-treatment="keycap"] {
+  --hl-skirt: clamp(1px, calc(var(--habit-cell) / 11), 8px);
+
+  border-radius: max(1px, calc(var(--habit-cell) / 8));
+  background: var(--paper-2);
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    0 var(--hl-skirt) 0 0 var(--hl-shade-deep);
+}
+
+.hl-light[data-treatment="keycap"].is-lit {
+  background: var(--accent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 72%, var(--hl-down)),
+    0 var(--hl-skirt) 0 0 color-mix(in srgb, var(--accent) 58%, var(--hl-down));
+}
+
+.hl-light[data-treatment="keycap"]:hover {
+  transform: translateY(calc(var(--hl-skirt) / -2));
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    0 calc(var(--hl-skirt) * 1.5) 0 0 var(--hl-shade-deep);
+}
+
+.hl-light[data-treatment="keycap"].is-lit:hover {
+  transform: translateY(calc(var(--hl-skirt) / -2));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--accent) 72%, var(--hl-down)),
+    0 calc(var(--hl-skirt) * 1.5) 0 0 color-mix(in srgb, var(--accent) 58%, var(--hl-down));
+}
+
+/* Bottomed out: the key travels its full skirt and the side wall is gone. */
+.hl-light[data-treatment="keycap"]:active,
+.hl-light[data-treatment="keycap"].is-lit:active {
+  transform: translateY(var(--hl-skirt));
+  box-shadow: inset 0 0 0 1px var(--hl-shade-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-light {
+    transition: none;
+  }
+
+  .hl-light:hover {
+    transform: none;
+  }
+}
+
+/* ── Mock app chrome ──────────────────────────────────────────────────────
+   Not decoration — the reason this deck exists. Two previous rounds of these
+   treatments were judged on a blank card and read wrong beside the real
+   interface, so here the panel always sits inside the HUD it will actually
+   live in: the sheet in `--paper`, hairline crop marks at the corners, the
+   mono uppercase lens strip across the top, and the small-caps datum callout
+   underneath. All of it built from the same tokens as the treatments. */
+
+.hl-hud {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4) var(--sp-4);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  /* handoff §9: every numeric readout tabular — inherited from here */
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+/* Crop marks — geometry verbatim from hud.css, inset to the mock's own edge. */
+.hl-crop {
+  position: absolute;
+  width: var(--crop-size);
+  height: var(--crop-size);
+  pointer-events: none;
+  z-index: 4;
+}
+
+.hl-crop::before,
+.hl-crop::after {
+  content: "";
+  position: absolute;
+  background: var(--ink-4);
+}
+
+.hl-crop::before {
+  width: 100%;
+  height: 1px;
+}
+
+.hl-crop::after {
+  width: 1px;
+  height: 100%;
+}
+
+.hl-crop-tl {
+  top: 7px;
+  left: 7px;
+}
+
+.hl-crop-tr {
+  top: 7px;
+  right: 7px;
+  transform: rotate(90deg);
+}
+
+.hl-crop-bl {
+  bottom: 7px;
+  left: 7px;
+  transform: rotate(-90deg);
+}
+
+.hl-crop-br {
+  right: 7px;
+  bottom: 7px;
+  transform: rotate(180deg);
+}
+
+/* The lens strip — Jack's `.lens-strip` plus the `.chip.plate` grammar from
+   platform/controls/controls.css, which is what those buttons actually are. */
+.hl-lens-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hl-lens-key {
+  margin-right: 4px;
+  color: var(--ink-4);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tr-label);
+  text-transform: uppercase;
+}
+
+.hl-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border: 1px solid var(--ink-4);
+  background: var(--paper);
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--fs-micro);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    color 120ms ease-out,
+    background 120ms ease-out;
+}
+
+.hl-chip:hover:not(:disabled) {
+  color: var(--accent);
+}
+
+.hl-chip[data-active="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.hl-chip:disabled {
+  border-color: var(--rule);
+  background: var(--paper-2);
+  color: var(--ink-4);
+  cursor: not-allowed;
+}
+
+/* Blueprint datum — verbatim from habit.css's `.habit-datum`. */
+.hl-datum {
+  margin: 0;
+  color: var(--ink-4);
+  font-size: var(--fs-label);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}
+
+.hl-caption {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}

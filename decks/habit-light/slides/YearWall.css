@@ -1,0 +1,111 @@
+/* The in-context slide's own layout, plus the bench strip.
+
+   The strip is deliberately NOT built from Jack's tokens. It is bench
+   equipment — the thing operating the experiment — and if it wore the app's
+   paper and hairlines it would start reading as part of the treatment under
+   test. Same rule the test bench frame follows for its own chrome. */
+
+/* A slide fills its own layout box; it never positions itself absolutely.
+   `.slide-content` is not a positioned ancestor, so an `inset: 0` slide escapes
+   to the canvas plane and paints over its neighbours — which it did, once. */
+.hlw-slide {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  background: #12141a;
+  color: #cfd4e0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow: hidden;
+}
+
+.hlb-strip {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 4px 8px;
+  background: #1b1e27;
+  border: 1px solid #2c3140;
+}
+
+.hlb-title {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #7f8899;
+}
+
+.hlb-set {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.hlb-key {
+  margin-right: 2px;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #5d6577;
+}
+
+.hlb-btn {
+  padding: 2px 7px;
+  border: 1px solid #333949;
+  background: transparent;
+  color: #9aa3b5;
+  font: inherit;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color 120ms ease-out,
+    color 120ms ease-out,
+    background 120ms ease-out;
+}
+
+.hlb-btn:hover {
+  color: #e4e8f2;
+}
+
+.hlb-btn[data-active="true"] {
+  border-color: #1599b4;
+  background: rgba(21, 153, 180, 0.16);
+  color: #6fd6e8;
+}
+
+.hlw-stack {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  min-height: 0;
+}
+
+.hlw-slot {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 3px;
+  min-height: 0;
+}
+
+/* The mock sheet fills its slot; the wall inside it stays at its real pixel
+   size and simply centers, so a lens step changes the wall and never the
+   surrounding chrome's geometry. */
+.hlw-slot .hl-hud {
+  min-height: 0;
+}
+
+.hlb-note,
+.hlb-foot {
+  margin: 0;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #6a7386;
+  text-align: center;
+}

@@ -1,0 +1,10 @@
+{
+  "id": "habit-light",
+  "title": "Habit Light",
+  "description": "A bench for Jack's habit-panel light treatments: the same wall of day-lights re-rendered under each candidate, at the app's real cell sizes, in both themes, inside mock app chrome.",
+  "tags": ["interactive", "prototype", "tool"],
+  "ownership": {
+    "author": "user",
+    "deletion": "allowed"
+  }
+}

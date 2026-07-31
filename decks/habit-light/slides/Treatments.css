@@ -1,0 +1,66 @@
+/* The head-to-head board's own layout. Nothing here styles a light — the
+   treatments live in habitTreatments.css so both bench panes and the year wall
+   read from one source. */
+
+.hlt-board {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  align-content: center;
+  gap: 8px;
+  /* Clear of the frame's 24px top-center title bar. */
+  padding: 30px 14px 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.hlt-header {
+  display: grid;
+  gap: 3px;
+  text-align: center;
+}
+
+.hlt-name {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}
+
+.hlt-thesis {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: var(--fs-micro);
+  line-height: 1.35;
+  /* Two lines of thesis, so the ladder below keeps its real estate whichever
+     treatment is selected. */
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hlt-ladder {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 10px;
+}
+
+.hlt-specimen {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+
+.hlt-foot {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  text-align: center;
+}
