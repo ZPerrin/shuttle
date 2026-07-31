@@ -1,108 +1,108 @@
-/* The diagnosis table. Bench chrome (the slide ground, the row keys) is
-   neutral slate; only the specimen cells are Jack's paper, so the two themes
-   sit against a common backdrop and can be compared without either one's
-   surround tinting the read. */
+/* The diagnostic board: two specimen strips on their own themed paper, and one
+   measured table across both themes. The board itself is Jack's paper, like
+   every other pane in the deck — the diagnosis is about the app, so it is read
+   against the app's own sheet. */
 
-/* Fills its own layout box — see YearWall.css for why this is never absolute. */
-.hld-slide {
-  position: relative;
-  width: 100%;
-  height: 100%;
+.hld-board {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
   display: grid;
-  grid-template-rows: auto 1fr;
-  gap: 12px;
-  padding: 16px 18px;
-  background: #12141a;
-  color: #cfd4e0;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Every row is its own height and the whole block centers — the board is a
+     readout, so it should sit together rather than stretch to the pane. */
+  grid-template-rows: repeat(4, auto);
+  align-content: center;
+  gap: 10px;
+  padding: 28px 12px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   overflow: hidden;
 }
 
-.hld-head {
-  display: grid;
-  gap: 5px;
+.hld-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
 }
 
-.hld-title {
+.hld-name {
   margin: 0;
-  font-size: 11px;
-  letter-spacing: 0.18em;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  letter-spacing: var(--tr-plate);
   text-transform: uppercase;
-  color: #e4e8f2;
-}
-
-.hld-sub {
-  margin: 0;
-  max-width: 860px;
-  font-size: 9px;
-  line-height: 1.55;
-  letter-spacing: 0.04em;
-  color: #7f8899;
-}
-
-.hld-grid {
-  display: grid;
-  grid-template-columns: 190px 1fr 1fr;
-  /* Centered rather than top-aligned: the table is the slide, and a fullscreen
-     presentation is taller than the 960×540 card it was laid out against. */
-  align-content: center;
-  gap: 8px 14px;
-}
-
-.hld-col-key {
-  font-size: 8px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: #5d6577;
-}
-
-/* Each row's three children become direct items of the table grid, so the
-   specimen columns stay aligned across every treatment. */
-.hld-row {
-  display: contents;
-}
-
-.hld-row-key {
-  display: grid;
-  align-content: center;
-  gap: 3px;
-  padding-right: 8px;
-  border-right: 1px solid #2c3140;
-}
-
-.hld-row-name {
-  margin: 0;
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #b6bdcc;
 }
 
 .hld-verdict {
   margin: 0;
-  font-size: 8px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #4f8f6a;
-}
-
-.hld-row[data-flips="true"] .hld-verdict {
-  color: #c07a4b;
-}
-
-.hld-cell {
-  display: grid;
-  justify-items: start;
-  gap: 5px;
-  padding: 9px 11px;
-  background: var(--paper);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.hld-readout {
-  /* The panel's own datum voice, one notch quieter so two lines fit the
-     column without wrapping. */
+  color: var(--accent);
   font-size: var(--fs-micro);
-  white-space: nowrap;
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}
+
+.hld-verdict[data-flips="true"] {
+  color: var(--accent-2);
+}
+
+/* Each strip carries its own theme block, so the pane shows both themes of one
+   tuning against each other rather than one at a time. */
+.hld-strips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.hld-strip {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 9px 6px;
+  background: var(--paper);
+}
+
+.hld-strip-key {
+  color: var(--ink-4);
+}
+
+.hld-table {
+  display: grid;
+  align-content: center;
+  gap: 3px;
+}
+
+.hld-row {
+  display: grid;
+  grid-template-columns: 62px repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  align-items: baseline;
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}
+
+.hld-head-row {
+  color: var(--ink-4);
+}
+
+.hld-row-key {
+  color: var(--ink-4);
+}
+
+.hld-row-value {
+  color: var(--ink-2);
+}
+
+/* A row where the two themes disagree is the failure this slide hunts, so it
+   takes the error register — the second accent, never a third. */
+.hld-row[data-disagrees="true"] .hld-row-value,
+.hld-row[data-disagrees="true"] .hld-row-key {
+  color: var(--accent-2);
+}
+
+.hld-note {
+  color: var(--ink-4);
 }

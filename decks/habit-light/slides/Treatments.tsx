@@ -1,173 +1,89 @@
-import { useState, type CSSProperties } from "react";
+import { useState } from "react";
+import { TestBenchSlide, useTestBenchTheme } from "../../../webapp/src/slides/TestBench";
+import { HabitWall, HudMock, panelDatum } from "./HabitPanel";
+import { HabitSettings } from "./HabitSettings";
+import { DENSITY_COPY } from "./habitPattern";
+import { edgeLine, fillLine, flipsBetweenThemes, litLine, verdictLine } from "./habitDiagnosis";
 import {
-  TestBenchRadio,
-  TestBenchSettings,
-  TestBenchSettingsGroup,
-  TestBenchSlide,
-  useTestBenchTheme,
-} from "../../../webapp/src/slides/TestBench";
-import {
-  HabitPanel,
-  panelDatum,
-  TREATMENT_COPY,
-  TREATMENT_KEYS,
-  type TreatmentKey,
-} from "./HabitPanel";
-import { DENSITY_COPY, DENSITY_KEYS, type DensityKey, type LensKey } from "./habitPattern";
+  defaultConfig,
+  matchPreset,
+  PRESETS,
+  type LightConfig,
+  type SpanKey,
+} from "./habitTuning";
 import "./Treatments.css";
 
 /**
- * Head-to-head: the same wall, the same density, two treatments, either theme.
+ * The bench where the light is actually dialled.
  *
- * The ladder is the argument. A habit light is not one size — it is 132px at
- * the day lens and 13px at the year lens, and both rejected rounds were judged
- * at one size on a blank card. Each pane stacks the day pair, the week row and
- * the month block at their real pixel sizes, on Jack's own paper inside the
- * crop marks, so a treatment that only works big fails visibly in one glance.
+ * Everything about the light is a slider in this pane's settings drawer (`S`,
+ * or the cog on the title bar), and cell size is one of them — so the scale
+ * ladder that used to be three fixed specimens is now one wall you drag from
+ * 132px down to 13px, watching it survive or turn to mush. The readout under
+ * the wall names the app lens each cell size lands on.
  *
- * Pane A opens on the shipped baseline so there is always a control on screen;
- * pane B opens on Blueprint-native, the candidate that has never been tried.
- * Either pane can be set to anything, including the same treatment in opposite
- * themes — the fastest way to see the light/dark asymmetry.
+ * Pane A opens on the keycap preset — the chosen direction — and pane B on the
+ * shipped baseline, so the control is on screen from the first frame. Either
+ * pane can be set to anything, including the same tuning in opposite themes,
+ * which is the fastest way to see whether it holds across a theme flip.
+ *
+ * The frame's `copy to clipboard` in each drawer serializes the whole tuning,
+ * so a dial-in that feels right can leave the deck as text.
  */
 
-const LADDER: { lens: LensKey; note: string }[] = [
-  { lens: "week", note: "week · 52px · 7 lights" },
-  { lens: "month", note: "month · 36px · 30 lights" },
-];
-
-function DayPair({ treatment }: { treatment: TreatmentKey }) {
-  // The day lens is one light in the app; the pair is a deliberate specimen —
-  // lit beside unlit at 132px, where a treatment's on/off contrast AND its
-  // unlit-versus-paper relationship are both at their largest and most damning.
-  return (
-    <div className="hlt-specimen">
-      <p className="hl-caption">day · 132px · lit / unlit</p>
-      <div
-        className="hl-panel"
-        data-lens="day"
-        data-treatment={treatment}
-        style={{ "--hl-cols": 2 } as CSSProperties}
-      >
-        <button
-          type="button"
-          className="hl-light is-lit"
-          data-treatment={treatment}
-          aria-pressed={true}
-          aria-label="specimen · lit"
-        />
-        <button
-          type="button"
-          className="hl-light"
-          data-treatment={treatment}
-          aria-pressed={false}
-          aria-label="specimen · unlit"
-        />
-      </div>
-    </div>
-  );
-}
-
-function TreatmentBoard({ treatment, density }: { treatment: TreatmentKey; density: DensityKey }) {
+function TreatmentBoard({
+  config,
+  onSpan,
+}: {
+  config: LightConfig;
+  onSpan: (span: SpanKey) => void;
+}) {
   const theme = useTestBenchTheme();
-  const copy = TREATMENT_COPY[treatment];
+  const preset = matchPreset(config);
 
   return (
-    <div className="hlt-board hl-theme" data-theme={theme} data-treatment={treatment}>
-      <span className="hl-crop hl-crop-tl" aria-hidden="true" />
-      <span className="hl-crop hl-crop-tr" aria-hidden="true" />
-      <span className="hl-crop hl-crop-bl" aria-hidden="true" />
-      <span className="hl-crop hl-crop-br" aria-hidden="true" />
-
+    <div className="hlt-board hl-theme" data-theme={theme} data-preset={preset}>
       <header className="hlt-header">
-        <p className="hlt-name">{copy.name}</p>
-        <p className="hlt-thesis">{copy.thesis}</p>
+        <p className="hlt-name">{preset}</p>
+        <p className="hlt-verdict" data-flips={flipsBetweenThemes(config) ? "true" : undefined}>
+          {verdictLine(config)}
+        </p>
       </header>
 
-      <div className="hlt-ladder">
-        <DayPair treatment={treatment} />
-        {LADDER.map(({ lens, note }) => (
-          <div key={lens} className="hlt-specimen">
-            <p className="hl-caption">{note}</p>
-            <HabitPanel
-              key={`${lens}-${density}`}
-              treatment={treatment}
-              lens={lens}
-              density={density}
-            />
-          </div>
-        ))}
-      </div>
+      <HudMock
+        theme={theme}
+        span={config.span}
+        onSpanChange={onSpan}
+        datum={panelDatum("reading habit", config.span, config.density)}
+      >
+        <HabitWall config={config} />
+      </HudMock>
 
       <footer className="hlt-foot">
-        <p className="hl-datum">{panelDatum("reading habit", "month", density)}</p>
-        <p className="hl-caption">{DENSITY_COPY[density]}</p>
+        <p className="hl-caption">{fillLine(config, theme)}</p>
+        <p className="hl-caption">{litLine(config, theme)}</p>
+        <p className="hl-caption">
+          {edgeLine(config, theme)} · {DENSITY_COPY[config.density]}
+        </p>
       </footer>
     </div>
   );
 }
 
-function TreatmentSettings({
-  treatment,
-  density,
-  onTreatment,
-  onDensity,
-}: {
-  treatment: TreatmentKey;
-  density: DensityKey;
-  onTreatment: (next: TreatmentKey) => void;
-  onDensity: (next: DensityKey) => void;
-}) {
-  return (
-    <TestBenchSettings>
-      <TestBenchSettingsGroup title="Light treatment">
-        <TestBenchRadio
-          label="Treatment"
-          value={treatment}
-          options={TREATMENT_KEYS}
-          onChange={onTreatment}
-        />
-      </TestBenchSettingsGroup>
-      <TestBenchSettingsGroup title="Wall the treatment is judged on">
-        <TestBenchRadio
-          label="Density"
-          value={density}
-          options={DENSITY_KEYS}
-          onChange={onDensity}
-        />
-      </TestBenchSettingsGroup>
-    </TestBenchSettings>
-  );
-}
-
 export function TreatmentsSlide() {
-  const [treatmentA, setTreatmentA] = useState<TreatmentKey>("baseline");
-  const [treatmentB, setTreatmentB] = useState<TreatmentKey>("blueprint");
-  const [densityA, setDensityA] = useState<DensityKey>("dense");
-  const [densityB, setDensityB] = useState<DensityKey>("dense");
+  const [configA, setConfigA] = useState<LightConfig>(() => defaultConfig());
+  const [configB, setConfigB] = useState<LightConfig>(() =>
+    defaultConfig({ ...PRESETS.baseline, tuning: { ...PRESETS.baseline.tuning } }),
+  );
 
   return (
     <TestBenchSlide
       slideId="habit-light-treatments"
       titlePrefix="Habit Light"
-      paneA={<TreatmentBoard treatment={treatmentA} density={densityA} />}
-      paneB={<TreatmentBoard treatment={treatmentB} density={densityB} />}
-      settingsA={
-        <TreatmentSettings
-          treatment={treatmentA}
-          density={densityA}
-          onTreatment={setTreatmentA}
-          onDensity={setDensityA}
-        />
-      }
-      settingsB={
-        <TreatmentSettings
-          treatment={treatmentB}
-          density={densityB}
-          onTreatment={setTreatmentB}
-          onDensity={setDensityB}
-        />
-      }
+      paneA={<TreatmentBoard config={configA} onSpan={(span) => setConfigA({ ...configA, span })} />}
+      paneB={<TreatmentBoard config={configB} onSpan={(span) => setConfigB({ ...configB, span })} />}
+      settingsA={<HabitSettings config={configA} onChange={setConfigA} />}
+      settingsB={<HabitSettings config={configB} onChange={setConfigB} />}
     />
   );
 }

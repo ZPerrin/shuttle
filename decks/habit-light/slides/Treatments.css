@@ -1,16 +1,15 @@
-/* The head-to-head board's own layout. Nothing here styles a light — the
-   treatments live in habitTreatments.css so both bench panes and the year wall
-   read from one source. */
+/* The bench board's layout. Nothing here styles a light — the light lives in
+   habitTreatments.css so all three slides read from one source. */
 
 .hlt-board {
+  box-sizing: border-box;
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  align-content: center;
-  gap: 8px;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
   /* Clear of the frame's 24px top-center title bar. */
-  padding: 30px 14px 12px;
+  padding: 28px 10px 10px;
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-mono);
@@ -19,48 +18,41 @@
 }
 
 .hlt-header {
-  display: grid;
-  gap: 3px;
-  text-align: center;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
 }
 
 .hlt-name {
   margin: 0;
   color: var(--ink);
   font-size: var(--fs-body);
+  letter-spacing: var(--tr-plate);
+  text-transform: uppercase;
+}
+
+.hlt-verdict {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--fs-micro);
   letter-spacing: var(--tr-meta);
   text-transform: uppercase;
 }
 
-.hlt-thesis {
-  margin: 0;
-  color: var(--ink-3);
-  font-size: var(--fs-micro);
-  line-height: 1.35;
-  /* Two lines of thesis, so the ladder below keeps its real estate whichever
-     treatment is selected. */
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+/* The one place a treatment's own failure gets the error register: a light that
+   says two different things in the two themes is not a tuning problem, it is a
+   defect. */
+.hlt-verdict[data-flips="true"] {
+  color: var(--accent-2);
 }
 
-.hlt-ladder {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 10px;
-}
-
-.hlt-specimen {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+.hlt-board .hl-hud {
+  min-height: 0;
 }
 
 .hlt-foot {
   display: grid;
   justify-items: center;
-  gap: 3px;
-  text-align: center;
+  gap: 2px;
 }

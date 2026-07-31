@@ -7,58 +7,83 @@ updated: 2026-07-31
 
 A bench for one unresolved decision in **Jack**: how the habit panel's day-light
 should look. The panel is a grid of lights, one per day; lit means the habit was
-kept that day, and a click toggles the day. Two rounds of mockups were rejected,
-both for the same two reasons — they were judged naked on a blank card, and they
-imported a glossy vocabulary (radial gradients, blooms, bezels) that Jack does
-not use anywhere.
+kept that day, and a click toggles the day. Two rounds of mockups were rejected —
+judged naked on a blank card, and wearing a glossy vocabulary (radial gradients,
+blooms, bezels) the app uses nowhere.
 
-This deck exists so the third round is judged properly.
+The direction is settled: **a keycap**. What is not settled is its numbers, so
+this deck is not a gallery of finished treatments to pick from. It is **one
+light with every meaningful property on a slider**, and the named treatments
+survive only as presets — points in that space you can jump to and move away
+from.
 
 ## The three slides
 
-| slide | id | what it settles |
+All three are `TestBenchSlide` benches driving the same settings bank, so a
+tuning dialled on one can be carried to the others without re-learning the
+controls. `S` (or the cog) opens a pane's drawer; `Z` flips that pane's theme;
+the drawer's **copy to clipboard** serializes the whole tuning as text.
+
+| slide | id | what it is for |
 | --- | --- | --- |
-| Treatments | `habit-light-treatments` | head-to-head, two treatments at once, either theme, at the day / week / month cell sizes stacked as a scale ladder |
-| Year Wall | `habit-light-year-wall` | 365 lights in the real 53×7 weekday grid at the real 13px cell, inside mock app chrome, light theme stacked over dark |
-| Unlit Diagnosis | `habit-light-unlit-diagnosis` | why light theme reads wrong and dark theme reads right, as numbers rather than as an opinion |
-
-Address any of them directly:
+| Habit Light | `habit-light-treatments` | dialling. Opens keycap against the shipped baseline |
+| Year Wall | `habit-light-year-wall` | the hardest case: 365 lights at 13px, light theme against dark |
+| Unlit Diagnosis | `habit-light-unlit-diagnosis` | the measurement, live — it answers the sliders |
 
 ```
-?view=presentation&slide=habit-light-year-wall
+?view=presentation&slide=habit-light-treatments
 ```
 
-The panel is authored at Jack's real pixel sizes — a 13px cell, a 793px year
-wall — so judge it **at 1:1**: open it on the canvas at 100% zoom rather than
-fullscreen, where the presentation scene scales the whole 960×540 surface to the
-viewport and takes the cell size with it.
+## What is continuous, and what is not
 
-## The treatments
+Eighteen sliders, in four groups. **Cell size is one of them**: dial 132px down
+to 13px inside a pane and watch the light survive or turn to mush. The readout
+under every wall names the app lens that cell size lands on — `13px · year ·
+53 × 7` — so the app's four fixed lens sizes become landmarks on a continuous
+axis rather than the axis itself.
 
-- **Baseline** — the shipped `habit.css`, copied rule for rule. The control.
-- **Blueprint-native** — no shading at all: unlit is the paper with a ruled
-  hairline, lit is a solid fill with a rim one step darker, chunk from size and
-  corner radius.
-- **Socket** — unlit is a recess cut into the paper (zero fill delta, shaded
-  walls, a ruled mouth), lit sits down in the well with no outer glow.
-- **Keycap** — a flat key face over a hard zero-blur skirt; a press travels the
-  full skirt depth and the wall collapses.
+The headline control is **`unlit ΔL`**: the signed lightness offset of the unlit
+fill from `--paper`, crossing zero. Drag it negative and Minesweeper appears;
+drag it positive and the cell becomes an opening in the sheet. The diagnosis
+slide's rows move with it.
 
-Every colour is a Jack token, lifted verbatim into `slides/habitTokens.css` and
-scoped to `.hl-theme` so two themes can stand side by side. There is not one
-gradient in the deck, and a test enforces that.
+Four things stayed discrete, because each is a genuine either/or rather than a
+magnitude: `Light` (parametric, or the shipped control), `Unlit fill`
+(`paper±ΔL` or `--rule`), `Anchor` (`stable` or `literal`), and `Lit from`
+(`above` / `below` / `none`). They are the mechanisms the diagnosis is about;
+making them sliders would blur the distinction the deck exists to show.
+
+## The vocabulary fix
+
+Jack's palette has no "dark end" token: in light theme the dark end is `--ink`
+and the light end is `--paper`; in dark theme they are exactly swapped. Naming
+that swap once — `--hl-down` / `--hl-up`, in `slides/habitTreatments.css` — is
+what lets a light shade consistently. A light that names `--ink` and `--paper`
+literally inverts its own metaphor when the theme changes, which is what the
+shipped panel does. `Anchor: literal` puts that bug back on demand.
 
 ## Working on it
 
-- Treatments live in `slides/habitTreatments.css`, one commented block each.
-  Adding a fifth means adding a block there and a key to `TREATMENT_KEYS` in
-  `slides/HabitPanel.tsx`; everything else — both bench panes, the year wall,
-  the diagnosis table — picks it up.
-- Geometry and the lit/unlit runs are pure and tested (`slides/habitPattern.ts`).
-  The walls come from a fixed-seed Markov walk, never `Math.random` and never the
-  clock, so a slide is the same artifact on every mount and two treatments are
-  always compared on the same wall.
-- A whole-slide root fills its own layout box (`position: relative; width:
-  100%; height: 100%`). `.slide-content` is not a positioned ancestor, so an
-  `inset: 0` slide root escapes to the canvas plane and paints over its
-  neighbouring cards.
+- The parameter space is `slides/habitTuning.ts`; the CSS it drives is
+  `slides/habitTreatments.css`. A test asserts every slider lands on a custom
+  property the sheet actually reads, so no dial can go inert.
+- The live measurement is `slides/habitDiagnosis.ts` — pure, tested, and read by
+  both the pane boards and the diagnosis table.
+- Every colour is a Jack token, a mix of tokens, or a token with its own
+  lightness shifted (`oklch(from var(--paper) …)`). There is no gradient, no hex,
+  no bare `oklch()` literal, and tests enforce all of it.
+- Walls come from a fixed-seed Markov walk (`slides/habitPattern.ts`), never
+  `Math.random` and never the clock, so two tunings are always compared on the
+  same wall.
+- **Real scale**: the wall is authored at Jack's real pixel sizes, and the
+  readout measures what the browser actually laid out. When a pane is narrower
+  than the wall the grid squeezes it — the app's own behaviour on a narrow
+  stage — and the readout says so in the error register. Drag the seam to widen
+  the pane; a 13px year wall needs about 790px.
+- A whole-slide root fills its own layout box. `.slide-content` is not a
+  positioned ancestor, so an `inset: 0` slide root escapes to the canvas plane
+  and paints over its neighbouring cards. Pane boards may be absolute — the test
+  bench's `.tb-pane` positions them.
+- A deck must not restyle the frame's own classes (`.tb-radio` and friends);
+  every bench slide in every deck renders them. Wrap them in something the deck
+  owns instead — see `.hls-wide`.
