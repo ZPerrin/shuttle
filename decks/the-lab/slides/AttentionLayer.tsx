@@ -405,6 +405,9 @@ export function AttentionLayer({
   const resizeRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    if (!enabled) {
+      return;
+    }
     const host = hostRef.current;
     if (!host) {
       return;
@@ -666,7 +669,7 @@ export function AttentionLayer({
     };
     // Mount-once: props are read through the refs updated by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [enabled, maxWells]);
 
   // A rebuilt sample function (camera/layout move) is also a wake signal.
   useEffect(() => {

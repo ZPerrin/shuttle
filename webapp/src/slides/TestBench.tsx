@@ -13,6 +13,7 @@ import {
 import { clientPointInLayout, fenceGesture } from "../chrome/interaction";
 import type { ThemePreference } from "../app/theme";
 import { isTextEntryTarget } from "../lib/dom";
+import { useSlideLifecycle } from "./slideLifecycle";
 import "./TestBench.css";
 
 /**
@@ -225,6 +226,7 @@ export function TestBenchSlide({
   settingsA,
   settingsB,
 }: TestBenchSlideProps) {
+  const { isActive } = useSlideLifecycle();
   // Which pane's settings drawer is open; it renders OVER the opposing pane so
   // the tuned side stays visible. `closing` keeps a just-dismissed drawer
   // mounted for its retract animation, then unmounts on animationend.
@@ -288,16 +290,19 @@ export function TestBenchSlide({
   const draggingSeamRef = useRef(false);
 
   const onSeamPointerDown = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
+    if (!isActive) {
+      return;
+    }
     // Fence the canvas pan/zoom, then own the gesture via pointer capture so the
     // drag tracks even past the thin handle.
     event.stopPropagation();
     event.preventDefault();
     draggingSeamRef.current = true;
     event.currentTarget.setPointerCapture(event.pointerId);
-  }, []);
+  }, [isActive]);
 
   const onSeamPointerMove = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingSeamRef.current) {
+    if (!isActive || !draggingSeamRef.current) {
       return;
     }
     const slide = slideRef.current;
@@ -308,7 +313,7 @@ export function TestBenchSlide({
     const { x } = clientPointInLayout(slide, { x: event.clientX, y: event.clientY });
     const pct = (x / slide.clientWidth) * 100;
     setSplitPct(Math.max(15, Math.min(85, pct)));
-  }, []);
+  }, [isActive]);
 
   const onSeamPointerUp = useCallback((event: React.PointerEvent<HTMLDivElement>) => {
     draggingSeamRef.current = false;
@@ -353,11 +358,26 @@ export function TestBenchSlide({
   paneCtxA.theme = themeA;
   paneCtxB.theme = themeB;
 
+  useEffect(() => {
+    if (isActive) {
+      return;
+    }
+    (paneCtxA as { _inside?: boolean })._inside = false;
+    (paneCtxB as { _inside?: boolean })._inside = false;
+    drawerInsideRef.current = false;
+    draggingSeamRef.current = false;
+    setOpenSettings(null);
+    setClosing(null);
+  }, [isActive, paneCtxA, paneCtxB]);
+
   // The frame's keys, hover-gated to one pane: S toggles its settings drawer,
   // Escape closes an open one. Capture phase so the fence lands before the
   // app's own keymap (S = global search there); experiments' capture handlers
   // registered deeper in the tree run first and claim keys via preventDefault.
   useEffect(() => {
+    if (!isActive) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) {
         return;
@@ -404,7 +424,7 @@ export function TestBenchSlide({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [paneCtxA, paneCtxB, closeCurrent, onToggleThemeA, onToggleThemeB]);
+  }, [isActive, paneCtxA, paneCtxB, closeCurrent, onToggleThemeA, onToggleThemeB]);
 
   return (
     <div className="tb-slide" data-slide-id={slideId} ref={slideRef}>

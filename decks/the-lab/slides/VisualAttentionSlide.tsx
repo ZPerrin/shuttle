@@ -17,6 +17,7 @@ import {
   useTestBenchTheme,
 } from "../../../webapp/src/slides/TestBench";
 import type { TestBenchSliderDef } from "../../../webapp/src/slides/TestBench";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import "./VisualAttentionSlide.css";
 
 /**
@@ -191,6 +192,7 @@ type AttentionBedProps = {
 /** One pane's occupant: the live field, its interactable cards, and the
  *  measurement that folds the frame's Settings tab in as a source. */
 function AttentionBed({ tuning, variant }: AttentionBedProps) {
+  const { isActive } = useSlideLifecycle();
   const bench = useTestBenchPane();
   // The field's alpha retunes to THIS pane's own theme (its seam Theme tab), so
   // A and B can be compared under light and dark at once. Via context so the
@@ -258,6 +260,9 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
   }, []);
 
   useEffect(() => {
+    if (!isActive) {
+      return;
+    }
     const root = rootRef.current;
     if (!root) {
       return;
@@ -274,7 +279,21 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
     const observer = new ResizeObserver(size);
     observer.observe(root);
     return () => observer.disconnect();
-  }, []);
+  }, [isActive]);
+
+  useEffect(() => {
+    if (isActive) {
+      return;
+    }
+    pathRef.current.length = 0;
+    linksRef.current.length = 0;
+    headStartRef.current = null;
+    reachSinceRef.current.clear();
+    bloomRef.current.clear();
+    hoverRampRef.current.clear();
+    activeRef.current = null;
+    setActiveId(null);
+  }, [isActive]);
 
   const refreshHead = useCallback(
     (to: number) => {
@@ -300,11 +319,17 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
   );
 
   const handlePointerEnter = useCallback(() => {
+    if (!isActive) {
+      return;
+    }
     refreshHead(tuningRef.current.enterSeed);
     setWakeTick((tick) => tick + 1);
-  }, [refreshHead]);
+  }, [isActive, refreshHead]);
 
   const handlePointerMove = useCallback((event: React.PointerEvent) => {
+    if (!isActive) {
+      return;
+    }
     const root = rootRef.current;
     if (!root) {
       return;
@@ -338,10 +363,13 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
       setWakeTick((tick) => tick + 1);
     }
     lastMoveRef.current = now;
-  }, []);
+  }, [isActive]);
 
   const objectEnter = useCallback(
     (id: string) => {
+      if (!isActive) {
+        return;
+      }
       const now = performance.now();
       // A FRESH charge blooms from the touch point; an already-lit object keeps
       // its full glow (never regress an established halo to a dot).
@@ -373,10 +401,13 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
       refreshHead(1);
       setWakeTick((tick) => tick + 1);
     },
-    [hoverRamp, refreshHead],
+    [isActive, hoverRamp, refreshHead],
   );
 
   const objectLeave = useCallback((id: string) => {
+    if (!isActive) {
+      return;
+    }
     const now = performance.now();
     const entry = hoverRampRef.current.get(id);
     if (entry && entry.leaveAt === undefined) {
@@ -386,10 +417,13 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
     if (id !== activeRef.current) {
       fieldRef.current.apply({ kind: "release", deckId: id, at: now });
     }
-  }, []);
+  }, [isActive]);
 
   const activate = useCallback(
     (id: string | null) => {
+      if (!isActive) {
+        return;
+      }
       const previous = activeRef.current;
       const now = performance.now();
       if (previous && previous !== id) {
@@ -408,13 +442,16 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
       setActiveId(id);
       setWakeTick((tick) => tick + 1);
     },
-    [hoverRamp, refreshHead],
+    [isActive, hoverRamp, refreshHead],
   );
 
   // The frame owns the Settings tab (and its S hotkey); this experiment folds
   // that tab back into the field as a hoverable source by listening on the
   // frame-owned element directly.
   useEffect(() => {
+    if (!isActive) {
+      return;
+    }
     const tab = bench.settingsTabRef.current;
     if (!tab) {
       return;
@@ -427,7 +464,7 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
       tab.removeEventListener("pointerenter", enter);
       tab.removeEventListener("pointerleave", leave);
     };
-  }, [bench, objectEnter, objectLeave]);
+  }, [isActive, bench, objectEnter, objectLeave]);
 
   // Opening this pane's settings — by clicking the Settings tab OR pressing S —
   // selects that tab as the active source, the same persistent focus a clicked
@@ -436,6 +473,9 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
   // we read the tab's own aria-expanded via a MutationObserver instead — the
   // same out-of-render channel the field already uses to measure the tab.
   useEffect(() => {
+    if (!isActive) {
+      return;
+    }
     const tab = bench.settingsTabRef.current;
     if (!tab) {
       return;
@@ -451,7 +491,7 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
     const observer = new MutationObserver(sync);
     observer.observe(tab, { attributes: true, attributeFilter: ["aria-expanded"] });
     return () => observer.disconnect();
-  }, [bench, activate]);
+  }, [isActive, bench, activate]);
 
   /** Objects as contour-hugging rounded-box lobes; only the pointer is round. */
   const sampleBoxes = useCallback(
@@ -756,7 +796,7 @@ function AttentionBed({ tuning, variant }: AttentionBedProps) {
         sampleSegments={sampleSegments}
         sampleBoxes={sampleBoxes}
         theme={theme}
-        enabled
+        enabled={isActive}
         maxWells={MAX_WELLS}
         material={{
           waveFreq: tuning.waveFreq,

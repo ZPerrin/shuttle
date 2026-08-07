@@ -12,6 +12,7 @@ import {
 } from "react";
 import "./ChromeSystem.css";
 import { isTextEntryTarget, prefersReducedMotion as reducedMotion } from "../lib/dom";
+import { useSlideLifecycle } from "../slides/slideLifecycle";
 import type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem } from "./chromeTypes";
 
 export type { ChromeEdge, ChromePanelSize, ChromeRailMode, ChromeStripItem };
@@ -76,6 +77,7 @@ export function ChromeHotkeyScope({
   onDismiss?: () => boolean;
   children: ReactNode;
 }) {
+  const { isActive: isSlideActive } = useSlideLifecycle();
   const handlers = useRef(new Map<string, Set<() => void>>());
   const isActiveRef = useRef(isActive);
   isActiveRef.current = isActive;
@@ -101,6 +103,9 @@ export function ChromeHotkeyScope({
   }).current;
 
   useEffect(() => {
+    if (!isSlideActive) {
+      return;
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented) {
         return;
@@ -125,7 +130,7 @@ export function ChromeHotkeyScope({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, []);
+  }, [isSlideActive]);
 
   return <ChromeHotkeyContext.Provider value={registry}>{children}</ChromeHotkeyContext.Provider>;
 }
