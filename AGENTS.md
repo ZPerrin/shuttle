@@ -1,7 +1,7 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-29
+updated: 2026-08-07
 ---
 # AGENTS
 
@@ -28,6 +28,24 @@ updated: 2026-07-29
 - Scaffolded slide appends require the three anchors: `// shuttle:scaffold-imports`, `// shuttle:scaffold-slides`, and `// shuttle:scaffold-ids`. Anchored decks accept appends; `drawn-overview` is intentionally unanchored and should not get fake anchors.
 - Template lifecycle runs frame -> stamp -> menu -> taxonomy -> demo deck. Add the shared frame in `webapp/src/slides/`, wire `templates.ts` through `planScaffold` with a hostile-brief test, expose it in `CreateSurface`, then add the taxonomy row and demo README. Prove the change by stamping a scratch deck, running the full gate with it present, deleting it, and running the gate again.
 - Deck retirement starts with a repo-wide id census (`grep -rn "<id>"`). Then delete the folder, remove the id from `CANVAS_DECK_ORDER` (`webapp/src/decks/registry.ts`) and the anchored list in `webapp/src/scaffold/anchoredDecks.test.ts`, clear README/taxonomy mentions, and run the gate. The colocated shape test dies with the deck.
+
+### Slide Lifecycle Authoring
+
+Every hosted slide receives lifecycle context, but a pure/static slide does not need to consume it. A slide that owns resources or interaction must use the [lifecycle hook](webapp/src/slides/slideLifecycle.tsx) and prove the behavior against the existing [lifecycle tests](webapp/src/slides/slideLifecycle.test.tsx).
+
+Before shipping a resourceful slide, audit each applicable owner:
+
+- animation frames and timers: start only while active; cancel on inactivity and unmount;
+- observers: connect only while active; disconnect every observed target during cleanup;
+- WebGL or canvas: active instances alone allocate contexts, loops, and GPU resources; release all three safely under StrictMode;
+- video or audio: only the active instance may play; pause and guard late promises/events when ownership changes;
+- global listeners or shortcuts: bind or respond only for the active owner, then remove them on cleanup;
+- pointer or focus work: inactive instances must not react; cancel capture, drags, and disposable interaction state;
+- async work: cancel when possible, otherwise token-gate completion so stale results cannot update an inactive or unmounted instance.
+
+Canvas and presentation are separate component instances. Put session/domain state that must survive or agree across them above both hosts; keep scene-local view state and disposable resource state inside each instance.
+
+Shipped references: [DiagramSlide interactions and observers](webapp/src/slides/DiagramSlide.tsx) with [tests](webapp/src/slides/DiagramSlide.test.tsx), [PlasmaSlide rAF/WebGL](decks/spectra/slides/PlasmaSlide.tsx) with [tests](decks/spectra/slides/PlasmaSlide.test.tsx), [ReelSlide video](decks/freight/slides/ReelSlide.tsx) with [tests](decks/freight/slides/ReelSlide.test.tsx), and [ChimeSlide audio](decks/freight/slides/ChimeSlide.tsx) with [tests](decks/freight/slides/ChimeSlide.test.tsx).
 
 ## Agentic Validation
 
