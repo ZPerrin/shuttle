@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import "./spectra.css";
 import { sampleRamp } from "./palette";
 import { randomLife, stepLife, type LifeGrid } from "./life";
@@ -29,6 +30,15 @@ const RESEED_HOLD_MS = 900;
 const LIFE_RAMP = ["#3dffb4", "#18e0c7", "#4fd0ff", "#7a5cff", "#ff5ca8"];
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
 
+type LifeSimulation = {
+  grid: LifeGrid;
+  prev: LifeGrid;
+  prev2: LifeGrid;
+  generation: number;
+  owed: number;
+  holdLeft: number;
+};
+
 function roundRectPath(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -47,11 +57,20 @@ function roundRectPath(
 }
 
 export function LifeSlide() {
+  const lifecycle = useSlideLifecycle();
+  // Hosts that predate viewport lifecycle activity intentionally retain their
+  // former behavior until they opt in.
+  const resourceActive = lifecycle.isResourceActive !== false;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const tallyRef = useRef<HTMLParagraphElement | null>(null);
+  const simulationRef = useRef<LifeSimulation | null>(null);
 
   useEffect(() => {
+    if (!resourceActive) {
+      return;
+    }
+
     const host = hostRef.current;
     const canvas = canvasRef.current;
     if (!host || !canvas) {
@@ -123,10 +142,19 @@ export function LifeSlide() {
       buildSprites();
     };
 
-    let grid: LifeGrid = randomLife(COLS, ROWS, DENSITY, Math.random);
-    let prev: LifeGrid = grid;
-    let prev2: LifeGrid = grid;
-    let generation = 0;
+    const simulation = simulationRef.current ?? (() => {
+      const grid = randomLife(COLS, ROWS, DENSITY, Math.random);
+      const created = {
+        grid,
+        prev: grid,
+        prev2: grid,
+        generation: 0,
+        owed: 0,
+        holdLeft: 0,
+      };
+      simulationRef.current = created;
+      return created;
+    })();
 
     const population = (g: LifeGrid) => {
       let count = 0;
@@ -150,7 +178,7 @@ export function LifeSlide() {
     const updateTally = (pop: number) => {
       const tally = tallyRef.current;
       if (tally) {
-        tally.textContent = `gen ${String(generation).padStart(3, "0")} · pop ${String(pop).padStart(3, "0")}`;
+        tally.textContent = `gen ${String(simulation.generation).padStart(3, "0")} · pop ${String(pop).padStart(3, "0")}`;
       }
     };
 
@@ -166,7 +194,7 @@ export function LifeSlide() {
       const oy = (height - cell * ROWS) / 2 + pad - spriteMargin;
       for (let y = 0; y < ROWS; y += 1) {
         for (let x = 0; x < COLS; x += 1) {
-          if (!grid[y * COLS + x]) {
+          if (!simulation.grid[y * COLS + x]) {
             continue;
           }
           ctx.drawImage(sprites[x], ox + x * cell, oy + y * cell, spriteSize, spriteSize);
@@ -175,17 +203,17 @@ export function LifeSlide() {
     };
 
     const reseed = () => {
-      grid = randomLife(COLS, ROWS, DENSITY, Math.random);
-      prev = grid;
-      prev2 = grid;
-      generation = 0;
+      simulation.grid = randomLife(COLS, ROWS, DENSITY, Math.random);
+      simulation.prev = simulation.grid;
+      simulation.prev2 = simulation.grid;
+      simulation.generation = 0;
       dirty = true;
-      updateTally(population(grid));
+      updateTally(population(simulation.grid));
     };
 
     measure();
     draw();
-    updateTally(population(grid));
+    updateTally(population(simulation.grid));
 
     const wantsMotion =
       typeof window.matchMedia === "function" &&
@@ -200,27 +228,28 @@ export function LifeSlide() {
     let paintRaf = 0;
     let running = false;
     let last = 0;
-    let owed = 0;
-    let holdLeft = 0;
 
     const advance = () => {
-      const next = stepLife(grid, COLS, ROWS);
-      generation += 1;
+      const next = stepLife(simulation.grid, COLS, ROWS);
+      simulation.generation += 1;
       const pop = population(next);
       // A run is spent once it dies out, freezes into a still life, locks into
       // a period-two flicker, or simply outlasts the cap.
       const stalled =
-        pop === 0 || same(next, grid) || same(next, prev2) || generation >= MAX_GEN;
-      prev2 = prev;
-      prev = grid;
-      grid = next;
+        pop === 0 ||
+        same(next, simulation.grid) ||
+        same(next, simulation.prev2) ||
+        simulation.generation >= MAX_GEN;
+      simulation.prev2 = simulation.prev;
+      simulation.prev = simulation.grid;
+      simulation.grid = next;
       dirty = true;
       updateTally(pop);
 
       if (stalled) {
         // Hold the closing tally for a beat, then a fresh soup.
-        holdLeft = RESEED_HOLD_MS;
-        owed = 0;
+        simulation.holdLeft = RESEED_HOLD_MS;
+        simulation.owed = 0;
       }
     };
 
@@ -231,15 +260,15 @@ export function LifeSlide() {
       const dt = Math.min(250, now - last);
       last = now;
 
-      if (holdLeft > 0) {
-        holdLeft -= dt;
-        if (holdLeft <= 0) {
+      if (simulation.holdLeft > 0) {
+        simulation.holdLeft -= dt;
+        if (simulation.holdLeft <= 0) {
           reseed();
         }
       } else {
-        owed += dt;
-        while (owed >= STEP_MS && holdLeft <= 0) {
-          owed -= STEP_MS;
+        simulation.owed += dt;
+        while (simulation.owed >= STEP_MS && simulation.holdLeft <= 0) {
+          simulation.owed -= STEP_MS;
           advance();
         }
       }
@@ -319,7 +348,7 @@ export function LifeSlide() {
           const cx = col + dx;
           const cy = row + dy;
           if (cx >= 0 && cx < COLS && cy >= 0 && cy < ROWS) {
-            grid[cy * COLS + cx] = true;
+            simulation.grid[cy * COLS + cx] = true;
             painted = true;
           }
         }
@@ -344,7 +373,7 @@ export function LifeSlide() {
       document.removeEventListener("visibilitychange", handleVisibility);
       observer.disconnect();
     };
-  }, []);
+  }, [resourceActive]);
 
   return (
     <div ref={hostRef} className="spectra-slide spectra-life">
