@@ -126,7 +126,18 @@ session store, mount/cull slides, change static-slide behavior, redefine
 document-hidden policy, or decide one-live-instance/canvas-proxy architecture.
 It does not make viewport visibility a substitute for `isActive` ownership.
 
-The following must be recorded before implementation if evidence exposes an
-ambiguity: exact enter/exit overscan values; whether focus grace applies to
-keyboard focus only or pointer capture as well; the occlusion rule for nested
-expanded decks; and the bounded first-frame behavior after Life resumes.
+## Recorded implementation decisions
+
+- The host policy enters at 96 CSS pixels of overscan and exits at 192 CSS
+  pixels. The wider exit band is the hysteresis guard against pan, resize, and
+  layout-transition thrash.
+- Visibility grace covers keyboard focus, active pointer capture, and an
+  in-flight drag. Lost capture, focus exit, drag completion, and scene
+  deactivation immediately return ownership to geometry.
+- Collapsed decks expose only their computed stack lead; a dragged card is the
+  temporary eligible owner. Expanded/free layouts evaluate each mounted slide
+  independently, so nested expansion does not create a second occlusion rule.
+- Life retains its grid, generation, and timing debt. Resuming paints the
+  retained state and then advances on the normal 110 ms schedule; it never
+  fast-forwards elapsed offscreen time or re-seeds solely because visibility
+  changed.
