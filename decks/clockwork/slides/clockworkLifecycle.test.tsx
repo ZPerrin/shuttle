@@ -84,19 +84,19 @@ describe("Clockwork lifecycle ownership", () => {
 
     expect(clock.request).not.toHaveBeenCalled();
     expect(mediaQuery.addEventListener).not.toHaveBeenCalled();
-    expect(addDocumentListener.mock.calls.filter((call) => call[0] === "visibilitychange")).toHaveLength(0);
+    expect(addDocumentListener.mock.calls.filter((call: unknown[]) => call[0] === "visibilitychange")).toHaveLength(0);
 
     rerender(<ManagedPlates isActive />);
 
     expect(clock.request).toHaveBeenCalledTimes(5);
     expect(mediaQuery.addEventListener).toHaveBeenCalledTimes(5);
-    expect(addDocumentListener.mock.calls.filter((call) => call[0] === "visibilitychange")).toHaveLength(5);
+    expect(addDocumentListener.mock.calls.filter((call: unknown[]) => call[0] === "visibilitychange")).toHaveLength(5);
 
     rerender(<ManagedPlates isActive={false} />);
 
     expect(clock.cancel).toHaveBeenCalledTimes(5);
     expect(mediaQuery.removeEventListener).toHaveBeenCalledTimes(5);
-    expect(removeDocumentListener.mock.calls.filter((call) => call[0] === "visibilitychange")).toHaveLength(5);
+    expect(removeDocumentListener.mock.calls.filter((call: unknown[]) => call[0] === "visibilitychange")).toHaveLength(5);
 
     rerender(<ManagedPlates isActive />);
     expect(clock.request).toHaveBeenCalledTimes(10);
