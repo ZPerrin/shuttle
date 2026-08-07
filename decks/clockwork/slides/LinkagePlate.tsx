@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import "./clockwork.css";
 import { PlateCaption } from "./PlateCaption";
 import { TAU, normalizeAngle, type Vec2 } from "./gears";
@@ -27,6 +28,7 @@ const clamp = (value: number, low: number, high: number) => Math.min(high, Math.
  * decides whether the crank spins or the whole thing rocks between toggles.
  */
 export function LinkagePlate() {
+  const lifecycle = useSlideLifecycle();
   const reduced = usePrefersReducedMotion();
   const [groundA, setGroundA] = useState<Vec2>({ x: 310, y: 335 });
   const [groundD, setGroundD] = useState<Vec2>({ x: 650, y: 335 });
@@ -36,6 +38,32 @@ export function LinkagePlate() {
   const [manualDeg, setManualDeg] = useState(35);
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<"a" | "d" | null>(null);
+  const dragTargetRef = useRef<SVGGElement | null>(null);
+  const dragPointerIdRef = useRef<number | null>(null);
+
+  const clearDrag = useCallback(() => {
+    const target = dragTargetRef.current;
+    const pointerId = dragPointerIdRef.current;
+    if (target && pointerId !== null) {
+      try {
+        if (!target.hasPointerCapture || target.hasPointerCapture(pointerId)) {
+          target.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Pointer capture may already be gone when a host changes ownership.
+      }
+    }
+    dragRef.current = null;
+    dragTargetRef.current = null;
+    dragPointerIdRef.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!lifecycle.isActive) {
+      clearDrag();
+    }
+    return clearDrag;
+  }, [clearDrag, lifecycle.isActive]);
 
   const fourBar: FourBar = useMemo(
     () => ({ groundA, groundD, crank, coupler, rocker }),
@@ -115,13 +143,18 @@ export function LinkagePlate() {
   };
 
   const beginDrag = (which: "a" | "d") => (event: React.PointerEvent<SVGGElement>) => {
+    if (!lifecycle.isActive) {
+      return;
+    }
     event.stopPropagation();
     event.preventDefault();
     dragRef.current = which;
+    dragTargetRef.current = event.currentTarget;
+    dragPointerIdRef.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
   };
   const moveDrag = (event: React.PointerEvent<SVGGElement>) => {
-    if (!dragRef.current) {
+    if (!lifecycle.isActive || !dragRef.current) {
       return;
     }
     event.stopPropagation();
@@ -139,7 +172,7 @@ export function LinkagePlate() {
   const endDrag = (event: React.PointerEvent<SVGGElement>) => {
     if (dragRef.current) {
       event.stopPropagation();
-      dragRef.current = null;
+      clearDrag();
     }
   };
 
