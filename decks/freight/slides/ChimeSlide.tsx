@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import "./freight.css";
 import { CHIME, CHIME_ONLY } from "./cargo";
 import { formatBytes } from "./format";
@@ -49,45 +50,90 @@ function WeightPair({ entry }: { entry: PackedEntry | undefined }) {
  * arrayBuffer → decodeAudioData), which is the proof the asset round-trips as
  * data and not merely as a src attribute.
  *
- * Decoding happens on mount through an OfflineAudioContext, which is not gated
- * by autoplay policy — no AudioContext has to exist before the first user
- * gesture. Playback itself goes through a plain <audio> element whose play() is
- * only ever called from a click, satisfying autoplay policies.
+ * Active owners decode through an OfflineAudioContext when available, without
+ * retaining the context or AudioBuffer after the SVG data is derived. Playback
+ * itself goes through a plain <audio> element whose play() is only ever called
+ * from the active Ring control, satisfying autoplay policies.
  */
 export function ChimeSlide() {
+  const lifecycle = useSlideLifecycle();
   const [decoded, setDecoded] = useState<DecodedChime | null>(null);
   const [decodeFailed, setDecodeFailed] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [playbackFailed, setPlaybackFailed] = useState(false);
   const [sweep, setSweep] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const activeRef = useRef(lifecycle.isActive);
+  const playbackFailedRef = useRef(false);
+  const analysisTokenRef = useRef(0);
+  const playbackTokenRef = useRef(0);
+  const allowedPlaybackRef = useRef<number | null>(null);
   const readout = usePackedReadout(CHIME_ONLY);
 
+  activeRef.current = lifecycle.isActive;
+  playbackFailedRef.current = playbackFailed;
+
+  const settlePlaying = useCallback((next: boolean) => {
+    setPlaying(next);
+  }, []);
+
   useEffect(() => {
-    // jsdom and very old browsers: no fetch or Web Audio — the plot simply
-    // stays in its "decoding…" state and the slide never throws.
-    if (typeof fetch !== "function") {
-      return;
-    }
-    const offline = typeof OfflineAudioContext !== "undefined" ? OfflineAudioContext : undefined;
-    const online = typeof AudioContext !== "undefined" ? AudioContext : undefined;
-    if (!offline && !online) {
+    if (!lifecycle.isActive || decoded || decodeFailed) {
       return;
     }
 
-    let cancelled = false;
+    const token = ++analysisTokenRef.current;
+    const controller = new AbortController();
+    const offline = typeof OfflineAudioContext !== "undefined" ? OfflineAudioContext : undefined;
+    const online = typeof AudioContext !== "undefined" ? AudioContext : undefined;
+    let onlineContext: AudioContext | null = null;
+    let onlineClosed = false;
+
+    const isCurrent = () =>
+      activeRef.current && token === analysisTokenRef.current;
+    const closeOnline = () => {
+      if (!onlineContext || onlineClosed) {
+        return;
+      }
+      const context = onlineContext;
+      onlineContext = null;
+      onlineClosed = true;
+      try {
+        void Promise.resolve(context.close()).catch(() => undefined);
+      } catch {
+        // A context that is already closed is still retired for this attempt.
+      }
+    };
+
+    if (typeof fetch !== "function" || (!offline && !online)) {
+      setDecodeFailed(true);
+      return () => {
+        if (analysisTokenRef.current === token) {
+          analysisTokenRef.current += 1;
+        }
+        controller.abort();
+        closeOnline();
+      };
+    }
+
     void (async () => {
       try {
-        const response = await fetch(CHIME.url);
+        const response = await fetch(CHIME.url, { signal: controller.signal });
+        if (!isCurrent()) {
+          return;
+        }
         const shippedBytes = await response.arrayBuffer();
+        if (!isCurrent()) {
+          return;
+        }
         let buffer: AudioBuffer;
         if (offline) {
           buffer = await new offline(1, 1, 44100).decodeAudioData(shippedBytes);
         } else {
-          const context = new online!();
-          buffer = await context.decodeAudioData(shippedBytes);
-          void context.close();
+          onlineContext = new online!();
+          buffer = await onlineContext.decodeAudioData(shippedBytes);
         }
-        if (cancelled) {
+        if (!isCurrent()) {
           return;
         }
         const channel = buffer.getChannelData(0);
@@ -98,24 +144,97 @@ export function ChimeSlide() {
           sampleCount: channel.length,
         });
       } catch {
-        if (!cancelled) {
+        if (isCurrent()) {
           setDecodeFailed(true);
         }
+      } finally {
+        closeOnline();
       }
     })();
+
     return () => {
-      cancelled = true;
+      if (analysisTokenRef.current === token) {
+        analysisTokenRef.current += 1;
+      }
+      controller.abort();
+      closeOnline();
     };
+  }, [decodeFailed, decoded, lifecycle.isActive]);
+
+  const resetAudio = useCallback((audio: HTMLAudioElement) => {
+    audio.pause();
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Some incomplete media implementations reject currentTime assignment.
+    }
   }, []);
+
+  const stopPlayback = useCallback(() => {
+    playbackTokenRef.current += 1;
+    allowedPlaybackRef.current = null;
+    const audio = audioRef.current;
+    if (audio) {
+      resetAudio(audio);
+    }
+    settlePlaying(false);
+  }, [resetAudio, settlePlaying]);
+
+  useEffect(() => {
+    activeRef.current = lifecycle.isActive;
+    if (!lifecycle.isActive) {
+      stopPlayback();
+    }
+    return () => {
+      activeRef.current = false;
+      stopPlayback();
+    };
+  }, [lifecycle.isActive, stopPlayback]);
 
   const ring = () => {
     const audio = audioRef.current;
-    if (!audio) {
+    if (!audio || !lifecycle.isActive || playbackFailedRef.current) {
       return;
     }
-    audio.currentTime = 0;
+    const token = ++playbackTokenRef.current;
+    allowedPlaybackRef.current = token;
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Playback can still be attempted when a partial implementation cannot seek.
+    }
     setSweep((count) => count + 1);
-    void audio.play().catch(() => setPlaying(false));
+    let playResult: Promise<void>;
+    try {
+      // Keep play() synchronous with the Ring click for user-activation policy.
+      playResult = audio.play();
+    } catch {
+      allowedPlaybackRef.current = null;
+      settlePlaying(false);
+      return;
+    }
+    void Promise.resolve(playResult).then(
+      () => {
+        if (token !== playbackTokenRef.current) {
+          if (allowedPlaybackRef.current === null) {
+            resetAudio(audio);
+          }
+          return;
+        }
+        if (!activeRef.current || playbackFailedRef.current) {
+          allowedPlaybackRef.current = null;
+          resetAudio(audio);
+          settlePlaying(false);
+        }
+      },
+      () => {
+        if (token !== playbackTokenRef.current) {
+          return;
+        }
+        allowedPlaybackRef.current = null;
+        settlePlaying(false);
+      },
+    );
   };
 
   const decodeLabel = decoded
@@ -166,13 +285,21 @@ export function ChimeSlide() {
         <button
           type="button"
           className="freight-button"
-          onPointerDown={stopFreightGesture}
+          disabled={playbackFailed}
+          onPointerDown={(event) => {
+            if (lifecycle.isActive) {
+              stopFreightGesture(event);
+            }
+          }}
           onClick={(event) => {
-            event.stopPropagation();
+            if (!lifecycle.isActive || playbackFailed) {
+              return;
+            }
+            stopFreightGesture(event);
             ring();
           }}
         >
-          {playing ? "Ring again" : "Ring the chime"}
+          {playbackFailed ? "Audio unavailable" : playing ? "Ring again" : "Ring the chime"}
         </button>
         <span className="freight-readout">
           {CHIME.file} · <WeightPair entry={readout[CHIME.id]} />
@@ -190,9 +317,36 @@ export function ChimeSlide() {
         ref={audioRef}
         src={CHIME.url}
         preload="auto"
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        onEnded={() => setPlaying(false)}
+        onPlay={() => {
+          const audio = audioRef.current;
+          if (
+            !audio ||
+            !activeRef.current ||
+            playbackFailedRef.current ||
+            allowedPlaybackRef.current === null
+          ) {
+            if (audio) {
+              resetAudio(audio);
+            }
+            settlePlaying(false);
+            return;
+          }
+          settlePlaying(true);
+        }}
+        onPause={() => {
+          if (activeRef.current) {
+            settlePlaying(false);
+          }
+        }}
+        onEnded={() => {
+          allowedPlaybackRef.current = null;
+          settlePlaying(false);
+        }}
+        onError={() => {
+          playbackFailedRef.current = true;
+          setPlaybackFailed(true);
+          stopPlayback();
+        }}
       />
     </div>
   );
