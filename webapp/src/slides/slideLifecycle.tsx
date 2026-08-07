@@ -4,6 +4,7 @@ export type SlideScene = "canvas" | "presentation";
 
 export type SlideLifecycleReason =
   | "canvas-foreground"
+  | "canvas-offscreen"
   | "canvas-covered"
   | "presentation-foreground"
   | "unmanaged";
@@ -12,6 +13,19 @@ export type SlideLifecycleState = {
   slideId: string;
   scene: SlideScene;
   isActive: boolean;
+  /**
+   * Whether this hosted instance is eligible for viewport-bound disposable
+   * work. Presentation is always visible; a covered or offscreen canvas copy
+   * is not. `isActive` remains the canvas-versus-presentation ownership gate.
+   */
+  // Optional during the additive rollout so existing test/third-party hosts
+  // retain their prior "visible" behavior. Canvas and presentation hosts
+  // always provide it.
+  isVisible?: boolean;
+  /** Additive resource gate: `isActive && isVisible` for canvas, always true
+   * for an active presentation instance. Existing owners remain opt-in during
+   * the progressive rollout. */
+  isResourceActive?: boolean;
   reason: SlideLifecycleReason;
 };
 
@@ -19,6 +33,8 @@ const unmanagedLifecycle: SlideLifecycleState = {
   slideId: "unmanaged",
   scene: "presentation",
   isActive: true,
+  isVisible: true,
+  isResourceActive: true,
   reason: "unmanaged",
 };
 

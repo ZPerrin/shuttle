@@ -78,6 +78,8 @@ function PresentationSceneComponent(
           slideId: slide.id,
           scene: "presentation",
           isActive,
+          isVisible: true,
+          isResourceActive: isActive,
           reason: "presentation-foreground",
         }}
       >

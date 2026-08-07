@@ -119,4 +119,23 @@ describe("DomSlideRenderer", () => {
     expect(screen.getByRole("region", { name: "a-front" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "a-back" })).not.toBeInTheDocument();
   });
+
+  it("delivers viewport visibility through lifecycle without changing canvas ownership", () => {
+    const slide = fixtureDeck.slides[0];
+
+    render(
+      <DomSlideRenderer
+        slides={[slide]}
+        isSceneActive
+        visibilityBySlideId={new Map([[slide.id, false]])}
+      />,
+    );
+
+    const node = screen.getByTestId(`slide-node-${slide.id}`);
+
+    expect(node).toHaveAttribute("data-slide-id", slide.id);
+    // The renderer leaves content mounted; the lifecycle provider is the
+    // opt-in pause signal for resource-owning slides.
+    expect(screen.getByRole("region", { name: slide.id })).toBeInTheDocument();
+  });
 });

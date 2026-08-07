@@ -44,6 +44,8 @@ function InstrumentedSlide({
       type="button"
       data-testid={`fixture-${lifecycle.slideId}-${lifecycle.scene}-${instance}`}
       data-active={lifecycle.isActive ? "true" : "false"}
+      data-visible={lifecycle.isVisible === false ? "false" : "true"}
+      data-resource-active={lifecycle.isResourceActive === false ? "false" : "true"}
       data-reason={lifecycle.reason}
       onClick={() => setLocalCount((current) => current + 1)}
     >
@@ -95,6 +97,26 @@ describe("slide lifecycle default", () => {
 });
 
 describe("real host mount matrix", () => {
+  it("keeps canvas ownership while exposing an offscreen resource pause", () => {
+    const log: FixtureLog = { activeOwners: new Set(), events: [] };
+    const offscreen = slide("offscreen", <InstrumentedSlide instance="offscreen" log={log} />);
+
+    render(
+      <DomSlideRenderer
+        slides={[offscreen]}
+        deckLayoutMode="free"
+        isSceneActive
+        visibilityBySlideId={new Map([["offscreen", false]])}
+      />,
+    );
+
+    const fixture = screen.getByTestId("fixture-offscreen-canvas-offscreen");
+
+    expect(fixture).toHaveAttribute("data-active", "true");
+    expect(fixture).toHaveAttribute("data-visible", "false");
+    expect(fixture).toHaveAttribute("data-resource-active", "false");
+    expect(fixture).toHaveAttribute("data-reason", "canvas-offscreen");
+  });
   it("preserves collapsed lead/non-lead culling and lets a dragged card become the mounted lead", () => {
     const log: FixtureLog = { activeOwners: new Set(), events: [] };
     const slides = [
@@ -128,6 +150,33 @@ describe("real host mount matrix", () => {
 
     expect(screen.queryByTestId("fixture-lead-canvas-lead")).not.toBeInTheDocument();
     expect(screen.getByTestId("fixture-buried-canvas-buried")).toBeInTheDocument();
+  });
+
+  it("does not let a geometrically visible buried stack card own resources", () => {
+    const log: FixtureLog = { activeOwners: new Set(), events: [] };
+    const slides = [
+      slide("lead", <InstrumentedSlide instance="lead" log={log} />, { deckId: "deck" }),
+      slide("buried", <InstrumentedSlide instance="buried" log={log} />, {
+        deckId: "deck",
+        x: 28,
+        y: 22,
+      }),
+    ];
+
+    render(
+      <DomSlideRenderer
+        slides={slides}
+        deckLayoutMode="stack"
+        isSceneActive
+        visibilityBySlideId={new Map([["lead", true], ["buried", true]])}
+      />,
+    );
+
+    expect(screen.getByTestId("fixture-lead-canvas-lead")).toHaveAttribute(
+      "data-resource-active",
+      "true",
+    );
+    expect(screen.queryByTestId("fixture-buried-canvas-buried")).not.toBeInTheDocument();
   });
 
   it("keeps every free and unstacked slide mounted under explicit canvas ownership", () => {

@@ -17,6 +17,11 @@ type DomSlideRendererProps = {
   draggingSlideId?: string;
   routedSlideIds?: string[];
   isSceneActive?: boolean;
+  /** Canvas geometry from the shared viewport controller; absent remains
+   * permissively visible for renderer-only callers and legacy fixtures. */
+  visibilityBySlideId?: ReadonlyMap<string, boolean>;
+  /** Focus, pointer capture, and active drag temporarily outrank geometry. */
+  visibilityGraceSlideIds?: ReadonlySet<string>;
 };
 
 export function DomSlideRenderer({
@@ -32,6 +37,8 @@ export function DomSlideRenderer({
   draggingSlideId,
   routedSlideIds = [],
   isSceneActive = true,
+  visibilityBySlideId,
+  visibilityGraceSlideIds,
 }: DomSlideRendererProps) {
   const framedSlideSet = new Set(framedSlideIds);
   const routedSlideSet = new Set(routedSlideIds);
@@ -87,6 +94,14 @@ export function DomSlideRenderer({
         const isCardActive =
           slideLayoutMode === "stack" ? isStackLead && isActiveDeck : isActive;
         const shouldRenderContent = slideLayoutMode !== "stack" || isStackLead || isDragging;
+        const isViewportVisible = visibilityBySlideId?.get(slide.id) ?? true;
+        // A collapsed deck has one exposed card. Geometry alone must not let
+        // a buried card become an owner; a captured/dragged card gets the
+        // documented interaction grace until the gesture is released.
+        const isCanvasVisible =
+          (slideLayoutMode !== "stack" || isStackLead || isDragging) &&
+          (isViewportVisible || visibilityGraceSlideIds?.has(slide.id) === true);
+        const lifecycleVisible = isSceneActive && isCanvasVisible;
         const nodeStyle: CSSProperties = {
           width: slide.width,
           height: slide.height,
@@ -140,7 +155,13 @@ export function DomSlideRenderer({
                   slideId: slide.id,
                   scene: "canvas",
                   isActive: isSceneActive,
-                  reason: isSceneActive ? "canvas-foreground" : "canvas-covered",
+                  isVisible: lifecycleVisible,
+                  isResourceActive: lifecycleVisible,
+                  reason: !isSceneActive
+                    ? "canvas-covered"
+                    : lifecycleVisible
+                      ? "canvas-foreground"
+                      : "canvas-offscreen",
                 }}
               >
                 <Slide slide={slide} />
