@@ -1,0 +1,58 @@
+/* The bench board's layout. Nothing here styles a light — the light lives in
+   habitTreatments.css so all three slides read from one source. */
+
+.hlt-board {
+  box-sizing: border-box;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  /* Clear of the frame's 24px top-center title bar. */
+  padding: 28px 10px 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+
+.hlt-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 10px;
+}
+
+.hlt-name {
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--fs-body);
+  letter-spacing: var(--tr-plate);
+  text-transform: uppercase;
+}
+
+.hlt-verdict {
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--fs-micro);
+  letter-spacing: var(--tr-meta);
+  text-transform: uppercase;
+}
+
+/* The one place a treatment's own failure gets the error register: a light that
+   says two different things in the two themes is not a tuning problem, it is a
+   defect. */
+.hlt-verdict[data-flips="true"] {
+  color: var(--accent-2);
+}
+
+.hlt-board .hl-hud {
+  min-height: 0;
+}
+
+.hlt-foot {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
