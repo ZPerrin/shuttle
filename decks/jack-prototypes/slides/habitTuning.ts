@@ -49,6 +49,18 @@ export type EdgeDirection = (typeof EDGE_DIRECTIONS)[number];
 export const LIGHT_MODES = ["parametric", "shipped"] as const;
 export type LightMode = (typeof LIGHT_MODES)[number];
 
+/** Which material carries the state — a genuine either/or, so it is a switch
+ *  rather than a dial.
+ *
+ *  `face` is what every treatment before `console` did: the whole cap swaps
+ *  from paper to accent, so a month is two materials interleaved and the
+ *  negative space starts competing for figure. `backlit` keeps ONE cap in both
+ *  states and puts a lamp behind it, so the wall is a single rack of buttons
+ *  with some lights on. That is the difference the deck now exists to show, and
+ *  it is not a magnitude of anything. */
+export const LAMP_MODES = ["face", "backlit"] as const;
+export type LampMode = (typeof LAMP_MODES)[number];
+
 /** The lens spans the app can draw. Discrete because the app's lens is: there
  *  is no 200-day window in Jack, so a continuous span would be a fiction. Cell
  *  size, which IS continuous here, is the axis that matters for judging. */
@@ -99,10 +111,30 @@ export type Tuning = {
   bloomRatio: number;
   /** Bloom alpha. The shipped `--accent-soft` ring is ~0.10 light / 0.18 dark. */
   bloomAlpha: number;
+
+  /** Lens inset as a fraction of the cell — the lip of cap left around the
+   *  diffuser. 0 is flush: the whole face is the diffuser and there is no lip
+   *  at all, which is what a backlit button mostly looks like. */
+  lensInset: number;
+  /** Lightness lifted at the CENTRE of a lit lamp over its edge: the source
+   *  behind the diffuser. 0 is a flat disc, which is a painted dot. */
+  lampCoreDl: number;
+  /** Signed lightness offset of the DEAD lamp from `--paper`. Near zero leaves
+   *  a milky off diffuser; negative sinks it into the cap as a dark window. */
+  lampOffDl: number;
+  /** How far out the hot pool reaches before it starts falling off, as a
+   *  fraction of the radius. Low is a pinpoint source, high is an even sheet. */
+  lampBleed: number;
+  /** THE translucency control. How opaque the lamp still is where it meets the
+   *  cap. At 1 it is a solid disc with a hard edge — a lens. Low, the light
+   *  dissolves into the cap it is shining through, which is what backlit
+   *  means: you are seeing the material, not the lamp. */
+  lampEdgeAlpha: number;
 };
 
 export type LightConfig = {
   mode: LightMode;
+  lamp: LampMode;
   unlitFill: UnlitFill;
   edgeAnchor: EdgeAnchor;
   edgeDirection: EdgeDirection;
@@ -116,7 +148,14 @@ export type LightConfig = {
    read `custom` the moment the tuning leaves the named point, so it never
    claims to be showing something it isn't. */
 
-export const PRESET_KEYS = ["keycap", "blueprint", "socket", "baseline", "custom"] as const;
+export const PRESET_KEYS = [
+  "console",
+  "keycap",
+  "blueprint",
+  "socket",
+  "baseline",
+  "custom",
+] as const;
 export type PresetKey = (typeof PRESET_KEYS)[number];
 
 type PresetBody = Omit<LightConfig, "span" | "density">;
@@ -126,6 +165,7 @@ type PresetBody = Omit<LightConfig, "span" | "density">;
  *  BOTH themes because the offset is signed rather than inherited from a token. */
 const KEYCAP: PresetBody = {
   mode: "parametric",
+  lamp: "face",
   unlitFill: "paper±ΔL",
   edgeAnchor: "stable",
   edgeDirection: "above",
@@ -148,6 +188,76 @@ const KEYCAP: PresetBody = {
     skirtDelta: 0.42,
     bloomRatio: 0,
     bloomAlpha: 0,
+    // Inert while the lamp is `face`: there is no diffuser to describe.
+    lensInset: 0.04,
+    lampCoreDl: 0.2,
+    lampOffDl: -0.03,
+    lampBleed: 0.5,
+    lampEdgeAlpha: 0.2,
+  },
+};
+
+/** A backlit button: one translucent cap with a source behind it.
+ *
+ *  Every preset above this one puts the state in the BODY — an unlit day is a
+ *  pale tile and a lit day is a blue tile, so a month reads as two materials
+ *  interleaved and the negative space starts competing for figure. This one
+ *  keeps a single cap in both states and lights it from behind.
+ *
+ *  The first cut of this preset built the lamp as a lens WINDOW inset into an
+ *  opaque moulding, which is a legend switch — right family, wrong object. A
+ *  backlight has no window: the light comes through the material, so the lip
+ *  goes to almost nothing, the diffuser goes round, and the lamp fades out
+ *  translucent at its own edge instead of stopping at a rim. What is left is
+ *  the falloff itself, which is the one thing none of the flat dials above
+ *  could state. Every colour is still a Jack token with its lightness shifted. */
+const CONSOLE: PresetBody = {
+  mode: "parametric",
+  lamp: "backlit",
+  unlitFill: "paper±ΔL",
+  edgeAnchor: "stable",
+  edgeDirection: "above",
+  tuning: {
+    cellPx: 36,
+    // The wall no longer swaps material per day, so the gap has less work to do
+    // than it did when the checkerboard was live.
+    gapRatio: 0.28,
+    // Round. A squircle reads as a legend switch; the ask is a lamp.
+    radiusRatio: 0.46,
+    // Barely any height: a backlight sits in the surface, it does not stand on
+    // it, and a deep skirt would put it back on a plinth.
+    skirtRatio: 0.045,
+    skirtMaxPx: 8,
+    travelRatio: 1,
+    // The cap: one material, both states, a hair under paper.
+    unlitDeltaL: -0.04,
+    mouthAlpha: 0.4,
+    rimRatio: 0.016,
+    // The lip, all but gone — enough shading to say the surface is not flat,
+    // not enough to draw a chamfer.
+    edgeStrength: 0.14,
+    sheenAlpha: 0.28,
+    edgeRatio: 0.02,
+    litDeltaL: 0.08,
+    litChroma: 1.05,
+    // No dark rim: a rim is the edge of a lens, and there is no lens now.
+    litRimDelta: 0,
+    skirtDelta: 0.35,
+    // Spill. The light does not stop at the cap — it washes onto the paper.
+    bloomRatio: 0.24,
+    bloomAlpha: 0.3,
+    // Almost flush. A hairline of cap is left so the diffuser has an edge to be
+    // seated in, but there is no window and no lip to speak of.
+    lensInset: 0.04,
+    lampCoreDl: 0.2,
+    // Milky rather than dead: an off backlight is still a diffuser.
+    lampOffDl: -0.03,
+    // Wide enough that the light fills the cap. Tighter than this and the lamp
+    // reads as a dot painted on a pale button rather than a lit surface.
+    lampBleed: 0.5,
+    // The whole point. At the diffuser's edge the lamp is mostly gone and the
+    // cap is showing through it.
+    lampEdgeAlpha: 0.2,
   },
 };
 
@@ -155,6 +265,7 @@ const KEYCAP: PresetBody = {
  *  cell IS the paper with a ruled hairline; chunk comes from radius alone. */
 const BLUEPRINT: PresetBody = {
   mode: "parametric",
+  lamp: "face",
   unlitFill: "paper±ΔL",
   edgeAnchor: "stable",
   edgeDirection: "none",
@@ -179,6 +290,7 @@ const BLUEPRINT: PresetBody = {
  *  standing on it, and the lit face sits down in the well with no bloom. */
 const SOCKET: PresetBody = {
   mode: "parametric",
+  lamp: "face",
   unlitFill: "paper±ΔL",
   edgeAnchor: "stable",
   edgeDirection: "below",
@@ -206,6 +318,7 @@ const SOCKET: PresetBody = {
  *  switch it to parametric: the baseline's own mechanisms, both of which flip. */
 const BASELINE: PresetBody = {
   mode: "shipped",
+  lamp: "face",
   unlitFill: "--rule",
   edgeAnchor: "literal",
   edgeDirection: "above",
@@ -226,6 +339,7 @@ const BASELINE: PresetBody = {
 };
 
 export const PRESETS: Record<Exclude<PresetKey, "custom">, PresetBody> = {
+  console: CONSOLE,
   keycap: KEYCAP,
   blueprint: BLUEPRINT,
   socket: SOCKET,
@@ -233,6 +347,7 @@ export const PRESETS: Record<Exclude<PresetKey, "custom">, PresetBody> = {
 };
 
 export const PRESET_COPY: Record<PresetKey, string> = {
+  console: "matte cap that never changes state, lamp behind a lens window — light shines through",
   keycap: "flat key face over a hard zero-blur skirt — height stated, not simulated",
   blueprint: "structure only: ruled hairline, solid fill, chunk from radius",
   socket: "the same body lit from below — cut into the paper, not standing on it",
@@ -248,6 +363,7 @@ export function matchPreset(config: LightConfig): PresetKey {
     const preset = PRESETS[key];
     if (
       preset.mode === config.mode &&
+      preset.lamp === config.lamp &&
       preset.unlitFill === config.unlitFill &&
       preset.edgeAnchor === config.edgeAnchor &&
       preset.edgeDirection === config.edgeDirection &&
@@ -343,7 +459,24 @@ export const LIT_SLIDERS: SliderDef[] = [
   { key: "bloomAlpha", label: "bloom alpha", min: 0, max: 0.6, step: 0.01 },
 ];
 
-export const ALL_SLIDERS = [...BODY_SLIDERS, ...UNLIT_SLIDERS, ...EDGE_SLIDERS, ...LIT_SLIDERS];
+/** The lamp behind the lens. `lens inset` at 0 collapses the whole mechanism
+ *  back to a one-material cap, so the presets that came before this bank still
+ *  describe themselves completely. */
+export const LENS_SLIDERS: SliderDef[] = [
+  { key: "lensInset", label: "lip ÷ cell", min: 0, max: 0.4, step: 0.005 },
+  { key: "lampCoreDl", label: "lamp core ΔL", min: 0, max: 0.35, step: 0.005 },
+  { key: "lampBleed", label: "hot pool ÷ radius", min: 0, max: 1, step: 0.02 },
+  { key: "lampEdgeAlpha", label: "edge opacity", min: 0, max: 1, step: 0.01 },
+  { key: "lampOffDl", label: "dead lamp ΔL", min: -0.2, max: 0.2, step: 0.002 },
+];
+
+export const ALL_SLIDERS = [
+  ...BODY_SLIDERS,
+  ...UNLIT_SLIDERS,
+  ...EDGE_SLIDERS,
+  ...LIT_SLIDERS,
+  ...LENS_SLIDERS,
+];
 
 /* ── Tuning → CSS ───────────────────────────────────────────────────────────
    Percentages are emitted as complete strings rather than assembled with calc()
@@ -375,5 +508,10 @@ export function lightStyle(tuning: Tuning): Record<string, string> {
     "--hl-lit-skirt-pct": pct(1 - tuning.skirtDelta),
     "--hl-bloom-ratio": `${tuning.bloomRatio}`,
     "--hl-bloom-pct": pct(tuning.bloomAlpha),
+    "--hl-lens-ratio": `${tuning.lensInset}`,
+    "--hl-lamp-core-dl": `${tuning.lampCoreDl}`,
+    "--hl-lamp-off-dl": `${tuning.lampOffDl}`,
+    "--hl-lamp-bleed-pct": pct(tuning.lampBleed),
+    "--hl-lamp-edge-pct": pct(tuning.lampEdgeAlpha),
   };
 }

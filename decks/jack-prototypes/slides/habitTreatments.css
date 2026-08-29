@@ -75,6 +75,13 @@
   --hl-rim-w: max(1px, calc(var(--habit-cell) * var(--hl-rim-ratio)));
   --hl-edge-w: max(1px, calc(var(--habit-cell) * var(--hl-edge-ratio)));
   --hl-bloom-w: calc(var(--habit-cell) * var(--hl-bloom-ratio));
+  --hl-lens-inset: max(0px, calc(var(--habit-cell) * var(--hl-lens-ratio)));
+  /* The diffuser is inside the cap, so at the same ratio it would read squarer
+     than the cap it sits in. Tracking the cap radius keeps the two concentric
+     at every corner setting, and at 0.46 both clamp to a circle. */
+  --hl-lens-radius: calc(
+    (var(--habit-cell) - var(--hl-lens-inset) * 2) * var(--hl-radius) * 1.25
+  );
 
   /* The two fills. `oklch(from …)` shifts a token's OWN lightness rather than
      naming a new colour, which is what lets the unlit offset be signed and the
@@ -88,6 +95,23 @@
   --hl-lit-rim: color-mix(in srgb, var(--hl-lit) var(--hl-lit-rim-pct), var(--hl-down));
   --hl-lit-skirt: color-mix(in srgb, var(--hl-lit) var(--hl-lit-skirt-pct), var(--hl-down));
   --hl-bloom: color-mix(in srgb, var(--hl-lit) var(--hl-bloom-pct), transparent);
+
+  /* The lamp. The core is `--hl-lit` lifted again by its own offset rather than
+     mixed toward white — mixing `--paper` in is what turned the old sheen into
+     a warm grey crescent on a blue face, and the whole point of a lamp is that
+     the bright part stays the SAME hue as the dim part. Derived off `--accent`
+     directly so the chain never nests one relative colour inside another. */
+  --hl-lamp-core: oklch(
+    from var(--accent) calc(l + var(--hl-lit-dl) + var(--hl-lamp-core-dl))
+    calc(c * var(--hl-lit-cm)) h
+  );
+  /* The dead lamp: still a diffuser, just unlit. Off the paper by a signed
+     offset so it is the same milkiness in both themes. */
+  --hl-lamp-off: oklch(from var(--paper) calc(l + var(--hl-lamp-off-dl)) c h);
+  /* Where the light meets the cap. This is the translucency: at a low edge
+     opacity the lamp is nearly gone here and the cap material shows through it,
+     so what you see is a surface being lit rather than a disc sitting on one. */
+  --hl-lamp-edge: color-mix(in srgb, var(--hl-lit) var(--hl-lamp-edge-pct), transparent);
 
   min-width: 0;
   margin: 0;
@@ -128,14 +152,19 @@
 
 /* ── The parametric light ────────────────────────────────────────────────── */
 
+/* The cap, named once: with a lens fitted, the lit state reuses this untouched
+   rather than swapping to the accent, which is the whole two-material trick. */
 .hl-light[data-mode="parametric"] {
-  border-radius: calc(var(--habit-cell) * var(--hl-radius));
-  background: var(--hl-unlit);
-  box-shadow:
+  --hl-cap-shadow:
     inset 0 var(--hl-edge-w) 0 0 var(--hl-edge-top),
     inset 0 calc(var(--hl-edge-w) * -1) 0 0 var(--hl-edge-bottom),
     inset 0 0 0 var(--hl-rim-w) var(--hl-mouth),
     0 var(--hl-skirt) 0 0 var(--hl-shade);
+
+  position: relative;
+  border-radius: calc(var(--habit-cell) * var(--hl-radius));
+  background: var(--hl-unlit);
+  box-shadow: var(--hl-cap-shadow);
 }
 
 .hl-light[data-mode="parametric"].is-lit {
@@ -146,6 +175,68 @@
     inset 0 0 0 var(--hl-rim-w) var(--hl-lit-rim),
     0 var(--hl-skirt) 0 0 var(--hl-lit-skirt),
     0 0 0 var(--hl-bloom-w) var(--hl-bloom);
+}
+
+/* ── Backlit: one cap, lit from behind ───────────────────────────────────────
+   Fitted only for `lamp: backlit`, so every treatment before it renders exactly
+   as it did.
+
+   Two things change at once and they are the same idea. The cap stops carrying
+   the state — a lit day and an unlit day are the same material — and the light
+   moves behind it. That is why the checkerboard goes: the wall is no longer two
+   interleaved materials, it is one rack of buttons with some lamps on.
+
+   The first cut of this made the diffuser a LENS: an opaque disc with a hard
+   rim, inset into a lip of cap. That is a legend switch, and it reads as a
+   sticker on a moulding. A backlight has no rim to stop at — the falloff runs
+   all the way out and goes translucent, so the cap keeps showing through the
+   light and the light keeps spilling past the cap.
+
+   This block is also the one place in the sheet with a gradient, and it is a
+   mechanism rather than a finish: a source behind a diffuser IS a falloff, and
+   every flat dial in the banks above can only state plateaus. The colours are
+   still nothing but `--accent` and `--paper` with their own lightness shifted. */
+
+.hl-panel[data-lens="on"] .hl-light[data-mode="parametric"]::before {
+  content: "";
+  position: absolute;
+  inset: var(--hl-lens-inset);
+  border-radius: var(--hl-lens-radius);
+  background: var(--hl-lamp-off);
+  transition:
+    background 120ms var(--morph-ease),
+    box-shadow 120ms var(--morph-ease);
+}
+
+/* Lit: a hot core, a pool at the dialled radius, then a fade to whatever
+   opacity is left at the edge — at 0.14 that is nearly nothing, so the boundary
+   between lamp and cap is a dissolve rather than an edge. `circle at 50% 44%`
+   puts the source a shade above centre, the same "lit from above" the edge
+   shading already claims, without turning it into a specular highlight.
+
+   The outer shadow is the spill: blurred, so the light washes onto the paper
+   beyond the button instead of ringing it. */
+.hl-panel[data-lens="on"] .hl-light[data-mode="parametric"].is-lit::before {
+  background: radial-gradient(
+    circle at 50% 44%,
+    var(--hl-lamp-core) 0%,
+    var(--hl-lit) var(--hl-lamp-bleed-pct),
+    var(--hl-lamp-edge) 100%
+  );
+  box-shadow: 0 0 var(--hl-bloom-w) 0 var(--hl-bloom);
+}
+
+/* The cap holds still. Higher specificity than the lit-face rule above it, and
+   after it in the sheet, so it wins on both counts. */
+.hl-panel[data-lens="on"] .hl-light[data-mode="parametric"].is-lit {
+  background: var(--hl-unlit);
+  box-shadow: var(--hl-cap-shadow);
+}
+
+/* Pressed, the lamp dips with the cap and loses its spill: the button is
+   bottomed out, so there is no air left for the light to wash across. */
+.hl-panel[data-lens="on"] .hl-light[data-mode="parametric"]:active::before {
+  box-shadow: none;
 }
 
 /* Hover lifts by half the skirt — nothing happens when the skirt is dialled to

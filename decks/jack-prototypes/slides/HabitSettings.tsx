@@ -13,7 +13,9 @@ import {
   EDGE_ANCHORS,
   EDGE_DIRECTIONS,
   EDGE_SLIDERS,
+  LAMP_MODES,
   LIGHT_MODES,
+  LENS_SLIDERS,
   LIT_SLIDERS,
   matchPreset,
   PRESET_COPY,
@@ -57,6 +59,7 @@ const BODY = BODY_SLIDERS as TestBenchSliderDef<Tuning>[];
 const UNLIT = UNLIT_SLIDERS as TestBenchSliderDef<Tuning>[];
 const EDGE = EDGE_SLIDERS as TestBenchSliderDef<Tuning>[];
 const LIT = LIT_SLIDERS as TestBenchSliderDef<Tuning>[];
+const LENS = LENS_SLIDERS as TestBenchSliderDef<Tuning>[];
 
 export type HabitSettingsProps = {
   config: LightConfig;
@@ -155,6 +158,23 @@ export function HabitSettings({ config, onChange }: HabitSettingsProps) {
 
       <TestBenchSettingsGroup title="Lit face">
         <TestBenchSliders sliders={LIT} values={config.tuning} onChange={tune} />
+      </TestBenchSettingsGroup>
+
+      <TestBenchSettingsGroup title="Lamp">
+        <Wide>
+          <TestBenchRadio
+            label="Lamp"
+            value={config.lamp}
+            options={LAMP_MODES}
+            onChange={(next) => set("lamp", next)}
+          />
+        </Wide>
+        <TestBenchSliders sliders={LENS} values={config.tuning} onChange={tune} />
+        <p className="hls-note">
+          backlit keeps ONE cap in both states and lights it from behind, so the wall stops swapping
+          material per day. edge opacity is the translucency: at 1 it is a lens with a hard edge, low
+          and the light dissolves into the cap. the five dials below are inert on face.
+        </p>
       </TestBenchSettingsGroup>
     </TestBenchSettings>
   );

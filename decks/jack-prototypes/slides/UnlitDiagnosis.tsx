@@ -177,7 +177,7 @@ export function UnlitDiagnosisSlide() {
 
   return (
     <TestBenchSlide
-      slideId="habit-light-unlit-diagnosis"
+      slideId="jack-prototypes-unlit-diagnosis"
       titlePrefix="Unlit Diagnosis"
       paneA={<DiagnosisBoard config={configA} />}
       paneB={<DiagnosisBoard config={configB} />}

@@ -1,11 +1,11 @@
 ---
 kind: readme
 status: living
-updated: 2026-07-31
+updated: 2026-08-28
 ---
-# Habit Light
+# Jack Prototypes
 
-A bench for one unresolved decision in **Jack**: how the habit panel's day-light
+A Jack prototype bench for one unresolved decision: how the habit panel's day-light
 should look. The panel is a grid of lights, one per day; lit means the habit was
 kept that day, and a click toggles the day. Two rounds of mockups were rejected —
 judged naked on a blank card, and wearing a glossy vocabulary (radial gradients,
@@ -26,12 +26,12 @@ the drawer's **copy to clipboard** serializes the whole tuning as text.
 
 | slide | id | what it is for |
 | --- | --- | --- |
-| Habit Light | `habit-light-treatments` | dialling. Opens keycap against the shipped baseline |
-| Year Wall | `habit-light-year-wall` | the hardest case: 365 lights at 13px, light theme against dark |
-| Unlit Diagnosis | `habit-light-unlit-diagnosis` | the measurement, live — it answers the sliders |
+| Treatments | `jack-prototypes-treatments` | dialling. Opens keycap against the shipped baseline |
+| Year Wall | `jack-prototypes-year-wall` | the hardest case: 365 lights at 13px, light theme against dark |
+| Unlit Diagnosis | `jack-prototypes-unlit-diagnosis` | the measurement, live — it answers the sliders |
 
 ```
-?view=presentation&slide=habit-light-treatments
+?view=presentation&slide=jack-prototypes-treatments
 ```
 
 ## What is continuous, and what is not

@@ -22,8 +22,8 @@ import "./Treatments.css";
  * 132px down to 13px, watching it survive or turn to mush. The readout under
  * the wall names the app lens each cell size lands on.
  *
- * Pane A opens on the keycap preset — the chosen direction — and pane B on the
- * shipped baseline, so the control is on screen from the first frame. Either
+ * Pane A opens on the console preset — the direction being chased — and pane B
+ * on the shipped baseline, so the control is on screen from the first frame. Either
  * pane can be set to anything, including the same tuning in opposite themes,
  * which is the fastest way to see whether it holds across a theme flip.
  *
@@ -71,15 +71,17 @@ function TreatmentBoard({
 }
 
 export function TreatmentsSlide() {
-  const [configA, setConfigA] = useState<LightConfig>(() => defaultConfig());
+  const [configA, setConfigA] = useState<LightConfig>(() =>
+    defaultConfig({ ...PRESETS.console, tuning: { ...PRESETS.console.tuning } }),
+  );
   const [configB, setConfigB] = useState<LightConfig>(() =>
     defaultConfig({ ...PRESETS.baseline, tuning: { ...PRESETS.baseline.tuning } }),
   );
 
   return (
     <TestBenchSlide
-      slideId="habit-light-treatments"
-      titlePrefix="Habit Light"
+      slideId="jack-prototypes-treatments"
+      titlePrefix="Jack Prototypes"
       paneA={<TreatmentBoard config={configA} onSpan={(span) => setConfigA({ ...configA, span })} />}
       paneB={<TreatmentBoard config={configB} onSpan={(span) => setConfigB({ ...configB, span })} />}
       settingsA={<HabitSettings config={configA} onChange={setConfigA} />}

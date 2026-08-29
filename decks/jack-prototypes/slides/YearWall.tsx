@@ -87,7 +87,7 @@ export function YearWallSlide() {
 
   return (
     <TestBenchSlide
-      slideId="habit-light-year-wall"
+      slideId="jack-prototypes-year-wall"
       titlePrefix="Year Wall"
       paneA={<YearWallBoard config={configA} onSpan={(span) => setConfigA({ ...configA, span })} />}
       paneB={<YearWallBoard config={configB} onSpan={(span) => setConfigB({ ...configB, span })} />}

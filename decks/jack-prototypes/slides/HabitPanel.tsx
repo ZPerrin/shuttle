@@ -58,6 +58,7 @@ export function HabitPanel({ config, markToday = true }: HabitPanelProps) {
       data-unlit={config.mode === "shipped" ? "--rule" : config.unlitFill}
       data-edge={config.mode === "shipped" ? "above" : config.edgeDirection}
       data-anchor={config.mode === "shipped" ? "literal" : config.edgeAnchor}
+      data-lens={config.mode === "parametric" && config.lamp === "backlit" ? "on" : undefined}
       style={{ ...lightStyle(config.tuning), "--hl-cols": grid.columns } as CSSProperties}
       role="group"
       aria-label={`habit — one light per day, ${config.span} span`}

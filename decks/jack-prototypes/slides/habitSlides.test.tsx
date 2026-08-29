@@ -70,18 +70,20 @@ describe("every slide is a bench with live settings", () => {
   }
 });
 
-describe("Habit Light — the bench", () => {
+describe("Jack Prototypes — the bench", () => {
   it("opens with the chosen direction against the shipped control", () => {
     const { container } = render(<TreatmentsSlide />);
     const boards = container.querySelectorAll<HTMLElement>(".hlt-board");
 
     expect(boards).toHaveLength(2);
-    expect(boards[0]).toHaveAttribute("data-preset", "keycap");
+    expect(boards[0]).toHaveAttribute("data-preset", "console");
     expect(boards[1]).toHaveAttribute("data-preset", "baseline");
     // The control renders the unmodified shipped block, never a reconstruction.
     expect(boards[0].querySelector(".hl-panel")).toHaveAttribute("data-mode", "parametric");
     expect(boards[1].querySelector(".hl-panel")).toHaveAttribute("data-mode", "shipped");
-    // ...and it says so where it matters: keycap holds, the baseline flips.
+    // A lens is fitted, so the cap is one material and the lamp carries state.
+    expect(boards[0].querySelector(".hl-panel")).toHaveAttribute("data-lens", "on");
+    // ...and it says so where it matters: console holds, the baseline flips.
     expect(boards[0].querySelector(".hlt-verdict")?.textContent).toBe("holds in both themes");
     expect(boards[1].querySelector(".hlt-verdict")).toHaveAttribute("data-flips", "true");
   });
@@ -163,7 +165,7 @@ describe("Habit Light — the bench", () => {
   });
 });
 
-describe("Habit Light — the year wall", () => {
+describe("Jack Prototypes — the year wall", () => {
   it("opens both panes on 365 lights in the real 53 × 7 grid at 13px", () => {
     const { container } = render(<YearWallSlide />);
     const panels = container.querySelectorAll<HTMLElement>(".hlw-board .hl-panel");
@@ -194,7 +196,7 @@ describe("Habit Light — the year wall", () => {
   });
 });
 
-describe("Habit Light — the live diagnosis", () => {
+describe("Jack Prototypes — the live diagnosis", () => {
   it("measures both themes at once in each pane, not just the pane's own", () => {
     const { container } = render(<UnlitDiagnosisSlide />);
     const boards = container.querySelectorAll<HTMLElement>(".hld-board");

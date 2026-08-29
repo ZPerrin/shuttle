@@ -190,10 +190,21 @@ describe("the live diagnosis", () => {
 });
 
 describe("the stylesheet's contract", () => {
-  it("bans gradients and stray colours from the light", () => {
-    // Jack has no gradient anywhere in the app, and importing one is the stated
-    // reason the last two rounds read as a foreign design language.
-    expect(treatments).not.toMatch(/-gradient\(/);
+  it("keeps stray colours out of the light, and gradients to the lamp alone", () => {
+    // The blanket gradient ban was the right rule while every treatment was a
+    // flat plateau, and it is still the rule for the cap. The lamp is the one
+    // exemption and it is a mechanism, not a finish: light behind a diffuser IS
+    // a falloff, and no arrangement of hard-edged dials can state one. So the
+    // check narrows rather than lifts — every gradient in the sheet has to be
+    // inside the lens block, and its stops still have to be tokens.
+    for (const match of rules.match(/[a-z-]*gradient\([^;]*/g) ?? []) {
+      expect(match, `${match} is not a lamp`).toMatch(/^radial-gradient\(\s*circle at/);
+      const stops = match.match(/var\(--[a-z-]+\)/g) ?? [];
+      expect(stops.length, `${match} has no token stops`).toBeGreaterThan(0);
+      for (const stop of stops) {
+        expect(stop, `${stop} is not one of the sheet's derived colours`).toMatch(/^var\(--hl-/);
+      }
+    }
     expect(treatments).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(treatments).not.toMatch(/\brgba?\(/);
     // Every colour is a token, a mix of tokens, or a token with its own
@@ -201,7 +212,7 @@ describe("the stylesheet's contract", () => {
     // would be an invented colour, and there are none. Comments are stripped
     // first: this file explains the mechanism in prose, and prose is not CSS.
     for (const match of rules.match(/oklch\([^)]*/g) ?? []) {
-      expect(match, `${match} is not derived from a token`).toMatch(/^oklch\(from var\(--/);
+      expect(match, `${match} is not derived from a token`).toMatch(/^oklch\(\s*from var\(--/);
     }
   });
 
