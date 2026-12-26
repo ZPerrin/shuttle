@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useReducedMotion } from "motion/react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import { cosPalette } from "./palette";
 import "./spectra.css";
 
@@ -114,10 +115,16 @@ function compileProgram(gl: WebGLRenderingContext): WebGLProgram | null {
  * context is explicitly lost on unmount.
  */
 export function PlasmaSlide() {
+  const lifecycle = useSlideLifecycle();
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const phaseRef = useRef(0);
   const reduce = useReducedMotion();
 
   useEffect(() => {
+    if (!lifecycle.isActive) {
+      return;
+    }
+
     const host = hostRef.current;
     if (!host) {
       return;
@@ -141,8 +148,11 @@ export function PlasmaSlide() {
     let raf = 0;
     let running = false;
     let disposed = false;
+    const retainedPhase = phaseRef.current;
     const started = performance.now();
-    const currentTime = () => (reduce ? STILL_TIME : STILL_TIME + (performance.now() - started) / 1000);
+    const elapsedPhase = () =>
+      retainedPhase + Math.max(0, performance.now() - started) / 1000;
+    const currentTime = () => (reduce ? STILL_TIME : STILL_TIME + elapsedPhase());
 
     let renderFrame: (() => void) | null = null;
     let cleanupContext: (() => void) | null = null;
@@ -221,6 +231,9 @@ export function PlasmaSlide() {
     };
 
     const loop = () => {
+      if (disposed || !running) {
+        return;
+      }
       raf = requestAnimationFrame(loop);
       renderFrame?.();
     };
@@ -236,6 +249,7 @@ export function PlasmaSlide() {
     const stop = () => {
       running = false;
       cancelAnimationFrame(raf);
+      raf = 0;
     };
 
     const handleVisibility = () => {
@@ -251,19 +265,24 @@ export function PlasmaSlide() {
     observer.observe(host);
 
     if (!reduce) {
-      start();
+      if (!document.hidden) {
+        start();
+      }
       document.addEventListener("visibilitychange", handleVisibility);
     }
 
     return () => {
       disposed = true;
+      if (!reduce) {
+        phaseRef.current = elapsedPhase();
+      }
       stop();
       observer.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       cleanupContext?.();
       canvas.remove();
     };
-  }, [reduce]);
+  }, [lifecycle.isActive, reduce]);
 
   return (
     <div ref={hostRef} className="spectra-slide spectra-plasma">

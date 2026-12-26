@@ -3,9 +3,94 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
 import { getRegisteredDecks } from "./decks/registry";
+import { tokens } from "./styles/tokens";
 import { DECK_GRID_STRIDE, gridColumnsForDeckCount } from "./canvas/deckArrangement";
 import { CANVAS_SLIDE_SIZE } from "./canvas/deckLayout";
 import { postStampAddress } from "./scenes/CanvasScene";
+import type { Deck } from "./decks/types";
+import { useSlideLifecycle } from "./slides/slideLifecycle";
+import { useDrilldown } from "./slides/drilldownContext";
+
+function LifecycleHostFixture() {
+  const lifecycle = useSlideLifecycle();
+
+  return (
+    <button
+      type="button"
+      data-testid={`host-lifecycle-${lifecycle.slideId}-${lifecycle.scene}`}
+      data-active={lifecycle.isActive ? "true" : "false"}
+      data-reason={lifecycle.reason}
+    >
+      {lifecycle.slideId} {lifecycle.scene}
+    </button>
+  );
+}
+
+function LifecycleDrillTrigger() {
+  const { startRun } = useDrilldown();
+
+  return (
+    <button type="button" onClick={() => startRun(["drill-detail"])}>
+      Open lifecycle drill
+    </button>
+  );
+}
+
+const lifecycleHostDeck: Deck = {
+  id: "lifecycle-host",
+  title: "Lifecycle host",
+  slides: [
+    {
+      id: "lifecycle-a",
+      x: 0,
+      y: 0,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+      content: <LifecycleHostFixture />,
+    },
+    {
+      id: "lifecycle-b",
+      x: 1200,
+      y: 0,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+      content: <LifecycleHostFixture />,
+    },
+  ],
+  viewportTargets: [
+    { id: "lifecycle-a", x: 480, y: 270, scale: 1 },
+    { id: "lifecycle-b", x: 1680, y: 270, scale: 1 },
+  ],
+  slideRoute: ["lifecycle-a", "lifecycle-b"],
+};
+
+const lifecycleDrillDeck: Deck = {
+  id: "lifecycle-drill",
+  title: "Lifecycle drill",
+  slides: [
+    {
+      id: "drill-diagram",
+      x: 0,
+      y: 0,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+      content: <LifecycleDrillTrigger />,
+    },
+    {
+      id: "drill-detail",
+      x: 1200,
+      y: 0,
+      width: CANVAS_SLIDE_SIZE.width,
+      height: CANVAS_SLIDE_SIZE.height,
+      content: "Drill detail",
+    },
+  ],
+  viewportTargets: [
+    { id: "drill-diagram", x: 480, y: 270, scale: 1 },
+    { id: "drill-detail", x: 1680, y: 270, scale: 1 },
+  ],
+  slideRoute: ["drill-diagram", "drill-detail"],
+};
 
 // Every canvas-scene boot lands its decks on the grid arrangement (P2/F3) —
 // addressless, an addressed slide/frame, all of them — so a deck's on-screen
@@ -451,6 +536,165 @@ describe("App canvas-native controls", () => {
     const cameraFrame = animationFrames.at(-1);
     expect(cameraFrame).toBeDefined();
     act(() => cameraFrame?.(116));
+  });
+
+  it("expands a deck with the camera on the card glide's clock", () => {
+    render(<App />);
+
+    const lead = screen.getByTestId("slide-node-clockwork-title");
+    const buried = screen.getByTestId("slide-node-clockwork-epicycles");
+    const plane = document.querySelector<HTMLElement>(".canvas-plane");
+    const stackedTransform = buried.style.transform;
+    let animationFrames: FrameRequestCallback[] = [];
+
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        }) as unknown as MediaQueryList,
+    );
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
+      animationFrames.push(callback),
+    );
+    const tick = (now: number) => {
+      const batch = animationFrames;
+      animationFrames = [];
+      act(() => {
+        for (const callback of batch) callback(now);
+      });
+      return plane?.style.transform;
+    };
+
+    fireEvent.pointerMove(lead);
+    fireEvent.keyDown(window, { key: "e" });
+
+    // The row must not open before the camera is ready to follow it.
+    expect(buried.style.transform).toBe(stackedTransform);
+    tick(100);
+    expect(buried.style.transform).not.toBe(stackedTransform);
+
+    const glideMs = parseFloat(tokens.motion.glideDuration);
+    const flightMs = parseFloat(tokens.motion.flightDuration);
+    const start = tick(116);
+    const atFlightEnd = tick(116 + flightMs);
+    const settled = tick(116 + glideMs);
+
+    expect(atFlightEnd).not.toBe(start);
+    expect(atFlightEnd).not.toBe(settled);
+    expect(tick(116 + glideMs * 2)).toBe(settled);
+  });
+
+  it("transfers lifecycle, inertness, gesture ownership, and focus across presentation", () => {
+    render(<App deck={lifecycleHostDeck} />);
+
+    const canvas = screen.getByRole("region", { name: "Infinite canvas" });
+    const canvasOwner = screen.getByTestId("host-lifecycle-lifecycle-a-canvas");
+    const canvasPlane = document.querySelector<HTMLElement>(".canvas-plane");
+
+    expect(canvasOwner).toHaveAttribute("data-active", "true");
+    expect(canvasOwner).toHaveAttribute("data-reason", "canvas-foreground");
+    canvasOwner.focus();
+
+    fireEvent.keyDown(window, { key: "f" });
+
+    const presentation = screen.getByRole("region", { name: "Presentation scene" });
+    const coveredTransform = canvasPlane?.style.transform;
+
+    expect(presentation).toHaveAttribute("data-slide-id", "lifecycle-a");
+    expect(presentation).toHaveFocus();
+    expect(canvas).toHaveAttribute("inert");
+    expect(canvas).toHaveAttribute("aria-hidden", "true");
+    expect(canvasOwner).toHaveAttribute("data-active", "false");
+    expect(canvasOwner).toHaveAttribute("data-reason", "canvas-covered");
+    expect(screen.getByTestId("host-lifecycle-lifecycle-a-presentation")).toHaveAttribute(
+      "data-active",
+      "true",
+    );
+
+    // jsdom does not implement inert event suppression, so dispatch directly
+    // at the covered canvas to prove its own entry points are mutation-safe.
+    fireEvent.wheel(canvas, { deltaY: -120, clientX: 300, clientY: 200 });
+    fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 260, clientY: 240 });
+    fireEvent.pointerUp(canvas, { pointerId: 1, clientX: 260, clientY: 240 });
+    fireEvent.click(screen.getByTestId("slide-node-lifecycle-b"));
+
+    expect(canvasPlane?.style.transform).toBe(coveredTransform);
+    expect(presentation).toHaveAttribute("data-slide-id", "lifecycle-a");
+
+    const outgoingContent = screen.getByTestId(
+      "host-lifecycle-lifecycle-a-presentation",
+    );
+    outgoingContent.focus();
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(presentation).toHaveAttribute("data-slide-id", "lifecycle-b");
+    expect(screen.queryByTestId("host-lifecycle-lifecycle-a-presentation"))
+      .not.toBeInTheDocument();
+    expect(presentation).toHaveFocus();
+    expect(screen.getByTestId("host-lifecycle-lifecycle-b-presentation")).toHaveAttribute(
+      "data-reason",
+      "presentation-foreground",
+    );
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(canvas).not.toHaveAttribute("inert");
+    expect(canvas).not.toHaveAttribute("aria-hidden");
+    expect(canvasOwner).toHaveAttribute("data-active", "true");
+    expect(canvasOwner).toHaveAttribute("data-reason", "canvas-foreground");
+    expect(canvasOwner).toHaveFocus();
+  });
+
+  it("returns a card-started drill to its canvas origin and restores origin focus", () => {
+    render(<App deck={lifecycleDrillDeck} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Open lifecycle drill" }));
+
+    expect(screen.getByTestId("presentation-scene")).toHaveAttribute(
+      "data-slide-id",
+      "drill-detail",
+    );
+    expect(document.querySelector(".canvas-shell")).toHaveAttribute("inert");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(document.querySelector(".canvas-shell")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("slide-node-drill-diagram")).toHaveFocus();
+  });
+
+  it("returns a presentation-started drill to its presented origin before exiting", () => {
+    render(<App deck={lifecycleDrillDeck} />);
+
+    fireEvent.keyDown(window, { key: "f" });
+    const diagramScene = screen.getByTestId("presentation-scene");
+
+    expect(diagramScene).toHaveAttribute("data-slide-id", "drill-diagram");
+    fireEvent.click(
+      within(diagramScene).getByRole("button", { name: "Open lifecycle drill" }),
+    );
+    expect(diagramScene).toHaveAttribute("data-slide-id", "drill-detail");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(diagramScene).toHaveAttribute("data-slide-id", "drill-diagram");
+    expect(document.querySelector(".canvas-shell")).toHaveAttribute("inert");
+    expect(diagramScene).toHaveFocus();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+
+    expect(screen.queryByTestId("presentation-scene")).not.toBeInTheDocument();
+    expect(document.querySelector(".canvas-shell")).not.toHaveAttribute("inert");
+    expect(screen.getByTestId("slide-node-drill-diagram")).toHaveFocus();
   });
 
   it("keeps presentation navigation on the same physical grid sequence", () => {
@@ -1076,6 +1320,9 @@ describe("App canvas-native controls", () => {
       expect(window.location.search).toContain("view=presentation");
       expect(window.location.search).toContain("slide=custom");
     });
+    expect(screen.getByTestId("presentation-scene")).toHaveFocus();
+    expect(document.querySelector(".canvas-shell")).toHaveAttribute("inert");
+    expect(document.querySelector(".canvas-shell")).toHaveAttribute("aria-hidden", "true");
 
     // Escape peels the presentation scene and lands back on the canvas scene.
     fireEvent.keyDown(window, { key: "Escape" });

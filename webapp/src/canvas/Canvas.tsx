@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   CSSProperties,
+  ForwardedRef,
   MouseEvent as ReactMouseEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
@@ -16,6 +17,7 @@ import { attachPinchGestures } from "./wheelGesture";
 import { useSlideDrag } from "./useSlideDrag";
 import { RouteGraph } from "./RouteGraph";
 import { DomSlideRenderer } from "../renderers/DomSlideRenderer";
+import { useCanvasSlideVisibility } from "./slideVisibility";
 
 type CanvasProps = {
   slides: SlideDefinition[];
@@ -40,12 +42,13 @@ type CanvasProps = {
   onOrphanSlide?: (slideId: string, position: Point) => void;
   onInsertSlide?: (slideId: string, index: number, position: Point) => void;
   onSlideReposition?: (slideId: string, position: Point) => void;
+  isActive?: boolean;
 };
 
 const INTERACTIVE_SLIDE_TARGET =
   'a, button, input, select, textarea, label, [contenteditable="true"], [role="button"], [role="link"], [role="slider"]';
 
-export function Canvas({
+function CanvasComponent({
   slides,
   viewport,
   gestureActions,
@@ -67,13 +70,33 @@ export function Canvas({
   onOrphanSlide,
   onInsertSlide,
   onSlideReposition,
-}: CanvasProps) {
-  const gestureHandlers = useCanvasGestures(gestureActions);
+  isActive = true,
+}: CanvasProps, forwardedRef: ForwardedRef<HTMLElement>) {
+  const gestureHandlers = useCanvasGestures(gestureActions, isActive);
   const shellRef = useRef<HTMLElement | null>(null);
+  const [focusGraceSlideId, setFocusGraceSlideId] = useState<string | null>(null);
+  const pointerGraceByIdRef = useRef(new Map<number, string>());
+  const [pointerGraceSlideIds, setPointerGraceSlideIds] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
   // The gesture listener registers once; read the actions through a ref so it
   // always calls the current ones.
   const gestureActionsRef = useRef(gestureActions);
   gestureActionsRef.current = gestureActions;
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
+  const setShellRef = useCallback(
+    (node: HTMLElement | null) => {
+      shellRef.current = node;
+
+      if (typeof forwardedRef === "function") {
+        forwardedRef(node);
+      } else if (forwardedRef) {
+        forwardedRef.current = node;
+      }
+    },
+    [forwardedRef],
+  );
 
   // React delegates `onWheel` through a root listener it registers as PASSIVE,
   // where preventDefault is a silent no-op — so the browser would keep its own
@@ -89,16 +112,22 @@ export function Canvas({
       return;
     }
 
-    const claimWheel = (event: WheelEvent) => event.preventDefault();
+    const claimWheel = (event: WheelEvent) => {
+      if (isActiveRef.current) {
+        event.preventDefault();
+      }
+    };
 
     shell.addEventListener("wheel", claimWheel, { passive: false });
 
     // Safari's own pinch events, which must be both claimed and driven — see
     // attachPinchGestures. They run alongside the wheel handler, never
     // instead of it.
-    const releasePinch = attachPinchGestures(shell, (factor, point) =>
-      gestureActionsRef.current.zoomBy(factor, point),
-    );
+    const releasePinch = attachPinchGestures(shell, (factor, point) => {
+      if (isActiveRef.current) {
+        gestureActionsRef.current.zoomBy(factor, point);
+      }
+    });
 
     return () => {
       shell.removeEventListener("wheel", claimWheel);
@@ -147,7 +176,7 @@ export function Canvas({
   const slideDrag = useSlideDrag({
     slides,
     viewport,
-    isEnabled: true,
+    isEnabled: isActive,
     onDrop: (slideId, position) => {
       if (layoutModeForSlide(slideId) === "stack") {
         onSlideReposition?.(slideId, position);
@@ -179,6 +208,66 @@ export function Canvas({
       onSlideReposition?.(slideId, position);
     },
   });
+  const layoutSignature = useMemo(
+    () =>
+      [
+        deckLayoutMode,
+        expandedDeckId ?? "",
+        slideDrag.drag?.slideId ?? "",
+        slides.map((slide) => `${slide.id}:${slide.x}:${slide.y}:${slide.width}:${slide.height}`).join("|"),
+      ].join("/"),
+    [deckLayoutMode, expandedDeckId, slideDrag.drag?.slideId, slides],
+  );
+  const visibilityBySlideId = useCanvasSlideVisibility({
+    rootRef: shellRef,
+    viewport,
+    layoutSignature,
+  });
+  const visibilityGraceSlideIds = useMemo(() => {
+    const grace = new Set(pointerGraceSlideIds);
+
+    if (focusGraceSlideId) {
+      grace.add(focusGraceSlideId);
+    }
+    if (slideDrag.drag?.slideId) {
+      grace.add(slideDrag.drag.slideId);
+    }
+
+    return grace;
+  }, [focusGraceSlideId, pointerGraceSlideIds, slideDrag.drag?.slideId]);
+
+  const updatePointerGrace = useCallback(() => {
+    setPointerGraceSlideIds(new Set(pointerGraceByIdRef.current.values()));
+  }, []);
+  const claimPointerGrace = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      const slideId =
+        event.target instanceof Element
+          ? event.target.closest<HTMLElement>("[data-slide-id]")?.dataset.slideId
+          : undefined;
+
+      if (slideId) {
+        pointerGraceByIdRef.current.set(event.pointerId, slideId);
+        updatePointerGrace();
+      }
+    },
+    [updatePointerGrace],
+  );
+  const releasePointerGrace = useCallback(
+    (event: ReactPointerEvent<HTMLElement>) => {
+      if (pointerGraceByIdRef.current.delete(event.pointerId)) {
+        updatePointerGrace();
+      }
+    },
+    [updatePointerGrace],
+  );
+
+  useEffect(() => {
+    if (!isActive && pointerGraceByIdRef.current.size > 0) {
+      pointerGraceByIdRef.current.clear();
+      setPointerGraceSlideIds(new Set());
+    }
+  }, [isActive]);
 
   // Transient drag preview: the dragged card tracks the pointer while the
   // chain previews the drop outcome — siblings re-seat for a reorder, the
@@ -211,6 +300,10 @@ export function Canvas({
   }, [preview]);
 
   function notePoint(event: ReactMouseEvent<HTMLElement> | ReactPointerEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     onPointerTrack?.({
       x: event.clientX,
       y: event.clientY,
@@ -218,7 +311,12 @@ export function Canvas({
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     notePoint(event);
+    claimPointerGrace(event);
 
     if (event.target instanceof Element) {
       const deckId = event.target.closest<HTMLElement>("[data-deck-id]")?.dataset.deckId;
@@ -236,6 +334,10 @@ export function Canvas({
   }
 
   function handlePointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     notePoint(event);
     const deckId = event.target instanceof Element
       ? event.target.closest<HTMLElement>("[data-deck-id]")?.dataset.deckId
@@ -249,16 +351,30 @@ export function Canvas({
   }
 
   function handlePointerUp(event: ReactPointerEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     slideDrag.onPointerUp(event);
     gestureHandlers.onPointerUp(event);
+    releasePointerGrace(event);
   }
 
   function handlePointerCancel(event: ReactPointerEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     slideDrag.onPointerCancel(event);
     gestureHandlers.onPointerCancel(event);
+    releasePointerGrace(event);
   }
 
   function handleClick(event: ReactMouseEvent<HTMLElement>) {
+    if (!isActive) {
+      return;
+    }
+
     notePoint(event);
 
     if (slideDrag.consumeClickSuppression()) {
@@ -291,15 +407,42 @@ export function Canvas({
 
   return (
     <section
-      ref={shellRef}
+      ref={setShellRef}
       className="canvas-shell"
       aria-label="Infinite canvas"
+      aria-hidden={isActive ? undefined : true}
+      inert={isActive ? undefined : true}
+      tabIndex={-1}
       onWheel={gestureHandlers.onWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerCancel}
-      onPointerLeave={() => onDeckHover?.(null)}
+      onLostPointerCapture={releasePointerGrace}
+      onFocusCapture={(event) => {
+        const slideId =
+          event.target instanceof Element
+            ? event.target.closest<HTMLElement>("[data-slide-id]")?.dataset.slideId
+            : undefined;
+
+        setFocusGraceSlideId(slideId ?? null);
+      }}
+      onBlurCapture={() => {
+        queueMicrotask(() => {
+          const activeElement = document.activeElement;
+          const slideId =
+            activeElement instanceof Element
+              ? activeElement.closest<HTMLElement>("[data-slide-id]")?.dataset.slideId
+              : undefined;
+
+          setFocusGraceSlideId(slideId ?? null);
+        });
+      }}
+      onPointerLeave={() => {
+        if (isActive) {
+          onDeckHover?.(null);
+        }
+      }}
       onMouseMove={notePoint}
       onClick={handleClick}
     >
@@ -336,8 +479,13 @@ export function Canvas({
           onDeckSettleEnd={onDeckSettleEnd}
           draggingSlideId={slideDrag.drag?.slideId}
           routedSlideIds={routedSlideIds}
+          isSceneActive={isActive}
+          visibilityBySlideId={visibilityBySlideId}
+          visibilityGraceSlideIds={visibilityGraceSlideIds}
         />
       </div>
     </section>
   );
 }
+
+export const Canvas = forwardRef(CanvasComponent);

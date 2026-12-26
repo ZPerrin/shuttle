@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent, WheelEvent as ReactWheelEvent } from "react";
 import type { ViewportActions } from "./useViewportController";
 import { DRAG_START_THRESHOLD } from "../lib/dom";
@@ -12,7 +12,7 @@ type DragPoint = {
 };
 
 
-export function useCanvasGestures(actions: GestureActions) {
+export function useCanvasGestures(actions: GestureActions, isEnabled = true) {
   const activePointerIdRef = useRef<number | null>(null);
   const startPointRef = useRef<DragPoint | null>(null);
   const lastPointRef = useRef<DragPoint | null>(null);
@@ -52,6 +52,10 @@ export function useCanvasGestures(actions: GestureActions) {
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (!isEnabled) {
+      return;
+    }
+
     activePointerIdRef.current = event.pointerId;
     const point = { x: event.clientX, y: event.clientY };
 
@@ -62,6 +66,10 @@ export function useCanvasGestures(actions: GestureActions) {
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (!isEnabled) {
+      return;
+    }
+
     if (activePointerIdRef.current !== event.pointerId || !lastPointRef.current) {
       return;
     }
@@ -99,6 +107,10 @@ export function useCanvasGestures(actions: GestureActions) {
   }
 
   function onWheel(event: ReactWheelEvent<HTMLElement>) {
+    if (!isEnabled) {
+      return;
+    }
+
     event.preventDefault();
 
     // Pinch/modified wheel zooms. A plain mouse-wheel notch also zooms, while
@@ -118,6 +130,12 @@ export function useCanvasGestures(actions: GestureActions) {
       dy: -pixelDelta(event.deltaY, event.deltaMode),
     });
   }
+
+  useEffect(() => {
+    if (!isEnabled) {
+      clearPointerState();
+    }
+  }, [isEnabled]);
 
   return {
     onPointerDown,

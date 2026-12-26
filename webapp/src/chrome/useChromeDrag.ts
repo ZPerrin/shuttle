@@ -10,6 +10,7 @@ import {
 } from "./chromeDrag";
 import { moveItem, type ChromeLayoutState, type MoveTarget } from "./chromeLayout";
 import type { ChromeEdge } from "./chromeTypes";
+import { useSlideLifecycle } from "../slides/slideLifecycle";
 
 /**
  * useChromeDrag — the gesture controller that turns a grip press into a chrome
@@ -234,6 +235,7 @@ export function useChromeDrag({
   drag: ChromeDragState | null;
   startDrag: (itemId: string, event: ReactPointerEvent) => void;
 } {
+  const { isActive } = useSlideLifecycle();
   const [drag, setDrag] = useState<ChromeDragState | null>(null);
 
   // The captured geometry, and live tuning read by the listeners without ever
@@ -247,6 +249,8 @@ export function useChromeDrag({
   closeSurfaceRef.current = closeSurface;
   const allowedEdgesForRef = useRef(allowedEdgesFor);
   allowedEdgesForRef.current = allowedEdgesFor;
+  const isActiveRef = useRef(isActive);
+  isActiveRef.current = isActive;
   const snapTimerRef = useRef<number | null>(null);
 
   // The window handlers, held in refs so the registered wrappers keep one stable
@@ -368,6 +372,9 @@ export function useChromeDrag({
 
   const startDrag = useCallback(
     (itemId: string, event: ReactPointerEvent) => {
+      if (!isActiveRef.current) {
+        return;
+      }
       const paneEl = paneRef.current;
       if (!paneEl) {
         return;
@@ -456,6 +463,14 @@ export function useChromeDrag({
   );
 
   // Unmounting mid-drag (slide remount) must not leak listeners or timers.
+  useEffect(() => {
+    if (isActive) {
+      return;
+    }
+    teardown();
+    clearDrag();
+  }, [isActive, teardown, clearDrag]);
+
   useEffect(() => {
     return () => {
       teardown();

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 /** Live prefers-reduced-motion flag; safe under jsdom. */
 export function usePrefersReducedMotion(): boolean {
+  const lifecycle = useSlideLifecycle();
   const [reduced, setReduced] = useState<boolean>(() => {
     if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
       return false;
@@ -12,14 +14,15 @@ export function usePrefersReducedMotion(): boolean {
   });
 
   useEffect(() => {
-    if (typeof window.matchMedia !== "function") {
+    if (!lifecycle.isActive || typeof window.matchMedia !== "function") {
       return;
     }
     const query = window.matchMedia(REDUCED_MOTION_QUERY);
     const onChange = () => setReduced(query.matches);
+    onChange();
     query.addEventListener?.("change", onChange);
     return () => query.removeEventListener?.("change", onChange);
-  }, []);
+  }, [lifecycle.isActive]);
 
   return reduced;
 }
@@ -31,13 +34,14 @@ export function usePrefersReducedMotion(): boolean {
  * cleans up on unmount.
  */
 export function useIntegratedValue(running: boolean, rate: number): number {
+  const lifecycle = useSlideLifecycle();
   const [value, setValue] = useState(0);
   const rateRef = useRef(rate);
   rateRef.current = rate;
   const accumulatedRef = useRef(0);
 
   useEffect(() => {
-    if (!running || typeof requestAnimationFrame !== "function") {
+    if (!lifecycle.isActive || !running || typeof requestAnimationFrame !== "function") {
       return;
     }
 
@@ -84,7 +88,7 @@ export function useIntegratedValue(running: boolean, rate: number): number {
       stop();
       document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [running]);
+  }, [lifecycle.isActive, running]);
 
   return value;
 }

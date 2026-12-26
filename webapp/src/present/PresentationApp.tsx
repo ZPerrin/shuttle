@@ -328,7 +328,7 @@ export function PresentationApp({ deck: injectedDeck }: { deck?: Deck } = {}) {
         tabIndex={-1}
         {...swipeHandlers}
       >
-        <PresentationScene slide={slide} />
+        <PresentationScene slide={slide} isActive />
         {showPresentationControls && (
           <nav className="presentation-controls" aria-label="Presentation controls">
             <button

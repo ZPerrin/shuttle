@@ -7,7 +7,7 @@ updated: 2026-07-25
 
 ## Choosing the turn
 
-- The roadmap's `## Next Turn` is the suggested opening move; `## Options` is the short, release-named turn menu. Options use the current release prefix (`0.1.0-H#`, `0.1.0-R#`, `0.1.0-D#`, `0.2.0-P#`) rather than the retired O/M milestone scheme, and the numbered release sections remain the source of scope truth. Absent operator direction, open `## Next Turn`; either party may swap in another option. Say which option the session is taking.
+- The roadmap's `## Next Turn` is a suggestion and `## Options` is the short menu beside it; both load at startup. Offer them when the operator hasn't named the work, and let the operator choose. Never start `## Next Turn` just because it is listed.
 
 - Pick one experiment from the rolling set below and actually try it this session; report how it went at weave.
 

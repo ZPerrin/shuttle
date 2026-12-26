@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useSlideLifecycle } from "../../../webapp/src/slides/slideLifecycle";
 import "./spectra.css";
 
 /**
@@ -32,11 +33,16 @@ const SPEED_FRACTION = 0.1;
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: no-preference)";
 
 export function BounceSlide() {
+  const lifecycle = useSlideLifecycle();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const logoRef = useRef<HTMLDivElement | null>(null);
   const flashRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
+    if (!lifecycle.isActive) {
+      return;
+    }
+
     const stage = stageRef.current;
     const logo = logoRef.current;
     if (!stage || !logo) {
@@ -99,13 +105,15 @@ export function BounceSlide() {
     vy = speed * 0.79;
     place();
 
+    let flashTimeout = 0;
     const flash = () => {
       const layer = flashRef.current;
       if (!layer) {
         return;
       }
       layer.style.opacity = "0.9";
-      window.setTimeout(() => {
+      window.clearTimeout(flashTimeout);
+      flashTimeout = window.setTimeout(() => {
         layer.style.opacity = "0";
       }, 40);
     };
@@ -169,8 +177,9 @@ export function BounceSlide() {
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
+      window.clearTimeout(flashTimeout);
     };
-  }, []);
+  }, [lifecycle.isActive]);
 
   return (
     <div ref={stageRef} className="spectra-slide spectra-bounce">

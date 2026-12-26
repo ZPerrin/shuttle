@@ -1,6 +1,7 @@
 import {
   lazy,
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -29,6 +30,7 @@ import type { SlideDefinition } from "./types";
 import type { DrawingHandoff, EditorControls, SaveState } from "../drawing/DrawingSurface";
 import { useCommittedDiagramSvg } from "./committedDiagramSvg";
 import { isTextEntryTarget } from "../lib/dom";
+import { useSlideLifecycle, type SlideScene } from "./slideLifecycle";
 import "./DiagramSlide.css";
 
 type DiagramSlideProps = {
@@ -50,16 +52,14 @@ const COORDINATE_HOVER_CLASS = "is-coordinate-hovered";
 
 /**
  * CanvasScene can keep a diagram mounted while PresentationScene mounts the
- * same slide again. Exactly one copy may own authoring hotkeys: presentation
- * wins while it exists; otherwise the active canvas card owns them. A lone
- * standalone DiagramSlide remains keyboard-operable in demos and tests.
+ * same slide again. Lifecycle ownership chooses the scene that may register
+ * hotkeys; within an active canvas scene, current-card arbitration still
+ * chooses one diagram. A lone standalone DiagramSlide remains
+ * keyboard-operable through the lifecycle hook's active unmanaged default.
  */
-function ownsAuthoringShortcuts(root: HTMLDivElement): boolean {
-  if (root.closest(".presentation-scene")) {
+function ownsAuthoringShortcuts(root: HTMLDivElement, scene: SlideScene): boolean {
+  if (scene === "presentation") {
     return true;
-  }
-  if (document.querySelector(".presentation-scene .diagram-slide")) {
-    return false;
   }
   if (root.closest('.slide-node[data-active="true"]')) {
     return true;
@@ -187,6 +187,7 @@ const AuthorSurface = import.meta.env.DEV
  * ARE the drawn shapes — no overlay to drift.
  */
 export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
+  const lifecycle = useSlideLifecycle();
   // The CanvasScene-owned channel keeps its canvas and presentation mounts
   // coherent. The component-local override remains the fallback when this
   // slide is rendered outside CanvasScene.
@@ -234,9 +235,39 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     canvasRef.current?.classList.toggle("has-coordinate-hotspot", group !== null);
   };
 
+  const clearDisposableInteraction = useCallback(() => {
+    const canvas = canvasRef.current;
+    const pointerId = drag.current?.pointerId;
+    if (canvas && pointerId !== undefined && canvas.releasePointerCapture) {
+      try {
+        if (!canvas.hasPointerCapture || canvas.hasPointerCapture(pointerId)) {
+          canvas.releasePointerCapture(pointerId);
+        }
+      } catch {
+        // Pointer capture can already be gone when the scene deactivates.
+      }
+    }
+    drag.current = null;
+    suppressClick.current = false;
+    canvas?.classList.remove("is-panning", "has-coordinate-hotspot");
+    hoveredBoundGroup.current?.classList.remove(COORDINATE_HOVER_CLASS);
+    hoveredBoundGroup.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!lifecycle.isActive) {
+      clearDisposableInteraction();
+    }
+    return clearDisposableInteraction;
+  }, [clearDisposableInteraction, lifecycle.isActive]);
+
   const clampScale = (scale: number) => clampDiagramView(scale, fit.scale);
-  const resetView = () => setView({ x: 0, y: 0, scale: 1 });
-  const zoomAtCenter = (factor: number) =>
+  const resetView = () => {
+    if (!lifecycle.isActive) return;
+    setView({ x: 0, y: 0, scale: 1 });
+  };
+  const zoomAtCenter = (factor: number) => {
+    if (!lifecycle.isActive) return;
     setView((current) => {
       const nextScale = clampScale(current.scale * factor);
       const ratio = nextScale / current.scale;
@@ -248,6 +279,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
         y: centerY - fit.top - (centerY - fit.top - current.y) * ratio,
       };
     });
+  };
 
   // svg coords of the current viewport center + absolute zoom — mirror of
   // the exit anchor DrawingSurface's save() computes, so a click into
@@ -265,7 +297,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   useEffect(() => {
-    if (AuthorSurface === null || !deckId) {
+    if (AuthorSurface === null || !deckId || !lifecycle.isActive) {
       return;
     }
 
@@ -280,7 +312,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
         event.altKey ||
         isTextEntryTarget(event.target) ||
         !root ||
-        !ownsAuthoringShortcuts(root)
+        !ownsAuthoringShortcuts(root, lifecycle.scene)
       ) {
         return;
       }
@@ -308,9 +340,10 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
 
     window.addEventListener("keydown", onAuthoringShortcut, true);
     return () => window.removeEventListener("keydown", onAuthoringShortcut, true);
-  }, [authoring, deckId, fit, view]);
+  }, [authoring, deckId, fit, lifecycle.isActive, lifecycle.scene, view]);
 
   const openDrilldown = (group: Element) => {
+    if (!lifecycle.isActive) return;
     // `data-bound-slides` is the shipped carrier and its parsing stays here;
     // resolving those ids to slides does not — a bound id may name a slide
     // in another deck entirely (P6 cross-deck drill-down), which this deck's
@@ -323,6 +356,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onCanvasClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!lifecycle.isActive) return;
     if (suppressClick.current) {
       // A pan just ended; its release click must neither drill down nor
       // bubble to the canvas's click-to-present.
@@ -355,6 +389,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
    * affects it) while fit/view are layout space, hence the scale factor.
    */
   const zoomAtClientPoint = (factor: number, clientX: number, clientY: number) => {
+    if (!lifecycle.isActive) return;
     const canvas = canvasRef.current;
 
     if (!canvas) {
@@ -379,6 +414,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onWheel = (event: WheelEvent<HTMLDivElement>) => {
+    if (!lifecycle.isActive) return;
     const canvas = event.currentTarget;
     const bounds = canvas.getBoundingClientRect();
     // bounds is screen space (affected by any ancestor canvas-zoom CSS
@@ -417,6 +453,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onPanStart = (event: PointerEvent<HTMLDivElement>) => {
+    if (!lifecycle.isActive) return;
     // The SVG is pointer-transparent, so every press starts on this canvas.
     // A no-motion release is resolved back to a bound group by coordinates in
     // onCanvasClick; pointer capture therefore no longer costs drilldown.
@@ -438,6 +475,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onPanMove = (event: PointerEvent<HTMLDivElement>) => {
+    if (!lifecycle.isActive) return;
     if (!drag.current || drag.current.pointerId !== event.pointerId) {
       setHoveredBoundGroup(
         boundGroupAtClientPoint(
@@ -467,6 +505,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   };
 
   const onPanEnd = (event: PointerEvent<HTMLDivElement>) => {
+    if (!lifecycle.isActive) return;
     if (!drag.current || drag.current.pointerId !== event.pointerId) return;
     drag.current = null;
     event.currentTarget.classList.remove("is-panning");
@@ -486,6 +525,9 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
   // than as the browser winning. One non-passive listener is what actually
   // claims the gesture; the React handler above still does the work.
   useEffect(() => {
+    if (!lifecycle.isActive) {
+      return;
+    }
     const canvas = canvasRef.current;
 
     if (!canvas) {
@@ -510,9 +552,10 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
       canvas.removeEventListener("wheel", claimWheel);
       releasePinch();
     };
-  }, []);
+  }, [lifecycle.isActive]);
 
   useEffect(() => {
+    if (!lifecycle.isActive) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     const updateFit = () => setFit(fitWorld(world, canvas.clientWidth, canvas.clientHeight));
@@ -521,7 +564,12 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
     const observer = new ResizeObserver(updateFit);
     observer.observe(canvas);
     return () => observer.disconnect();
-  }, [world]);
+  }, [lifecycle.isActive, world]);
+
+  const keepLocalIfActive = (event: { stopPropagation(): void }) => {
+    if (!lifecycle.isActive) return;
+    keepLocal(event);
+  };
 
   return (
     <div ref={rootRef} className="diagram-slide" data-diagram-theme={diagramTheme}>
@@ -535,7 +583,10 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
         onPointerMove={onPanMove}
         onPointerUp={onPanEnd}
         onPointerCancel={onPanEnd}
-        onPointerLeave={() => setHoveredBoundGroup(null)}
+        onPointerLeave={() => {
+          if (!lifecycle.isActive) return;
+          setHoveredBoundGroup(null);
+        }}
       >
         <div
           className="diagram-slide-world"
@@ -552,14 +603,28 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
           Author/Preview flip — only DrawingSurface itself (heavy, behind
           Suspense) does. keepLocal on the wrapper covers both islands so
           the canvas-scene's click-to-present never fires from in here. */}
-      <div className="diagram-slide-islands" onPointerDown={keepLocal} onClick={keepLocal}>
+      <div
+        className="diagram-slide-islands"
+        onPointerDown={keepLocalIfActive}
+        onClick={keepLocalIfActive}
+      >
         <ViewControlsIsland
           zoomPercent={authoring ? editorZoomPercent : absoluteZoomPercent(fit.scale, view.scale)}
           theme={diagramTheme}
-          onZoomOut={() => (authoring ? editorControls.current?.zoomOut() : zoomAtCenter(0.8))}
-          onZoomIn={() => (authoring ? editorControls.current?.zoomIn() : zoomAtCenter(1.25))}
-          onReset={() => (authoring ? editorControls.current?.reset() : resetView())}
+          onZoomOut={() => {
+            if (!lifecycle.isActive) return;
+            authoring ? editorControls.current?.zoomOut() : zoomAtCenter(0.8);
+          }}
+          onZoomIn={() => {
+            if (!lifecycle.isActive) return;
+            authoring ? editorControls.current?.zoomIn() : zoomAtCenter(1.25);
+          }}
+          onReset={() => {
+            if (!lifecycle.isActive) return;
+            authoring ? editorControls.current?.reset() : resetView();
+          }}
           onToggleTheme={() => {
+            if (!lifecycle.isActive) return;
             const next = diagramTheme === "dark" ? "light" : "dark";
             setDiagramTheme(next);
             if (authoring) editorControls.current?.setTheme(next);
@@ -569,6 +634,7 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
           <div className="diagram-slide-view-controls diagram-slide-mode-island" data-theme={diagramTheme}>
             <button
               onClick={() => {
+                if (!lifecycle.isActive) return;
                 if (authoring) {
                   void editorControls.current?.done();
                 } else {
@@ -591,7 +657,10 @@ export function DiagramSlide({ svgMarkup, title, deckId }: DiagramSlideProps) {
             </button>
             {authoring && (
               <button
-                onClick={() => editorControls.current?.toggleBindings()}
+                onClick={() => {
+                  if (!lifecycle.isActive) return;
+                  editorControls.current?.toggleBindings();
+                }}
                 aria-label="Slide bindings"
                 aria-keyshortcuts="B"
               >

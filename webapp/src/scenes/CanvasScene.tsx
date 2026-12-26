@@ -3,6 +3,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -344,6 +345,11 @@ export function CanvasScene({
   initialAddress,
   onAddressChange,
 }: CanvasSceneProps) {
+  const canvasShellRef = useRef<HTMLElement | null>(null);
+  const presentationRootRef = useRef<HTMLElement | null>(null);
+  const focusBeforePresentationRef = useRef<HTMLElement | null>(null);
+  const presentationOriginSlideIdRef = useRef<string | null>(null);
+  const wasPresentationOpenRef = useRef(false);
   const initialLayoutMode: DeckLayoutMode = activeDeck.id === CANVAS_SCENE_ID ? "stack" : "free";
   // The real addressless-boot framing (grid arrangement, fit-all overview) —
   // and an addressed boot's framing — both need a real window size, so both
@@ -735,6 +741,58 @@ export function CanvasScene({
       : undefined;
   }, [slides, presentedSlideId]);
 
+  useLayoutEffect(() => {
+    const isPresentationOpen = presentedSlideId !== null;
+
+    if (isPresentationOpen && !wasPresentationOpenRef.current) {
+      const activeElement = document.activeElement;
+
+      focusBeforePresentationRef.current =
+        activeElement instanceof HTMLElement &&
+        activeElement !== document.body &&
+        activeElement !== document.documentElement
+          ? activeElement
+          : null;
+      presentationOriginSlideIdRef.current ??=
+        drilldown && !drilldown.returnToPresentation
+          ? drilldown.returnSlideId
+          : presentedSlideId;
+      presentationRootRef.current?.focus({ preventScroll: true });
+    } else if (!isPresentationOpen && wasPresentationOpenRef.current) {
+      const priorFocus = focusBeforePresentationRef.current;
+      const originSlideId = presentationOriginSlideIdRef.current;
+      const originSlide = Array.from(
+        document.querySelectorAll<HTMLElement>("article[data-slide-id]"),
+      ).find((node) => node.dataset.slideId === originSlideId);
+      const restoreTarget =
+        priorFocus?.isConnected === true
+          ? priorFocus
+          : originSlide?.isConnected === true
+            ? originSlide
+            : canvasShellRef.current;
+
+      restoreTarget?.focus({ preventScroll: true });
+      // A drill-down started from an SVG hotspot is driven by a native
+      // delegated click. Some browsers finish that native gesture by
+      // returning focus to the body after React's layout effects. Retry in
+      // the next microtask only when focus was lost and no presentation has
+      // reopened; ordinary successful restoration is untouched.
+      queueMicrotask(() => {
+        if (
+          restoreTarget?.isConnected &&
+          document.activeElement === document.body &&
+          presentationRootRef.current === null
+        ) {
+          restoreTarget.focus({ preventScroll: true });
+        }
+      });
+      focusBeforePresentationRef.current = null;
+      presentationOriginSlideIdRef.current = null;
+    }
+
+    wasPresentationOpenRef.current = isPresentationOpen;
+  }, [drilldown, presentedSlideId]);
+
   useEffect(() => {
     if (!isSearchOpen) {
       clearSearchHighlights();
@@ -1038,6 +1096,29 @@ export function CanvasScene({
         commitExpansionState();
       };
       const aimSize = canvasViewportSize();
+      // The cards glide on the layout transition's clock, so the camera must
+      // too: on its own shorter ease-in-out it lags the opening row, lets it
+      // shoot offscreen, then snaps after it.
+      const flyWithLayout = (target: ViewportTarget) => {
+        if (reducedMotionActive() || typeof requestAnimationFrame !== "function") {
+          commitExpansion();
+          actions.focus(target, aimSize, { tempo: GLIDE_TEMPO });
+          return;
+        }
+
+        // Subject/deck state remains synchronous for keyboard semantics.
+        // On the next rAF, the position atom commits and establishes the
+        // CSS transition at that paint boundary. Focus queues its t=0
+        // callback for the following frame, after the browser has registered
+        // the card glide; starting both in the event frame lets the camera
+        // paint first and briefly nudges the destination the wrong way.
+        commitExpansionState();
+        coupledLayoutFrameRef.current = requestAnimationFrame(() => {
+          coupledLayoutFrameRef.current = null;
+          flushSync(() => commitLayout(nextSlides));
+          actions.focus(target, aimSize, { tempo: GLIDE_TEMPO });
+        });
+      };
 
       if (opts?.preserveScale) {
         // Follow the path, don't reframe: pan the camera to the landed slide
@@ -1050,60 +1131,32 @@ export function CanvasScene({
             : nextSlides.filter((slide) => slide.deckId === targetDeckId);
 
         if (focusSlides.length > 0) {
-          const target = viewportTargetForSlides({
-            slides: focusSlides,
-            viewportSize: aimSize,
-            id: nextExpandedDeckId ? `${targetDeckId}-hop` : `${targetDeckId}-collapsed`,
-            padding: 96,
+          flyWithLayout({
+            ...viewportTargetForSlides({
+              slides: focusSlides,
+              viewportSize: aimSize,
+              id: nextExpandedDeckId ? `${targetDeckId}-hop` : `${targetDeckId}-collapsed`,
+              padding: 96,
+            }),
+            scale: viewport.scale,
           });
-
-          if (
-            reducedMotionActive() ||
-            typeof requestAnimationFrame !== "function"
-          ) {
-            commitExpansion();
-            actions.focus(
-              { ...target, scale: viewport.scale },
-              aimSize,
-              { tempo: GLIDE_TEMPO },
-            );
-          } else {
-            // Subject/deck state remains synchronous for keyboard semantics.
-            // On the next rAF, the position atom commits and establishes the
-            // CSS transition at that paint boundary. Focus queues its t=0
-            // callback for the following frame, after the browser has registered
-            // the card glide; starting both in the event frame lets the camera
-            // paint first and briefly nudges the destination the wrong way.
-            commitExpansionState();
-            coupledLayoutFrameRef.current = requestAnimationFrame(() => {
-              coupledLayoutFrameRef.current = null;
-              flushSync(() => commitLayout(nextSlides));
-              actions.focus(
-                { ...target, scale: viewport.scale },
-                aimSize,
-                { tempo: GLIDE_TEMPO },
-              );
-            });
-          }
         } else {
           commitExpansion();
         }
         return;
       }
 
-      commitExpansion();
       const aimSlides = nextExpandedDeckId
         ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
         : nextSlides;
 
-      actions.focus(
+      flyWithLayout(
         viewportTargetForSlides({
           slides: aimSlides,
           viewportSize: aimSize,
           id: nextExpandedDeckId ? `${nextExpandedDeckId}-expanded` : "canvas-scene-overview",
           padding: 96,
         }),
-        aimSize,
       );
     },
     [
@@ -1242,6 +1295,14 @@ export function CanvasScene({
 
       const returnToPresentation = presentedSlideId !== null;
       const returnSlideId = presentedSlideId ?? activeSlideId;
+
+      if (!returnToPresentation) {
+        // The native diagram hotspot may commit `presentSlide` before the
+        // drilldown state in a separate render. Capture the actual canvas
+        // origin before either update so exit focus cannot drift to the
+        // run's first target.
+        presentationOriginSlideIdRef.current = returnSlideId;
+      }
 
       presentSlide(targetSlide);
       patchSubject({ drilldown: { ...state, returnSlideId, returnToPresentation } });
@@ -2736,6 +2797,7 @@ export function CanvasScene({
           }
         >
         <Canvas
+          ref={canvasShellRef}
           slides={slides}
           viewport={viewport}
           gestureActions={actions}
@@ -2759,6 +2821,7 @@ export function CanvasScene({
           onOrphanSlide={orphanSlide}
           onInsertSlide={insertSlide}
           onSlideReposition={repositionSlide}
+          isActive={presentedSlideId === null}
         />
         {/* Rails also show when a surface is active, so opening one (e.g. S) while
             chrome is hidden isn't an invisible no-op. */}
@@ -2853,7 +2916,11 @@ export function CanvasScene({
             onConfirm={confirmDelete}
           />
         ) : null}
-        <PresentationScene slide={presentedSlide} />
+        <PresentationScene
+          ref={presentationRootRef}
+          slide={presentedSlide}
+          isActive={presentedSlide !== undefined}
+        />
         </main>
       </DrilldownContext.Provider>
     </CommittedDiagramSvgProvider>

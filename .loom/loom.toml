@@ -3,7 +3,7 @@ exclude = ['node_modules', 'Excalidraw']
 
 [context]
 recent_commits = 15
-slice_headers = ["## Last Turn", "## Next Turn", "## Options", "## Module Map"]
+slice_headers = ["## Next Turn", "## Options", "## Module Map"]
 inject_fields = ["updated", "kind", "location"]
 
 [lint]

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TestBenchSettings, TestBenchSettingsGroup, TestBenchSlide } from "./TestBench";
+import { SlideLifecycleProvider, type SlideLifecycleState } from "./slideLifecycle";
 
 function StubExperiment() {
   return <div>experiment</div>;
@@ -13,6 +14,13 @@ function StubSettings() {
     </TestBenchSettings>
   );
 }
+
+const covered: SlideLifecycleState = {
+  slideId: "test-bench",
+  scene: "canvas",
+  isActive: false,
+  reason: "canvas-covered",
+};
 
 describe("TestBenchSlide", () => {
   afterEach(() => {
@@ -41,5 +49,24 @@ describe("TestBenchSlide", () => {
     fireEvent.click(screen.getByRole("button", { name: /Toggle light.*pane A/ }));
     expect(panes[0]).toHaveAttribute("data-theme", "dark");
     expect(panes[1]).toHaveAttribute("data-theme", "light");
+  });
+
+  it("does not bind its frame shortcut while covered", () => {
+    const add = vi.spyOn(window, "addEventListener");
+    render(
+      <SlideLifecycleProvider state={covered}>
+        <TestBenchSlide
+          slideId="covered-test-bench"
+          titlePrefix="Covered"
+          paneA={<StubExperiment />}
+          paneB={<StubExperiment />}
+          settingsA={<StubSettings />}
+          settingsB={<StubSettings />}
+        />
+      </SlideLifecycleProvider>,
+    );
+
+    expect(add).not.toHaveBeenCalledWith("keydown", expect.any(Function), true);
+    add.mockRestore();
   });
 });

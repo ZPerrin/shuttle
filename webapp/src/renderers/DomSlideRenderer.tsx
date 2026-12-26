@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import { Slide } from "../slides/Slide";
 import type { SlideDefinition } from "../slides/types";
 import { stackDepthForSlide, type DeckLayoutMode } from "../canvas/deckLayout";
+import { SlideLifecycleProvider } from "../slides/slideLifecycle";
 
 type DomSlideRendererProps = {
   slides: SlideDefinition[];
@@ -15,6 +16,12 @@ type DomSlideRendererProps = {
   onDeckSettleEnd?: (deckId: string) => void;
   draggingSlideId?: string;
   routedSlideIds?: string[];
+  isSceneActive?: boolean;
+  /** Canvas geometry from the shared viewport controller; absent remains
+   * permissively visible for renderer-only callers and legacy fixtures. */
+  visibilityBySlideId?: ReadonlyMap<string, boolean>;
+  /** Focus, pointer capture, and active drag temporarily outrank geometry. */
+  visibilityGraceSlideIds?: ReadonlySet<string>;
 };
 
 export function DomSlideRenderer({
@@ -29,6 +36,9 @@ export function DomSlideRenderer({
   onDeckSettleEnd,
   draggingSlideId,
   routedSlideIds = [],
+  isSceneActive = true,
+  visibilityBySlideId,
+  visibilityGraceSlideIds,
 }: DomSlideRendererProps) {
   const framedSlideSet = new Set(framedSlideIds);
   const routedSlideSet = new Set(routedSlideIds);
@@ -84,6 +94,14 @@ export function DomSlideRenderer({
         const isCardActive =
           slideLayoutMode === "stack" ? isStackLead && isActiveDeck : isActive;
         const shouldRenderContent = slideLayoutMode !== "stack" || isStackLead || isDragging;
+        const isViewportVisible = visibilityBySlideId?.get(slide.id) ?? true;
+        // A collapsed deck has one exposed card. Geometry alone must not let
+        // a buried card become an owner; a captured/dragged card gets the
+        // documented interaction grace until the gesture is released.
+        const isCanvasVisible =
+          (slideLayoutMode !== "stack" || isStackLead || isDragging) &&
+          (isViewportVisible || visibilityGraceSlideIds?.has(slide.id) === true);
+        const lifecycleVisible = isSceneActive && isCanvasVisible;
         const nodeStyle: CSSProperties = {
           width: slide.width,
           height: slide.height,
@@ -117,6 +135,7 @@ export function DomSlideRenderer({
             data-stack-size={deckSlides.length}
             data-deck-focused={isDeckFocused ? "true" : undefined}
             data-deck-expanding={isDeckSettling ? "true" : undefined}
+            tabIndex={-1}
             onAnimationEnd={
               isDeckSettling && slide.deckId
                 ? () => onDeckSettleEnd?.(slide.deckId as string)
@@ -131,7 +150,22 @@ export function DomSlideRenderer({
               </div>
             ) : null}
             {shouldRenderContent ? (
-              <Slide slide={slide} />
+              <SlideLifecycleProvider
+                state={{
+                  slideId: slide.id,
+                  scene: "canvas",
+                  isActive: isSceneActive,
+                  isVisible: lifecycleVisible,
+                  isResourceActive: lifecycleVisible,
+                  reason: !isSceneActive
+                    ? "canvas-covered"
+                    : lifecycleVisible
+                      ? "canvas-foreground"
+                      : "canvas-offscreen",
+                }}
+              >
+                <Slide slide={slide} />
+              </SlideLifecycleProvider>
             ) : null}
           </article>
         );
