@@ -10,4 +10,4 @@ backlog.
 
 - [charter.md](charter.md) - why Shuttle exists.
 - [taxonomy.md](taxonomy.md) - shared product and code vocabulary.
-- [roadmap.md](roadmap.md) - active release scope and deferred queues.
+- [roadmap.md](roadmap.md) - what's next, and ideas.

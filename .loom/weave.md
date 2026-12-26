@@ -20,20 +20,16 @@ During distill, sweep the session for names: terms the operator used for parts o
 
 ## Roadmap turn
 
-Keep [docs/roadmap.md](../docs/roadmap.md) cohesive at every close-out without
-turning the numbered release sections into a session log:
+[docs/roadmap.md](../docs/roadmap.md) holds only what's next. At close-out:
 
-- Rewrite `## Last Turn` as a 1-3 sentence outcome of this session (what landed,
-  not how).
-- Set `## Next Turn` to one suggested option from `## Options`; warp may still
-  swap it.
-- Reconcile `## Options` as the short active menu using release-named ids
-  (`0.1.0-H#`, `0.1.0-R#`, `0.1.0-D#`, `0.2.0-P#`): retire what landed or died,
-  promote only work that has become near-term, and keep it short enough for
-  startup context.
-- Keep the numbered release headings as durable scope and release truth. Touch
-  Ready Scope, Final Release Decisions, Follow-Through Queue, or Unpinned Ideas
-  only when product truth changed.
+- Delete what landed or died. Shipped work belongs to git and the release notes,
+  so add no session log, shipped-feature list, or per-release section.
+- `## Next Turn` suggests one piece of work and says why. Word it as a
+  suggestion; the operator picks.
+- Keep `## Options` a short menu of the alternatives, by plain name.
+- Both load at startup, so keep them brief.
+- `## Ideas` is the operator's list. Add, promote, or remove entries only when
+  they ask.
 
 ## Retro (RSI)
 
