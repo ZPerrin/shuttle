@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { fixtureDeck } from "./decks/__fixtures__/fixtureDeck";
 import { getRegisteredDecks } from "./decks/registry";
+import { tokens } from "./styles/tokens";
 import { DECK_GRID_STRIDE, gridColumnsForDeckCount } from "./canvas/deckArrangement";
 import { CANVAS_SLIDE_SIZE } from "./canvas/deckLayout";
 import { postStampAddress } from "./scenes/CanvasScene";
@@ -535,6 +536,59 @@ describe("App canvas-native controls", () => {
     const cameraFrame = animationFrames.at(-1);
     expect(cameraFrame).toBeDefined();
     act(() => cameraFrame?.(116));
+  });
+
+  it("expands a deck with the camera on the card glide's clock", () => {
+    render(<App />);
+
+    const lead = screen.getByTestId("slide-node-clockwork-title");
+    const buried = screen.getByTestId("slide-node-clockwork-epicycles");
+    const plane = document.querySelector<HTMLElement>(".canvas-plane");
+    const stackedTransform = buried.style.transform;
+    let animationFrames: FrameRequestCallback[] = [];
+
+    vi.mocked(window.matchMedia).mockImplementation(
+      (query: string) =>
+        ({
+          matches: false,
+          media: query,
+          onchange: null,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+          addListener: vi.fn(),
+          removeListener: vi.fn(),
+          dispatchEvent: vi.fn(() => false),
+        }) as unknown as MediaQueryList,
+    );
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) =>
+      animationFrames.push(callback),
+    );
+    const tick = (now: number) => {
+      const batch = animationFrames;
+      animationFrames = [];
+      act(() => {
+        for (const callback of batch) callback(now);
+      });
+      return plane?.style.transform;
+    };
+
+    fireEvent.pointerMove(lead);
+    fireEvent.keyDown(window, { key: "e" });
+
+    // The row must not open before the camera is ready to follow it.
+    expect(buried.style.transform).toBe(stackedTransform);
+    tick(100);
+    expect(buried.style.transform).not.toBe(stackedTransform);
+
+    const glideMs = parseFloat(tokens.motion.glideDuration);
+    const flightMs = parseFloat(tokens.motion.flightDuration);
+    const start = tick(116);
+    const atFlightEnd = tick(116 + flightMs);
+    const settled = tick(116 + glideMs);
+
+    expect(atFlightEnd).not.toBe(start);
+    expect(atFlightEnd).not.toBe(settled);
+    expect(tick(116 + glideMs * 2)).toBe(settled);
   });
 
   it("transfers lifecycle, inertness, gesture ownership, and focus across presentation", () => {

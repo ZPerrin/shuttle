@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { ViewportState } from "./viewport";
 
 export type VisibilityRect = Pick<DOMRect, "top" | "right" | "bottom" | "left" | "width" | "height">;
@@ -96,6 +96,48 @@ export function useCanvasSlideVisibility({
   const visibilityRef = useRef(visibility);
   visibilityRef.current = visibility;
 
+  const frameRef = useRef(0);
+
+  const measure = useCallback(() => {
+    frameRef.current = 0;
+    const root = rootRef.current;
+
+    if (!root) {
+      return;
+    }
+
+    const viewportRect = root.getBoundingClientRect();
+    const next = new Map<string, boolean>();
+
+    for (const node of root.querySelectorAll<HTMLElement>("[data-slide-id]")) {
+      const slideId = node.dataset.slideId;
+
+      if (!slideId) {
+        continue;
+      }
+
+      next.set(
+        slideId,
+        nextCanvasVisibility({
+          previous: visibilityRef.current.get(slideId) ?? false,
+          slideRect: node.getBoundingClientRect(),
+          viewportRect,
+        }),
+      );
+    }
+
+    if (!mapsMatch(visibilityRef.current, next)) {
+      visibilityRef.current = next;
+      setVisibility(next);
+    }
+  }, [rootRef]);
+
+  const schedule = useCallback(() => {
+    if (frameRef.current === 0) {
+      frameRef.current = window.requestAnimationFrame(measure);
+    }
+  }, [measure]);
+
   useLayoutEffect(() => {
     const root = rootRef.current;
 
@@ -103,43 +145,6 @@ export function useCanvasSlideVisibility({
       return;
     }
 
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const viewportRect = root.getBoundingClientRect();
-      const next = new Map<string, boolean>();
-
-      for (const node of root.querySelectorAll<HTMLElement>("[data-slide-id]")) {
-        const slideId = node.dataset.slideId;
-
-        if (!slideId) {
-          continue;
-        }
-
-        next.set(
-          slideId,
-          nextCanvasVisibility({
-            previous: visibilityRef.current.get(slideId) ?? false,
-            slideRect: node.getBoundingClientRect(),
-            viewportRect,
-          }),
-        );
-      }
-
-      if (!mapsMatch(visibilityRef.current, next)) {
-        visibilityRef.current = next;
-        setVisibility(next);
-      }
-    };
-    const schedule = () => {
-      if (frame === 0) {
-        frame = window.requestAnimationFrame(measure);
-      }
-    };
-
-    // A React commit needs its visibility result immediately, while resize and
-    // transition storms can safely share one animation-frame measurement.
-    measure();
     const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(schedule);
     observer?.observe(root);
     window.addEventListener("resize", schedule);
@@ -153,11 +158,19 @@ export function useCanvasSlideVisibility({
       window.removeEventListener("scroll", schedule, true);
       root.removeEventListener("transitionend", schedule, true);
       root.removeEventListener("animationend", schedule, true);
-      if (frame !== 0) {
-        window.cancelAnimationFrame(frame);
+      if (frameRef.current !== 0) {
+        window.cancelAnimationFrame(frameRef.current);
+        frameRef.current = 0;
       }
     };
-  }, [layoutSignature, rootRef, viewport.scale, viewport.x, viewport.y]);
+  }, [rootRef, schedule]);
+
+  // A layout commit needs its visibility result immediately.
+  useLayoutEffect(measure, [layoutSignature, measure]);
+
+  // A camera flight commits every frame. Measuring inside that commit forces a
+  // synchronous layout per frame, so share one measurement at the next frame.
+  useLayoutEffect(schedule, [schedule, viewport.scale, viewport.x, viewport.y]);
 
   return visibility;
 }

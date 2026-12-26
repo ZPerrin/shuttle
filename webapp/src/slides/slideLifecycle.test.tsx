@@ -209,6 +209,28 @@ describe("real host mount matrix", () => {
   });
 });
 
+describe("camera-frame re-renders", () => {
+  it("does not re-render lifecycle consumers while their lifecycle is unchanged", () => {
+    let renders = 0;
+    function CountingSlide() {
+      useSlideLifecycle();
+      renders += 1;
+      return null;
+    }
+    const slides: SlideDefinition[] = [
+      { id: "counting", x: 0, y: 0, ...CANVAS_SLIDE_SIZE, content: <CountingSlide /> },
+    ];
+    const { rerender } = render(<DomSlideRenderer slides={slides} isSceneActive />);
+    const settled = renders;
+
+    rerender(<DomSlideRenderer slides={slides} isSceneActive />);
+    expect(renders).toBe(settled);
+
+    rerender(<DomSlideRenderer slides={slides} isSceneActive={false} />);
+    expect(renders).toBeGreaterThan(settled);
+  });
+});
+
 describe("canvas and presentation ownership", () => {
   it("retains covered canvas state, transfers disposable ownership, keys navigation, and leaks nothing", () => {
     const log: FixtureLog = { activeOwners: new Set(), events: [] };

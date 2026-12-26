@@ -1096,6 +1096,29 @@ export function CanvasScene({
         commitExpansionState();
       };
       const aimSize = canvasViewportSize();
+      // The cards glide on the layout transition's clock, so the camera must
+      // too: on its own shorter ease-in-out it lags the opening row, lets it
+      // shoot offscreen, then snaps after it.
+      const flyWithLayout = (target: ViewportTarget) => {
+        if (reducedMotionActive() || typeof requestAnimationFrame !== "function") {
+          commitExpansion();
+          actions.focus(target, aimSize, { tempo: GLIDE_TEMPO });
+          return;
+        }
+
+        // Subject/deck state remains synchronous for keyboard semantics.
+        // On the next rAF, the position atom commits and establishes the
+        // CSS transition at that paint boundary. Focus queues its t=0
+        // callback for the following frame, after the browser has registered
+        // the card glide; starting both in the event frame lets the camera
+        // paint first and briefly nudges the destination the wrong way.
+        commitExpansionState();
+        coupledLayoutFrameRef.current = requestAnimationFrame(() => {
+          coupledLayoutFrameRef.current = null;
+          flushSync(() => commitLayout(nextSlides));
+          actions.focus(target, aimSize, { tempo: GLIDE_TEMPO });
+        });
+      };
 
       if (opts?.preserveScale) {
         // Follow the path, don't reframe: pan the camera to the landed slide
@@ -1108,60 +1131,32 @@ export function CanvasScene({
             : nextSlides.filter((slide) => slide.deckId === targetDeckId);
 
         if (focusSlides.length > 0) {
-          const target = viewportTargetForSlides({
-            slides: focusSlides,
-            viewportSize: aimSize,
-            id: nextExpandedDeckId ? `${targetDeckId}-hop` : `${targetDeckId}-collapsed`,
-            padding: 96,
+          flyWithLayout({
+            ...viewportTargetForSlides({
+              slides: focusSlides,
+              viewportSize: aimSize,
+              id: nextExpandedDeckId ? `${targetDeckId}-hop` : `${targetDeckId}-collapsed`,
+              padding: 96,
+            }),
+            scale: viewport.scale,
           });
-
-          if (
-            reducedMotionActive() ||
-            typeof requestAnimationFrame !== "function"
-          ) {
-            commitExpansion();
-            actions.focus(
-              { ...target, scale: viewport.scale },
-              aimSize,
-              { tempo: GLIDE_TEMPO },
-            );
-          } else {
-            // Subject/deck state remains synchronous for keyboard semantics.
-            // On the next rAF, the position atom commits and establishes the
-            // CSS transition at that paint boundary. Focus queues its t=0
-            // callback for the following frame, after the browser has registered
-            // the card glide; starting both in the event frame lets the camera
-            // paint first and briefly nudges the destination the wrong way.
-            commitExpansionState();
-            coupledLayoutFrameRef.current = requestAnimationFrame(() => {
-              coupledLayoutFrameRef.current = null;
-              flushSync(() => commitLayout(nextSlides));
-              actions.focus(
-                { ...target, scale: viewport.scale },
-                aimSize,
-                { tempo: GLIDE_TEMPO },
-              );
-            });
-          }
         } else {
           commitExpansion();
         }
         return;
       }
 
-      commitExpansion();
       const aimSlides = nextExpandedDeckId
         ? nextSlides.filter((slide) => slide.deckId === nextExpandedDeckId)
         : nextSlides;
 
-      actions.focus(
+      flyWithLayout(
         viewportTargetForSlides({
           slides: aimSlides,
           viewportSize: aimSize,
           id: nextExpandedDeckId ? `${nextExpandedDeckId}-expanded` : "canvas-scene-overview",
           padding: 96,
         }),
-        aimSize,
       );
     },
     [

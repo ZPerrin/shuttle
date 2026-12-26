@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 export type SlideScene = "canvas" | "presentation";
 
@@ -47,8 +47,17 @@ export function SlideLifecycleProvider({
   state: SlideLifecycleState;
   children: ReactNode;
 }) {
+  const { slideId, scene, isActive, isVisible, isResourceActive, reason } = state;
+  // Hosts re-render on every camera frame and build `state` inline. Keep the
+  // context value stable while its fields are, or each frame of a flight
+  // re-renders every slide that reads its lifecycle.
+  const value = useMemo<SlideLifecycleState>(
+    () => ({ slideId, scene, isActive, isVisible, isResourceActive, reason }),
+    [slideId, scene, isActive, isVisible, isResourceActive, reason],
+  );
+
   return (
-    <SlideLifecycleContext.Provider value={state}>
+    <SlideLifecycleContext.Provider value={value}>
       {children}
     </SlideLifecycleContext.Provider>
   );
