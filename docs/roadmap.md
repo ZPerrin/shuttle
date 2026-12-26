@@ -5,8 +5,8 @@ updated: 2026-12-26
 ---
 # Roadmap
 
-What's next. Shipped work lives in git and the
-[release notes](https://github.com/ZPerrin/shuttle/releases).
+What's next, and what the next release holds so far. Shipped releases live in
+the [release notes](https://github.com/ZPerrin/shuttle/releases).
 
 ## Next Turn
 
@@ -23,6 +23,13 @@ frame of a camera move, which makes dropped frames easy to introduce.
 - **Finish slide pausing.** Freight's readouts, GIF, and looping
   animations, and The Lab's card loops, still run while inactive. Only Spectra
   Life pauses offscreen; Bounce, Plasma, Clockwork, and Lab Attention should too.
+
+## 0.3.0
+
+Draft release notes. Add a line when something lands; at release this becomes the
+published notes and the section clears for the next version.
+
+- Nothing yet.
 
 ## Later
 

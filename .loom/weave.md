@@ -20,10 +20,14 @@ During distill, sweep the session for names: terms the operator used for parts o
 
 ## Roadmap turn
 
-[docs/roadmap.md](../docs/roadmap.md) holds only what's next. At close-out:
+[docs/roadmap.md](../docs/roadmap.md) holds what's next and a draft of the next
+release's notes. At close-out:
 
-- Delete what landed or died. Shipped work belongs to git and the release notes,
-  so add no session log, shipped-feature list, or per-release section.
+- Delete what died. Move what landed into the upcoming version's section as one
+  plain line saying what changed for someone using Shuttle. Skip internal-only
+  work, and add no session log.
+- Keep only the one unreleased section. At release, publish it as the GitHub
+  release notes, then replace it with an empty section for the next version.
 - `## Next Turn` suggests one piece of work and says why. Word it as a
   suggestion; the operator picks.
 - Keep `## Options` a short menu of the alternatives, by plain name.
