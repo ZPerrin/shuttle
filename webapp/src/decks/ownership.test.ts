@@ -15,7 +15,6 @@ describe("deck ownership metadata", () => {
       "the-lab",
       "facet",
       "freight",
-      "websites",
     ]);
   });
 

@@ -80,7 +80,6 @@ Reserved for narrow fixes against `0.1.0`; no feature bundle is precommitted.
 - Viewport-aware activity: the canvas reports when a slide is offscreen or
   buried in a stack, with overscan hysteresis and grace for focus and drags.
   Spectra Life is the first slide to pause on it.
-- New decks: Websites and Jack Prototypes.
 
 ### Contract As Shipped
 
